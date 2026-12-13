@@ -6,16 +6,17 @@
 <script>
 if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) location.replace('/app'+location.search+location.hash)
 </script>
-<title>GPAway · 看见成绩之外</title>
+<title>GPAway</title>
+<link rel="preload" href="/assets/fonts/welcome-song.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
 <link rel="preload" href="/assets/shell.webp" as="image">
 <style>
-@font-face{font-family:Song;src:url(/assets/fonts/noto-serif-sc-Regular.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Song;src:url(/assets/fonts/welcome-song.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:#050505}
-body{margin:0;color:#20201f;font:16px/1.7 "Times New Roman","Songti SC",SimSun,Song,serif;background:#faf9f6}
+body{margin:0;color:#20201f;font:16px/1.7 "Times New Roman",Song,"Songti SC",SimSun,serif;background:#faf9f6}
 a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
 button{background:none;border:none;padding:0}
 a,button{transition:opacity .25s,background .25s}
@@ -61,12 +62,12 @@ footer{padding:32px 0;color:#656565;flex-wrap:wrap;font-size:14px}
  h2{margin-top:22px}#copy{min-height:0}#go{margin-top:18px}
  .line,.line b{font-size:14px}.line span{font-size:13px}
 }
-@media(max-width:350px){header nav a:first-child{display:none}}
+
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none}}
 </style>
 </head>
 <body>
-<header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><nav><a href="#features">功能介绍</a><a class="pill" href="/app">开始使用</a></nav></header>
+<header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><nav><a class="pill" href="/app">开始使用</a></nav></header>
 <main>
 <section class="shell" lang="en">
 <div class="shell-scene">
