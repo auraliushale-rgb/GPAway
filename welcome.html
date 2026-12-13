@@ -7,13 +7,13 @@
 if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) location.replace('/app'+location.search+location.hash)
 </script>
 <title>GPAway</title>
-<link rel="preload" href="/assets/fonts/welcome-song-v2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/welcome-song-v3.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
 <link rel="preload" href="/assets/shell.webp" as="image">
 <style>
-@font-face{font-family:Song;src:url(/assets/fonts/welcome-song-v2.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Song;src:url(/assets/fonts/welcome-song-v3.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:#050505}
 body{margin:0;color:#20201f;font:16px/1.7 "Times New Roman",Song,"Songti SC",SimSun,serif;background:#faf9f6}
@@ -24,7 +24,7 @@ a:hover,button:hover{opacity:.76}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 
 .wrap{width:min(86%,1120px);margin:auto}
-header,nav,footer,.line,.tabs{display:flex;align-items:center;justify-content:space-between;gap:22px}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:22px}
 header{height:72px;padding:0 6%;background:#000;color:#fff}
 header .pill{background:#fff;color:#141414}
 header .logo{filter:brightness(0) invert(1)}
@@ -68,8 +68,33 @@ figure p{font-size:14px;margin:8px 0 0}
 output{font-size:32px}
 select{font:inherit;background:#fffdf8;color:var(--wine);border:1px solid #cdb892;border-radius:5px;padding:4px 9px}
 .end .pill{margin-top:12px;background:var(--wine)}
-.city{width:100%;display:block;mask-image:linear-gradient(transparent,#000 23%);mix-blend-mode:multiply;margin-top:-3vw}
-footer{padding:28px 7%;background:#241811;color:#fff6df;font-size:14px;flex-wrap:wrap}
+.preview{background:none;border:0;outline:0;box-shadow:none;padding:0}
+.zoom,.zoom img{display:block;width:100%;height:auto;border-radius:14px}
+.zoom{cursor:zoom-in;box-shadow:0 20px 50px -15px #3c270d35,0 0 0 1px #432a141c;transition:box-shadow .35s}
+.zoom:hover{opacity:1;box-shadow:0 20px 55px -12px #3c270d55}
+.preview figcaption{margin:22px 0 0;font-size:13px;text-align:center;letter-spacing:.03em}
+.path{margin-top:20px}
+dialog{padding:0;border:0;border-radius:16px;width:min(94vw,1100px);background:#f6f7f8}
+dialog::backdrop{background:#0d0905c9}
+dialog button{display:block;margin:12px 20px 12px auto}
+dialog div{overflow:auto;max-height:72svh}
+dialog img{display:block;width:100%;min-width:650px}
+body:has(dialog[open]){overflow:hidden}
+.end{background:#050505;color:#fff8e7;overflow:hidden;margin-top:clamp(60px,8vw,128px);padding-bottom:0}
+.end p{color:#e4dac1}.end .kicker{color:#d3b475}.end .pill{background:#fff8e7;color:#211810}
+.dial{aspect-ratio:16/9;width:100%;display:block;margin-top:-12vw;mask-image:linear-gradient(transparent,#000 48%)}
+.end .wrap{position:relative;z-index:1}
+.chapter:last-child{border:none}.chapter:last-child:after{display:none}
+@media(max-width:780px){.dial{width:145%;margin-left:-22.5%}}
+@media(prefers-reduced-motion:no-preference){
+ .waiting{opacity:0;transform:translateY(32px)}
+ .arrived{transition:opacity .76s ease,transform .88s cubic-bezier(.19,1,.22,1)}
+ figure.arrived{transition-delay:.13s}
+ .dial.waiting{transform:translateY(22%)}
+ .dial.arrived{transition-duration:1.6s}
+ .index a{transition:color .25s}.index a:hover{color:var(--wine)}
+}
+footer{padding:28px 7%;background:#050505;color:#fff6df;font-size:14px;flex-wrap:wrap}
 @media(max-width:780px){
  header{height:62px;padding:0 5%}.logo{width:100px}nav{gap:14px;font-size:13px}.pill{padding:7px 15px}
  .chapter,.reverse{grid-template-columns:100%;gap:30px}.reverse figure{order:0}
@@ -115,26 +140,28 @@ still.addEventListener('change',updateFilm)
 <p>沿着先修条件往前查，会发现中级会计 I 之前还有两门原理课。把它们一起记下来，就知道要提前几个学期准备。</p>
 <p>美方课程可跨温肯、美肯两个校区检索，同一课号合并显示。查体育、艺术等中方课程时，请进入<a style="text-decoration:underline;text-underline-offset:4px" href="/courses/china/guide">中方课程导览</a>。</p>
 <a class="open" href="/courses/us/guide">打开美方课程导览</a></div>
-<figure><figcaption>先修路径示例 · 点击课名展开</figcaption><h3>会计学的四门课</h3>
-<details ><summary><span>会计学原理 I<small>ACCT 2200 · 3 学分</small></span></summary><p>这条路径的起点。修完后可接着安排会计学原理 II。</p></details><details ><summary><span>会计学原理 II<small>ACCT 2210 · 3 学分</small></span></summary><p>先修 ACCT 2200，接着学习会计学原理的第二部分。</p></details><details open><summary><span>中级会计 I<small>ACCT 3210 · 3 学分</small></span></summary><p>先修 ACCT 2210。如果刚修完原理 I，下一步应先安排原理 II。</p></details><details ><summary><span>中级会计 II<small>ACCT 3220 · 3 学分</small></span></summary><p>先修 ACCT 3210。这是该辅修四门必修课中的最后一门。</p></details>
+<figure class="preview">
+<button class="zoom" aria-label="放大查看搜索 ACCT，按课程级别查看结果"><img loading="lazy" width="1440" height="872" src="/assets/sample-lookup.webp" alt="搜索 ACCT，按课程级别查看结果"></button>
+<figcaption>搜索 ACCT，按课程级别查看结果 · 点击放大</figcaption><details class="path"><summary>查看四门课的先修顺序</summary><p>会计学原理 I（ACCT 2200）起步，再修原理 II（ACCT 2210），接着是中级会计 I（ACCT 3210）和中级会计 II（ACCT 3220）。</p></details>
 </figure></article>
 <article class="chapter reverse" id="part1"><div><div class="kicker">II &nbsp; / &nbsp; Study Plan</div>
 <h2>把四门课排进四年。</h2>
 <p>先在设置里选好专业和当前学期，再打开计划课程，按学年查看每学期的安排。对照已有的主修课程，找出能接上先修顺序的空位。</p>
 <p>到了选课季，进入「注册课程」，点击「添加注册课程」。已有安排可以从计划课程勾选，辅修课按项目查找，其余课程直接在「全部课程」里搜索课号。</p>
 <p>这里记录的是你的个人课表。实际开课时间和正式选课结果，以学校系统为准。</p><a class="open" href="/courses/us/planned">查看我的计划课程</a></div>
-<figure><figcaption>排课示例 · 每学期一门</figcaption><h3>从大二秋季开始</h3>
-<div class="row"><span>大二秋季<small>ACCT 2200</small></span>会计学原理 I</div><div class="row"><span>大二春季<small>ACCT 2210</small></span>会计学原理 II</div><div class="row"><span>大三秋季<small>ACCT 3210</small></span>中级会计 I</div><div class="row"><span>大三春季<small>ACCT 3220</small></span>中级会计 II</div>
-<div class="result">四个学期<span>共 12 学分</span></div></figure></article>
+<figure class="preview">
+<button class="zoom" aria-label="放大查看在全部课程中查找会计学原理"><img loading="lazy" width="1440" height="850" src="/assets/sample-register.webp" alt="在全部课程中查找会计学原理"></button>
+<figcaption>在全部课程中查找会计学原理 · 点击放大</figcaption>
+</figure></article>
 <article class="chapter" id="part2"><div><div class="kicker">III &nbsp; / &nbsp; Minor</div>
 <h2>修完必修，<br>还差哪几门？</h2>
 <p>在辅修课程要求里，先选温肯或美肯的辅修项目。展开必修和选修分组，就能逐门核对修读状态。需要确认原文时，可下载官方 PDF，或前往官网查看。</p>
-<p>以温肯会计学为例，四门必修合计 12 学分，还需在指导下选两门高阶会计课。回到注册课程，选择辅修项目，点开「待选择」，就能在符合科目和级别的列表中搜索。</p>
+<p>以温肯会计学为例，最低成绩要求为 C，四门必修合计 12 学分，还需在指导下选两门 ACCT 3000 或 4000 级课程，合计 6 学分。回到注册课程，选择辅修项目，点开「待选择」，就能在符合科目和级别的列表中搜索。</p>
 <p>辅修页只展示修读进度。要改课程记录或成绩，请回到注册课程操作。</p><a class="open" href="/courses/us/minor">查阅辅修要求</a></div>
-<figure><figcaption>温州肯恩大学 · 辅修示例</figcaption><h3>会计学（国际会计方向）</h3>
-<div class="row"><span>必修 · 4 门<small>ACCT 2200 / 2210 / 3210 / 3220</small></span>12 学分</div>
-<div class="row"><span>选修 · 2 门<small>ACCT 3000 或 4000 级</small></span>6 学分</div>
-<div class="result">最低成绩 C<span>共 18 学分</span></div></figure></article>
+<figure class="preview">
+<button class="zoom" aria-label="放大查看会计学辅修的四门必修课与修读状态"><img loading="lazy" width="1440" height="900" src="/assets/sample-minor.webp" alt="会计学辅修的四门必修课与修读状态"></button>
+<figcaption>会计学辅修的四门必修课与修读状态 · 点击放大</figcaption>
+</figure></article>
 <article class="chapter reverse" id="part3"><div><div class="kicker">IV &nbsp; / &nbsp; Grade Book</div>
 <h2>一门课的成绩，<br>会怎样影响绩点？</h2>
 <p>把会计学原理 I 从 B 调到 A，看看这三门课的平均绩点会变多少。每门课的绩点先乘以学分，加总后再除以计入计算的总学分。</p>
@@ -144,11 +171,35 @@ still.addEventListener('change',updateFilm)
 <label class="row"><span>会计学原理 I<small>ACCT 2200 · 3 学分</small></span><select><option value="4" >A</option><option value="3" selected>B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label><label class="row"><span>经济学原理 I<small>ECON 1020 · 3 学分</small></span><select><option value="4" selected>A</option><option value="3" >B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label><label class="row"><span>心理学通识<small>PSY 1000 · 3 学分</small></span><select><option value="4" selected>A</option><option value="3" >B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label>
 <div class="result">示例学期绩点<output>3.67</output></div><p>简化示例仅列整级成绩，A 至 F 分别按 4、3、2、1、0 计算。</p></figure></article>
 </div>
-<section class="end wrap"><div class="kicker">GPAway</div><h2>从本学期开始。</h2><p>选好专业，填入正在修读的课程，看看离下一门想上的课还有几步。</p><a class="pill" href="/app">开始使用</a></section>
-<img class="city" src="/assets/college-engraving.webp" alt="" loading="lazy">
+<section class="end"><div class="wrap"><div class="kicker">GPAway</div><h2>从本学期开始。</h2><p>选好专业，填入正在修读的课程，看看离下一门想上的课还有几步。</p><a class="pill" href="/app">开始使用</a></div>
+<img class="dial" src="/assets/astrolabe.webp" alt="" loading="lazy"></section>
+<dialog aria-label="主站界面预览"><button aria-label="关闭预览">关闭</button><div><img alt=""></div></dialog>
 </main>
 <footer><span>© GPAway</span><nav><a href="/legal/terms">服务条款</a><a href="/legal/privacy">隐私政策</a></nav></footer>
 <script>
+const viewer=document.querySelector('dialog')
+document.querySelectorAll('.zoom').forEach(button=>button.onclick=()=>{
+ const img=button.querySelector('img')
+ const full=viewer.querySelector('img')
+ full.src=img.src
+ full.alt=img.alt
+ viewer.showModal()
+ viewer.querySelector('div').scrollTo(0,0)
+})
+viewer.onclick=e=>{if(e.target===viewer || e.target.closest('button'))viewer.close()}
+if(!still.matches && 'IntersectionObserver' in window){
+ const observer=new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   entry.target.classList.add('arrived')
+   entry.target.classList.remove('waiting')
+   observer.unobserve(entry.target)
+  }
+ },{rootMargin:'0px 0px -5% 0px'})
+ document.querySelectorAll('.intro,.chapter>div,.chapter>figure,.end .wrap,.dial').forEach(el=>{
+  if(el.getBoundingClientRect().top>innerHeight*.9)el.classList.add('waiting')
+  observer.observe(el)
+ })
+}
 const grades = [...document.querySelectorAll('figure select')]
 function calculate(){
  document.querySelector('output').value=(grades.reduce((sum,item)=>sum+Number(item.value)*3,0)/9).toFixed(2)
