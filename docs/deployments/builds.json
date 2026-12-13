@@ -1,0 +1,534 @@
+[
+  {
+    "commit": "b5d114c93a7eb4add40daa544db386e6926fe459",
+    "status": "built",
+    "created_at": "2026-12-12T14:20:35Z",
+    "duration": 40670,
+    "updated_at": "2026-12-12T14:21:15Z"
+  },
+  {
+    "commit": "5084ef348da72776da073b4a99bd3f4e2c13ab73",
+    "status": "built",
+    "created_at": "2026-12-12T09:59:08Z",
+    "duration": 34559,
+    "updated_at": "2026-12-12T09:59:42Z"
+  },
+  {
+    "commit": "97f96ec423ec9e8dea4238393facabfd9be94907",
+    "status": "built",
+    "created_at": "2026-12-12T09:51:14Z",
+    "duration": 45913,
+    "updated_at": "2026-12-12T09:51:59Z"
+  },
+  {
+    "commit": "fc8892010c1577914161525bbd13a1b157c0e3c1",
+    "status": "built",
+    "created_at": "2026-12-07T15:53:02Z",
+    "duration": 47270,
+    "updated_at": "2026-12-07T15:53:49Z"
+  },
+  {
+    "commit": "122934a325e1c0022e401ff2bcad4ec64b931103",
+    "status": "built",
+    "created_at": "2026-12-04T07:11:34Z",
+    "duration": 33564,
+    "updated_at": "2026-12-04T07:12:07Z"
+  },
+  {
+    "commit": "a56fe6d8d75d3db17d5f01fbcb0b25d8e9cf94f3",
+    "status": "built",
+    "created_at": "2026-12-04T02:55:04Z",
+    "duration": 32586,
+    "updated_at": "2026-12-04T02:55:36Z"
+  },
+  {
+    "commit": "2af3604fb0578f90a6125607f382a45d96f39eb7",
+    "status": "built",
+    "created_at": "2026-12-04T02:47:13Z",
+    "duration": 39077,
+    "updated_at": "2026-12-04T02:47:52Z"
+  },
+  {
+    "commit": "7694b698e22d77543f57ce31c9b9557a3d2d1a14",
+    "status": "built",
+    "created_at": "2026-12-04T02:43:15Z",
+    "duration": 33929,
+    "updated_at": "2026-12-04T02:43:48Z"
+  },
+  {
+    "commit": "c70ddde5d0ecce8adf8c82690de241a03aeff307",
+    "status": "built",
+    "created_at": "2026-12-04T02:32:29Z",
+    "duration": 38686,
+    "updated_at": "2026-12-04T02:33:07Z"
+  },
+  {
+    "commit": "b14722c83ea2c8c695262abfb38101d14ff94276",
+    "status": "built",
+    "created_at": "2026-12-04T02:01:40Z",
+    "duration": 68637,
+    "updated_at": "2026-12-04T02:02:48Z"
+  },
+  {
+    "commit": "f678e0cd9acfcba5df17f5867da3d9acfbdb7830",
+    "status": "built",
+    "created_at": "2026-12-04T01:26:45Z",
+    "duration": 39321,
+    "updated_at": "2026-12-04T01:27:24Z"
+  },
+  {
+    "commit": "cbe923095c718f16d1630f36358c62fb1a0fa7c4",
+    "status": "built",
+    "created_at": "2026-12-03T17:07:11Z",
+    "duration": 40987,
+    "updated_at": "2026-12-03T17:07:51Z"
+  },
+  {
+    "commit": "f365ce12b60b35b50f5cc6576fb2fbd6d17b8232",
+    "status": "built",
+    "created_at": "2026-12-03T13:47:06Z",
+    "duration": 33320,
+    "updated_at": "2026-12-03T13:47:39Z"
+  },
+  {
+    "commit": "800cd3a296eeec2d34d1e075256aac47175333ec",
+    "status": "errored",
+    "created_at": "2026-12-03T13:34:39Z",
+    "duration": 0,
+    "updated_at": "2026-12-03T13:34:44Z"
+  },
+  {
+    "commit": "7590e66a55eef39b5ffd81ba92f4401f6aef3455",
+    "status": "errored",
+    "created_at": "2026-12-03T13:33:59Z",
+    "duration": 0,
+    "updated_at": "2026-12-03T13:34:40Z"
+  },
+  {
+    "commit": "27dc32fb6ef02d72bb9463bad1b3f38d2860cb1b",
+    "status": "built",
+    "created_at": "2026-12-03T13:27:45Z",
+    "duration": 50041,
+    "updated_at": "2026-12-03T13:28:35Z"
+  },
+  {
+    "commit": "6359bad74d01e69db50fc827b318b878dbb1c6bb",
+    "status": "built",
+    "created_at": "2026-12-03T13:20:50Z",
+    "duration": 38240,
+    "updated_at": "2026-12-03T13:21:28Z"
+  },
+  {
+    "commit": "925dfa4286d199d1185fdfa4e47091bb72e457e7",
+    "status": "built",
+    "created_at": "2026-12-03T13:11:53Z",
+    "duration": 42848,
+    "updated_at": "2026-12-03T13:12:35Z"
+  },
+  {
+    "commit": "93aff5c750ad6895f2d1533c43007bbf0a5391ca",
+    "status": "built",
+    "created_at": "2026-12-03T09:41:49Z",
+    "duration": 34316,
+    "updated_at": "2026-12-03T09:42:23Z"
+  },
+  {
+    "commit": "9e7f1a14f286b3f4d80cea2c6990e9c45b5c7cef",
+    "status": "built",
+    "created_at": "2026-12-03T09:37:03Z",
+    "duration": 39609,
+    "updated_at": "2026-12-03T09:37:42Z"
+  },
+  {
+    "commit": "dfc3eaa0e68d377382680db03bf147e41d97cdcd",
+    "status": "built",
+    "created_at": "2026-12-03T08:55:52Z",
+    "duration": 62246,
+    "updated_at": "2026-12-03T08:56:54Z"
+  },
+  {
+    "commit": "9f2357410b3f2ec0f8b66791c802c9a88d640cb3",
+    "status": "built",
+    "created_at": "2026-12-03T08:48:18Z",
+    "duration": 35835,
+    "updated_at": "2026-12-03T08:48:53Z"
+  },
+  {
+    "commit": "d569e76f17a59542252947342c1fe99bb5957c70",
+    "status": "built",
+    "created_at": "2026-12-03T08:40:35Z",
+    "duration": 36482,
+    "updated_at": "2026-12-03T08:41:11Z"
+  },
+  {
+    "commit": "2b492615acabfa58cdb3ab8c94ca81a811db4675",
+    "status": "built",
+    "created_at": "2026-12-03T08:28:51Z",
+    "duration": 36948,
+    "updated_at": "2026-12-03T08:29:27Z"
+  },
+  {
+    "commit": "fdfb5275e9739940ef6b033779d2ecfd2faf362c",
+    "status": "built",
+    "created_at": "2026-12-03T08:11:25Z",
+    "duration": 38262,
+    "updated_at": "2026-12-03T08:12:03Z"
+  },
+  {
+    "commit": "3680a7ba9a060c8ec27a30530a6862fa3dc0baa7",
+    "status": "built",
+    "created_at": "2026-12-03T07:24:59Z",
+    "duration": 35786,
+    "updated_at": "2026-12-03T07:25:34Z"
+  },
+  {
+    "commit": "5191e821e131b887bf427b57a4533db9fa355496",
+    "status": "built",
+    "created_at": "2026-12-03T07:19:44Z",
+    "duration": 42840,
+    "updated_at": "2026-12-03T07:20:26Z"
+  },
+  {
+    "commit": "07ab0a98972fa35fdc6e77be289165f5f176f1e7",
+    "status": "built",
+    "created_at": "2026-12-03T07:12:58Z",
+    "duration": 43524,
+    "updated_at": "2026-12-03T07:13:41Z"
+  },
+  {
+    "commit": "7ca91192852d0df19ecd0709a59abb0693de73eb",
+    "status": "built",
+    "created_at": "2026-12-03T07:07:05Z",
+    "duration": 35376,
+    "updated_at": "2026-12-03T07:07:40Z"
+  },
+  {
+    "commit": "e4d703486ce7031d054772074ad8420023d630d8",
+    "status": "built",
+    "created_at": "2026-12-03T06:53:05Z",
+    "duration": 41024,
+    "updated_at": "2026-12-03T06:53:46Z"
+  },
+  {
+    "commit": "51c6b7794431fb4cc0b4bf95266f065d2865f8cc",
+    "status": "built",
+    "created_at": "2026-12-03T06:20:42Z",
+    "duration": 39192,
+    "updated_at": "2026-12-03T06:21:21Z"
+  },
+  {
+    "commit": "24b4a7e46df0aaa37b33166eab00e170540c2917",
+    "status": "built",
+    "created_at": "2026-12-03T06:11:22Z",
+    "duration": 35627,
+    "updated_at": "2026-12-03T06:11:57Z"
+  },
+  {
+    "commit": "ab20eefb34d565ce956884030d7088046b6fce24",
+    "status": "built",
+    "created_at": "2026-12-03T06:05:33Z",
+    "duration": 47688,
+    "updated_at": "2026-12-03T06:06:20Z"
+  },
+  {
+    "commit": "42a75c1073f8d168b6441b7fa1fe2ceaf791fb99",
+    "status": "built",
+    "created_at": "2026-12-03T05:57:58Z",
+    "duration": 37293,
+    "updated_at": "2026-12-03T05:58:35Z"
+  },
+  {
+    "commit": "93e1470df446b9d46c2d73c4b7b68e2441570a24",
+    "status": "built",
+    "created_at": "2026-12-03T05:47:56Z",
+    "duration": 40427,
+    "updated_at": "2026-12-03T05:48:36Z"
+  },
+  {
+    "commit": "a556eb0f81c8e06204d370f44d99b69dd78363e9",
+    "status": "built",
+    "created_at": "2026-12-03T00:33:58Z",
+    "duration": 42649,
+    "updated_at": "2026-12-03T00:34:40Z"
+  },
+  {
+    "commit": "e27450aa70402615bcc5fdc60f759a795faec54b",
+    "status": "built",
+    "created_at": "2026-12-02T17:28:11Z",
+    "duration": 38600,
+    "updated_at": "2026-12-02T17:28:49Z"
+  },
+  {
+    "commit": "5ee369330708fb28d5f740e5450de04e3e96cf82",
+    "status": "built",
+    "created_at": "2026-12-02T17:09:07Z",
+    "duration": 42129,
+    "updated_at": "2026-12-02T17:09:49Z"
+  },
+  {
+    "commit": "823ea9264783a0057dae69fd78a3d5ae50e5fecd",
+    "status": "built",
+    "created_at": "2026-12-02T17:01:32Z",
+    "duration": 38831,
+    "updated_at": "2026-12-02T17:02:10Z"
+  },
+  {
+    "commit": "c8fa389417238260737b23b5d6a572cba901c691",
+    "status": "built",
+    "created_at": "2026-12-02T16:54:24Z",
+    "duration": 35051,
+    "updated_at": "2026-12-02T16:54:59Z"
+  },
+  {
+    "commit": "5c921cd9771b3508dd3eaf7dce84870f72251077",
+    "status": "built",
+    "created_at": "2026-12-02T16:49:55Z",
+    "duration": 44857,
+    "updated_at": "2026-12-02T16:50:39Z"
+  },
+  {
+    "commit": "4362646700cdc4e26378922c55354e4f047164f0",
+    "status": "built",
+    "created_at": "2026-12-02T16:45:22Z",
+    "duration": 90833,
+    "updated_at": "2026-12-02T16:46:52Z"
+  },
+  {
+    "commit": "31dcc6a5738749fb083d9737a38a72295d898215",
+    "status": "built",
+    "created_at": "2026-12-02T16:26:21Z",
+    "duration": 37442,
+    "updated_at": "2026-12-02T16:26:58Z"
+  },
+  {
+    "commit": "77e9987a6de72467ab088a4e8945d01d8454ecd3",
+    "status": "built",
+    "created_at": "2026-12-02T16:17:22Z",
+    "duration": 41179,
+    "updated_at": "2026-12-02T16:18:03Z"
+  },
+  {
+    "commit": "cc203bae87e7581162f770103dc559ddf85565ed",
+    "status": "built",
+    "created_at": "2026-12-02T06:54:28Z",
+    "duration": 38935,
+    "updated_at": "2026-12-02T06:55:06Z"
+  },
+  {
+    "commit": "5834af403ee691514161995d570ee61513241895",
+    "status": "built",
+    "created_at": "2026-12-02T06:53:14Z",
+    "duration": 37315,
+    "updated_at": "2026-12-02T06:53:51Z"
+  },
+  {
+    "commit": "65718ee37ac27340b0ac1fea03848c84bf2c8fe2",
+    "status": "built",
+    "created_at": "2026-12-02T06:05:28Z",
+    "duration": 33781,
+    "updated_at": "2026-12-02T06:06:01Z"
+  },
+  {
+    "commit": "309a43d0eab0dd79cc3ab05a51f76e3fcd724997",
+    "status": "built",
+    "created_at": "2026-12-02T06:01:47Z",
+    "duration": 40006,
+    "updated_at": "2026-12-02T06:02:27Z"
+  },
+  {
+    "commit": "af2e72ad62a13dc75f3ca83418c96e709d82c369",
+    "status": "built",
+    "created_at": "2026-12-02T05:58:09Z",
+    "duration": 37715,
+    "updated_at": "2026-12-02T05:58:46Z"
+  },
+  {
+    "commit": "8e74f99e619e049009ae4af2d44d6e3038f03d6d",
+    "status": "built",
+    "created_at": "2026-12-02T05:57:01Z",
+    "duration": 34700,
+    "updated_at": "2026-12-02T05:57:35Z"
+  },
+  {
+    "commit": "7b903ddbd3d2b5a274d14a71bceef88d35dd4a26",
+    "status": "built",
+    "created_at": "2026-12-02T05:41:03Z",
+    "duration": 40352,
+    "updated_at": "2026-12-02T05:41:43Z"
+  },
+  {
+    "commit": "19e009313a4b6ea702727650562901d460678153",
+    "status": "built",
+    "created_at": "2026-12-02T05:39:56Z",
+    "duration": 33284,
+    "updated_at": "2026-12-02T05:40:29Z"
+  },
+  {
+    "commit": "475cd0cec69434cab8888cc9dd03414a82ffaeab",
+    "status": "built",
+    "created_at": "2026-12-02T05:38:51Z",
+    "duration": 36973,
+    "updated_at": "2026-12-02T05:39:27Z"
+  },
+  {
+    "commit": "358997f6e6fdd1c6f3658061a1d2dd5ec477b6af",
+    "status": "built",
+    "created_at": "2026-12-02T05:23:17Z",
+    "duration": 38156,
+    "updated_at": "2026-12-02T05:23:55Z"
+  },
+  {
+    "commit": "dca4334d868bbed4d87fc381152ffbb88840f1ec",
+    "status": "built",
+    "created_at": "2026-12-02T03:31:08Z",
+    "duration": 39839,
+    "updated_at": "2026-12-02T03:31:47Z"
+  },
+  {
+    "commit": "7658208973c4f69824c7d9bd2255014413bb5f8b",
+    "status": "built",
+    "created_at": "2026-12-02T03:03:04Z",
+    "duration": 35325,
+    "updated_at": "2026-12-02T03:03:39Z"
+  },
+  {
+    "commit": "6abf8ec9b040033f49899d75670f538f54cf8beb",
+    "status": "built",
+    "created_at": "2026-12-02T03:02:01Z",
+    "duration": 36663,
+    "updated_at": "2026-12-02T03:02:37Z"
+  },
+  {
+    "commit": "32073ccb1c38da54dff6716c6b50c520f45714ec",
+    "status": "built",
+    "created_at": "2026-12-02T03:00:56Z",
+    "duration": 38175,
+    "updated_at": "2026-12-02T03:01:34Z"
+  },
+  {
+    "commit": "97a455bb3a2a4792bebd0c2d9fa8340ea46a581b",
+    "status": "built",
+    "created_at": "2026-12-02T02:39:07Z",
+    "duration": 38552,
+    "updated_at": "2026-12-02T02:39:45Z"
+  },
+  {
+    "commit": "b8b1eaeb04d21e04c9d9069acba93f5fc26609b3",
+    "status": "built",
+    "created_at": "2026-12-02T01:56:58Z",
+    "duration": 33079,
+    "updated_at": "2026-12-02T01:57:31Z"
+  },
+  {
+    "commit": "0171c103ee72b4aa36c0c69f072bf905969e1e93",
+    "status": "built",
+    "created_at": "2026-12-02T00:43:31Z",
+    "duration": 35367,
+    "updated_at": "2026-12-02T00:44:06Z"
+  },
+  {
+    "commit": "6243d33cfec943ef935aabfdddb06d85dd33a3c4",
+    "status": "built",
+    "created_at": "2026-12-02T00:30:12Z",
+    "duration": 40189,
+    "updated_at": "2026-12-02T00:30:52Z"
+  },
+  {
+    "commit": "4d217ac2a396657d761bc24b64098a0e881b3bbd",
+    "status": "built",
+    "created_at": "2026-12-01T15:48:21Z",
+    "duration": 36890,
+    "updated_at": "2026-12-01T15:48:57Z"
+  },
+  {
+    "commit": "a0ee0ab1a5266531acd415f8893393e5759a4802",
+    "status": "built",
+    "created_at": "2026-12-01T15:41:05Z",
+    "duration": 45790,
+    "updated_at": "2026-12-01T15:41:50Z"
+  },
+  {
+    "commit": "97fede8de5ef2ccdc300c00f1a5f741628995b83",
+    "status": "built",
+    "created_at": "2026-12-01T15:24:30Z",
+    "duration": 38974,
+    "updated_at": "2026-12-01T15:25:08Z"
+  },
+  {
+    "commit": "7cbe6159085128e74cecc7897f84837679ae932f",
+    "status": "built",
+    "created_at": "2026-12-01T15:08:43Z",
+    "duration": 35492,
+    "updated_at": "2026-12-01T15:09:18Z"
+  },
+  {
+    "commit": "2ca6727deadc92accaaf348425c47d95e9ea0bef",
+    "status": "built",
+    "created_at": "2026-12-01T15:00:59Z",
+    "duration": 43287,
+    "updated_at": "2026-12-01T15:01:42Z"
+  },
+  {
+    "commit": "a629ff6ff749e650c50c5aa181f26168506491de",
+    "status": "built",
+    "created_at": "2026-12-01T14:44:21Z",
+    "duration": 41124,
+    "updated_at": "2026-12-01T14:45:02Z"
+  },
+  {
+    "commit": "25280e0380d1daf863f1f4c1fe2b3fc6ee0342c2",
+    "status": "built",
+    "created_at": "2026-12-01T14:36:08Z",
+    "duration": 38099,
+    "updated_at": "2026-12-01T14:36:46Z"
+  },
+  {
+    "commit": "a8b8d8f2a9aa9504cb412cc8b94684ed4ec17fa6",
+    "status": "built",
+    "created_at": "2026-12-01T14:33:01Z",
+    "duration": 35568,
+    "updated_at": "2026-12-01T14:33:36Z"
+  },
+  {
+    "commit": "3e72f5ab3d0124c323752771ec150f83251713d3",
+    "status": "built",
+    "created_at": "2026-12-01T14:28:43Z",
+    "duration": 34031,
+    "updated_at": "2026-12-01T14:29:17Z"
+  },
+  {
+    "commit": "9404aa082e182f4f8cd48cafd0241bbb3c654e9c",
+    "status": "built",
+    "created_at": "2026-12-01T14:26:47Z",
+    "duration": 37565,
+    "updated_at": "2026-12-01T14:27:24Z"
+  },
+  {
+    "commit": "f724fa36743bc4189b11402e82ae0ad2a330eed1",
+    "status": "built",
+    "created_at": "2026-12-01T09:36:09Z",
+    "duration": 37803,
+    "updated_at": "2026-12-01T09:36:46Z"
+  },
+  {
+    "commit": "a19243ef2f56394d0e9a279b881fa98f8c847a6b",
+    "status": "built",
+    "created_at": "2026-12-01T09:35:03Z",
+    "duration": 37840,
+    "updated_at": "2026-12-01T09:35:40Z"
+  },
+  {
+    "commit": "c8a6933208999832d4f9d2a268cabd173d2b8d99",
+    "status": "built",
+    "created_at": "2026-12-01T09:18:32Z",
+    "duration": 35050,
+    "updated_at": "2026-12-01T09:19:07Z"
+  },
+  {
+    "commit": "9da7b692316f493621c9662245d1ec94b717fe9f",
+    "status": "built",
+    "created_at": "2026-12-01T08:33:10Z",
+    "duration": 39028,
+    "updated_at": "2026-12-01T08:33:49Z"
+  }
+]
