@@ -1203,7 +1203,18 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
-.minor-campuses h3 { font-size: 16px; color: var(--ink-strong); }
+.minor-campuses > .cg { gap: 10px; }
+.minor-campuses h3 {
+  margin: 0;
+  padding: 11px 16px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink-strong);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border: 1px solid var(--separator);
+  border-radius: 13px;
+}
 .minor-campuses .cg-tile strong { display: block; overflow: visible; }
 .minor-campuses + .minor-credit-heading { justify-content: flex-start; scroll-margin-top: 85px; }
 #kean-requirements .minor-course { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
