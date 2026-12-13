@@ -272,5 +272,6 @@ window.renderCourseGuide=async (list,china=false)=>{
  reset(true)
  window.__gpawayRevealPanel(finder,6)
  window.__gpawayRevealPanel(panel,6)
+ window.__gpawayRevealPanel(bar,6)
 }
 })()

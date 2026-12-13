@@ -1,3 +1,7 @@
+function isKeanCourse(code) {
+  return typeof code === 'string' && /^[A-Z]+\s+\d{3,4}[A-Z]*$/i.test(code)
+}
+
 const courseCatalog = {
   "ACCT 2200": ["会计学原理 I", 3, "Principles of Accounting I"],
   "ACCT 2210": ["会计学原理 II", 3, "Principles of Accounting II"],
@@ -440,20 +444,49 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
     Object.assign(plan, getProgram(activeMajor))
   }
 
+  // Subject, minimum number, optional exclusive upper bound.
+  const minorRules = {
+    Accounting: ['ACCT', 3000, 5000], 'Computer Science': ['CPS', 3000],
+    Economics: ['ECON', 3000, 5000], Management: ['MGS', 3000, 5000],
+    Mathematics: ['MATH', 2000], Finance: ['FIN', 1000],
+    Marketing: ['MKT', 3000, 5000], Communication: ['COMM', 3000, 5000],
+    History: ['HIST', 3000, 5000], 'Art History': ['AH', 3000, 5000],
+    English: ['ENG', 1000], 'Political Science': ['PS', 1000, 5000],
+    'Sustainability Science': ['ID ENV ES SUST', 3000],
+    Chemistry: ['CHEM', 3000, 5000], Biology: ['BIO', 1000]
+  }
   plan.minorCourses = new Map()
   for (const minor of minorPlans) {
     for (const [groupIndex, group] of minor.groups.entries()) {
+      if (group.slots) {
+        const [subjects, min, max = Infinity] = minorRules[minor.source]
+        const required = new Set(minor.groups.flatMap(g => (g.courses || []).map(([id]) => id)))
+        group.choices = minorCatalog.filter(({ code, subject, credits }) => {
+          const number = Number(code.match(/\d+/)?.[0])
+          return subjects.split(' ').includes(subject) && number >= min && number < max &&
+            !required.has(code) && (!group.slotCredits || credits === group.slotCredits || group.maxSlots) &&
+            (minor.source !== 'Sustainability Science' || credits >= 3)
+        })
+      }
       group.slotIds = Array.from({ length: group.maxSlots || group.slots || 0 }, (_, index) => {
         const id = 'minor-elective:' + minor.source + ':' + groupIndex + ':' + index
         plan.minorCourses.set(id, {
           id, name: '待选择', code: '', credits: group.slotCredits, system: 'US',
-          minorElective: true, fixedCredits: group.fixedSlotCredits === true
+          minorElective: true, choices: group.choices, requirement: group.note, fixedCredits: group.fixedSlotCredits === true
         })
         return id
       })
       if (group.reference) continue
       for (const [code, name, credits] of group.courses || []) {
         plan.minorCourses.set(code, { id: code, code, name: name || code, credits, system: 'US', category: '' })
+      }
+    }
+  }
+  for (const minor of keanMinors) {
+    for (const group of minor.groups) {
+      for (const [code, name, credits] of group.rows) {
+        if (!isKeanCourse(code) || plan.minorCourses.has(code)) continue
+        plan.minorCourses.set(code, { id: code, code, name, credits: Number.isFinite(credits) ? credits : undefined, system: 'US', category: '' })
       }
     }
   }
@@ -1187,10 +1220,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function animateDetails(details, opening) {
-    const main = details.closest('main')
-    if (!opening && main && !details.closest('[popover], dialog')) {
-      main.style.minHeight = Math.max(0, Math.ceil(innerHeight - main.getBoundingClientRect().top)) + 'px'
-    }
     const height = details.getBoundingClientRect().height
     const previous = folding.get(details)
     previous?.animation.cancel()
@@ -1320,7 +1349,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (page !== 'courses') {
       $('course-navigation').querySelector('[aria-current="page"]')?.removeAttribute('aria-current')
     }
-    document.querySelector('main').style.minHeight = ''
     window.scrollTo(0, 0)
     enter($(next + '-page'))
   }
@@ -1597,8 +1625,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return [...selectedElectives].filter(([id]) => id === slotId || electiveComponent(id)?.slotId === slotId)
   }
 
-  let keanMinors
-  function renderMinorCatalog(list) {
+  function minorCatalogMarkup() {
     const cards = (plans, campus) => plans.map((plan, index) => {
       const units = campus === 'kean' && plan.credits != null ? plan.credits + ' 学分' : plan.credits
       return `<button type="button" class="ge-entry cg-tile" data-campus="${campus}" data-minor-index="${index}">
@@ -1606,38 +1633,28 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <span class="ge-course-meta">${escape(units || '总学分未公布')}</span>
       </button>`
     }).join('')
-    list.innerHTML = `
+    return `
       <div class="minor-campuses">
         <section class="cg"><h3>温州肯恩大学辅修</h3>
           <div class="ge-grid">${cards(minorPlans, 'wku')}</div>
         </section>
         <section class="cg"><h3>美国肯恩大学辅修</h3>
-          <div class="ge-grid" id="kean-tiles" aria-live="polite">正在加载…</div>
+          <div class="ge-grid">${cards(keanMinors, 'kean')}</div>
         </section>
       </div>
+    `
+  }
+
+  function renderMinorCatalog(list) {
+    list.innerHTML = `${minorCatalogMarkup()}
       <div class="minor-credit-heading" hidden>
-        <button type="button" class="button">‹ 返回辅修列表</button><h3></h3>
+        <button type="button" class="button">返回辅修列表</button><h3></h3>
       </div>
       <div id="minor-requirements" hidden></div>
       <div id="kean-requirements" hidden></div>`
     const catalog = list.querySelector('.minor-campuses')
     const heading = list.querySelector('.minor-credit-heading')
     const back = heading.querySelector('button')
-    const tiles = $('kean-tiles')
-    async function loadKean() {
-      try {
-        if (!keanMinors) {
-          const response = await fetch('/assets/kean-minors.json')
-          if (!response.ok) throw new Error('Kean minors unavailable')
-          keanMinors = await response.json()
-        }
-        tiles.innerHTML = cards(keanMinors, 'kean')
-      } catch {
-        tiles.innerHTML = '<button type="button" class="button">重新加载</button>'
-        tiles.firstElementChild.onclick = loadKean
-      }
-    }
-    loadKean()
     function showMinor(button, interactive) {
       const kean = button.dataset.campus === 'kean'
       const minor = (kean ? keanMinors : minorPlans)[button.dataset.minorIndex]
@@ -1674,7 +1691,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   function renderKeanMinor(minor, output) {
     output.hidden = false
     const credits = value => value == null ? '' : value + ' 学分'
+    const statuses = new Map()
+    for (const { course } of courseSearchIndex()) {
+      const { code } = courseIdentity(course, course)
+      if (code && course.status) statuses.set(courseKey(code), course.status)
+    }
     const row = ([code, title, units, note, prerequisite]) => {
+      if (!code && !units) return `<div class="minor-rule">${escape(title)}${note ? ' · ' + escape(note) : ''}</div>`
+      const status = isKeanCourse(code) ? statuses.get(courseKey(code)) || 0 : null
       const meta = [code, credits(units)].filter(Boolean).join(' · ')
       return `<div class="course-button minor-course">
         <div><span class="course-title">${escape(title)}</span>
@@ -1682,10 +1706,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           ${prerequisite ? `<span class="course-meta">先修条件：${escape(prerequisite)}</span>` : ''}
           ${note ? `<span class="course-meta">${escape(note)}</span>` : ''}
         </div>
+        ${status == null ? '' : `<div class="course-actions"><span class="badge${statusClass(status)}">${escape(Core.statuses[status])}</span></div>`}
       </div>`
     }
     const group = ({ title, credits: units, rule, rows }) => {
-      const heading = `<span>${escape(title)} ${escape(credits(units))}${rule ? `<small class="minor-note">${escape(rule)}</small>` : ''}</span>`
+      const fixed = !rule && rows.length && rows.every(([code,, value]) => isKeanCourse(code) && Number.isFinite(value)) &&
+        rows.reduce((total, row) => total + row[2], 0) === units
+      const label = [title, fixed ? rows.length + ' 门' : '', credits(units)].filter(Boolean).join(' · ')
+      const heading = `<span>${escape(label)}${rule ? `<small class="minor-note">${escape(rule)}</small>` : ''}</span>`
       if (!rows.length) return `<section class="card registration-header">${heading}</section>`
       return `<details class="card minor-group" open>
         <summary>${heading}<span class="disclosure-control">${disclosureLabel}</span></summary>
@@ -1696,9 +1724,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       <section class="card registration-header minor-overview">
         <div class="minor-credit-heading">
           <div class="minor-credit-title"><h3>学分要求</h3><strong>${escape(credits(minor.credits) || '总学分未公布')}</strong></div>
-          <span class="course-meta">${escape(minor.english)}</span>
+          ${minor.document
+            ? `<a class="doc-download-pill" href="/docs/${escape(minor.document)}" download target="_blank" rel="noopener">下载官方PDF</a>`
+            : `<a class="doc-download-pill" href="${escape(minor.officialUrl)}" target="_blank" rel="noopener">前往官网查看</a>` }
         </div>
-        <p class="course-meta minor-credit-note">成绩要求：${escape(minor.grade)}</p>
+        <p class="course-meta minor-credit-note">${escape(minor.english)}</p>
+        <p class="course-meta minor-credit-note">最低成绩要求 ${escape(minor.grade)}</p>
         <p class="course-meta minor-credit-note">${escape(minor.note)}</p>
         <p class="course-meta minor-credit-note">校级通则：通常至少 15 学分，其中至少 6 学分为 3000–4000 级。转入学分通常不超过总学分的一半，辅修不得与主修同专业。</p>
       </section>
@@ -1723,14 +1754,13 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const badge = statusClass(record.status)
       const statusText = Core.statuses[record.status]
       return `<div class="course-button minor-course">
-        <div>${courseSummary({ ...course, ...record, name: title, credits: displayedCredits }, true)}
+        <div>${courseSummary({ ...course, ...record, name: title, credits: displayedCredits })}
           ${major ? '<span class="course-credit-note minor-plan-note">包含在四年计划里</span>' : ''}
           ${group.choice && record.status === 0 ? '<span class="course-credit-note minor-plan-note">待选择</span>' : ''}
           ${!course.minorElective && !Number.isFinite(displayedCredits) ? '<span class="course-credit-note minor-plan-note">学分待核对</span>' : ''}
           ${note ? `<span class="course-meta">${escape(note)}</span>` : ''}
         </div>
         <div class="course-actions">
-          ${group.reference ? '' : `<button class="edit-label minor-edit" data-course="${escape(code)}" data-curriculum="US">编辑</button>`}
           <span class="badge ${badge}">${statusText}</span>
         </div>
       </div>`
@@ -1873,7 +1903,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if (page !== 'courses') openPage('courses')
       else {
         renderCourses(true)
-        document.querySelector('main').style.minHeight = ''
         window.scrollTo(0, 0)
       }
     }
@@ -1894,15 +1923,15 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (b.dataset.geSelect) {
       const slotId = b.dataset.geSelect
       const slot = findCourse('US', slotId)
-      if (!slot?.geGroup && !slot?.alternatives?.length) return
+      if (!slot?.minorElective && !slot?.geGroup && !slot?.alternatives?.length) return
       const members = electiveMembers(data, slotId).map(member => member.course)
       const pending = pendingElectives(slotId).map(([, choice]) => choice)
       const pair = members[0]?.pair || pending.find(choice => choice.pair)?.pair
       const selected = new Set(pair ? [...members, ...pending].map(course => course.code) : [])
       GPAwayGE.openPicker(slot.geGroup, {
         currentCode: selectedElectives.get(slotId)?.code || registrationCourse(slotId).courseCode,
-        pair, selected, title: slot.name,
-        alternatives: slot.alternatives?.map(code => ({
+        pair, selected, title: slot.minorElective ? "选择辅修课程" : slot.name, requirement: slot.requirement,
+        alternatives: slot.choices || slot.alternatives?.map(code => ({
           code, title: alternativeTitle(code), credits: slot.credits
         }))
       }, b, choice => {
@@ -1944,12 +1973,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const registered = new Set(Object.values(registrationData()).flat())
     const optionsFor = ids => [...new Set(ids)].map(registrationCourse)
       .filter(course => {
-        if (!course || (course.minorElective && !course.courseName && !course.courseCode)) return false
+        if (!course) return false
         const members = course.geGroup ? electiveMembers(data, course.id) : []
         if (members.length) return members.length < members[0].course.pair.courses.length
         return !registered.has(course.id)
       })
-      .map(course => course.geGroup || course.alternatives?.length ? `<div class="registration-option registration-elective">
+      .map(course => course.minorElective || course.geGroup || course.alternatives?.length ? `<div class="registration-option registration-elective">
         <button type="button" class="registration-elective-choice" data-ge-select="${escape(course.id)}" aria-haspopup="dialog">
           <span class="registration-elective-mark" aria-hidden="true"></span>
           <span data-elective-summary>${courseSummary(course, false, true)}</span><span class="link-meta" data-elective-action>选择</span>
@@ -1961,15 +1990,21 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       </label>`).join('')
     let groups
     if (source === 'minor') {
-      groups = minorPlans.map(minor => {
-        const ids = minor.groups.filter(group => !group.reference)
-          .flatMap(group => [...(group.courses || []).map(([id]) => id), ...group.slotIds])
-        const options = optionsFor(ids)
-        return `<details class="registration-option-group">
-          <summary><span>${escape(minor.name)}</span><span class="disclosure-control">${disclosureLabel}</span></summary>
-          ${options || '<p class="registration-empty">暂无可添加的课程。</p>'}
-        </details>`
-      }).join('')
+      groups = minorCatalogMarkup()
+    } else if (source.startsWith('minor:')) {
+      const [, campus, index] = source.split(':')
+      const kean = campus === 'kean'
+      const minor = (kean ? keanMinors : minorPlans)[index]
+      const ids = kean
+        ? minor.groups.flatMap(group => group.rows.map(row => row[0]).filter(isKeanCourse))
+        : minor.groups.filter(group => !group.reference)
+          .flatMap(group => [...(group.courses || []).map(([id]) => id), ...group.slotIds.slice(0, Math.max(group.slots || 0, group.slotIds.findLastIndex(id => registered.has(id)) + 2))])
+      groups = `<div class="minor-credit-heading">
+        <button type="button" class="button secondary" data-minor-back>返回辅修列表</button>
+        <h3>${escape(minor.name)}</h3></div>
+        <section class="registration-option-group">
+          ${optionsFor(ids) || '<p class="registration-empty">暂无可添加的课程。</p>'}
+        </section>`
     } else {
       groups = plan.semesters.map(term => {
         const options = optionsFor(plan.US.filter(course => course.term === term.index).map(course => course.id))
@@ -1993,7 +2028,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   function renderRegistrationOptions(source, animated = false) {
     const template = registrationTemplate(source)
     for (const button of $('registration-form').querySelectorAll('[data-registration-source]')) {
-      const active = button.dataset.registrationSource === source
+      const active = button.dataset.registrationSource === source.split(':')[0]
       button.classList.toggle('primary', active)
       button.classList.toggle('secondary', !active)
       button.setAttribute('aria-pressed', String(active))
@@ -2009,6 +2044,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     message('registration-error', '')
     if (animated) enter(list, 0)
   }
+  $('registration-options').addEventListener('click', event => {
+    const card = event.target.closest('[data-minor-index]')
+    if (card) {
+      renderRegistrationOptions('minor:' + card.dataset.campus + ':' + card.dataset.minorIndex, true)
+      $('registration-options').querySelector('[data-minor-back]').focus()
+    } else if (event.target.closest('[data-minor-back]')) {
+      renderRegistrationOptions('minor', true)
+    }
+  })
+
   function showFullPicker() {
     $('registration-dialog').removeAttribute('data-first-screen')
   }
@@ -2034,7 +2079,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         ...base, courseName: pair.title, courseCodes: codes,
         credits: pending.length ? selectedCredits : base.credits
       } : pending.length ? {
-        ...base, courseName: pending[0][1].title, courseCode: pending[0][1].code
+        ...base, credits: pending[0][1].credits ?? base.credits, courseName: pending[0][1].title, courseCode: pending[0][1].code
       } : base
       row.querySelector('[data-elective-summary]').innerHTML = courseSummary(summary, false, true)
       button.disabled = !!pair && codes.length >= pair.courses.length
@@ -2135,6 +2180,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (members.some(member => member.course.pair !== pair || member.course.code === code)) {
       throw new Error('请选择该系列中尚未注册的另一门课程。')
     }
+    const slot = plan.minorCourses.get(id)
+    if (slot?.minorElective && !slot.choices.some(choice => choice.code === code)) {
+      throw new Error('请选择符合辅修要求的课程。')
+    }
+    const ids = slot?.minorElective ? new Set([...Object.values(state.registrations || {}).flat(), ...selectedRegistrations]) : []
+    for (const other of ids) {
+      if (other === id) continue
+      const otherCode = selectedElectives.get(other)?.code || state.US.records[other]?.courseCode || other
+      if (normalized(otherCode) === normalized(code)) throw new Error('该课程已注册或已选择。')
+    }
     const duplicate = plan.US.some(course => {
       if (course.id === slotId) return false
       const existing = selectedElectives.get(course.id)?.code ||
@@ -2177,7 +2232,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             delete oldChoice.courseCredits
           }
           next.US.records[id] = {
-            ...getRecord(next, 'US', id), courseCode: choice.code, courseName: choice.title
+            ...getRecord(next, 'US', id), courseCode: choice.code, courseName: choice.title,
+            ...(plan.minorCourses.get(id)?.minorElective ? { courseCredits: choice.credits } : {})
           }
         }
         const termIds = next.registrations[term] ||= []
@@ -2269,13 +2325,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       $('course-feedback').textContent = ''
       return
     }
+    const inMinor = system === 'US' && usView === 'minor'
     const matches = courseSearchIndex().filter(({ terms }) => terms.some(term => term.includes(query)))
     results.innerHTML = matches.length ? '<div class="registration-list">' + matches.map(({ course, sources, editable, minor }) => {
       const badge = statusClass(course.status)
       return `<div class="course-button search-course">
-        <div>${courseSummary(course, true)}<span class="course-meta">${escape(sources.join(' · '))}</span></div>
+        <div>${courseSummary(course, !inMinor)}<span class="course-meta">${escape(sources.join(' · '))}</span></div>
         <div class="course-actions">
-          ${editable && (system !== 'US' || usView !== 'planned') ? `<button class="edit-label minor-edit" data-course="${escape(course.id)}" data-curriculum="${course.system}" data-search-minor="${escape(minor || '')}">编辑</button>` : ''}
+          ${editable && !inMinor && (system !== 'US' || usView !== 'planned') ? `<button class="edit-label minor-edit" data-course="${escape(course.id)}" data-curriculum="${course.system}" data-search-minor="${escape(minor || '')}">编辑</button>` : ''}
           <span class="badge${badge}">${escape(course.statusText)}</span>
         </div>
       </div>`
@@ -2369,7 +2426,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function openCourse(key, id, searchMinor) {
-    if (key === 'US' && usView === 'planned') return
+    if (key === 'US' && (usView === 'planned' || usView === 'minor')) return
     const minorSource = searchMinor ?? (key === 'US' && usView === 'minor' ? selectedMinor : '')
     const registeredMinor = key === 'US' && !minorSource && plan.minorCourses.has(id) &&
       !plan.US.some(course => course.id === id) && Object.values(registrationData()).some(ids => ids.includes(id))
@@ -2562,7 +2619,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if (page !== 'courses') openPage('courses')
       else {
         renderCourses(true)
-        document.querySelector('main').style.minHeight = ''
         window.scrollTo(0, 0)
       }
     }

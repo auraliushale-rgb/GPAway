@@ -194,134 +194,31 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-liberal-arts/department-of-theatre/acting-for-the-camera-minor"
   },
   {
     "name": "非洲及其侨民研究",
     "english": "Africana Studies",
-    "credits": 15,
+    "credits": 18,
     "grade": "单科≥C",
-    "note": "至少两门3000–4000级。项目页写最多9个转学分，高于校级「不超过一半」，须向协调员确认；替代及转学课程须批准。",
+    "note": "至少两门为 3000–4000 级课程，转入学分最多 9 学分。",
     "groups": [
       {
         "title": "必修",
         "credits": 9,
-        "rule": "IDAFS 1000、2802必修，再从同组后半名单中选1门。",
+        "rule": "SOC 1000、ANTH 2801 必修，历史课选一门。",
         "rows": [
           [
-            "IDAFS 1000",
-            "非洲研究导论简介",
+            "SOC 1000",
+            "社会学导论",
             3,
             "",
             null
           ],
           [
-            "IDAFS 2802",
-            "非裔美国人研究",
-            3,
-            "",
-            null
-          ],
-          [
-            null,
-            "从后续指定清单选1门",
-            null,
-            "范围、分组或占位；不是唯一课号；必修组内的任选段",
-            null
-          ],
-          [
-            "IDAFS 2801",
-            "非裔美国人文化",
-            3,
-            "必修组内的任选段",
-            null
-          ],
-          [
-            "IDAFS 2805",
-            "非洲世界经验的电影",
-            3,
-            "必修组内的任选段",
-            null
-          ],
-          [
-            "IDAFS 3000",
-            "非洲研究的研究方法",
-            3,
-            "必修组内的任选段",
-            null
-          ],
-          [
-            "IDAFS 4101",
-            "非洲研究专题",
-            1,
-            "必修组内的任选段",
-            null
-          ],
-          [
-            "IDAFS 4102",
-            "非洲研究专题",
-            2,
-            "必修组内的任选段",
-            null
-          ],
-          [
-            "IDAFS 4103",
-            "非洲研究专题",
-            3,
-            "必修组内的任选段",
-            null
-          ],
-          [
-            "IDAFS 4750",
-            "种族和种族主义",
-            3,
-            "必修组内的任选段",
-            "SOC 1000、IDAFS 1000、IDAFS 2802"
-          ],
-          [
-            "IDAFS 4770",
-            "非洲研究旅行学习",
-            3,
-            "必修组内的任选段",
-            null
-          ]
-        ]
-      },
-      {
-        "title": "跨学科选修",
-        "credits": 6,
-        "rule": "从下列七个学科清单共选2门；其他课程可由协调员批准。",
-        "rows": []
-      },
-      {
-        "title": "英语",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
-            "ENG 3200",
-            "非裔美国文学调查",
-            3,
-            "",
-            "ENG 2403"
-          ]
-        ]
-      },
-      {
-        "title": "历史",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
-            "HIST 2500",
-            "1885 年之前的非洲历史",
-            3,
-            "",
-            null
-          ],
-          [
-            "HIST 2510",
-            "1885年以来的非洲历史",
+            "ANTH 2801",
+            "非裔美国文化导论",
             3,
             "",
             null
@@ -336,6 +233,195 @@
           [
             "HIST 3306",
             "20世纪黑人历史",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 2500",
+            "1885 年之前的非洲历史",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 2510",
+            "1885年以来的非洲历史",
+            3,
+            "",
+            null
+          ]
+        ]
+      },
+      {
+        "title": "跨学科选修",
+        "credits": 9,
+        "rule": "跨至少两个学科选三门。",
+        "rows": [
+          [
+            "AH 3730",
+            "古埃及艺术",
+            3,
+            "",
+            null
+          ],
+          [
+            "AH 3780",
+            "非洲的艺术",
+            3,
+            "",
+            null
+          ],
+          [
+            "AH 3781",
+            "非裔美国人艺术",
+            3,
+            "",
+            null
+          ],
+          [
+            "ANTH 1800",
+            "文化人类学导论",
+            3,
+            "",
+            null
+          ],
+          [
+            "ANTH 1900",
+            "考古学概论",
+            3,
+            "",
+            null
+          ],
+          [
+            "ANTH 2805",
+            "非洲世界经验的电影",
+            3,
+            "",
+            null
+          ],
+          [
+            "ANTH 3750",
+            "古埃及文化",
+            3,
+            "",
+            null
+          ],
+          [
+            "ANTH 3850",
+            "埃及象形文字",
+            3,
+            "",
+            null
+          ],
+          [
+            "ANTH 4770",
+            "非洲侨民旅行赚钱",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3200",
+            "非裔美国文学概论",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3260",
+            "非洲文学概论",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3700",
+            "非裔美国女作家",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3725",
+            "美国族裔文学",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 4301",
+            "当代加勒比女作家英译及英译",
+            3,
+            "",
+            null
+          ],
+          [
+            "PS 3340",
+            "拉丁美洲政治",
+            3,
+            "",
+            null
+          ],
+          [
+            "PS 3341",
+            "中美洲政治",
+            3,
+            "",
+            null
+          ],
+          [
+            "PS 3360",
+            "南部非洲政治",
+            3,
+            "",
+            null
+          ],
+          [
+            "PS 4420",
+            "非洲政治中的SEM",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 2303",
+            "1877 年之前的美国历史",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 2304",
+            "1877 年至今的美国历史",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 3375",
+            "殖民时期的拉丁美洲",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 3376",
+            "现代拉丁美洲",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 3381",
+            "古巴历史",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 3382",
+            "墨西哥中美洲史",
             3,
             "",
             null
@@ -360,136 +446,60 @@
             3,
             "",
             null
-          ]
-        ]
-      },
-      {
-        "title": "政治学",
-        "credits": null,
-        "rule": "",
-        "rows": [
+          ],
           [
-            "PS 3340",
-            "拉丁美洲政治",
+            "HIST 4850",
+            "解放与自由：非洲与犹太视角",
             3,
             "",
             null
           ],
-          [
-            "PS 3341",
-            "中美洲政治",
-            3,
-            "",
-            null
-          ],
-          [
-            "PS 3360",
-            "南部非洲政治",
-            3,
-            "",
-            null
-          ]
-        ]
-      },
-      {
-        "title": "心理学",
-        "credits": null,
-        "rule": "",
-        "rows": [
           [
             "PSY 2630",
             "关于偏见和种族主义的心理学观点",
             3,
             "",
-            "PSY 1000"
+            null
           ],
           [
-            "PSY 3000",
-            "跨文化心理学",
-            3,
-            "",
-            "PSY 1000"
-          ]
-        ]
-      },
-      {
-        "title": "社会学",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
             "SOC 2000",
-            "社会正义引导简介",
+            "社会正义概论",
             3,
             "",
-            "SOC 1000"
+            null
           ],
           [
             "SOC 2300",
             "美国族裔和种族群体",
             3,
             "",
-            "SOC 1000"
+            null
+          ],
+          [
+            "SOC 2710",
+            "犯罪和违法行为",
+            3,
+            "",
+            null
           ],
           [
             "SOC 3350",
             "美国的社会不平等",
             3,
             "",
-            "SOC 1000"
-          ],
-          [
-            "SOC 3410",
-            "社会运动",
-            3,
-            "",
-            "SOC 1000"
-          ]
-        ]
-      },
-      {
-        "title": "公共卫生",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
-            "HLTH 3270",
-            "美国的健康差距",
-            3,
-            "",
-            "HLTH 2100"
-          ],
-          [
-            "HLTH 3460",
-            "妇女的全球健康",
-            3,
-            "",
-            null
-          ]
-        ]
-      },
-      {
-        "title": "刑事司法",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
-            "CJ 3300",
-            "偏见/暴力和刑事司法",
-            3,
-            "",
             null
           ],
           [
-            "CJ 3500",
-            "多样性和刑事司法",
+            "SOC 4100",
+            "宗教社会学",
             3,
             "",
-            "CJ 2600"
+            null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-03.pdf"
   },
   {
     "name": "老龄与健康",
@@ -631,14 +641,15 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/division-of-general-education-and-interdisciplinary-studies/center-for-interdisciplinary-studies/aging-and-wellness-minor"
   },
   {
     "name": "美国手语",
     "english": "American Sign Language",
     "credits": 18,
     "grade": "单科≥C",
-    "note": "ASL 3201最多可修三次。 辅修页仍列ASL 3201，但课程链接指向归档。",
+    "note": "六门课程均为必修。",
     "groups": [
       {
         "title": "基础必修",
@@ -676,55 +687,28 @@
         ]
       },
       {
-        "title": "选修",
+        "title": "附加必修",
         "credits": 6,
         "rule": "",
         "rows": [
-          [
-            "ASL 2201",
-            "耳聋定向",
-            3,
-            "",
-            null
-          ],
-          [
-            "ASL 3130",
-            "道德问题和实践",
-            3,
-            "",
-            null
-          ],
-          [
-            "ASL 3201",
-            "艺术场景中的手语传译",
-            1,
-            "源页链接为归档课程；确认替代或是否开课",
-            null
-          ],
-          [
-            "CDD 3269",
-            "言语和听力神经科学",
-            3,
-            "",
-            "BIO 1000、BIO 2402 和 CDD 2260"
-          ],
           [
             "CDD 4101",
             "耳聋与社会",
             3,
             "",
-            "CDD 1101 或 ASL 1101"
+            null
           ],
           [
-            "ASL 3101",
-            "中间体asl III",
+            "ASL 3131",
+            "聋人社群议题与趋势",
             3,
             "",
-            "ASL 1102"
+            null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-05.pdf"
   },
   {
     "name": "人工智能",
@@ -859,7 +843,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-07.pdf"
   },
   {
     "name": "艺术创业",
@@ -959,23 +944,31 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/division-of-general-education-and-interdisciplinary-studies/center-for-interdisciplinary-studies/arts-entrepreneurship-minor"
   },
   {
     "name": "亚洲研究",
     "english": "Asian Studies",
-    "credits": 15,
-    "grade": "单科≥C（除非另列）",
-    "note": "可搭配任何主修；四门选修。 选项含归档课程AH 3720。",
+    "credits": 18,
+    "grade": "单科≥C",
+    "note": "至少两门为 3000–4000 级课程，转入学分最多 9 学分。",
     "groups": [
       {
         "title": "必修",
-        "credits": 3,
-        "rule": "",
+        "credits": 6,
+        "rule": "两门均须修读。",
         "rows": [
           [
-            "AS 3000",
-            "亚洲各地的国家和文化",
+            "AS 2000",
+            "亚洲研究导论",
+            3,
+            "",
+            null
+          ],
+          [
+            "AS 3452",
+            "亚洲人与亚裔美国人形象",
             3,
             "",
             null
@@ -983,41 +976,76 @@
         ]
       },
       {
-        "title": "选修",
+        "title": "跨学科选修",
         "credits": 12,
-        "rule": "选4门。",
+        "rule": "跨至少三个学科选四门。",
         "rows": [
           [
+            "AH 3720",
+            "巴洛克艺术",
+            3,
+            "",
+            null
+          ],
+          [
+            "AH 3750",
+            "中国艺术",
+            3,
+            "",
+            null
+          ],
+          [
+            "AH 3751",
+            "日本的艺术",
+            3,
+            "",
+            null
+          ],
+          [
             "AS 2110",
-            "中国文化调查",
+            "中国文化概论",
+            3,
+            "",
+            null
+          ],
+          [
+            "AS 2260",
+            "亚洲剧院",
             3,
             "",
             null
           ],
           [
             "AS 3116",
-            "中华文明导论简介",
-            3,
-            "",
-            "需要申请"
-          ],
-          [
-            "AS 3215",
-            "中国跨媒体文学",
+            "中华文明导论",
             3,
             "",
             null
           ],
           [
-            "AS 3234",
-            "亚洲电影和文化",
+            "AS 3211",
+            "中国文学翻译综述Ⅰ",
             3,
             "",
             null
           ],
           [
-            "AS 3403",
-            "丝绸之路",
+            "AS 3212",
+            "中国文学翻译综述二",
+            3,
+            "",
+            null
+          ],
+          [
+            "AS 3231",
+            "印度巴克提诗歌",
+            3,
+            "",
+            null
+          ],
+          [
+            "AS 3233",
+            "印度电影：民族与想象力",
             3,
             "",
             null
@@ -1030,43 +1058,85 @@
             null
           ],
           [
-            "AS 3601",
-            "1699 年伊斯兰世界史",
+            "AS 3455",
+            "中国外交政策",
             3,
             "",
             null
           ],
           [
-            "AS 3602",
-            "现代中东",
+            "AS 4999",
+            "亚洲研究；独立学习",
             3,
             "",
             null
           ],
           [
-            "AS 3888",
-            "去亚洲旅行学习",
+            "COMM 3613",
+            "国际比较媒体",
             3,
             "",
             null
           ],
           [
-            "HIST 3401",
-            "传统亚洲",
+            "COMM 3623",
+            "国际新闻",
             3,
             "",
             null
           ],
           [
-            "HIST 3402",
-            "现代亚洲",
+            "ENG 3205",
+            "东方文学",
             3,
             "",
             null
           ],
           [
-            "HIST 3405",
-            "古代中国",
+            "ENG 3231",
+            "印度虔信诗歌",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3365",
+            "殖民主义和后殖民主义文献和理论",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3725",
+            "美国族裔文学",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3750",
+            "亚裔侨民作家",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 2471",
+            "1600年东亚文明史",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 2472",
+            "中日现代化",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 3400",
+            "远东外交史",
             3,
             "",
             null
@@ -1079,38 +1149,66 @@
             null
           ],
           [
-            "HIST 3610",
-            "奥斯曼帝国",
+            "HIST 4410",
+            "现代日本的崛起：1600-1970",
             3,
             "",
             null
           ],
           [
-            "HIST 4100",
-            "孔子和他的遗产",
+            "HIST 4430",
+            "亚洲历史上的种族灭绝",
             3,
             "",
             null
           ],
           [
-            "AH 3750",
-            "中国艺术",
+            "HIST 4842",
+            "亚洲女性",
             3,
             "",
-            "AH 1700 或 AH 1701"
+            null
           ],
           [
-            "AH 3751",
-            "日本的艺术",
+            "ID 4100",
+            "孔子时代的中国",
             3,
             "",
-            "AH 1700 或 AH 1701"
+            null
           ],
           [
-            "AH 3720",
-            "巴洛克艺术",
+            "PS 3320",
+            "中东政治",
             3,
-            "源页链接为归档课程；确认替代或是否开课",
+            "",
+            null
+          ],
+          [
+            "PS 3330",
+            "远东政治",
+            3,
+            "",
+            null
+          ],
+          [
+            "PS 3430",
+            "国际恐怖主义",
+            3,
+            "",
+            null
+          ],
+          [
+            "PS 3450",
+            "美国外交政策的实施",
+            3,
+            "",
+            null
+          ],
+          [
+            "PS 3470",
+            "国际经济关系政治学",
+            3,
+            "",
             null
           ],
           [
@@ -1121,26 +1219,27 @@
             null
           ],
           [
-            "PHIL 2203",
-            "亚洲哲学",
+            "SOC 3061",
+            "中国：社会学方法",
             3,
             "",
             null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-09.pdf"
   },
   {
     "name": "体育教练",
     "english": "Athletic Coaching",
-    "credits": 15,
+    "credits": 18,
     "grade": "单科≥C",
     "note": "选修须由体育教育协调员指导，选三门共9学分。",
     "groups": [
       {
         "title": "必修",
-        "credits": 6,
+        "credits": 9,
         "rule": "",
         "rows": [
           [
@@ -1156,42 +1255,21 @@
             3,
             "",
             null
+          ],
+          [
+            "PED 3500",
+            "运动损伤护理与预防",
+            3,
+            "",
+            null
           ]
         ]
       },
       {
         "title": "选修",
         "credits": 9,
-        "rule": "由体育教育协调员指导选3门。",
+        "rule": "在体育教育协调员指导下选三门。",
         "rows": [
-          [
-            "PED 1010",
-            "开始篮球",
-            1,
-            "",
-            null
-          ],
-          [
-            "PED 1080",
-            "开始游泳",
-            1,
-            "",
-            null
-          ],
-          [
-            "PED 1095",
-            "开始排球",
-            1,
-            "",
-            null
-          ],
-          [
-            "PED 3200",
-            "运动教练临床实习 I",
-            1,
-            "",
-            "PED 3300"
-          ],
           [
             "PED 3310",
             "棒球的教练和裁判",
@@ -1202,6 +1280,13 @@
           [
             "PED 3315",
             "篮球的教练和裁判",
+            3,
+            "",
+            null
+          ],
+          [
+            "PED 3345",
+            "垒球的教练和裁判",
             3,
             "",
             null
@@ -1221,8 +1306,8 @@
             null
           ],
           [
-            "PED 3345",
-            "垒球的教练和裁判",
+            "PED 3608",
+            "个人与双人运动技能及概念",
             3,
             "",
             null
@@ -1235,43 +1320,16 @@
             null
           ],
           [
-            "PED 3610",
-            "基础体育课程和规划",
-            3,
-            "",
-            "PED 2810；仅限体育与健康专业； K-12 初始认证计划"
-          ],
-          [
-            "PED 4200",
-            "运动教练临床实习II",
-            1,
-            "",
-            "PED 3200"
-          ],
-          [
-            "EXSC 3612",
-            "个人和团体训练的原则",
-            3,
-            "",
-            null
-          ],
-          [
-            "ESHC 3231",
-            "急救、备灾、心肺复苏/自动体外除颤器",
-            3,
-            "",
-            null
-          ],
-          [
-            "ESHC 3232",
-            "紧急医疗救护员",
+            "PED 3612",
+            "团体与个人运动计划",
             3,
             "",
             null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-10.pdf"
   },
   {
     "name": "商业分析与数据科学",
@@ -1357,19 +1415,20 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-business-and-public-management/department-of-management/management/business-analytics-and-data-science-minor"
   },
   {
     "name": "中国研究",
     "english": "Chinese Studies",
-    "credits": 15,
-    "grade": "单科≥C（除非另列）",
-    "note": "可搭配任何主修；从清单选9学分。",
+    "credits": 18,
+    "grade": "单科≥C",
+    "note": "至少两门为 3000–4000 级课程，转入学分最多 9 学分。",
     "groups": [
       {
-        "title": "必修",
+        "title": "语言课程",
         "credits": 6,
-        "rule": "",
+        "rule": "选两门，中文为传承语言的学生须选 3000 级。",
         "rows": [
           [
             "CHIN 1101",
@@ -1380,24 +1439,80 @@
           ],
           [
             "CHIN 1102",
-            "基础汉语II",
+            "基础汉语 II",
             3,
             "",
-            "CHIN 1101"
+            null
+          ],
+          [
+            "CHIN 2101",
+            "中级汉语Ⅰ",
+            3,
+            "",
+            null
+          ],
+          [
+            "CHIN 2102",
+            "中级汉语 II",
+            3,
+            "",
+            null
+          ],
+          [
+            "CHIN 3101",
+            "高级汉语 I",
+            3,
+            "",
+            null
+          ],
+          [
+            "CHIN 3102",
+            "进阶下巴 II",
+            3,
+            "",
+            null
+          ],
+          [
+            "CHIN 3110",
+            "商务汉语",
+            3,
+            "",
+            null
           ]
         ]
       },
       {
-        "title": "选修",
-        "credits": 9,
-        "rule": "任选9学分。",
+        "title": "文化课程",
+        "credits": 6,
+        "rule": "选两门。",
         "rows": [
           [
             "AS 3116",
-            "中华文明导论简介",
+            "中华文明导论",
             3,
             "",
-            "需要申请"
+            null
+          ],
+          [
+            "AS 3211",
+            "中国文学翻译综述Ⅰ",
+            3,
+            "",
+            null
+          ],
+          [
+            "AS 3212",
+            "中国文学翻译综述二",
+            3,
+            "",
+            null
+          ],
+          [
+            "AS 3216",
+            "跨媒介中国文学",
+            3,
+            "",
+            null
           ],
           [
             "AS 3416",
@@ -1405,24 +1520,17 @@
             3,
             "",
             null
-          ],
+          ]
+        ]
+      },
+      {
+        "title": "选修",
+        "credits": 6,
+        "rule": "从语言、文化及以下自由选修课中另选两门。",
+        "rows": [
           [
-            "AS 3215",
-            "中国跨媒体文学",
-            3,
-            "",
-            null
-          ],
-          [
-            "AS 3888",
-            "去亚洲旅行学习",
-            3,
-            "",
-            null
-          ],
-          [
-            "HIST 3405",
-            "古代中国",
+            "AH 3750",
+            "中国艺术",
             3,
             "",
             null
@@ -1435,15 +1543,23 @@
             null
           ],
           [
-            "HIST 4100",
-            "孔子和他的遗产",
+            "HIST 4410",
+            "现代日本的崛起：1600-1970",
+            3,
+            "",
+            null
+          ],
+          [
+            "REL 2700",
+            "东方宗教",
             3,
             "",
             null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-15.pdf"
   },
   {
     "name": "计算机科学教育",
@@ -1543,7 +1659,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-18.pdf"
   },
   {
     "name": "刑事司法",
@@ -1675,7 +1792,8 @@
         "rule": "任选一门其他刑事司法选修课。",
         "rows": []
       }
-    ]
+    ],
+    "document": "Kean-Minor-19.pdf"
   },
   {
     "name": "网络犯罪",
@@ -1740,7 +1858,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-20.pdf"
   },
   {
     "name": "网络安全",
@@ -2022,19 +2141,20 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-21.pdf"
   },
   {
     "name": "舞蹈",
     "english": "Dance",
-    "credits": 15,
+    "credits": 19,
     "grade": "单科≥C",
-    "note": "选修共7学分；项目页要求至少6学分属于3000级以上。DANC 2140/2160/3160可重复计学分。",
+    "note": "标注可重复修读的课程，每门最多计 4 学分。",
     "groups": [
       {
-        "title": "舞蹈必修",
-        "credits": 8,
-        "rule": "",
+        "title": "必修",
+        "credits": 9,
+        "rule": "前三门必修，另从 DANC 2110、2120、2130 中选一门。",
         "rows": [
           [
             "DANC 2710",
@@ -2051,106 +2171,121 @@
             null
           ],
           [
-            "DANC 1110",
-            "芭蕾舞基础",
+            "DANC 3140",
+            "动作即兴创作",
+            1,
+            "",
+            null
+          ],
+          [
+            "DANC 2110",
+            "芭蕾舞技巧与理论",
+            2,
+            "可重复修读",
+            null
+          ],
+          [
+            "DANC 2120",
+            "现代舞技巧与理论",
             2,
             "",
-            "导师许可"
+            null
+          ],
+          [
+            "DANC 2130",
+            "爵士舞技巧与理论",
+            2,
+            "",
+            null
           ]
         ]
       },
       {
-        "title": "舞蹈选修",
-        "credits": 7,
-        "rule": "从清单选7学分；项目页规定至少6学分为3000级以上，部分舞蹈可重复计学分。",
+        "title": "选修",
+        "credits": 10,
+        "rule": "",
         "rows": [
           [
-            "DANC 1101",
-            "现代舞 I",
-            1,
+            "DANC 2110",
+            "芭蕾舞技巧与理论",
+            2,
+            "可重复修读",
+            null
+          ],
+          [
+            "DANC 2120",
+            "现代舞技巧与理论",
+            2,
             "",
             null
           ],
           [
-            "DANC 1103",
-            "爵士舞 I",
-            1,
-            "",
-            null
-          ],
-          [
-            "DANC 1111",
-            "交际舞",
-            1,
-            "",
-            null
-          ],
-          [
-            "DANC 1113",
-            "拉丁舞 I",
-            1,
+            "DANC 2130",
+            "爵士舞技巧与理论",
+            2,
             "",
             null
           ],
           [
             "DANC 2140",
-            "在音乐剧中跳舞",
+            "音乐剧舞蹈",
             1,
-            "",
+            "可重复修读",
+            null
+          ],
+          [
+            "DANC 2150",
+            "舞蹈风格",
+            1,
+            "可重复修读",
             null
           ],
           [
             "DANC 2160",
-            "点击 I",
+            "踢踏舞",
             1,
-            "",
+            "可重复修读",
             null
           ],
           [
-            "DANC 3140",
-            "即兴动作",
+            "DANC 3110",
+            "芭蕾舞Ⅱ",
             1,
-            "",
+            "可重复修读",
+            null
+          ],
+          [
+            "DANC 3120",
+            "现代舞Ⅱ",
+            1,
+            "可重复修读",
+            null
+          ],
+          [
+            "DANC 3130",
+            "爵士舞Ⅱ",
+            1,
+            "可重复修读",
             null
           ],
           [
             "DANC 3160",
-            "轻击II",
+            "踢踏舞Ⅱ",
             1,
-            "",
-            "DANC 2160 或需要批准的申请"
-          ],
-          [
-            "DANC 3961",
-            "舞蹈专题",
-            1,
-            "",
-            null
-          ],
-          [
-            "DANC 3962",
-            "舞蹈专题",
-            2,
-            "",
-            null
-          ],
-          [
-            "DANC 3963",
-            "舞蹈专题",
-            3,
-            "",
+            "可重复修读",
             null
           ],
           [
             "DANC 3200",
-            "创造性运动理论与方法",
+            "创意律动理论与方法",
             3,
             "",
             null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-22.pdf"
   },
   {
     "name": "数据科学",
@@ -2278,7 +2413,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-23.pdf"
   },
   {
     "name": "数字营销",
@@ -2343,7 +2479,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-business-and-public-management/department-of-marketing-global-business-and-economics/marketing/digital-marketing-minor"
   },
   {
     "name": "无人机驾驶与应用",
@@ -2463,7 +2600,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/the-dorothy-and-george-hennings-college-of-science-mathematics-and-technology/department-of-environmental-and-sustainability-sciences/environmental-science/drone-piloting-and-applications-minor"
   },
   {
     "name": "应急服务",
@@ -2556,14 +2694,15 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-27.pdf"
   },
   {
     "name": "环境健康科学",
     "english": "Environmental Health Science",
     "credits": 15,
     "grade": "单科≥C",
-    "note": "基础三选一，并须先于SUST 3200修完；另选8–9学分。",
+    "note": "基础课三选一，在 SUST 3200 之前完成。选修中至少两门为 3000 级或以上。",
     "groups": [
       {
         "title": "基础必修",
@@ -2614,7 +2753,7 @@
           ],
           [
             "SUST 3200",
-            "env hlth 和 sfty 用于维持",
+            "环境健康与安全",
             3,
             "",
             "SUST 1000 和 SUST 2200"
@@ -2641,7 +2780,7 @@
             "CHEM 2583 和 BIO 3305"
           ],
           [
-            "ENV 4800",
+            "ENV 3800",
             "环境毒理学与人类健康",
             4,
             "",
@@ -2716,10 +2855,25 @@
             3,
             "",
             "SUST 3110"
+          ],
+          [
+            "HED 4101",
+            "流行病学与疾病",
+            3,
+            "",
+            null
+          ],
+          [
+            "ID 1225",
+            "当代健康关键问题与价值观",
+            3,
+            "",
+            null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-29.pdf"
   },
   {
     "name": "环境正义",
@@ -2847,7 +3001,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-30.pdf"
   },
   {
     "name": "环境科学",
@@ -2919,13 +3074,14 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-31.pdf"
   },
   {
     "name": "运动科学",
     "english": "Exercise Science",
     "credits": 15,
-    "grade": "单科≥C（除非另列）",
+    "grade": "总 GPA≥2.0，辅修必修课 GPA≥2.5",
     "note": "EXSC 3510建议先学解剖与生理；从清单任意组合5学分。",
     "groups": [
       {
@@ -2969,20 +3125,6 @@
         "rule": "任意组合修足5学分。",
         "rows": [
           [
-            "EXSC 1011",
-            "力量健身",
-            1,
-            "",
-            null
-          ],
-          [
-            "EXSC 1020",
-            "个人健身 I",
-            1,
-            "",
-            null
-          ],
-          [
             "EXSC 1025",
             "动物流",
             1,
@@ -2990,7 +3132,7 @@
             null
           ],
           [
-            "YOGA 1023",
+            "EXSC 1023",
             "瑜伽 I",
             1,
             "",
@@ -3032,7 +3174,7 @@
             null
           ],
           [
-            "EXSC 3515",
+            "HLTH 3515",
             "健康",
             3,
             "",
@@ -3041,13 +3183,6 @@
           [
             "EXSC 3601",
             "健身和健康营养",
-            3,
-            "",
-            null
-          ],
-          [
-            "EXSC 3692",
-            "临床经验：运动科学",
             3,
             "",
             null
@@ -3075,20 +3210,35 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-32.pdf"
   },
   {
     "name": "美术",
     "english": "Fine Arts",
-    "credits": 15,
+    "credits": 18,
     "grade": "单科≥C（除非另列）",
-    "note": "导师指导选4门FA，至少2门3000–4000级，不能用FA 1000。低阶课最多2门，目录列了建议选项。",
+    "note": "至少两门为 3000–4000 级课程，不含 FA 1000。",
     "groups": [
       {
-        "title": "必修",
-        "credits": 3,
-        "rule": "",
+        "title": "基础必修",
+        "credits": 6,
+        "rule": "FA 1230 必修，另选 FA 1100 或 FA 1101。",
         "rows": [
+          [
+            "FA 1100",
+            "二维设计",
+            3,
+            "",
+            null
+          ],
+          [
+            "FA 1101",
+            "三维设计",
+            3,
+            "",
+            null
+          ],
           [
             "FA 1230",
             "绘图一",
@@ -3101,88 +3251,11 @@
       {
         "title": "选修",
         "credits": 12,
-        "rule": "导师指导选四门FA；至少两门3000–4000级，排除FA 1000；低阶最多两门。",
-        "rows": [
-          [
-            "FA 2112",
-            "数字媒体艺术导论简介",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            null
-          ],
-          [
-            "FA 1001",
-            "非艺术专业开始绘画",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            null
-          ],
-          [
-            "FA 2250",
-            "基本金属制品和珠宝",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            null
-          ],
-          [
-            "FA 2260",
-            "开始版画制作",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            "FA 1230"
-          ],
-          [
-            "FA 2270",
-            "摄影",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            null
-          ],
-          [
-            "FA 2275",
-            "数码摄影 I",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            null
-          ],
-          [
-            "FA 2280",
-            "陶瓷一",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            null
-          ],
-          [
-            "FA 2288",
-            "家具制作 I",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            null
-          ],
-          [
-            "FA 2405",
-            "图二",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            "FA 1230"
-          ],
-          [
-            "FA 2671",
-            "影像艺术 I",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            null
-          ],
-          [
-            "FA 2240",
-            "插图一",
-            3,
-            "目录所列低阶候选；整体最多两门低阶",
-            "FA 1100、FA 1230、FA 2100"
-          ]
-        ]
+        "rule": "另选四门 FA 课程，其中一门可用 3000 级 AH 课程替代。",
+        "rows": []
       }
-    ]
+    ],
+    "document": "Kean-Minor-34.pdf"
   },
   {
     "name": "消防科学",
@@ -3240,7 +3313,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-business-and-public-management/department-of-professional-security-studies/fire-science-minor"
   },
   {
     "name": "法庭科学",
@@ -3389,7 +3463,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/the-dorothy-and-george-hennings-college-of-science-mathematics-and-technology/department-of-biological-sciences/forensic-science-minor"
   },
   {
     "name": "法证研究",
@@ -3538,7 +3613,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-business-and-public-management/department-of-professional-security-studies/forensic-studies-minor"
   },
   {
     "name": "法语研究",
@@ -3866,7 +3942,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-education/department-of-bilingual-tesol-and-world-languages/french-studies-minor"
   },
   {
     "name": "老年学",
@@ -3979,7 +4056,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-40.pdf"
   },
   {
     "name": "全球研究",
@@ -4037,7 +4115,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-liberal-arts/department-of-political-social-and-cultural-sciences/global-studies-minor"
   },
   {
     "name": "健康学",
@@ -4193,7 +4272,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-42.pdf"
   },
   {
     "name": "健康信息技术",
@@ -4377,7 +4457,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-43.pdf"
   },
   {
     "name": "包容性健康与体育活动",
@@ -4442,7 +4523,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-45.pdf"
   },
   {
     "name": "信息技术",
@@ -4541,7 +4623,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-46.pdf"
   },
   {
     "name": "跨学科体育研究",
@@ -4627,20 +4710,42 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/division-of-general-education-and-interdisciplinary-studies/center-for-interdisciplinary-studies/interdisciplinary-sports-studies-minor"
   },
   {
     "name": "犹太研究与世界事务",
     "english": "Jewish Studies & World Affairs",
-    "credits": 15,
-    "grade": "单科≥C（除非另列）",
-    "note": "名单里任选5门，允许搭配任何主修。",
+    "credits": 18,
+    "grade": "单科≥C",
+    "note": "至少两门为 3000–4000 级课程，转入学分最多 9 学分。",
     "groups": [
       {
-        "title": "限定选修",
-        "credits": 15,
-        "rule": "从名单选五门。",
+        "title": "必修",
+        "credits": 9,
+        "rule": "从以下清单选三门。",
         "rows": [
+          [
+            "ENG 3723",
+            "美国犹太小说家与现代世界",
+            3,
+            "",
+            null
+          ],
+          [
+            "HEBR 1101",
+            "初级希伯来语 I",
+            3,
+            "",
+            null
+          ],
+          [
+            "HEBR 1102",
+            "初级希伯来语 II",
+            3,
+            "",
+            null
+          ],
           [
             "HIST 3620",
             "现代以色列",
@@ -4670,29 +4775,8 @@
             null
           ],
           [
-            "HIST 3244",
-            "纳粹时代——大屠杀前的德国",
-            3,
-            "",
-            "明确无先修要求"
-          ],
-          [
-            "HIST 3245",
-            "1939-1945 年大屠杀",
-            3,
-            "",
-            null
-          ],
-          [
-            "HIST 4241",
-            "希特勒之前的德国，1918 年至 1933 年",
-            3,
-            "",
-            null
-          ],
-          [
-            "HIST 4238",
-            "德意志帝国和战争，1850 年 -1920 年",
+            "HIST 4850",
+            "解放与自由：非洲与犹太视角",
             3,
             "",
             null
@@ -4706,7 +4790,7 @@
           ],
           [
             "REL 2702",
-            "西方宗教：犹太教、基督教、伊斯兰教",
+            "西方宗教",
             3,
             "",
             null
@@ -4715,7 +4799,35 @@
             "REL 3706",
             "19与20世纪犹太哲学主要思潮",
             3,
-            "源页链接为归档课程；确认替代或是否开课",
+            "",
+            null
+          ]
+        ]
+      },
+      {
+        "title": "跨学科选修",
+        "credits": 9,
+        "rule": "从社区关系、大屠杀研究、世界视角中至少选两个领域，共三门。",
+        "rows": [
+          [
+            "PSY 2630",
+            "关于偏见和种族主义的心理学观点",
+            3,
+            "",
+            null
+          ],
+          [
+            "PSY 3630",
+            "社会心理学",
+            3,
+            "",
+            null
+          ],
+          [
+            "SOC 2300",
+            "美国族裔和种族群体",
+            3,
+            "",
             null
           ],
           [
@@ -4723,18 +4835,32 @@
             "大屠杀文学",
             3,
             "",
-            "ENG 1030 或同等内容以及 ENG 2403"
+            null
           ],
           [
-            "ID 1800",
-            "大屠杀、种族灭绝和现代人类",
+            "HIST 3244",
+            "纳粹时代-德国大屠杀前",
             3,
             "",
             null
           ],
           [
-            "REL 4700",
-            "现代宗教问题",
+            "HIST 3245",
+            "1939-1945 年大屠杀",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 4238",
+            "德意志帝国和战争，1850 年 -1920 年",
+            3,
+            "",
+            null
+          ],
+          [
+            "ID 1800",
+            "大屠杀、种族灭绝和现代人类",
             3,
             "",
             null
@@ -4752,40 +4878,97 @@
             3,
             "",
             null
+          ],
+          [
+            "MUS 4105",
+            "音乐史II-我们",
+            3,
+            "",
+            null
+          ],
+          [
+            "REL 4700",
+            "现代宗教问题",
+            3,
+            "",
+            null
+          ],
+          [
+            "SOC 4450",
+            "极端情境社会学",
+            3,
+            "",
+            null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-48.pdf"
   },
   {
     "name": "拉丁美洲研究",
     "english": "Latin American Studies",
-    "credits": 15,
-    "grade": "全部≥C",
-    "note": "基础IDLAS 2320与PS 2320二选一；选修12学分须覆盖至少两个学科。政治、历史、西班牙语均允许同领域的其他拉丁美洲主题课。",
+    "credits": 18,
+    "grade": "单科≥C",
+    "note": "至少两门为 3000–4000 级课程，转入学分最多 9 学分。",
     "groups": [
       {
-        "title": "必修二选一",
-        "credits": 3,
-        "rule": "IDLAS 2320/PS 2320二选一。",
+        "title": "必修",
+        "credits": 9,
+        "rule": "西班牙语初级、中级或高级任选一组修满 6 学分，再从 SPAN 3225、3230 中选一门。母语为西班牙语者可申请替代语言课。",
         "rows": [
           [
-            "IDLAS 2320",
-            "通往拉丁美洲的简介",
+            "SPAN 1101",
+            "基础西班牙语 I",
             3,
             "",
             null
           ],
           [
-            null,
-            "或",
-            null,
+            "SPAN 1102",
+            "基础西班牙语 II",
+            3,
             "",
             null
           ],
           [
-            "PS 2320",
-            "通往拉丁美洲的简介",
+            "SPAN 2101",
+            "中级西班牙语 I",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 2102",
+            "中级西班牙语 II",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 3101",
+            "高级西班牙语 I",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 3105",
+            "高级西班牙语会话",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 3225",
+            "拉丁美洲文明一",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 3230",
+            "拉丁美洲文明 II",
             3,
             "",
             null
@@ -4793,16 +4976,108 @@
         ]
       },
       {
-        "title": "选修总要求",
-        "credits": 12,
-        "rule": "从下列类别任选，至少跨两个学科。",
-        "rows": []
-      },
-      {
-        "title": "政治学",
-        "credits": null,
-        "rule": "",
+        "title": "跨学科选修",
+        "credits": 9,
+        "rule": "跨至少两个学科选三门。",
         "rows": [
+          [
+            "AH 3795",
+            "美洲前哥伦布时期的艺术和建筑",
+            3,
+            "",
+            null
+          ],
+          [
+            "AH 3796",
+            "现代拉丁美洲艺术和建筑史",
+            3,
+            "",
+            null
+          ],
+          [
+            "ECO 3100",
+            "经济发展",
+            3,
+            "",
+            null
+          ],
+          [
+            "ECO 3400",
+            "国际经济学",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 4301",
+            "当代加勒比女作家英译及英译",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 2101",
+            "中级西班牙语 I",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 3101",
+            "高级西班牙语 I",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 3220",
+            "殖民时期的西班牙文学",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 3240",
+            "波多黎各文化的发展",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 3250",
+            "拉丁美洲文学综述一",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 3255",
+            "拉丁美洲文学综述二",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 4415",
+            "西班牙裔美国小说",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 4420",
+            "20世纪西班牙语美洲诗歌",
+            3,
+            "",
+            null
+          ],
+          [
+            "SPAN 4600",
+            "现代主义",
+            3,
+            "",
+            null
+          ],
           [
             "PS 3310",
             "比较非西方政府",
@@ -4832,41 +5107,6 @@
             null
           ],
           [
-            "PS 3481",
-            "贩毒和禁毒战争的政治经济学",
-            3,
-            "",
-            null
-          ],
-          [
-            null,
-            "以拉丁美洲为主题的政治学课",
-            3,
-            "",
-            null
-          ]
-        ]
-      },
-      {
-        "title": "历史",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
-            "HIST 3376",
-            "现代拉丁美洲",
-            3,
-            "",
-            null
-          ],
-          [
-            "HIST 3375",
-            "拉丁美洲殖民地",
-            3,
-            "",
-            null
-          ],
-          [
             "HIST 3381",
             "古巴历史",
             3,
@@ -4888,134 +5128,16 @@
             null
           ],
           [
-            null,
-            "以拉丁美洲为主题的历史学课",
-            3,
-            "",
-            null
-          ]
-        ]
-      },
-      {
-        "title": "艺术史",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
-            "AH 3795",
-            "美洲前哥伦布时期的艺术和建筑",
-            3,
-            "",
-            null
-          ],
-          [
-            "AH 3796",
-            "现代拉丁美洲艺术和建筑史",
-            3,
-            "",
-            null
-          ]
-        ]
-      },
-      {
-        "title": "西班牙文化与语言",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
-            "SPAN 3060",
-            "拉丁美洲短篇小说",
-            3,
-            "",
-            "SPAN 2102"
-          ],
-          [
-            "SPAN 3220",
-            "殖民时期的西班牙文学",
-            3,
-            "",
-            null
-          ],
-          [
-            "SPAN 3225",
-            "拉丁美洲文明一",
-            3,
-            "",
-            "SPAN 2102"
-          ],
-          [
-            "SPAN 3230",
-            "拉丁美洲文明II",
-            3,
-            "",
-            null
-          ],
-          [
-            "SPAN 3235",
-            "西班牙裔女作家",
-            3,
-            "",
-            "SPAN 3102"
-          ],
-          [
-            "SPAN 3240",
-            "波多黎各文化的发展",
-            3,
-            "",
-            "SPAN 2102"
-          ],
-          [
-            "SPAN 3250",
-            "拉丁美洲文学综述一",
-            3,
-            "",
-            "SPAN 3102"
-          ],
-          [
-            "SPAN 3255",
-            "拉丁美洲文学综述二",
-            3,
-            "",
-            "SPAN 3102"
-          ],
-          [
-            "SPAN 4415",
-            "西班牙裔美国小说",
-            3,
-            "",
-            "SPAN 2102"
-          ],
-          [
-            "SPAN 4420",
-            "20世纪西班牙语美洲诗歌",
-            3,
-            "",
-            "SPAN 2102"
-          ],
-          [
-            "SPAN 4425",
-            "西班牙文学论文",
-            3,
-            "",
-            "SPAN 3100 或 SPAN 3102"
-          ],
-          [
-            "SPAN 4600",
-            "现代主义",
-            3,
-            "",
-            "SPAN 2102"
-          ],
-          [
-            null,
-            "以拉丁美洲为主题的西班牙语课",
+            "SOC 2300",
+            "美国族裔和种族群体",
             3,
             "",
             null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-49.pdf"
   },
   {
     "name": "语言学",
@@ -5129,7 +5251,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-health-professions-and-human-services/department-of-communication-sciences-and-disorders/linguistics-minor"
   },
   {
     "name": "音乐",
@@ -5463,7 +5586,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-liberal-arts/department-of-music/music-minor"
   },
   {
     "name": "国家安全研究",
@@ -5521,14 +5645,15 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-business-and-public-management/department-of-professional-security-studies/national-security-studies-minor"
   },
   {
     "name": "物理学",
     "english": "Physics",
     "credits": "19–22",
     "grade": "必修、选修均≥C",
-    "note": "项目页总计19–22，介绍段还写19，按课程表选修3–6学分；如修PHYS 4901，可重复计学分至3次。任一学期可申请。",
+    "note": "必修 16 学分，选修 3–6 学分。",
     "groups": [
       {
         "title": "必修",
@@ -5537,63 +5662,57 @@
         "rows": [
           [
             "PHYS 2095",
-            "物理 I",
+            "物理学 I",
             4,
             "",
-            "MATH 2415 或同等学历"
+            null
           ],
           [
-            "PHYS 2196",
-            "物理二",
+            "PHYS 2096",
+            "物理学 II",
             4,
             "",
-            "PHYS 2095、MATH 3415 成绩为“C”或更高"
+            null
           ],
           [
-            "PHYS 2197",
-            "物理三",
+            "PHYS 2097",
+            "物理学 III",
             4,
             "",
-            "MATH 2416 和 PHYS 2095。 PHYS 2095 需要“C”或更高等级"
+            null
           ],
           [
             "PHYS 4592",
-            "现代物理学",
+            "近代物理学",
             4,
             "",
-            "PHYS 2196"
+            null
           ]
         ]
       },
       {
         "title": "选修",
         "credits": "3–6",
-        "rule": "PHYS 4901最多可重复计学分三次。",
+        "rule": "",
         "rows": [
           [
             "PHYS 4593",
-            "20世纪物理学的里程碑",
+            "物理学里程碑",
             3,
-            "",
-            "PHYS 2095和PHYS 2197或导师许可"
-          ],
-          [
-            null,
-            "或",
-            null,
             "",
             null
           ],
           [
             "PHYS 4901",
-            "独立物理研究",
-            1,
+            "物理学独立研究",
+            "1–3",
             "",
-            "PHYS 2196，赞助教员，并经系主任批准。"
+            null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-57.pdf"
   },
   {
     "name": "法律预科",
@@ -5770,7 +5889,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-liberal-arts/department-of-political-social-and-cultural-sciences/pre-law-minor"
   },
   {
     "name": "公共行政",
@@ -5841,7 +5961,8 @@
         "rule": "另选两门公共行政课程。",
         "rows": []
       }
-    ]
+    ],
+    "document": "Kean-Minor-61.pdf"
   },
   {
     "name": "休闲管理",
@@ -5885,7 +6006,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-health-professions-and-human-services/department-of-health-and-human-performance/recreation-administration/recreation-administration-minor"
   },
   {
     "name": "休闲治疗",
@@ -5964,7 +6086,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-63.pdf"
   },
   {
     "name": "社会学",
@@ -6042,7 +6165,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-65.pdf"
   },
   {
     "name": "西班牙语",
@@ -6085,7 +6209,8 @@
         "rule": "在院系指导下选四门3000–4000级西语课。",
         "rows": []
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-education/department-of-bilingual-tesol-and-world-languages/spanish-minor"
   },
   {
     "name": "言语、语言与听力科学",
@@ -6150,7 +6275,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "officialUrl": "https://kean.smartcatalogiq.com/en/2026-2027/undergraduate-catalog/colleges-programs-by-college/college-of-health-professions-and-human-services/department-of-communication-sciences-and-disorders/speech-language-hearing-sciences-minor"
   },
   {
     "name": "体育与活动管理",
@@ -6264,7 +6390,8 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-68.pdf"
   },
   {
     "name": "统计学",
@@ -6341,7 +6468,7 @@
             null
           ],
           [
-            "MATH 3511",
+            "MATH 2511",
             "博弈与赌博",
             3,
             "源页链接为归档课程；确认替代或是否开课",
@@ -6363,14 +6490,15 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-69.pdf"
   },
   {
     "name": "戏剧",
     "english": "Theatre",
-    "credits": 15,
+    "credits": 19,
     "grade": "单科≥C",
-    "note": "THE 2301须跨两学期修两次。高阶戏剧选修5学分。",
+    "note": "戏剧实验室须跨两个学期修读，每学期 0.5 学分。",
     "groups": [
       {
         "title": "戏剧必修",
@@ -6408,27 +6536,13 @@
         ]
       },
       {
-        "title": "高阶戏剧选修",
-        "credits": 5,
-        "rule": "从3000–4000级戏剧课修5学分。",
-        "rows": [
-          [
-            null,
-            "3000–4000级选修",
-            2,
-            "",
-            null
-          ],
-          [
-            null,
-            "3000–4000级选修",
-            3,
-            "",
-            null
-          ]
-        ]
+        "title": "戏剧选修",
+        "credits": 9,
+        "rule": "其中至少 6 学分须为 3000–4000 级。",
+        "rows": []
       }
-    ]
+    ],
+    "document": "Kean-Minor-71.pdf"
   },
   {
     "name": "城市教育",
@@ -6549,37 +6663,24 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-72.pdf"
   },
   {
     "name": "女性与性别研究",
     "english": "Women's and Gender Studies",
-    "credits": 15,
-    "grade": "单科≥C；获批的转学课程≥B",
-    "note": "两门固定要求由IDWGS 1300和IDWGS课构成；选修9学分须跨至少两个学科。至少两门3000–4000级；转学最多6学分、须B及协调员批准。",
+    "credits": 18,
+    "grade": "单科≥C",
+    "note": "至少两门为 3000–4000 级课程，转入学分最多 9 学分。",
     "groups": [
       {
-        "title": "基础必修",
-        "credits": 6,
-        "rule": "IDWGS 1300，加一门IDWGS课。",
+        "title": "必修",
+        "credits": 3,
+        "rule": "",
         "rows": [
           [
-            "IDWGS 1300",
-            "妇女和性别研究导论简介",
-            3,
-            "",
-            null
-          ],
-          [
-            null,
-            "且",
-            null,
-            "",
-            null
-          ],
-          [
-            "IDWGS",
-            "IDWGS课程",
+            "ID 1300",
+            "妇女与性别研究简介",
             3,
             "",
             null
@@ -6588,56 +6689,113 @@
       },
       {
         "title": "跨学科选修",
-        "credits": 9,
-        "rule": "以下类别至少选两个学科；转学最多6学分，须B及审批。",
-        "rows": []
-      },
-      {
-        "title": "传播学",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
-            "COMM 3630",
-            "性别语言和沟通",
-            3,
-            "",
-            "COMM 1402"
-          ]
-        ]
-      },
-      {
-        "title": "英语文学",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
-            "ENG 3232",
-            "妇女与文学专题",
-            3,
-            "",
-            "ENG 2403"
-          ],
-          [
-            "ENG 4301",
-            "当代加勒比女作家英译及英译",
-            3,
-            "",
-            "ENG 2403 或导师许可"
-          ]
-        ]
-      },
-      {
-        "title": "历史",
-        "credits": null,
-        "rule": "",
+        "credits": 15,
+        "rule": "跨至少三个学科选五门。",
         "rows": [
           [
             "AH 3725",
             "视觉艺术领域的女性",
             3,
             "",
-            "AH 1700 或 AH 1701"
+            null
+          ],
+          [
+            "CJ 3500",
+            "多样性和刑事司法",
+            3,
+            "",
+            null
+          ],
+          [
+            "COMM 3630",
+            "性别语言和沟通",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3200",
+            "非裔美国文学概论",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3205",
+            "东方文学",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3232",
+            "女性与文学专题",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3700",
+            "非裔美国女作家",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3716",
+            "英国女作家-我们",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 3725",
+            "美国族裔文学",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 4419",
+            "伊迪丝·沃顿",
+            3,
+            "",
+            null
+          ],
+          [
+            "ENG 4462",
+            "艾米莉·狄金森",
+            3,
+            "",
+            null
+          ],
+          [
+            "HED 3160",
+            "女性健康视角",
+            3,
+            "",
+            null
+          ],
+          [
+            "HED 3400",
+            "人类性学",
+            3,
+            "",
+            null
+          ],
+          [
+            "HED 3460",
+            "全球女性健康与人权",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 3335",
+            "西方文明中的女性",
+            3,
+            "",
+            null
           ],
           [
             "HIST 3336",
@@ -6647,74 +6805,95 @@
             null
           ],
           [
-            "HIST 3845",
-            "西方传统巫术",
+            "HIST 3843",
+            "历史中的性",
             3,
             "",
             null
-          ]
-        ]
-      },
-      {
-        "title": "心理学",
-        "credits": null,
-        "rule": "",
-        "rows": [
+          ],
+          [
+            "HIST 3845",
+            "西方传统中的巫术",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 4840",
+            "历史上的女性",
+            3,
+            "",
+            null
+          ],
+          [
+            "HIST 4842",
+            "亚洲女性",
+            3,
+            "",
+            null
+          ],
+          [
+            "PHIL 2301",
+            "女权主义哲学",
+            3,
+            "",
+            null
+          ],
+          [
+            "ID 3313",
+            "正义与人权",
+            3,
+            "",
+            null
+          ],
+          [
+            "PSY 2630",
+            "关于偏见和种族主义的心理学观点",
+            3,
+            "",
+            null
+          ],
           [
             "PSY 2640",
             "婚姻与家庭",
             3,
             "",
-            "PSY 1000"
+            null
+          ],
+          [
+            "PSY 3000",
+            "跨文化心理学",
+            3,
+            "",
+            null
           ],
           [
             "PSY 3340",
             "女性心理学",
             3,
             "",
-            "PSY 1000"
-          ]
-        ]
-      },
-      {
-        "title": "公共卫生",
-        "credits": null,
-        "rule": "",
-        "rows": [
+            null
+          ],
           [
-            "HLTH 3160",
-            "妇女的健康观点",
+            "PA 3411",
+            "公共和非营利管理中的关键问题 I",
             3,
             "",
             null
           ],
           [
-            "HLTH 3400",
-            "人类的性欲",
-            3,
-            "",
-            "HED*1225 和 PSY 1000"
-          ],
-          [
-            "HLTH 3460",
-            "妇女的全球健康",
+            "PS 3165",
+            "美国政治生活中的女性",
             3,
             "",
             null
-          ]
-        ]
-      },
-      {
-        "title": "社会学",
-        "credits": null,
-        "rule": "",
-        "rows": [
+          ],
           [
             "SOC 2000",
-            "社会正义引导简介",
+            "社会正义概论",
             3,
             "",
-            "SOC 1000"
+            null
           ],
           [
             "SOC 2100",
@@ -6724,36 +6903,30 @@
             null
           ],
           [
-            "SOC 4301",
-            "性别与社会",
-            3,
-            "",
-            "SOC 1000"
-          ]
-        ]
-      },
-      {
-        "title": "可替代的转学课程",
-        "credits": null,
-        "rule": "",
-        "rows": [
-          [
-            null,
-            "符合条件的转学课程",
+            "SOC 3061",
+            "中国：社会学方法",
             3,
             "",
             null
           ],
           [
-            null,
-            "符合条件的转学课程",
+            "SOC 3420",
+            "环境与社会",
+            3,
+            "",
+            null
+          ],
+          [
+            "SOC 4301",
+            "性别与社会",
             3,
             "",
             null
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-73.pdf"
   },
   {
     "name": "瑜伽研究",
@@ -6838,7 +7011,7 @@
             "BIO 1000"
           ],
           [
-            "EXSC 3515",
+            "HLTH 3515",
             "健康",
             3,
             "",
@@ -6859,7 +7032,7 @@
             null
           ],
           [
-            "ESHC 3231",
+            "HLTH 3231",
             "急救、备灾、心肺复苏/自动体外除颤器",
             3,
             "",
@@ -6909,6 +7082,7 @@
           ]
         ]
       }
-    ]
+    ],
+    "document": "Kean-Minor-74.pdf"
   }
 ]

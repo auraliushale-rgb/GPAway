@@ -486,7 +486,7 @@
     #admin-dashboard-section .ad-btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06) !important; color: var(--ad-ink) !important; }
     #admin-dashboard-section .ad-btn-sm { height: 28px; padding: 0 10px; font-size: 12.5px; }
 
-    /* 精致深色返回按钮（带矢量左箭头） */
+    /* 精致深色返回按钮 */
     #admin-dashboard-section .ad-back-btn {
       appearance: none;
       display: inline-flex;
@@ -503,10 +503,6 @@
       cursor: pointer;
       width: fit-content;
       transition: background-color 140ms var(--ad-ease), border-color 140ms var(--ad-ease), color 140ms var(--ad-ease);
-    }
-    #admin-dashboard-section .ad-back-btn svg {
-      width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.7; fill: none;
-      stroke-linecap: round; stroke-linejoin: round;
     }
     #admin-dashboard-section .ad-back-btn:hover {
       background: var(--ad-raised) !important;
@@ -930,7 +926,6 @@
           <div class="ad-detail-head">
             <div class="ad-detail-head-left">
               <button type="button" id="btn-back-users" class="ad-back-btn">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
                 <span>返回</span>
               </button>
               <div class="ad-detail-title-row">
@@ -969,7 +964,6 @@
           <div class="ad-detail-head">
             <div class="ad-detail-head-left">
               <button type="button" id="btn-back-inbox" class="ad-back-btn">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
                 <span>返回</span>
               </button>
               <h1 class="ad-detail-title" id="inbox-detail-subject">来信详情</h1>

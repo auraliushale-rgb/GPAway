@@ -756,7 +756,7 @@
       const back = document.createElement('button');
       back.type = 'button';
       back.className = 'settings-back-btn';
-      back.textContent = '‹ 返回';
+      back.textContent = '返回';
       back.addEventListener('click', () => window.__gpawayCloseDialog(dialog));
       panel.append(back);
       settingsPageEl.append(panel);

@@ -251,7 +251,7 @@ SUST 1000|可持续性科学导论
     return true
   }
 
-  function openPicker(group, { currentCode, pair, selected, alternatives, title }, trigger, save) {
+  function openPicker(group, { currentCode, pair, selected, alternatives, title, requirement }, trigger, save) {
     if (!picker.open || primary.inert || picker.dataset.closing) return
     const entry = catalog.get(group)
     const visible = alternatives || entry.courses.filter(course => !course.required && (!pair || course.pair === pair))
@@ -262,6 +262,29 @@ SUST 1000|可持续性科学导论
     options.innerHTML = alternatives ? `<ul class="ge-grid" role="list">
       ${visible.map(course => courseOption(course, currentCode, selected)).join('')}
     </ul>` : renderCourses('ge-picker', visible, currentCode, true, selected)
+    if (requirement) {
+      const grid = options.querySelector('ul')
+      const search = document.createElement('input')
+      search.type = 'search'
+      search.placeholder = '搜索课程名称或课号'
+      search.setAttribute('aria-label', search.placeholder)
+      search.style.width = '100%'
+      const note = document.createElement('p')
+      note.textContent = requirement
+      options.prepend(note, search)
+      const normalize = text => text.toLowerCase().replace(/\s/g, '')
+      const filter = () => {
+        const term = normalize(search.value)
+        const checked = form.elements['ge-course']?.value
+        const matches = visible.filter(c => normalize([c.code, c.title, c.en].join(' ')).includes(term))
+        grid.innerHTML = matches.map(c => courseOption(c, checked, selected)).join('') || '<li>暂无符合要求的课程</li>'
+        submit.disabled = !matches.some(c => c.code === checked)
+        error.hidden = true
+      }
+      search.addEventListener('input', filter)
+      search.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault() })
+      if (!visible.length) filter()
+    }
     submit.disabled = !eligible.some(course => course.code === form.elements['ge-course']?.value)
     error.hidden = true
     showPanel(form, true)

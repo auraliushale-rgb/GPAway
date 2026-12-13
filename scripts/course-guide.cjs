@@ -38,14 +38,20 @@ const page=edit('index.html',[
  ['<button data-usview="minor"', '<button data-usview="guide">课程导览</button>\n              <button data-usview="minor"'],
  ['<button type="button" class="m-pill" data-m-view="minor"', '<button type="button" class="m-pill" data-m-view="guide" aria-selected="false">课程导览</button>\n              <button type="button" class="m-pill" data-m-view="minor"'],
  ['</head>', '<link rel="stylesheet" href="./assets/guide.css?v=10"></head>'],
- ['<script src="./assets/core-app.js?v=20261212-actions" defer></script>','<script src="./assets/guide.js?v=10" defer></script><script src="./assets/core-app.js?v=20261212-guide5" defer></script>']
+ ['<script src="./assets/core-app.js?v=20261212-actions" defer></script>','<script src="./assets/guide.js?v=11" defer></script><script src="./assets/core-app.js?v=20261213-minors" defer></script>']
 ])
+let minorCatalog=[]
 if(!offline){
  const data=z.gunzipSync(Buffer.from(fs.readFileSync('scripts/catalog.b64','ascii'),'base64'))
  if(JSON.parse(data).length!==4553)throw Error('Incomplete catalog')
+ minorCatalog=JSON.parse(data).filter(c=>c.w).map(({id,subject,w})=>({
+   code:id,subject,title:w.cn||w.en,en:w.en,credits:Number.parseInt(w.credit,10)
+ }))
  fs.writeFileSync('assets/course-data.json',data)
 }
-fs.writeFileSync(offline?'core-test.js':'assets/core-app.js',core)
+// Registration records must resolve course IDs before the first page renders.
+const minors=JSON.parse(fs.readFileSync('assets/kean-minors.json','utf8'))
+fs.writeFileSync(offline?'core-test.js':'assets/core-app.js', 'const minorCatalog = '+JSON.stringify(minorCatalog)+';\nconst keanMinors = '+JSON.stringify(minors)+';\n'+core)
 fs.writeFileSync(offline?'guide-test.html':'index.html',page)
 
 const router=edit(offline?'auth10.js':'assets/compliance-auth-patch.js',[

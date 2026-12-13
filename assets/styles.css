@@ -1204,24 +1204,24 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
   gap: 24px;
 }
 .minor-campuses > .cg { gap: 10px; }
+#registration-options .minor-credit-heading { margin-bottom: 12px; }
 .minor-campuses h3 {
   margin: 0;
   padding: 11px 16px;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.45;
-  color: var(--cg-accent);
-  background: #e5f1ff;
-  border: 1px solid #b5d5fa;
+  color: #22242a;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, .06);
   border-radius: 13px;
-}
-[data-theme=dark] .minor-campuses h3 {
-  background: #142e50;
-  border-color: #345e90;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .04);
 }
 .minor-campuses .cg-tile strong { display: block; overflow: visible; }
 .minor-campuses + .minor-credit-heading { justify-content: flex-start; scroll-margin-top: 85px; }
-#kean-requirements .minor-course { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.minor-rule { padding: 8px 14px; color: var(--ink-secondary); font-size: 14px; }
+#kean-requirements .minor-course { overflow-wrap: anywhere; }
+#kean-requirements .minor-course > div:first-child { min-width: 0; }
 #kean-requirements, #minor-requirements { display: grid; gap: 16px; }
 .minor-overview { padding: 16px var(--panel-padding); }
 .minor-credit-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
