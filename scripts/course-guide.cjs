@@ -32,7 +32,7 @@ const core=edit(offline?'core.js':'assets/core-app.js',[
  ['function filterCourses() {',"function filterCourses() {\n    if(system === 'China' ? chinaGuide : usView === 'guide') return"]
 ])
 const page=edit('index.html',[
- ['compliance-auth-patch.js?v=20261211-login-feedback','compliance-auth-patch.js?v=guide11'],
+ ['compliance-auth-patch.js?v=20261211-login-feedback','compliance-auth-patch.js?v=landing1'],
  ['<button data-system="China">中方课程</button>', '<div class="nav-branch"><div class="nav-branch-label">中方课程</div><div class="course-navigation-views" role="group" aria-label="中方课程分类"><button data-system="China">课程记录</button><button data-system="China" data-cn-guide="1">课程导览</button></div></div>'],
  ['<div class="m-subpills-wrap" id="m-us-subpills-wrap">','<div id="cg-cn-mobile" role="group" aria-label="中方课程分类" hidden><button type="button" class="m-pill" data-system="China">课程记录</button><button type="button" class="m-pill" data-system="China" data-cn-guide="1">课程导览</button></div><div class="m-subpills-wrap" id="m-us-subpills-wrap">'],
  ['<button data-usview="minor"', '<button data-usview="guide">课程导览</button>\n              <button data-usview="minor"'],

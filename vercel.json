@@ -46,6 +46,14 @@
       "dest": "/privacy.html"
     },
     {
+      "src": "^/$",
+      "dest": "/welcome.html"
+    },
+    {
+      "src": "^/app/?$",
+      "dest": "/index.html"
+    },
+    {
       "src": "^/account/suspended/?$",
       "dest": "/suspended.html"
     },

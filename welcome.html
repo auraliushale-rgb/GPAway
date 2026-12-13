@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) location.replace('/app'+location.search+location.hash)
+</script>
+<title>GPAway · 看见成绩之外</title>
+<meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
+<link rel="icon" href="/favicon.png">
+<link rel="preload" href="/assets/gpaway-horizon.jpg" as="image">
+<style>
+@font-face{font-family:Song;src:url(/assets/fonts/noto-serif-sc-Regular.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;background:#050505}
+body{margin:0;color:#20201f;font:16px/1.7 "Times New Roman","Songti SC",SimSun,Song,serif;background:#faf9f6}
+a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
+button{background:none;border:none;padding:0}
+a,button{transition:opacity .25s,background .25s}
+a:hover,button:hover{opacity:.76}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.wrap{width:min(88%,1280px);margin:auto}
+.hero{position:relative;background:#000;color:white;isolation:isolate}
+header,.controls,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:24px}
+header{position:absolute;inset:0 0 auto;z-index:2;background:linear-gradient(#000a,transparent);padding:26px 6% 48px}
+.logo{display:block;width:128px;height:auto;filter:brightness(0) invert(1)}
+nav{font-size:14px;gap:34px}
+.pill{display:inline-flex;align-items:center;justify-content:center;padding:9px 24px;border-radius:100px;background:white;color:#171717;white-space:nowrap}
+video{display:block;width:100%;height:clamp(460px,56.25vw,87svh);object-fit:contain;background:black}
+.controls{position:absolute;inset:auto 0 0;padding:64px 6% 22px;background:linear-gradient(transparent,#000b);gap:18px}
+.controls button{display:grid;place-items:center;width:32px;height:40px;flex:none}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.time{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+input{flex:1;min-width:0;appearance:none;background:transparent;height:30px;cursor:pointer;margin:0}
+input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,white var(--progress,0%),#ffffff55 0)}
+input::-webkit-slider-thumb{appearance:none;background:white;border-radius:50%;width:9px;height:9px;margin-top:-3.5px}
+input::-moz-range-progress{background:white}
+.hero:fullscreen video{height:100vh}
+.hero:fullscreen header{display:none}
+.intro{padding:clamp(60px,8vw,132px) 0;display:grid;grid-template-columns:1.3fr 1fr;gap:36px;align-items:center}
+h1,h2,p{margin:0;font-weight:400}
+h1{font-size:clamp(36px,5vw,78px);letter-spacing:-.045em;line-height:1.32}
+.en{font-size:clamp(18px,2vw,30px);font-style:italic;color:#786e60;margin-top:12px}
+.intro article{max-width:28em;justify-self:end}
+.intro article p{font-size:clamp(16px,1.35vw,21px);line-height:2;color:#524e48}
+.dark{background:#21211f;color:white;margin-top:26px;padding:12px 30px}
+#features{border-block:1px solid #dedbd4;padding:64px 0 84px}
+h2{font-size:clamp(27px,3vw,48px)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:35px}
+.grid a{display:flex;flex-direction:column;background:white;border:1px solid #e9e6de;border-radius:20px;padding:clamp(20px,2.4vw,38px);transition:transform .35s,box-shadow .35s}
+.grid a:hover{transform:translateY(-4px);box-shadow:0 12px 32px #4132200b;opacity:1}
+.grid small{font-style:italic;color:#796d5a;font-size:17px}
+.grid strong{font-size:24px;margin:30px 0 10px;font-weight:400}
+.grid p{color:#625e58;font-size:15px}
+footer{padding:32px 0 44px;font-size:14px;color:#665f55;flex-wrap:wrap}
+@media(max-width:760px){
+ header{position:relative;padding:20px 5%}.logo{width:105px}nav{gap:16px;font-size:13px}nav .pill{padding:7px 15px}
+ video{height:auto;aspect-ratio:16/9}.controls{position:relative;padding:8px 5% 16px;gap:9px}.time{font-size:12px}
+ .intro,.grid{grid-template-columns:1fr;gap:20px}.intro article{justify-self:start}.intro{padding:48px 0}
+ #features{padding:40px 0}.grid strong{margin:12px 0 6px}footer{gap:12px}
+}
+@media(max-width:365px){header nav a:first-child{display:none}}
+@media(prefers-reduced-motion:no-preference){.intro,header{animation:rise .8s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(10px)}}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section class="hero" aria-label="GPAway 品牌短片">
+<header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><nav><a href="#features">功能介绍</a><a class="pill" href="/app">开始使用</a></nav></header>
+<video muted playsinline preload="metadata" poster="/assets/gpaway-horizon.jpg" src="/assets/gpaway-film.mp4" aria-label="GPAway 品牌短片，See beyond the grade" controls></video>
+<div class="controls">
+<button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path d="M6 4L19 12 6 20Z"/></svg></button>
+<span class="time">0:00 / 0:20</span>
+<input type="range" min="0" max="100" step="0.1" value="0" aria-label="播放进度">
+<button id="sound" aria-label="开启声音"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M17 10L22 15M22 10L17 15"/></svg></button>
+<button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
+</div>
+</section>
+<div class="wrap">
+<section class="intro">
+<div><h1>看见成绩之外。</h1><p class="en" lang="en">See beyond the grade.</p></div>
+<article><p>这学期修了多少学分？下学期能选哪些课？在 GPAway，把成绩、课程与辅修要求放在一起，规划接下来的每个学期。</p><a class="pill dark" href="/app">进入 GPAway</a></article>
+</section>
+<section id="features">
+<h2>从这一学期，到毕业。</h2>
+<div class="grid">
+<a href="/courses/us/registered"><div class="row"><small>01 &nbsp; Academic record</small><span>↗</span></div><strong>记录成绩</strong><p>按学期整理已注册的课程，记录成绩，查看 GPA 和已修学分。</p></a>
+<a href="/courses/us/guide"><div class="row"><small>02 &nbsp; Course guide</small><span>↗</span></div><strong>查找课程</strong><p>用课号或中英文名称搜索两校课程，提前了解先修条件与排课学期。</p></a>
+<a href="/courses/us/minor"><div class="row"><small>03 &nbsp; Minor requirements</small><span>↗</span></div><strong>规划辅修</strong><p>对照必修与选修要求，看看已修课程能满足哪些条件，还差多少学分。</p></a>
+</div>
+</section>
+<footer><span>© GPAway</span><nav><a href="/legal/terms">服务条款</a><a href="/legal/privacy">隐私政策</a></nav></footer>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s),v=$('video'),hero=$('.hero'),seek=$('input'),play=$('#play'),full=$('#full'),sound=$('#sound')
+const start=()=>v.play().catch(()=>{})
+v.controls=false
+play.onclick=v.onclick=()=>v.paused?start():v.pause()
+function sync(){
+ play.setAttribute('aria-label',v.paused?'播放':'暂停')
+ $('#play path').setAttribute('d',v.paused?'M6 4L19 12 6 20Z':'M8 5V19M16 5V19')
+}
+v.onplay=v.onpause=sync
+const clock=n=>'0:'+String(Math.floor(n)).padStart(2,'0')
+v.ontimeupdate=()=>{
+ if(!v.duration)return
+ seek.value=100*v.currentTime/v.duration
+ seek.style.setProperty('--progress',seek.value+'%')
+ $('.time').textContent=clock(v.currentTime)+' / '+clock(v.duration)
+}
+seek.oninput=()=>{if(v.duration)v.currentTime=v.duration*seek.value/100}
+sound.onclick=()=>{
+ v.muted=!v.muted
+ sound.setAttribute('aria-label',v.muted?'开启声音':'静音')
+ $('#wave').setAttribute('d',v.muted?'M17 10L22 15M22 10L17 15':'M16 9Q19 12 16 15M19 5Q25 12 19 19')
+ if(!v.muted&&v.paused)start()
+}
+full.onclick=()=>document.fullscreenElement?document.exitFullscreen():hero.requestFullscreen?hero.requestFullscreen():v.webkitEnterFullscreen?.()
+document.onfullscreenchange=()=>full.setAttribute('aria-label',document.fullscreenElement?'退出全屏':'全屏')
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData)start()
+</script>
+</body>
+</html>

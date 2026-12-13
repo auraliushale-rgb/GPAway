@@ -105,7 +105,7 @@
           const sub = p.slice('/settings/'.length);
           document.querySelector('[data-page="settings"]')?.click();
           document.querySelector(`[data-settings-open="${sub}"]`)?.click();
-        } else if (p === '/') {
+        } else if (p === '/' || p === '/app') {
           document.querySelector('[data-page="home"]')?.click();
         }
       } finally {
@@ -117,7 +117,7 @@
       if (syncingFromPath || appShell.hidden) return;
       const t = e.target.closest('button, a');
       if (!t) return;
-      if (t.matches('[data-page="home"]')) setAppPath('/');
+      if (t.matches('[data-page="home"]')) setAppPath('/app');
       else if (t.matches('[data-page="settings"]')) setAppPath('/settings');
       else if (t.matches('[data-usview="registered"], [data-m-view="registered"]')) setAppPath('/courses/us/registered');
       else if (t.matches('[data-usview="planned"], [data-m-view="planned"]')) setAppPath('/courses/us/planned');
