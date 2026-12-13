@@ -31,19 +31,14 @@ header .logo{filter:brightness(0) invert(1)}
 nav{font-size:14px;gap:32px}
 .pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:#212122;color:white;white-space:nowrap}
 .shell{overflow:hidden;background:#000}
-.shell svg{display:block;width:100%;height:auto}
-.shell .glow{opacity:0;mix-blend-mode:soft-light}
+.shell-scene{position:relative;aspect-ratio:1600/654;transform-origin:50% 56%}
+.shell-scene video,.shell-scene img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.shell-scene img{pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
- .shell svg{transform-origin:50% 57%;animation:shell-drift 16s ease-in-out infinite alternate}
- .shell .glow{animation:shell-light 21s ease-in-out infinite alternate}
- @keyframes shell-drift{from{transform:scale(1)}to{transform:scale(1.035)}}
- @keyframes shell-light{
-  from{transform:translateX(-540px);opacity:.12}
-  50%{opacity:.24}
-  to{transform:translateX(540px);opacity:.15}
- }
+ .shell-scene{animation:camera 8s ease-in-out infinite}
+ @keyframes camera{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
 }
-@media(max-width:780px){.shell svg{width:150%;margin-left:-25%}}
+@media(max-width:780px){.shell-scene{width:145%;margin-left:-22.5%}}
 body{background:white}
 h1,h2,p{margin:0;font-weight:400}
 .intro{text-align:center;padding:clamp(54px,7vw,100px) 0}
@@ -78,14 +73,22 @@ footer{padding:32px 0;color:#656565;flex-wrap:wrap;font-size:14px}
 <header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><nav><a href="#features">功能介绍</a><a class="pill" href="/app">开始使用</a></nav></header>
 <main>
 <section class="shell" lang="en">
-<svg viewBox="0 0 1962 801" role="img" aria-label="See beyond the grade">
-<image href="/assets/shell.webp" width="1962" height="801"/>
-<defs>
-<radialGradient id="light"><stop stop-color="#fff1cc"/><stop offset="1" stop-color="#fff1cc" stop-opacity="0"/></radialGradient>
-</defs>
-<ellipse class="glow" cx="981" cy="610" rx="770" ry="395" fill="url(#light)" aria-hidden="true"/>
-<image href="/assets/grade-lettering.svg" width="1962" height="801"/>
-</svg>
+<div class="shell-scene">
+<video muted loop playsinline disablepictureinpicture poster="/assets/shell.webp" aria-hidden="true"></video>
+<img src="/assets/grade-lettering.svg" alt="See beyond the grade">
+</div>
+<script>
+const scene=document.querySelector('.shell-scene video')
+const still=matchMedia('(prefers-reduced-motion:reduce)')
+function updateFilm(){
+ if(still.matches){scene.removeAttribute('src');scene.load();return}
+ scene.muted=true
+ scene.src='/assets/shell-light.mp4'
+ scene.play().catch(()=>{})
+}
+updateFilm()
+still.addEventListener('change',updateFilm)
+</script>
 </section>
 <section class="intro wrap">
 <h1>看见成绩之外。</h1>
