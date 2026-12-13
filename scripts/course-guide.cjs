@@ -32,7 +32,7 @@ const core=edit(offline?'core.js':'assets/core-app.js',[
  ['function filterCourses() {',"function filterCourses() {\n    if(system === 'China' ? chinaGuide : usView === 'guide') return"]
 ])
 const page=edit('index.html',[
- ['compliance-auth-patch.js?v=20261211-login-feedback','compliance-auth-patch.js?v=landing1'],
+ ['compliance-auth-patch.js?v=20261211-login-feedback','compliance-auth-patch.js?v=routes2'],
  ['<button data-system="China">中方课程</button>', '<div class="nav-branch"><div class="nav-branch-label">中方课程</div><div class="course-navigation-views" role="group" aria-label="中方课程分类"><button data-system="China">课程记录</button><button data-system="China" data-cn-guide="1">课程导览</button></div></div>'],
  ['<div class="m-subpills-wrap" id="m-us-subpills-wrap">','<div id="cg-cn-mobile" role="group" aria-label="中方课程分类" hidden><button type="button" class="m-pill" data-system="China">课程记录</button><button type="button" class="m-pill" data-system="China" data-cn-guide="1">课程导览</button></div><div class="m-subpills-wrap" id="m-us-subpills-wrap">'],
  ['<button data-usview="minor"', '<button data-usview="guide">课程导览</button>\n              <button data-usview="minor"'],
@@ -56,17 +56,13 @@ fs.writeFileSync(offline?'core-test.js':'assets/core-app.js', 'const minorCatalo
 fs.writeFileSync(offline?'guide-test.html':'index.html',page)
 
 const router=edit(offline?'auth10.js':'assets/compliance-auth-patch.js',[
- ["} else if (p === '/courses/china') {",`} else if (p === '/courses/us/guide') {
+ ["} else if (p === '/app/courses/china') {",`} else if (p === '/app/courses/us/guide') {
           document.querySelector('#course-navigation [data-usview="guide"]')?.click();
-        } else if (p === '/courses/china/guide') {
+        } else if (p === '/app/courses/china/guide') {
           document.querySelector('#course-navigation [data-cn-guide]')?.click();
-        } else if (p === '/courses/china') {`],
- ["else if (t.matches('[data-usview=\"minor\"],",`else if (t.matches('[data-usview="guide"], [data-m-view="guide"]')) setAppPath('/courses/us/guide');
-      else if (t.matches('[data-cn-guide]')) setAppPath('/courses/china/guide');
+        } else if (p === '/app/courses/china') {`],
+ ["else if (t.matches('[data-usview=\"minor\"],",`else if (t.matches('[data-usview="guide"], [data-m-view="guide"]')) setAppPath('/app/courses/us/guide');
+      else if (t.matches('[data-cn-guide]')) setAppPath('/app/courses/china/guide');
       else if (t.matches('[data-usview="minor"],`]
 ])
 fs.writeFileSync(offline?'router-test.js':'assets/compliance-auth-patch.js',router)
-if(!offline)for(const route of ['courses/us/guide','courses/china/guide']){
- fs.mkdirSync(route,{recursive:true})
- fs.writeFileSync(route+'/index.html',page)
-}

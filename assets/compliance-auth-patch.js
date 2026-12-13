@@ -68,7 +68,7 @@
     });
   }
 
-  // 4c. 主站课程与设置视图友好路径路由同步（/courses/*、/settings/*）
+  // 4c. 主站课程与设置视图统一归口路由同步（/app、/app/courses/*、/app/settings/*）
   const appShell = document.getElementById('app-shell');
   if (appShell) {
     let syncingFromPath = false;
@@ -84,33 +84,47 @@
       } catch {}
     }
 
+    /** 规范化路径（去掉尾斜杠，并将旧的 /courses/*、/settings/* 映射至 /app/*）。 */
+    function normalizeAppPath(rawPath) {
+      const trimmed = (rawPath || '/app').replace(/\/+$/, '') || '/';
+      if (trimmed === '/' || trimmed === '/app') return '/app';
+      if (trimmed.startsWith('/app/')) return trimmed;
+      if (trimmed === '/courses' || trimmed.startsWith('/courses/')) return '/app' + trimmed;
+      if (trimmed === '/settings' || trimmed.startsWith('/settings/')) return '/app' + trimmed;
+      return '/app';
+    }
+
     /** 根据当前 URL 路径自动切换到主站对应的课程或设置视图。 */
     function applyPathToApp() {
       if (appShell.hidden || isOAuthUrl()) return;
-      const p = (location.pathname || '/').replace(/\/+$/, '') || '/';
+      const p = normalizeAppPath(location.pathname);
+      let canonical = p;
       syncingFromPath = true;
       try {
-        if (p === '/courses' || p === '/courses/us' || p === '/courses/us/registered') {
+        if (p === '/app/courses' || p === '/app/courses/us' || p === '/app/courses/us/registered') {
+          canonical = '/app/courses/us/registered';
           document.querySelector('[data-usview="registered"]')?.click();
-        } else if (p === '/courses/us/planned') {
+        } else if (p === '/app/courses/us/planned') {
           document.querySelector('[data-usview="planned"]')?.click();
-        } else if (p === '/courses/us/minor') {
+        } else if (p === '/app/courses/us/minor') {
           document.querySelector('[data-usview="minor"]')?.click();
-        } else if (p === '/courses/china') {
+        } else if (p === '/app/courses/china') {
           document.querySelector('[data-system="China"]')?.click();
-        } else if (p === '/settings') {
+        } else if (p === '/app/settings') {
           document.querySelector('[data-page="settings"]')?.click();
           document.querySelector('[data-settings-back]')?.click();
-        } else if (p.startsWith('/settings/')) {
-          const sub = p.slice('/settings/'.length);
+        } else if (p.startsWith('/app/settings/')) {
+          const sub = p.slice('/app/settings/'.length);
           document.querySelector('[data-page="settings"]')?.click();
           document.querySelector(`[data-settings-open="${sub}"]`)?.click();
-        } else if (p === '/' || p === '/app') {
+        } else {
+          canonical = '/app';
           document.querySelector('[data-page="home"]')?.click();
         }
       } finally {
         syncingFromPath = false;
       }
+      if (location.pathname !== canonical) setAppPath(canonical, false);
     }
 
     document.addEventListener('click', (e) => {
@@ -118,18 +132,18 @@
       const t = e.target.closest('button, a');
       if (!t) return;
       if (t.matches('[data-page="home"]')) setAppPath('/app');
-      else if (t.matches('[data-page="settings"]')) setAppPath('/settings');
-      else if (t.matches('[data-usview="registered"], [data-m-view="registered"]')) setAppPath('/courses/us/registered');
-      else if (t.matches('[data-usview="planned"], [data-m-view="planned"]')) setAppPath('/courses/us/planned');
-      else if (t.matches('[data-usview="minor"], [data-m-view="minor"]')) setAppPath('/courses/us/minor');
-      else if (t.matches('[data-system="China"], [data-m-sys="China"]')) setAppPath('/courses/china');
-      else if (t.matches('[data-m-sys="US"]')) setAppPath('/courses/us/registered');
-      else if (t.matches('[data-start="US"]')) setAppPath('/courses/us/registered');
+      else if (t.matches('[data-page="settings"]')) setAppPath('/app/settings');
+      else if (t.matches('[data-usview="registered"], [data-m-view="registered"]')) setAppPath('/app/courses/us/registered');
+      else if (t.matches('[data-usview="planned"], [data-m-view="planned"]')) setAppPath('/app/courses/us/planned');
+      else if (t.matches('[data-usview="minor"], [data-m-view="minor"]')) setAppPath('/app/courses/us/minor');
+      else if (t.matches('[data-system="China"], [data-m-sys="China"]')) setAppPath('/app/courses/china');
+      else if (t.matches('[data-m-sys="US"]')) setAppPath('/app/courses/us/registered');
+      else if (t.matches('[data-start="US"]')) setAppPath('/app/courses/us/registered');
       else if (t.matches('[data-settings-open]')) {
         const sub = t.getAttribute('data-settings-open');
-        if (sub) setAppPath('/settings/' + sub);
+        if (sub) setAppPath('/app/settings/' + sub);
       } else if (t.matches('[data-settings-back]')) {
-        setAppPath('/settings');
+        setAppPath('/app/settings');
       }
     });
 

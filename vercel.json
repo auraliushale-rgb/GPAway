@@ -21,7 +21,7 @@
       "continue": true
     },
     {
-      "src": "^/(?:scripts(?:/.*)?|supabase(?:/.*)?|api/_lib(?:/.*)?|assets/(?:cloud-account-entry\\.js|glisse-ui\\.jsx))$",
+      "src": "^/(?:scripts(?:/.*)?|supabase(?:/.*)?|docs(?:/.*)?|api/_lib(?:/.*)?|assets/(?:cloud-account-entry\\.js|glisse-ui\\.jsx))$",
       "status": 404,
       "dest": "/404"
     },
@@ -36,6 +36,19 @@
       "dest": "/admin.html"
     },
     {
+      "src": "^/(?!api/|assets/|\\.well-known/|favicon\\.png$|apple-touch-icon\\.png$).+",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.gpaway.cn"
+        }
+      ],
+      "status": 302,
+      "headers": {
+        "Location": "https://admin.gpaway.cn/"
+      }
+    },
+    {
       "src": "^/(?:login|portal(?:/(?:export|delete|history|account-log))?)?/?$",
       "has": [
         {
@@ -46,12 +59,115 @@
       "dest": "/privacy.html"
     },
     {
+      "src": "^/legal/(terms|privacy)/?$",
+      "has": [
+        {
+          "type": "host",
+          "value": "privacy.gpaway.cn"
+        }
+      ],
+      "status": 301,
+      "headers": {
+        "Location": "https://gpaway.cn/legal/$1"
+      }
+    },
+    {
+      "src": "^/(?!api/|assets/|\\.well-known/|favicon\\.png$|apple-touch-icon\\.png$).+",
+      "has": [
+        {
+          "type": "host",
+          "value": "privacy.gpaway.cn"
+        }
+      ],
+      "status": 302,
+      "headers": {
+        "Location": "https://privacy.gpaway.cn/"
+      }
+    },
+    {
+      "src": "^/admin(?:\\.html)?/?$",
+      "status": 301,
+      "headers": {
+        "Location": "https://admin.gpaway.cn/"
+      }
+    },
+    {
+      "src": "^/privacy\\.html$",
+      "status": 301,
+      "headers": {
+        "Location": "https://privacy.gpaway.cn/"
+      }
+    },
+    {
+      "src": "^/welcome\\.html$",
+      "status": 301,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/index\\.html$",
+      "status": 301,
+      "headers": {
+        "Location": "/app"
+      }
+    },
+    {
+      "src": "^/terms\\.html$",
+      "status": 301,
+      "headers": {
+        "Location": "/legal/terms"
+      }
+    },
+    {
+      "src": "^/suspended\\.html$",
+      "status": 301,
+      "headers": {
+        "Location": "/account/suspended"
+      }
+    },
+    {
+      "src": "^/appeal\\.html$",
+      "status": 301,
+      "headers": {
+        "Location": "/account/appeal"
+      }
+    },
+    {
       "src": "^/$",
       "dest": "/welcome.html"
     },
     {
-      "src": "^/app/?$",
+      "src": "^/app(?:/(?:courses(?:/(?:us(?:/(?:registered|planned|minor|guide))?|china(?:/guide)?)?)?|settings(?:/(?:profile|sync|term|rules|backup))?)?)?/?$",
       "dest": "/index.html"
+    },
+    {
+      "src": "^/courses/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/app/courses/us/registered"
+      }
+    },
+    {
+      "src": "^/courses/(.+)$",
+      "status": 301,
+      "headers": {
+        "Location": "/app/courses/$1"
+      }
+    },
+    {
+      "src": "^/settings/?$",
+      "status": 301,
+      "headers": {
+        "Location": "/app/settings"
+      }
+    },
+    {
+      "src": "^/settings/(.+)$",
+      "status": 301,
+      "headers": {
+        "Location": "/app/settings/$1"
+      }
     },
     {
       "src": "^/account/suspended/?$",
@@ -81,15 +197,10 @@
     },
     {
       "src": "^/(terms|privacy)/?$",
-      "dest": "/terms.html"
-    },
-    {
-      "src": "^/(?:courses(?:/(?:us(?:/(?:registered|planned|minor))?|china))?|settings(?:/(?:profile|sync|term|rules|backup))?)/?$",
-      "dest": "/index.html"
-    },
-    {
-      "src": "^/(?:scripts/(?:apply-privacy-approval\\.js|privacy-approval\\.patch)|supabase/migrations/20261210173000_privacy_login_log\\.sql)$",
-      "status": 404
+      "status": 301,
+      "headers": {
+        "Location": "/legal/$1"
+      }
     },
     {
       "handle": "filesystem"
