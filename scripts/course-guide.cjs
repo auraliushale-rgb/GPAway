@@ -38,14 +38,15 @@ const page=edit('index.html',[
  ['<button data-usview="minor"', '<button data-usview="guide">课程导览</button>\n              <button data-usview="minor"'],
  ['<button type="button" class="m-pill" data-m-view="minor"', '<button type="button" class="m-pill" data-m-view="guide" aria-selected="false">课程导览</button>\n              <button type="button" class="m-pill" data-m-view="minor"'],
  ['</head>', '<link rel="stylesheet" href="./assets/guide.css?v=10"></head>'],
- ['<script src="./assets/core-app.js?v=20261212-actions" defer></script>','<script src="./assets/guide.js?v=11" defer></script><script src="./assets/core-app.js?v=20261213-minors" defer></script>']
+ ['<script src="./assets/core-app.js?v=20261212-actions" defer></script>','<script src="./assets/guide.js?v=11" defer></script><script src="./assets/core-app.js?v=20261213-catalog" defer></script>']
 ])
 let minorCatalog=[]
 if(!offline){
  const data=z.gunzipSync(Buffer.from(fs.readFileSync('scripts/catalog.b64','ascii'),'base64'))
  if(JSON.parse(data).length!==4553)throw Error('Incomplete catalog')
- minorCatalog=JSON.parse(data).filter(c=>c.w).map(({id,subject,w})=>({
-   code:id,subject,title:w.cn||w.en,en:w.en,credits:Number.parseInt(w.credit,10)
+ minorCatalog=JSON.parse(data).map(({id,subject,w,u})=>({
+   code:id,subject,title:(w||u).cn||(w||u).en,en:(w||u).en,credits:Number.parseFloat((w||u).credit),
+   campus:w?(u?'两校':'温肯'):'美肯',alias:w&&u?[u.cn,u.en].join(' '):''
  }))
  fs.writeFileSync('assets/course-data.json',data)
 }

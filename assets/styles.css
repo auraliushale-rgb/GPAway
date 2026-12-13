@@ -5113,3 +5113,56 @@ button.email-resend[data-login-spinner]::after {
 }
 
 #cloud-email-old-label, #cloud-email-new-label { overflow-wrap: anywhere; }
+.registration-source { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.minor-block + .minor-block { margin-top: 20px; }
+.minor-block h4 {
+  margin: 0 0 9px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  color: var(--ink-strong);
+}
+.minor-block h4 span {
+  padding: 3px 10px;
+  font-size: 13px;
+  border: 1px solid var(--separator);
+  background: white;
+  border-radius: 20px;
+}
+.minor-block > div { background: rgb(255 255 255 / 65%); border-radius: var(--radius-md); }
+#registration-dialog:has(#ge-picker-form:not([hidden]) .minor-picker) { height: fit-content; }
+#registration-dialog:has(#ge-picker-form:not([hidden]) .minor-picker) .registration-layers { flex: 0 1 auto; }
+#ge-picker-form:has(.minor-picker) { height: auto; max-height: min(760px, var(--dialog-height)); }
+#ge-picker-options.minor-picker { display: grid; gap: 14px; }
+.minor-picker > p { font-size: 14px; line-height: 1.65; color: var(--ink-secondary); margin: 0; }
+#registration-options [data-all-search] { width: 100%; margin-bottom: 14px; }
+[data-all-results], .minor-picker .ge-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 196px), 1fr));
+  gap: 9px;
+  margin: 0;
+}
+[data-all-results] > button { grid-column: 1 / -1; justify-self: center; }
+#registration-dialog :is(.minor-picker, [data-all-results]) .ge-choice {
+  height: 100%;
+  padding: 12px;
+  background: rgb(255 255 255 / 70%);
+  color: var(--ink-strong);
+  transition: background 180ms, border-color 180ms, box-shadow 180ms;
+}
+#registration-dialog :is(.minor-picker, [data-all-results]) .ge-choice:has(input:checked) {
+  background: white;
+  border-color: var(--ink-secondary);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 8%);
+}
+[data-all-results] label:has(input:disabled) { opacity: .6; cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .minor-picker .ge-grid li, [data-all-results] > label, .minor-block {
+    animation: minor-appear 240ms ease-out both;
+  }
+  @keyframes minor-appear { from { opacity: 0; transform: translateY(5px); } }
+}
+@media (max-width: 480px) {
+  .registration-source > .button { padding-inline: 2px; font-size: 13px; }
+}

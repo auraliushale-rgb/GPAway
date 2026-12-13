@@ -262,6 +262,7 @@ SUST 1000|可持续性科学导论
     options.innerHTML = alternatives ? `<ul class="ge-grid" role="list">
       ${visible.map(course => courseOption(course, currentCode, selected)).join('')}
     </ul>` : renderCourses('ge-picker', visible, currentCode, true, selected)
+    options.classList.toggle('minor-picker', !!requirement)
     if (requirement) {
       const grid = options.querySelector('ul')
       const search = document.createElement('input')
@@ -276,6 +277,7 @@ SUST 1000|可持续性科学导论
       const filter = () => {
         const term = normalize(search.value)
         const checked = form.elements['ge-course']?.value
+        window.__gpawayRevealPanel(grid, 0)
         const matches = visible.filter(c => normalize([c.code, c.title, c.en].join(' ')).includes(term))
         grid.innerHTML = matches.map(c => courseOption(c, checked, selected)).join('') || '<li>暂无符合要求的课程</li>'
         submit.disabled = !matches.some(c => c.code === checked)
