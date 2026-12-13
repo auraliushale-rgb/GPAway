@@ -1609,10 +1609,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     list.innerHTML = `
       <div class="minor-campuses">
         <section class="cg"><h3>温州肯恩大学辅修</h3>
-          <div class="minor-tiles">${cards(minorPlans, 'wku')}</div>
+          <div class="ge-grid">${cards(minorPlans, 'wku')}</div>
         </section>
         <section class="cg"><h3>美国肯恩大学辅修</h3>
-          <div class="minor-tiles" id="kean-tiles" aria-live="polite">正在加载…</div>
+          <div class="ge-grid" id="kean-tiles" aria-live="polite">正在加载…</div>
         </section>
       </div>
       <div class="minor-credit-heading" hidden>
