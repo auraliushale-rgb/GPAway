@@ -9,7 +9,7 @@ if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_to
 <title>GPAway · 看见成绩之外</title>
 <meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
 <link rel="icon" href="/favicon.png">
-<link rel="preload" href="/assets/grade-loop.jpg" as="image">
+<link rel="preload" href="/assets/gpaway-horizon.jpg" as="image">
 <style>
 @font-face{font-family:Song;src:url(/assets/fonts/noto-serif-sc-Regular.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
@@ -23,12 +23,22 @@ a:hover,button:hover{opacity:.76}
 
 .wrap{width:min(86%,1120px);margin:auto}
 header,nav,footer,.line,.tabs{display:flex;align-items:center;justify-content:space-between;gap:22px}
-header{height:72px;padding:0 6%;background:white;color:#191919}
+header{height:72px;padding:0 6%;background:#000;color:#fff}
+header .pill{background:#fff;color:#141414}
+header .logo{filter:brightness(0) invert(1)}
 .logo{width:124px;height:auto;display:block}
 nav{font-size:14px;gap:32px}
 .pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:#212122;color:white;white-space:nowrap}
-.film{position:relative;background:black}
-video{display:block;width:100%;height:auto;max-height:74svh;object-fit:cover;object-position:center}
+.film{position:relative;background:black;overflow:hidden;height:min(74svh,56.25vw);min-height:240px}
+.film img{display:block;width:100%;height:100%;object-fit:cover}
+.film::after{content:"";position:absolute;inset:0;background:linear-gradient(#000,transparent 25%)}
+.film p{position:absolute;z-index:1;inset:42% 0 auto;transform:translateY(-50%);color:white;text-align:center;font:400 clamp(25px,4.65vw,104px)/1.12 "Times New Roman",serif;letter-spacing:-.035em}
+@media(prefers-reduced-motion:no-preference){
+ .film img{animation:horizon 12s ease-out both}
+ .film p{animation:appear 1.5s ease-out both}
+ @keyframes horizon{from{transform:scale(1)}to{transform:scale(1.045)}}
+ @keyframes appear{from{opacity:0}to{opacity:1}}
+}
 body{background:white}
 h1,h2,p{margin:0;font-weight:400}
 .intro{text-align:center;padding:clamp(54px,7vw,100px) 0}
@@ -62,8 +72,9 @@ footer{padding:32px 0;color:#656565;flex-wrap:wrap;font-size:14px}
 <body>
 <header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><nav><a href="#features">功能介绍</a><a class="pill" href="/app">开始使用</a></nav></header>
 <main>
-<section class="film" aria-label="See beyond the grade">
-<video autoplay muted loop playsinline disablepictureinpicture poster="/assets/grade-loop.jpg" src="/assets/grade-silent.mp4" aria-label="See beyond the grade"></video>
+<section class="film" lang="en">
+<img src="/assets/gpaway-horizon.jpg" alt="" fetchpriority="high">
+<p>See beyond the grade.</p>
 </section>
 <section class="intro wrap">
 <h1>看见成绩之外。</h1>
