@@ -9,7 +9,7 @@ if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_to
 <title>GPAway · 看见成绩之外</title>
 <meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
 <link rel="icon" href="/favicon.png">
-<link rel="preload" href="/assets/grade-loop.jpg" as="image">
+<link rel="preload" href="/assets/shell.webp" as="image">
 <style>
 @font-face{font-family:Song;src:url(/assets/fonts/noto-serif-sc-Regular.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
@@ -29,8 +29,10 @@ header .logo{filter:brightness(0) invert(1)}
 .logo{width:124px;height:auto;display:block}
 nav{font-size:14px;gap:32px}
 .pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:#212122;color:white;white-space:nowrap}
-.film{background:#000}
-.film video{display:block;width:100%;height:auto;max-height:74svh;object-fit:cover;object-position:center}
+.shell{overflow:hidden;background:#000}
+.shell svg{display:block;width:100%;height:auto}
+.shell text{font:bold 114px "Times New Roman",serif;fill:white}
+@media(max-width:780px){.shell svg{width:150%;margin-left:-25%}}
 body{background:white}
 h1,h2,p{margin:0;font-weight:400}
 .intro{text-align:center;padding:clamp(54px,7vw,100px) 0}
@@ -64,12 +66,12 @@ footer{padding:32px 0;color:#656565;flex-wrap:wrap;font-size:14px}
 <body>
 <header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><nav><a href="#features">功能介绍</a><a class="pill" href="/app">开始使用</a></nav></header>
 <main>
-<section class="film" lang="en">
-<video autoplay muted loop playsinline disablepictureinpicture poster="/assets/grade-loop.jpg" src="/assets/grade-silent.mp4" aria-label="See beyond the grade"></video>
-<script>
-const film=document.querySelector('.film video')
-film.defaultPlaybackRate=film.playbackRate=0.5
-</script>
+<section class="shell" lang="en">
+<svg viewBox="0 0 1962 801" role="img" aria-label="See beyond the grade">
+<image href="/assets/shell.webp" width="1962" height="801"/>
+<defs><path id="rim" d="M 181 548 Q 981 270 1781 548"/></defs>
+<text text-anchor="middle"><textPath href="#rim" startOffset="50%">See beyond the grade</textPath></text>
+</svg>
 </section>
 <section class="intro wrap">
 <h1>看见成绩之外。</h1>
