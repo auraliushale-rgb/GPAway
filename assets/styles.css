@@ -473,31 +473,27 @@ textarea::-webkit-resizer { background: transparent; }
 }
 #course-navigation[data-active] > .nav-branch-label svg { opacity: 1; }
 
-#course-navigation .nav-chevron {
-  margin-inline-start: auto;
-  width: 15px;
-  height: 15px;
-  transition: transform var(--duration-fast) var(--ease-out);
-}
-#course-navigation:not([open]) .nav-chevron { transform: rotate(-90deg); }
 .course-navigation {
   display: grid;
-  gap: 14px;
-  padding-inline-start: 32px;
-  margin: 4px 0 14px;
+  gap: 3px;
+  padding-inline-start: 14px;
+  margin-top: 2px;
 }
 .course-navigation .nav-branch > .nav-branch-label {
-  padding: 2px 10px 4px;
+  padding: 6px 10px 3px;
   font-size: 13px;
   font-weight: 400;
   color: var(--ink-tertiary);
 }
 .course-navigation-views {
   display: grid;
-  padding-inline-start: 12px;
+  gap: 2px;
+  padding-left: 10px;
+  margin-left: 10px;
+  border-left: 1px solid rgba(46, 48, 54, 0.12);
 }
 .tabbar .course-navigation button {
-  padding: 6px 10px;
+  padding: 8px 11px;
   font-size: 15px;
   border-radius: 12px;
 }

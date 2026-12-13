@@ -314,8 +314,8 @@
       </button>
       <nav aria-label="主导航" class="tabbar">
         <button data-page="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/></svg>首页</button>
-        <details id="course-navigation" class="nav-branch" open>
-          <summary class="nav-branch-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18m4-13h4m-4 4h4"/></svg><span id="course-nav-label">课程</span><svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div id="course-navigation" class="nav-branch" role="group" aria-labelledby="course-nav-label">
+          <div class="nav-branch-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18m4-13h4m-4 4h4"/></svg><span id="course-nav-label">课程</span></div>
           <div class="course-navigation">
             <div id="us-navigation" class="nav-branch">
               <div class="nav-branch-label">美方课程</div>
@@ -327,7 +327,7 @@
             </div>
             <button data-system="China">中方课程</button>
           </div>
-        </details>
+        </div>
         <button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>设置</button>
       </nav>
       
