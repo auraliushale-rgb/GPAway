@@ -173,8 +173,44 @@ p{color:var(--ink-muted);max-width:34em;text-wrap:pretty}
   pointer-events:auto;
 }
 .floating-dock{--lg-radius:999px;padding:5px}
-.floating-dock .lg-body{display:flex;align-items:center;gap:2px}
+.floating-dock .lg-body{position:relative;display:flex;align-items:center;gap:2px}
+.dock-thumb{
+  position:absolute;
+  top:0;
+  left:0;
+  height:100%;
+  border-radius:999px;
+  pointer-events:none;
+  z-index:0;
+  opacity:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.68) 100%);
+  border:.5px solid rgba(255,255,255,.88);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(25,26,26,.06),
+    0 4px 14px -4px rgba(25,26,26,.18);
+  transition:
+    transform .52s cubic-bezier(.22,1.18,.36,1),
+    width .44s cubic-bezier(.22,1.12,.36,1),
+    opacity .28s var(--ease-keynote-in),
+    background .3s,
+    box-shadow .3s,
+    border-color .3s;
+  will-change:transform,width;
+}
+.dock-thumb.is-ready{opacity:1}
+.dock-thumb.is-moving{filter:brightness(1.07)}
+.floating-dock.is-dark .dock-thumb{
+  background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.12) 100%);
+  border-color:rgba(255,255,255,.26);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.42),
+    inset 0 -1px 0 rgba(255,255,255,.08),
+    0 5px 16px -4px rgba(0,0,0,.58);
+}
 .floating-dock a{
+  position:relative;
+  z-index:1;
   display:inline-flex;
   align-items:center;
   justify-content:center;
@@ -185,12 +221,11 @@ p{color:var(--ink-muted);max-width:34em;text-wrap:pretty}
   color:var(--ink);
   white-space:nowrap;
 }
-.floating-dock a:hover,
-.floating-dock a.active{
+.floating-dock a:hover:not(.active):not(.dock-cta){
   opacity:1;
-  background:rgba(255,255,255,.72);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 8px -2px rgba(25,26,26,.12);
+  background:rgba(255,255,255,.3);
 }
+.floating-dock a.active{opacity:1}
 .floating-dock a.dock-cta{
   margin-left:4px;
   background:#191a1a;
@@ -199,10 +234,8 @@ p{color:var(--ink-muted);max-width:34em;text-wrap:pretty}
 }
 .floating-dock a.dock-cta:hover{background:#2d2f30;opacity:1}
 .floating-dock.is-dark a{color:#f2f2ef}
-.floating-dock.is-dark a:hover,
-.floating-dock.is-dark a.active{
-  background:rgba(255,255,255,.16);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.26);
+.floating-dock.is-dark a:hover:not(.active):not(.dock-cta){
+  background:rgba(255,255,255,.07);
 }
 .floating-dock.is-dark a.dock-cta{background:#fff;color:#141414}
 
@@ -380,13 +413,28 @@ p{color:var(--ink-muted);max-width:34em;text-wrap:pretty}
   flex-wrap:wrap;
 }
 .sync-tabs{
+  position:relative;
   display:inline-flex;
   padding:3px;
   border-radius:999px;
   background:rgba(25,26,26,.05);
   border:1px solid rgba(25,26,26,.08);
 }
+.sync-thumb{
+  position:absolute;
+  top:3px;
+  left:0;
+  bottom:3px;
+  border-radius:999px;
+  background:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 2px 8px -2px rgba(25,26,26,.14);
+  pointer-events:none;
+  z-index:0;
+  transition:transform .42s cubic-bezier(.22,1.16,.36,1),width .38s cubic-bezier(.22,1.12,.36,1);
+}
 .sync-tab{
+  position:relative;
+  z-index:1;
   min-height:36px;
   padding:0 14px;
   border-radius:999px;
@@ -394,9 +442,7 @@ p{color:var(--ink-muted);max-width:34em;text-wrap:pretty}
   color:var(--ink-muted);
 }
 .sync-tab[aria-selected=true]{
-  background:#fff;
   color:var(--ink);
-  box-shadow:0 2px 8px -2px rgba(25,26,26,.14);
 }
 .sync-status{
   font-size:13px;
@@ -676,6 +722,7 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
 <div class="floating-dock-wrap" id="floating-dock-wrap">
   <nav class="floating-dock lg lg--clear" id="floating-dock" data-lg="pill" data-lg-blur="3" data-lg-dispersion="0.09" aria-label="快速导航">
     <div class="lg-body">
+      <span class="dock-thumb" id="dock-thumb" aria-hidden="true"></span>
       <a href="#courses">课程导览</a>
       <a href="#minor">辅修方案</a>
       <a href="#sync">课程同步</a>
@@ -793,6 +840,7 @@ still.addEventListener('change',updateFilm);
     <div class="lg-body">
       <div class="sync-bar">
         <div class="sync-tabs" role="tablist" aria-label="切换同步视图">
+          <span class="sync-thumb" id="sync-thumb" aria-hidden="true"></span>
           <button type="button" class="sync-tab" role="tab" aria-selected="true" data-sync="preview">解析预览</button>
           <button type="button" class="sync-tab" role="tab" aria-selected="false" data-sync="raw">原始粘贴文本</button>
         </div>
@@ -1057,15 +1105,55 @@ PSY*1000*W02   General Psychology                 3.00   A   2026FA</div>
  requestAnimationFrame(updateAll);
 })();
 
-/* ===== Floating Liquid Glass Dock ===== */
+/* ===== Floating Liquid Glass Dock with Sliding Glass Droplet ===== */
 ;(()=>{
  const dockWrap=document.querySelector('#floating-dock-wrap');
  const dock=document.querySelector('#floating-dock');
+ const thumb=document.querySelector('#dock-thumb');
  const shell=document.querySelector('.shell');
  const darkZone=document.querySelector('.dark');
  const endZone=document.querySelector('.end');
  const links=[...dock.querySelectorAll('a[href^="#"]')];
  const sections=links.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean);
+ let activeLink=null;
+ let lockUntil=0;
+ let moveTimer=0;
+
+ function moveThumb(el,instant=false){
+  if(!el||!el.offsetWidth){
+   thumb.classList.remove('is-ready');
+   return;
+  }
+  if(instant){
+   const prev=thumb.style.transition;
+   thumb.style.transition='none';
+   thumb.style.width=el.offsetWidth+'px';
+   thumb.style.transform='translate3d('+el.offsetLeft+'px,0,0)';
+   thumb.classList.add('is-ready');
+   thumb.offsetHeight;
+   thumb.style.transition=prev;
+   return;
+  }
+  thumb.classList.add('is-ready','is-moving');
+  thumb.style.width=el.offsetWidth+'px';
+  thumb.style.transform='translate3d('+el.offsetLeft+'px,0,0)';
+  clearTimeout(moveTimer);
+  moveTimer=setTimeout(()=>thumb.classList.remove('is-moving'),420);
+ }
+
+ function setActive(el,instant=false){
+  if(el===activeLink&&!instant)return;
+  activeLink=el;
+  links.forEach(a=>a.classList.toggle('active',a===el));
+  moveThumb(el,instant);
+ }
+
+ links.forEach(a=>{
+  a.addEventListener('click',()=>{
+   lockUntil=Date.now()+950;
+   setActive(a,false);
+  });
+ });
 
  function syncDock(){
   const shellBottom=shell.getBoundingClientRect().bottom;
@@ -1074,14 +1162,22 @@ PSY*1000*W02   General Psychology                 3.00   A   2026FA</div>
   const inDark=darkZone.getBoundingClientRect().top<innerHeight-40;
   dock.classList.toggle('is-dark',inDark);
   dock.classList.toggle('lg--dark',inDark);
+  if(Date.now()<lockUntil)return;
   let currentId='';
   for(const sec of sections){
    if(sec.getBoundingClientRect().top<=innerHeight*.45)currentId=sec.id;
   }
-  links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+currentId));
+  const visibleMatch=links.find(a=>a.getAttribute('href')==='#'+currentId&&a.offsetWidth>0)||links.find(a=>a.offsetWidth>0);
+  if(visibleMatch)setActive(visibleMatch,!activeLink);
  }
  addEventListener('scroll',syncDock,{passive:true});
- addEventListener('resize',syncDock,{passive:true});
+ addEventListener('resize',()=>{
+  syncDock();
+  if(activeLink&&activeLink.offsetWidth>0)moveThumb(activeLink,true);
+ },{passive:true});
+ if(document.fonts&&document.fonts.ready){
+  document.fonts.ready.then(()=>{if(activeLink)moveThumb(activeLink,true)});
+ }
  syncDock();
 })();
 
@@ -1134,21 +1230,50 @@ PSY*1000*W02   General Psychology                 3.00   A   2026FA</div>
  }
 })();
 
-/* ===== Course Sync Interactive Preview Switcher ===== */
+/* ===== Course Sync Interactive Preview Switcher with Sliding Pill ===== */
 ;(()=>{
  const tabs=[...document.querySelectorAll('.sync-tab')];
+ const thumb=document.querySelector('#sync-thumb');
  const preview=document.querySelector('#sync-preview');
  const raw=document.querySelector('#sync-raw');
  const status=document.querySelector('#sync-status');
+
+ function placeThumb(btn,instant=false){
+  if(!btn||!thumb)return;
+  if(instant){
+   const prev=thumb.style.transition;
+   thumb.style.transition='none';
+   thumb.style.width=btn.offsetWidth+'px';
+   thumb.style.transform='translate3d('+btn.offsetLeft+'px,0,0)';
+   thumb.offsetHeight;
+   thumb.style.transition=prev;
+   return;
+  }
+  thumb.style.width=btn.offsetWidth+'px';
+  thumb.style.transform='translate3d('+btn.offsetLeft+'px,0,0)';
+ }
  tabs.forEach(btn=>{
   btn.onclick=()=>{
    const mode=btn.dataset.sync;
    tabs.forEach(b=>b.setAttribute('aria-selected',String(b===btn)));
+   placeThumb(btn);
    preview.hidden=mode!=='preview';
    raw.hidden=mode!=='raw';
    status.textContent=mode==='preview'?'已识别 3 门课程':'来自学校系统的原始文本';
   };
  });
+ const initial=tabs[0];
+ requestAnimationFrame(()=>placeThumb(initial,true));
+ addEventListener('resize',()=>{
+  const cur=tabs.find(b=>b.getAttribute('aria-selected')==='true')||initial;
+  placeThumb(cur,true);
+ },{passive:true});
+ if(document.fonts&&document.fonts.ready){
+  document.fonts.ready.then(()=>{
+   const cur=tabs.find(b=>b.getAttribute('aria-selected')==='true')||initial;
+   placeThumb(cur,true);
+  });
+ }
 })();
 
 /* ===== Minor Ring Interactive Focus ===== */
