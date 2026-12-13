@@ -9,7 +9,7 @@ if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_to
 <title>GPAway · 看见成绩之外</title>
 <meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
 <link rel="icon" href="/favicon.png">
-<link rel="preload" href="/assets/gpaway-horizon.jpg" as="image">
+<link rel="preload" href="/assets/see-beyond.jpg" as="image">
 <style>
 @font-face{font-family:Song;src:url(/assets/fonts/noto-serif-sc-Regular.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
@@ -20,107 +20,103 @@ button{background:none;border:none;padding:0}
 a,button{transition:opacity .25s,background .25s}
 a:hover,button:hover{opacity:.76}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
-.wrap{width:min(88%,1280px);margin:auto}
-.hero{position:relative;background:#000;color:white;isolation:isolate}
-header,.controls,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:24px}
-header{position:absolute;inset:0 0 auto;z-index:2;background:linear-gradient(#000a,transparent);padding:26px 6% 48px}
-.logo{display:block;width:128px;height:auto;filter:brightness(0) invert(1)}
-nav{font-size:14px;gap:34px}
-.pill{display:inline-flex;align-items:center;justify-content:center;padding:9px 24px;border-radius:100px;background:white;color:#171717;white-space:nowrap}
-video{display:block;width:100%;height:clamp(460px,56.25vw,87svh);object-fit:contain;background:black}
-.controls{position:absolute;inset:auto 0 0;padding:64px 6% 22px;background:linear-gradient(transparent,#000b);gap:18px}
-.controls button{display:grid;place-items:center;width:32px;height:40px;flex:none}
-svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.time{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
-input{flex:1;min-width:0;appearance:none;background:transparent;height:30px;cursor:pointer;margin:0}
-input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,white var(--progress,0%),#ffffff55 0)}
-input::-webkit-slider-thumb{appearance:none;background:white;border-radius:50%;width:9px;height:9px;margin-top:-3.5px}
-input::-moz-range-progress{background:white}
-.hero:fullscreen video{height:100vh}
-.hero:fullscreen header{display:none}
-.intro{padding:clamp(60px,8vw,132px) 0;display:grid;grid-template-columns:1.3fr 1fr;gap:36px;align-items:center}
+
+.wrap{width:min(86%,1120px);margin:auto}
+header,nav,footer,.line,.tabs{display:flex;align-items:center;justify-content:space-between;gap:22px}
+header{height:72px;padding:0 6%;background:white;color:#191919}
+.logo{width:124px;height:auto;display:block}
+nav{font-size:14px;gap:32px}
+.pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:#212122;color:white;white-space:nowrap}
+.film{position:relative;background:black}
+video{display:block;width:100%;height:auto;max-height:74svh;object-fit:contain}
+#sound{position:absolute;bottom:20px;right:24px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:white;background:#1818186b;border:1px solid #ffffff65;backdrop-filter:blur(12px)}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+body{background:white}
 h1,h2,p{margin:0;font-weight:400}
-h1{font-size:clamp(36px,5vw,78px);letter-spacing:-.045em;line-height:1.32}
-.en{font-size:clamp(18px,2vw,30px);font-style:italic;color:#786e60;margin-top:12px}
-.intro article{max-width:28em;justify-self:end}
-.intro article p{font-size:clamp(16px,1.35vw,21px);line-height:2;color:#524e48}
-.dark{background:#21211f;color:white;margin-top:26px;padding:12px 30px}
-#features{border-block:1px solid #dedbd4;padding:64px 0 84px}
-h2{font-size:clamp(27px,3vw,48px)}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:35px}
-.grid a{display:flex;flex-direction:column;background:white;border:1px solid #e9e6de;border-radius:20px;padding:clamp(20px,2.4vw,38px);transition:transform .35s,box-shadow .35s}
-.grid a:hover{transform:translateY(-4px);box-shadow:0 12px 32px #4132200b;opacity:1}
-.grid small{font-style:italic;color:#796d5a;font-size:17px}
-.grid strong{font-size:24px;margin:30px 0 10px;font-weight:400}
-.grid p{color:#625e58;font-size:15px}
-footer{padding:32px 0 44px;font-size:14px;color:#665f55;flex-wrap:wrap}
-@media(max-width:760px){
- header{position:relative;padding:20px 5%}.logo{width:105px}nav{gap:16px;font-size:13px}nav .pill{padding:7px 15px}
- video{height:auto;aspect-ratio:16/9}.controls{position:relative;padding:8px 5% 16px;gap:9px}.time{font-size:12px}
- .intro,.grid{grid-template-columns:1fr;gap:20px}.intro article{justify-self:start}.intro{padding:48px 0}
- #features{padding:40px 0}.grid strong{margin:12px 0 6px}footer{gap:12px}
+.intro{text-align:center;padding:clamp(54px,7vw,100px) 0}
+h1{font-size:clamp(31px,4.2vw,64px);line-height:1.4;letter-spacing:.025em}
+.intro p{margin:19px auto 0;font-size:clamp(15px,1.35vw,20px);color:#626262;text-wrap:balance}
+#features{background:#f6f6f5;padding:clamp(48px,7vw,110px) 0}
+.show{display:grid;grid-template-columns:2fr 3fr;align-items:center;gap:8%}
+.tabs{justify-content:start;gap:24px;font-size:15px;color:#747474}
+.tabs button{padding:4px 0;border-bottom:1px solid transparent}
+.tabs [aria-pressed=true]{border-color:currentColor;color:#161616}
+h2{font-size:clamp(26px,2.4vw,38px);margin:34px 0 14px;line-height:1.5}
+#copy{color:#5d5d5d;line-height:2;min-height:6em}
+#go{margin-top:28px;font-size:15px}
+.sheet{background:white;border-radius:24px;padding:clamp(20px,3vw,44px);box-shadow:0 15px 50px #25231c0a,0 1px 4px #25231c08}
+.sheet small,.line span{font-size:14px;color:#696969}
+.sheet h3{font-weight:400;font-size:clamp(22px,2vw,32px);margin:4px 0 24px}
+.line{border-top:1px solid #eee;padding:14px 0;gap:8px}
+.line div{display:grid;gap:2px}
+.line b{font-size:16px;font-weight:400;white-space:nowrap}
+footer{padding:32px 0;color:#656565;flex-wrap:wrap;font-size:14px}
+@media(max-width:780px){
+ header{height:62px;padding:0 5%}.logo{width:100px}nav{gap:14px;font-size:13px}.pill{padding:7px 15px}
+ #sound{bottom:12px;right:12px;width:30px;height:30px}
+ .show{grid-template-columns:1fr;gap:32px}.intro p{max-width:19em;line-height:1.9}
+ h2{margin-top:22px}#copy{min-height:0}#go{margin-top:18px}
+ .line,.line b{font-size:14px}.line span{font-size:13px}
 }
-@media(max-width:365px){header nav a:first-child{display:none}}
-@media(prefers-reduced-motion:no-preference){.intro,header{animation:rise .8s ease-out both}@keyframes rise{from{opacity:0;transform:translateY(10px)}}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(max-width:350px){header nav a:first-child{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none}}
 </style>
 </head>
 <body>
-<main>
-<section class="hero" aria-label="GPAway 品牌短片">
 <header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><nav><a href="#features">功能介绍</a><a class="pill" href="/app">开始使用</a></nav></header>
-<video muted playsinline preload="metadata" poster="/assets/gpaway-horizon.jpg" src="/assets/gpaway-film.mp4" aria-label="GPAway 品牌短片，See beyond the grade" controls></video>
-<div class="controls">
-<button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path d="M6 4L19 12 6 20Z"/></svg></button>
-<span class="time">0:00 / 0:20</span>
-<input type="range" min="0" max="100" step="0.1" value="0" aria-label="播放进度">
+<main>
+<section class="film" aria-label="See beyond the grade">
+<video autoplay muted loop playsinline disablepictureinpicture poster="/assets/see-beyond.jpg" src="/assets/see-beyond.mp4" aria-label="See beyond the grade"></video>
 <button id="sound" aria-label="开启声音"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M17 10L22 15M22 10L17 15"/></svg></button>
-<button id="full" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
-</div>
+
 </section>
-<div class="wrap">
-<section class="intro">
-<div><h1>看见成绩之外。</h1><p class="en" lang="en">See beyond the grade.</p></div>
-<article><p>这学期修了多少学分？下学期能选哪些课？在 GPAway，把成绩、课程与辅修要求放在一起，规划接下来的每个学期。</p><a class="pill dark" href="/app">进入 GPAway</a></article>
+<section class="intro wrap">
+<h1>看见成绩之外。</h1>
+<p>为温州肯恩大学学生设计的学业规划工具，<wbr>从第一门课，到最后一个学分。</p>
 </section>
 <section id="features">
-<h2>从这一学期，到毕业。</h2>
-<div class="grid">
-<a href="/courses/us/registered"><div class="row"><small>01 &nbsp; Academic record</small><span>↗</span></div><strong>记录成绩</strong><p>按学期整理已注册的课程，记录成绩，查看 GPA 和已修学分。</p></a>
-<a href="/courses/us/guide"><div class="row"><small>02 &nbsp; Course guide</small><span>↗</span></div><strong>查找课程</strong><p>用课号或中英文名称搜索两校课程，提前了解先修条件与排课学期。</p></a>
-<a href="/courses/us/minor"><div class="row"><small>03 &nbsp; Minor requirements</small><span>↗</span></div><strong>规划辅修</strong><p>对照必修与选修要求，看看已修课程能满足哪些条件，还差多少学分。</p></a>
+<div class="show wrap">
+<article>
+<div class="tabs" role="group" aria-label="功能预览"><button aria-pressed="true">成绩记录</button><button>课程导览</button><button>辅修要求</button></div>
+<h2></h2><p id="copy"></p><a class="pill" id="go"></a>
+</article>
+<div class="sheet" aria-live="polite"></div>
 </div>
 </section>
+</main>
+<div class="wrap">
 <footer><span>© GPAway</span><nav><a href="/legal/terms">服务条款</a><a href="/legal/privacy">隐私政策</a></nav></footer>
 </div>
-</main>
+
 <script>
-const $=s=>document.querySelector(s),v=$('video'),hero=$('.hero'),seek=$('input'),play=$('#play'),full=$('#full'),sound=$('#sound')
-const start=()=>v.play().catch(()=>{})
-v.controls=false
-play.onclick=v.onclick=()=>v.paused?start():v.pause()
-function sync(){
- play.setAttribute('aria-label',v.paused?'播放':'暂停')
- $('#play path').setAttribute('d',v.paused?'M6 4L19 12 6 20Z':'M8 5V19M16 5V19')
-}
-v.onplay=v.onpause=sync
-const clock=n=>'0:'+String(Math.floor(n)).padStart(2,'0')
-v.ontimeupdate=()=>{
- if(!v.duration)return
- seek.value=100*v.currentTime/v.duration
- seek.style.setProperty('--progress',seek.value+'%')
- $('.time').textContent=clock(v.currentTime)+' / '+clock(v.duration)
-}
-seek.oninput=()=>{if(v.duration)v.currentTime=v.duration*seek.value/100}
+const $=s=>document.querySelector(s),v=$('video'),sound=$('#sound')
 sound.onclick=()=>{
  v.muted=!v.muted
  sound.setAttribute('aria-label',v.muted?'开启声音':'静音')
  $('#wave').setAttribute('d',v.muted?'M17 10L22 15M22 10L17 15':'M16 9Q19 12 16 15M19 5Q25 12 19 19')
- if(!v.muted&&v.paused)start()
+ if(v.paused)v.play().catch(()=>{})
 }
-full.onclick=()=>document.fullscreenElement?document.exitFullscreen():hero.requestFullscreen?hero.requestFullscreen():v.webkitEnterFullscreen?.()
-document.onfullscreenchange=()=>full.setAttribute('aria-label',document.fullscreenElement?'退出全屏':'全屏')
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!navigator.connection?.saveData)start()
+const demo=[
+ ['这一学期，修了多少？','按学期添加注册课程，录入每门课的成绩。回到学业首页，就能查看累计绩点和已修学分。','记录我的课程','registered','秋季学期 · 成绩示例','3 门课程，9 学分',[
+ ['会计学原理 I','ACCT 2200 · 3 学分','A'],['经济学原理 I','ECON 1020 · 3 学分','B+'],['心理学通识','PSY 1000 · 3 学分','A−']]],
+ ['下一门课，先修什么？','用课号或中英文课名查找温肯和美肯的课程。点开课程卡片，查看先修条件、同修条件和已收录的排课学期。','打开课程导览','guide','温州肯恩大学 · 课程导览','会计学的先修顺序',[
+ ['会计学原理 II','ACCT 2210 · 3 学分','先修 ACCT 2200'],['中级会计 I','ACCT 3210 · 3 学分','先修 ACCT 2210'],['中级会计 II','ACCT 3220 · 3 学分','先修 ACCT 3210']]],
+ ['想辅修会计学？','对照两校的辅修要求，查看每门课的修读状态。添加辅修选修课时，按科目和课程级别筛选，再从列表里选择。','查看辅修要求','minor','温州肯恩大学 · 会计学（国际会计方向）','辅修要求 · 18 学分',[
+ ['会计学原理 I、II','ACCT 2200 / 2210','必修 6 学分'],['中级会计 I、II','ACCT 3210 / 3220','必修 6 学分'],['会计学高阶选修','ACCT 3000 或 4000 级','选修 6 学分']]]
+]
+const tabs=[...document.querySelectorAll('.tabs button')]
+function show(i){
+ const [title,copy,label,path,context,heading,rows]=demo[i]
+ tabs.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))
+ $('h2').textContent=title
+ $('#copy').textContent=copy
+ $('#go').textContent=label
+ $('#go').href='/courses/us/'+path
+ $('.sheet').innerHTML='<small>'+context+'</small><h3>'+heading+'</h3>'+rows.map(([name,code,value])=>'<div class="line"><div>'+name+'<span>'+code+'</span></div><b>'+value+'</b></div>').join('')
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('.sheet').animate([{opacity:.35,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:300,easing:'ease-out'})
+}
+tabs.forEach((b,i)=>b.onclick=()=>show(i))
+show(0)
 </script>
 </body>
 </html>
