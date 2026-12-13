@@ -2021,7 +2021,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           <input type="checkbox" name="registration-course" value="${escape(c.id)}" ${taken ? 'disabled' : ''}>
           <span class="ge-choice-copy"><strong>${escape(c.title)}</strong>
           <span class="ge-course-meta"><span class="course-code-block">${escape(c.code)}</span>
-          ${Number.isFinite(c.credits) ? c.credits + ' 学分' : ''} · ${c.campus}${taken ? ' · 已注册' : ''}</span></span></label>`
+          ${Number.isFinite(c.credits) ? c.credits + ' 学分' : ''}${taken ? ' · 已注册' : ''}</span></span></label>`
       }).join(''))
       if (cursor < matches.length) results.insertAdjacentHTML('beforeend', '<button type="button" class="button secondary" data-more>加载更多</button>')
       syncRegistrationSelection()

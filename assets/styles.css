@@ -5143,7 +5143,19 @@ button.email-resend[data-login-spinner]::after {
   gap: 9px;
   margin: 0;
 }
-[data-all-results] > button { grid-column: 1 / -1; justify-self: center; }
+#registration-options [data-all-results] > .ge-choice {
+  margin: 0;
+  height: auto;
+  min-width: 0;
+  align-self: stretch;
+}
+[data-all-results] .ge-choice-copy {
+  align-self: stretch;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+}
+[data-all-results] .ge-course-meta { font-weight: 400; }
+[data-all-results] > button { grid-column: 1 / -1; justify-self: center; margin: 6px 0 0; }
 #registration-dialog :is(.minor-picker, [data-all-results]) .ge-choice {
   height: 100%;
   padding: 12px;

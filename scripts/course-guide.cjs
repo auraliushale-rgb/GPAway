@@ -38,7 +38,7 @@ const page=edit('index.html',[
  ['<button data-usview="minor"', '<button data-usview="guide">课程导览</button>\n              <button data-usview="minor"'],
  ['<button type="button" class="m-pill" data-m-view="minor"', '<button type="button" class="m-pill" data-m-view="guide" aria-selected="false">课程导览</button>\n              <button type="button" class="m-pill" data-m-view="minor"'],
  ['</head>', '<link rel="stylesheet" href="./assets/guide.css?v=10"></head>'],
- ['<script src="./assets/core-app.js?v=20261212-actions" defer></script>','<script src="./assets/guide.js?v=11" defer></script><script src="./assets/core-app.js?v=20261213-catalog" defer></script>']
+ ['<script src="./assets/core-app.js?v=20261212-actions" defer></script>','<script src="./assets/guide.js?v=11" defer></script><script src="./assets/core-app.js?v=20261213-grid" defer></script>']
 ])
 let minorCatalog=[]
 if(!offline){
