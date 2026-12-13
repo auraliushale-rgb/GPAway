@@ -7,13 +7,13 @@
 if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) location.replace('/app'+location.search+location.hash)
 </script>
 <title>GPAway</title>
-<link rel="preload" href="/assets/fonts/welcome-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/finance-sans.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
 <link rel="preload" href="/assets/shell.webp" as="image">
 <style>
-@font-face{font-family:GPAwaySans;font-weight:400 500;src:url(/assets/fonts/welcome-sans.woff2) format("woff2");font-display:swap}
+@font-face{font-family:GPAwaySans;font-weight:400 500;src:url(/assets/fonts/finance-sans.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:#050505}
 a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
@@ -25,11 +25,9 @@ a:hover,button:hover{opacity:.76}
 .wrap{width:min(86%,1120px);margin:auto}
 header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:22px}
 header{height:72px;padding:0 6%;background:#000;color:#fff}
-header .pill{background:#fff;color:#141414}
 header .logo{filter:brightness(0) invert(1)}
 .logo{width:124px;height:auto;display:block}
 nav{font-size:14px;gap:32px}
-.pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:#212122;color:white;white-space:nowrap}
 .shell{overflow:hidden;background:#000}
 .shell-scene{position:relative;aspect-ratio:1600/654}
 .shell-scene video,.shell-scene img{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -41,23 +39,25 @@ h1,h2{font-weight:500;line-height:1.25;letter-spacing:-.045em;text-wrap:balance}
 h1{font-size:min(5vw,72px)}
 h2{font-size:clamp(31px,3.5vw,54px)}
 p{color:#606365;max-width:33em;text-wrap:pretty}
-.intro,.split{padding:clamp(72px,9vw,152px) 0;display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:9%}
-.intro p{font-size:clamp(16px,1.36vw,21px)}
-.eyebrow{display:block;font-size:14px;margin-bottom:22px;color:#606365}
-.chapter{border-block:1px solid #d8d9d6;padding:clamp(60px,7vw,108px) 0}
-.head h2 span,h1{white-space:nowrap}.head{display:flex;align-items:end;justify-content:space-between;gap:24px}
-.link{display:inline-block;font-size:14px;border-bottom:1px solid currentColor;padding-bottom:2px;margin-top:24px}
-.track{display:grid;grid-template-columns:repeat(4,1fr);margin:64px 0 38px;position:relative;isolation:isolate}
-.track:before,.track:after{content:"";height:1px;position:absolute;top:7px;background:#cacbc9;left:0;right:0;z-index:-1}
-.track:after{background:#171918;transform:scaleX(var(--length,.5));transform-origin:left;transition:transform .52s}
-.track button{text-align:left;color:#696b6c;padding:0 0 12px}
-.track button:before{content:"";display:block;width:13px;height:13px;background:#fafaf8;border:1px solid #aaa;border-radius:50%;margin:0 0 28px;transition:background .3s,box-shadow .3s}
-.track [aria-pressed=true]{color:#161616}
-.track [aria-pressed=true]:before{background:#181919;box-shadow:0 0 0 7px #dedfdc;border-color:#181919}
-.track b{display:block;font:400 clamp(23px,2.65vw,40px)/1.4 Georgia,serif;letter-spacing:-.04em}
-.track span{font-size:15px}
-.notes{display:grid;grid-template-columns:1fr 1fr;gap:9%;padding-top:32px;border-top:1px solid #dedfdb}
-h3{font-size:21px;line-height:1.5;margin-bottom:12px;font-weight:500}
+@font-face{font-family:DisplaySong;src:url(/assets/fonts/finance-song.woff2) format("woff2");font-display:swap}
+.pill,footer{font-family:DisplaySong,"Songti SC",serif}
+.pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:white;color:#141414;font-size:14px}
+.end .pill{margin-top:32px}
+h1,h2{font-family:DisplaySong,"Songti SC",serif;font-weight:400;letter-spacing:0;line-height:1.38}
+.intro{text-align:center;padding:clamp(64px,8vw,130px) 0}
+.intro p{margin:14px auto 0}
+.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10%;padding:clamp(64px,8vw,120px) 0;border-top:1px solid #dededb}
+.split>*{min-width:0}
+.eyebrow{display:block;color:#686862;font-size:14px;letter-spacing:.06em;margin-bottom:22px}
+details{border-top:1px solid #d7d7d4}
+details:last-child{border-bottom:1px solid #d7d7d4}
+summary{display:grid;grid-template-columns:29% 1fr auto;align-items:center;cursor:pointer;padding:23px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary span{font-size:14px;color:#656560}
+summary:after{content:"+";font:300 23px Arial;transition:transform .3s}
+details[open] summary:after{transform:rotate(45deg)}
+.courses details p{margin:0 0 24px 29%;font-size:14px}
+h3{font-size:20px;font-weight:500}
 .split p{margin-top:20px}
 .ring{position:relative;display:grid;place-items:center;width:min(80%,350px);margin:auto;aspect-ratio:1}
 .ring svg{width:100%;transform:rotate(-90deg)}
@@ -69,41 +69,49 @@ h3{font-size:21px;line-height:1.5;margin-bottom:12px;font-weight:500}
 .legend span+span:before{background:#c9b7a1}
 .dark,footer{background:#050505;color:#fff}
 .dark p,.dark .eyebrow,small{color:#b3b6ba}
-.dark .split{align-items:start;border-bottom:1px solid #333}
-label,.total,footer,footer nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
-label{padding:16px 0;border-top:1px solid #383838}
-select{font:inherit;color:white;background:#161616;border:1px solid #555;border-radius:8px;padding:5px 12px}
+.dark .split{border-bottom:1px solid #333;border-top:0}
+.grade,.total,footer,footer nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.grade{width:100%;padding:16px 0;border-top:1px solid #383838;text-align:left}
+.grade b{font-weight:400;min-width:78px;display:flex;align-items:center;justify-content:space-between;background:#1b1b1b;border:1px solid #414141;border-radius:12px;padding:6px 14px}
+.grade b:after{content:"";width:6px;height:6px;border:solid #aaa;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
+dialog{background:#202020;color:white;border:1px solid #444;padding:26px;border-radius:24px;width:min(90%,370px);text-align:center}
+dialog::backdrop{background:#0009;backdrop-filter:blur(7px)}
+#options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:24px 0 18px}
+#options button{padding:12px 0;background:#323232;border-radius:12px;font-size:19px}
+#options [aria-pressed=true]{background:white;color:#151515}
+.cancel{color:#ddd;padding:5px 18px}
+.total output{display:flex;letter-spacing:0;line-height:1.12;font-family:"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:clamp(62px,7vw,104px);font-variant-numeric:tabular-nums}
+.digit{display:block;position:relative;overflow:hidden;height:1.12em;width:.56em}
+.digit i{position:absolute;inset:0;font-style:normal}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open],details[open] p{animation:enter .28s ease-out}
+ @keyframes enter{from{opacity:0;transform:translateY(8px)}}
+}
 .total{margin-bottom:28px;align-items:end}
-.total span{margin-bottom:8px}
+.total>span{margin-bottom:8px}
 small{display:block;font-size:13px}
 figure small{margin-top:10px}
 .end{position:relative;overflow:hidden;text-align:center;padding-top:clamp(80px,10vw,160px)}
-.end .pill{background:white;color:#141414;margin-top:32px}
 .end img{display:block;width:100%;margin-top:-16vw;mask-image:linear-gradient(transparent,#000 54%,#000 77%,transparent)}
 .end .wrap{position:relative;z-index:1}
 footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
 @media(max-width:780px){
- h1{font-size:min(10vw,55px)}.head h2 span{display:block}header{height:62px;padding:0 5%}.logo{width:100px}.pill{padding:7px 16px}
- .intro,.split,.notes{grid-template-columns:1fr;gap:28px}
- .split{gap:48px}.head{display:block}.wrap{width:87%}
- .track{grid-template-columns:1fr 1fr;gap:14px;margin:36px 0 24px}
- .track:before,.track:after,.track button:before{display:none}
- .track button{border-bottom:2px solid #dedfdb}.track [aria-pressed=true]{border-color:#151616}
- .track span,.legend{font-size:13px}.legend{gap:15px}
+ h1{font-size:min(10vw,55px)}.pill{padding:7px 16px}header{height:62px;padding:0 5%}.logo{width:100px}
+ .split{grid-template-columns:100%;gap:36px}.wrap{width:87%}summary{grid-template-columns:30% 1fr auto}.courses details p{margin-left:0}
  .end img{width:160%;margin-left:-30%;margin-top:-15vw}
 }
 @media(prefers-reduced-motion:no-preference){
  .reveal{transition:opacity .75s,transform .95s cubic-bezier(.2,.7,.24,1)}
  .pending{opacity:0;transform:translateY(36px)}
  .pending circle{stroke-dasharray:0 100}
- .track.pending:after{transform:scaleX(0)}
+
  .end img.pending{transform:translateY(16%)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:after{transition:none!important}}
 </style>
 </head>
 <body>
-<header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><nav><a class="pill" href="/app">开始使用</a></nav></header>
+<header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><a class="pill" href="/app">开始使用</a></header>
 <main>
 <section class="shell" lang="en">
 <div class="shell-scene">
@@ -125,59 +133,45 @@ still.addEventListener('change',updateFilm)
 </section>
 <section class="intro wrap" id="features">
 <h1>看见成绩之外。</h1>
-<p>一门课，可能是下学期的先修条件，也可能刚好计入辅修。GPAway 帮你把课程、学分和成绩放在一起，想清楚下一步怎么选。</p>
+<p>从选课到毕业，掌握每一学分的去向。</p>
 </section>
-<section class="chapter wrap">
-<div class="head"><div><span class="eyebrow">课程导览与学期计划</span><h2><span>想读中级会计，</span><wbr><span>先修什么？</span></h2></div><a class="link" href="/courses/us/guide">打开课程导览</a></div>
-<div class="track" role="group" aria-label="选择课号查看先修条件">
-<button type="button" aria-pressed="false"><b>ACCT 2200</b><span>会计学原理 I</span></button>
-<button type="button" aria-pressed="false"><b>ACCT 2210</b><span>会计学原理 II</span></button>
-<button type="button" aria-pressed="true"><b>ACCT 3210</b><span>中级会计 I</span></button>
-<button type="button" aria-pressed="false"><b>ACCT 3220</b><span>中级会计 II</span></button>
-</div>
-<div class="notes">
-<div aria-live="polite" id="prereq"><h3>中级会计 I · 3 学分</h3><p>先修 ACCT 2210。如果刚读完会计学原理 I，下一门应先安排会计学原理 II。</p></div>
-<div><h3>把课程放进学期里</h3><p>用课号或中英文课名跨校区查找美方课程，核对先修、同修条件和已收录的开课学期。中方课程有独立导览。</p>
-<p>在注册课程里，可以从计划或辅修中勾选，也可以搜索全部课程。正式选课仍需在学校系统完成。</p><a class="link" href="/courses/us/planned">查看计划课程</a></div>
-</div></section>
+<section class="wrap split courses">
+<div><span class="eyebrow">01　课程导览</span><h2>下一门金融课，<br>先修什么？</h2>
+<p>试着点开金融学课程，查看先修条件。学完基础金融 I，就可以继续读基础金融 II，也可以先了解金融机构与市场。</p>
+<p>在课程导览里，用课号或中英文课名跨校区检索美方课程，核对先修、同修条件和开课学期，再安排学期计划。中方课程可在独立导览中查询。</p></div>
+<figure aria-label="温肯金融学先修示例">
+<details name="finance"><summary><span>FIN 3310</span>基础金融 I</summary><p>3 学分 · 需先完成经济学原理 I、II、ACCT 2200，以及 MATH 1044 或 MATH 1054。</p></details>
+<details name="finance" open><summary><span>FIN 3311</span>基础金融 II</summary><p>3 学分 · 先修 FIN 3310。完成本课后，可继续修读投资学。</p></details>
+<details name="finance"><summary><span>FIN 4300</span>投资学</summary><p>3 学分 · 先修 FIN 3311，或取得授课教师、金融学协调员或执行主任的许可。</p></details>
+<details name="finance"><summary><span>FIN 4310</span>金融机构与市场</summary><p>3 学分 · 先修 FIN 3310。这门课和基础金融 II 有相同的先修要求。</p></details>
+</figure></section>
 <section class="wrap split">
-<div><span class="eyebrow">辅修要求</span><h2>四门必修之后，<br>还差多少学分？</h2>
-<p>以温肯会计学（国际会计方向）为例，上面四门课共 12 学分。还需在指导下选两门 ACCT 3000 或 4000 级课程，共 6 学分。最低成绩要求为 C。</p>
-<p>打开温肯或美肯的辅修项目，逐门核对修读状态，下载官方 PDF 或前往官网查看原文。在注册课程里点开「待选择」，就能从符合科目和级别的课程中挑选。</p>
-<a class="link" href="/courses/us/minor">查阅辅修要求</a></div>
-<figure aria-label="会计学辅修学分构成"><div class="ring">
+<div><span class="eyebrow">02　辅修要求</span><h2>金融学辅修，<br>学分怎么分配？</h2>
+<p>温肯金融学（国际金融方向）要求完成 6 门必修课和 1 门 FIN 专业选修课，最低成绩为 C。通识先修课不计入这 21 学分。</p>
+<p>对照温肯或美肯的辅修要求，逐门确认修读状态。添加注册课程时，点开「待选择」，就能在符合科目和级别的课程中搜索。</p></div>
+<figure aria-label="金融学辅修学分构成"><div class="ring">
 <svg viewBox="0 0 300 300" aria-hidden="true" fill="none" stroke-width="18">
-<circle cx="150" cy="150" r="138" pathLength="100" stroke="#242625" stroke-dasharray="66 34"/>
-<circle cx="150" cy="150" r="138" pathLength="100" stroke="#c9b7a1" stroke-dasharray="32.65 67.35" stroke-dashoffset="-66.67"/>
-</svg><div><span class="number">18</span>辅修总学分</div></div>
-<figcaption class="legend"><span>必修 12 学分</span><span>选修 6 学分</span></figcaption></figure>
+<circle cx="150" cy="150" r="138" pathLength="100" stroke="#242625" stroke-dasharray="85 15"/>
+<circle cx="150" cy="150" r="138" pathLength="100" stroke="#c9b7a1" stroke-dasharray="13.7 86.3" stroke-dashoffset="-85.7"/>
+</svg><div><span class="number">21</span>辅修总学分</div></div>
+<figcaption class="legend"><span>必修 18 学分</span><span>选修 3 学分</span></figcaption></figure>
 </section>
 <div class="dark">
 <section class="wrap split">
-<div><span class="eyebrow">成绩与学分</span><h2>一门课的变化，<br>对绩点影响多大？</h2>
-<p>试着把会计学原理 I 从 B 改成 A。每门课程的绩点乘以学分，求和后再除以计入的总学分，就得到学期绩点。</p>
-<p>在 GPAway 按学期记录美方课程成绩，首页就能查看累计绩点、已获学分、在修学分和剩余学分。中方课程在「课程记录」里单独管理。</p>
-<a class="link" href="/courses/us/registered">记录本学期课程</a></div>
-<figure><div class="total"><span>示例学期 GPA</span><output class="number">3.67</output></div>
-<label>会计学原理 I · 3 学分<select><option value="4" >A</option><option value="3" selected>B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label>
-<label>经济学原理 I · 3 学分<select><option value="4" selected>A</option><option value="3" >B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label>
-<label>心理学通识 · 3 学分<select><option value="4" selected>A</option><option value="3" >B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label>
-<small>仅试算整级成绩，不会写入个人记录。</small></figure></section>
+<div><span class="eyebrow">03　成绩试算</span><h2>一门课的变化，<br>对绩点影响多大？</h2>
+<p>把基础金融 II 从 B 调到 A，看看这学期的绩点会升多少。每门课的绩点乘以学分，求和后再除以计入的总学分，就是学期绩点。</p>
+<p>按学期记录美方课程成绩后，可以在首页查看累计绩点、已获学分、在修学分和剩余学分。中方课程在「课程记录」中单独管理。</p></div>
+<figure><div class="total"><span>示例学期 GPA</span><output class="number" aria-label="3.67">3.67</output></div>
+<button type="button" class="grade" aria-haspopup="dialog" data-grade="3"><span>基础金融 II · 3 学分</span><b>B</b></button>
+<button type="button" class="grade" aria-haspopup="dialog" data-grade="0"><span>金融机构与市场 · 3 学分</span><b>A</b></button>
+<button type="button" class="grade" aria-haspopup="dialog" data-grade="0"><span>心理学通识 · 3 学分</span><b>A</b></button>
+<small>点击成绩试算，不会写入个人记录。</small></figure></section>
+<dialog aria-labelledby="choose"><h3 id="choose">选择成绩</h3><div id="options"></div><button class="cancel">取消</button></dialog>
 <section class="end"><div class="wrap"><h2>从这一学期开始。</h2><a class="pill" href="/app">开始使用</a></div>
-<img src="/assets/earth-rise.webp" width="1920" style="height:auto" height="1080" loading="lazy" alt=""></section>
+<img src="/assets/astrolabe.webp" width="1920" style="height:auto" height="1080" loading="lazy" alt=""></section>
 </div></main>
 <footer><span>© GPAway</span><nav><a href="/legal/terms">服务条款</a><a href="/legal/privacy">隐私政策</a></nav></footer>
 <script>
-const steps=[...document.querySelectorAll('.track button')]
-const copy=['这是这条路径的起点。读完会计学原理 I，下一步可以安排 ACCT 2210。','先修 ACCT 2200。完成这门课后，可以继续安排中级会计 I。',document.querySelector('#prereq p').textContent,'先修 ACCT 3210。这是这组会计学辅修必修课中的最后一门。']
-const card=document.querySelector('#prereq')
-steps.forEach((button,i)=>button.onclick=()=>{
- steps.forEach(el=>el.setAttribute('aria-pressed',String(el===button)))
- button.parentElement.style.setProperty('--length',i/4)
- card.firstElementChild.textContent=button.lastElementChild.textContent+' · 3 学分'
- card.lastElementChild.textContent=copy[i]
- if(!still.matches)card.animate([{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:300})
-})
 if(!still.matches && 'IntersectionObserver' in window){
  const reveal=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries)if(isIntersecting){
@@ -185,17 +179,62 @@ if(!still.matches && 'IntersectionObserver' in window){
    reveal.unobserve(target)
   }
  })
- document.querySelectorAll('.intro,.head,.track,.notes,.split>*,.end>*').forEach(el=>{
+ document.querySelectorAll(' .intro,.split>*,.end>*').forEach(el=>{
   if(el.getBoundingClientRect().top>=innerHeight){
    el.classList.add('reveal','pending')
    reveal.observe(el)
   }
  })
 }
-const grades = [...document.querySelectorAll('figure select')]
+const scale=[['A',4],['A-',3.7],['B+',3.3],['B',3],['B-',2.7],['C+',2.3],['C',2],['D',1],['F',0]]
+const rows=[...document.querySelectorAll('.grade')]
+const score=document.querySelector('output')
+const dialog=document.querySelector('dialog')
+const options=document.querySelector('#options')
+let active
 function calculate(){
- document.querySelector('output').value=(grades.reduce((sum,item)=>sum+Number(item.value)*3,0)/9).toFixed(2)
+ const value=(rows.reduce((sum,row)=>sum+scale[row.dataset.grade][1],0)/rows.length).toFixed(2)
+ const previous=score.getAttribute('aria-label')
+ score.setAttribute('aria-label',value)
+ const offset=value>previous?100:-100
+ score.replaceChildren(...Array.from(value,(digit,i)=>{
+  if(digit==='.')return digit
+  const slot=document.createElement('span')
+  slot.className='digit'
+  slot.setAttribute('aria-hidden','true')
+  const current=document.createElement('i')
+  current.textContent=digit
+  slot.append(current)
+  if(previous[i]!==digit && !still.matches){
+   const old=current.cloneNode()
+   old.textContent=previous[i]
+   slot.append(old)
+   const timing={duration:560,delay:i*42,fill:'both',easing:'cubic-bezier(.22,.8,.2,1)'}
+   current.animate([{transform:'translateY('+offset+'%)'},{transform:'translateY(0)'}],timing)
+   old.animate([{transform:'translateY(0)'},{transform:'translateY('+(-offset)+'%)'}],timing).onfinish=()=>old.remove()
+  }
+  return slot
+ }))
 }
-grades.forEach(item=>item.addEventListener('change',calculate))
+scale.forEach(([name],index)=>{
+ const option=document.createElement('button')
+ option.textContent=name
+ option.onclick=()=>{
+  active.dataset.grade=index
+  active.querySelector('b').textContent=name
+  dialog.close()
+  calculate()
+ }
+ options.append(option)
+})
+rows.forEach(row=>row.onclick=()=>{
+ active=row
+ dialog.querySelector('h3').textContent=row.firstElementChild.textContent.split(' ·')[0]+' · 选择成绩'
+ Array.from(options.children).forEach((option,i)=>option.setAttribute('aria-pressed',String(i===Number(row.dataset.grade))))
+ dialog.showModal()
+ options.children[row.dataset.grade].focus()
+})
+dialog.querySelector('.cancel').onclick=()=>dialog.close()
+dialog.onclick=e=>{if(e.target===dialog && !dialog.matches(':hover'))dialog.close()}
 calculate()
 </script></body></html>
