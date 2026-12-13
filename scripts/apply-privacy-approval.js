@@ -237,9 +237,6 @@ for (const path of [
 }
 editSource('terms.html', '是由独立开发者团队运营维护的个人学业规划辅助平台',
   '是由温州肯恩大学学生构建、由独立开发者团队运营维护的个人学业规划辅助平台');
-editSource('README.md', '是由学生独立开发与维护的个人学业辅助平台',
-  '是由温州肯恩大学学生独立开发与维护的个人学业辅助平台');
-
 for (const path of ['privacy.html', 'appeal.html', 'suspended.html']) {
   const source = readFileSync(path, 'utf8');
   writeFileSync(path, source.replace(/subpage-auth\.js\?v=[\w-]+/g, 'subpage-auth.js?v=20261211-student-built'));
