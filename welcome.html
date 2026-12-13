@@ -32,6 +32,17 @@ nav{font-size:14px;gap:32px}
 .pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:#212122;color:white;white-space:nowrap}
 .shell{overflow:hidden;background:#000}
 .shell svg{display:block;width:100%;height:auto}
+.shell .glow{opacity:0;mix-blend-mode:soft-light}
+@media(prefers-reduced-motion:no-preference){
+ .shell svg{transform-origin:50% 57%;animation:shell-drift 16s ease-in-out infinite alternate}
+ .shell .glow{animation:shell-light 21s ease-in-out infinite alternate}
+ @keyframes shell-drift{from{transform:scale(1)}to{transform:scale(1.035)}}
+ @keyframes shell-light{
+  from{transform:translateX(-540px);opacity:.12}
+  50%{opacity:.24}
+  to{transform:translateX(540px);opacity:.15}
+ }
+}
 @media(max-width:780px){.shell svg{width:150%;margin-left:-25%}}
 body{background:white}
 h1,h2,p{margin:0;font-weight:400}
@@ -69,6 +80,10 @@ footer{padding:32px 0;color:#656565;flex-wrap:wrap;font-size:14px}
 <section class="shell" lang="en">
 <svg viewBox="0 0 1962 801" role="img" aria-label="See beyond the grade">
 <image href="/assets/shell.webp" width="1962" height="801"/>
+<defs>
+<radialGradient id="light"><stop stop-color="#fff1cc"/><stop offset="1" stop-color="#fff1cc" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse class="glow" cx="981" cy="610" rx="770" ry="395" fill="url(#light)" aria-hidden="true"/>
 <image href="/assets/grade-lettering.svg" width="1962" height="801"/>
 </svg>
 </section>
