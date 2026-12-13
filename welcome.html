@@ -8,21 +8,21 @@ if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_to
 </script>
 <title>GPAway</title>
 <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/landing-song.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.cn" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap">
 <meta name="description" content="在 GPAway 记录成绩、一键同步课程、查阅两校课程与辅修要求，最大限度保护个人隐私，从容规划每个学期。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
 <link rel="preload" href="/assets/shell.webp" as="image">
 <style>
-@font-face{font-family:EnTimes;font-weight:400;src:url(/assets/fonts/tinos-Regular.woff2) format("woff2");font-display:swap}
-@font-face{font-family:EnTimes;font-weight:600 700;src:url(/assets/fonts/tinos-Bold.woff2) format("woff2");font-display:swap}
-@font-face{font-family:DisplaySong;font-weight:400;src:url(/assets/fonts/landing-song.woff2) format("woff2");font-display:swap}
+@font-face{font-family:EnTimes;font-weight:400;src:url(/assets/fonts/tinos-Regular.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
+@font-face{font-family:EnTimes;font-weight:600 700;src:url(/assets/fonts/tinos-Bold.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
 @font-face{font-family:SourceHanSerif;font-weight:400;src:url(/assets/fonts/noto-serif-sc-Regular.woff2) format("woff2");font-display:swap}
 @font-face{font-family:SourceHanSerif;font-weight:600 700;src:url(/assets/fonts/noto-serif-sc-Bold.woff2) format("woff2");font-display:swap}
 
 :root{
-  --font-serif:"Times New Roman",EnTimes,DisplaySong,SourceHanSerif,"Source Han Serif SC","Noto Serif SC","Songti SC",serif;
+  --font-serif:"Times New Roman",EnTimes,"Noto Serif SC",SourceHanSerif,"Source Han Serif SC","Songti SC",serif;
   --bg:#fafaf8;
   --bg-dark:#050505;
   --ink:#191a1a;
@@ -889,7 +889,7 @@ PSY*1000*W02   General Psychology                 3.00   A   2026FA</div>
           <h3>多方式登录与 TOTP 二步验证</h3>
           <p>支持邮箱、Google 与 Microsoft 账号登录，内置标准 TOTP 动态口令二步验证，全面兼容 Okta Verify、Google Authenticator、Microsoft Authenticator 等主流验证器应用。</p>
         </div>
-        <div class="lg-body trust-links"><span>Okta / Google / Microsoft Auth</span><span>TOTP 二步验证</span></div>
+        <div class="lg-body trust-links"><span>Okta Verify</span><span>Google Authenticator</span><span>Microsoft Authenticator</span></div>
       </article>
       <article class="trust-card lg lg--dark kn" style="--kn-delay:180ms" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
