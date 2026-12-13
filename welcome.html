@@ -8,24 +8,55 @@ if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_to
 </script>
 <title>GPAway</title>
 <link rel="preload" href="/assets/fonts/landing-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/landing-song.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
 <link rel="preload" href="/assets/shell.webp" as="image">
 <style>
 @font-face{font-family:GPAwaySans;font-weight:400 500;src:url(/assets/fonts/landing-sans.woff2) format("woff2");font-display:swap}
+@font-face{font-family:DisplaySong;src:url(/assets/fonts/landing-song.woff2) format("woff2");font-display:swap}
+
+:root{
+  --bg-pearl:#f6f5f1;
+  --bg-obsidian:#050505;
+  --ink:#141517;
+  --ink-muted:#575a5f;
+  --ink-subtle:#767874;
+  --ink-dark:#f5f5f2;
+  --ink-dark-muted:#a9adb4;
+  --champagne:#c6af90;
+  --champagne-soft:rgba(198,175,144,.28);
+  --champagne-deep:#8c7250;
+  --hairline:rgba(20,21,23,.09);
+  --hairline-dark:rgba(255,255,255,.11);
+  --ease-apple:cubic-bezier(.22,.72,.24,1);
+  --ease-spring:cubic-bezier(.2,1.35,.35,1);
+}
+
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:#050505}
+body{
+  margin:0;
+  background:var(--bg-pearl);
+  color:var(--ink);
+  font:400 16px/1.75 "Helvetica Neue",-apple-system,BlinkMacSystemFont,Arial,GPAwaySans,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:clip;
+}
 a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
 button{background:none;border:none;padding:0}
-a,button{transition:opacity .25s,background .25s}
-a:hover,button:hover{opacity:.76}
+a,button{transition:opacity .25s var(--ease-apple),background .25s var(--ease-apple),transform .3s var(--ease-apple),border-color .25s var(--ease-apple)}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 
-.wrap{width:min(86%,1120px);margin:auto}
+.wrap{width:min(88%,1140px);margin:auto}
+
+/* ===== Preserved Header & Shell Hero ===== */
 header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:22px}
 header{height:72px;padding:0 6%;background:#000;color:#fff}
 header .logo{filter:brightness(0) invert(1)}
+header a:hover,footer a:hover{opacity:.76}
 .logo{width:124px;height:auto;display:block}
 nav{font-size:14px;gap:32px}
 .shell{overflow:hidden;background:#000}
@@ -33,84 +64,726 @@ nav{font-size:14px;gap:32px}
 .shell-scene video,.shell-scene img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .shell-scene img{pointer-events:none}
 @media(max-width:780px){.shell-scene{width:145%;margin-left:-22.5%}}
-body{margin:0;background:#fafaf8;color:#191a1a;font:400 16px/1.75 "Helvetica Neue",Arial,GPAwaySans,"PingFang SC","Microsoft YaHei",sans-serif}
+
 h1,h2,h3,p,figure{margin:0;font-weight:inherit}
-h1,h2{font-weight:500;line-height:1.25;letter-spacing:-.045em;text-wrap:balance}
-h1{font-size:min(5vw,72px)}
-h2{font-size:clamp(31px,3.5vw,54px)}
-p{color:#606365;max-width:33em;text-wrap:pretty}
-@font-face{font-family:DisplaySong;src:url(/assets/fonts/landing-song.woff2) format("woff2");font-display:swap}
 .pill,footer{font-family:DisplaySong,"Songti SC",serif}
-.pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:white;color:#141414;font-size:14px}
+.pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:#fff;color:#141414;font-size:14px}
+.pill:hover{opacity:.86}
 .end .pill{margin-top:32px}
-h1,h2{font-family:DisplaySong,"Songti SC",serif;font-weight:400;letter-spacing:0;line-height:1.38}
-.intro{text-align:center;padding:clamp(64px,8vw,130px) 0}
-.intro p{margin:14px auto 0}
-.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10%;padding:clamp(64px,8vw,120px) 0;border-top:1px solid #dededb}
-.split>*{min-width:0}
-.eyebrow{display:block;color:#686862;font-size:14px;letter-spacing:.06em;margin-bottom:22px}
-details{border-top:1px solid #d7d7d4}
-details:last-child{border-bottom:1px solid #d7d7d4}
-summary{display:grid;grid-template-columns:29% 1fr auto;align-items:center;cursor:pointer;padding:23px 0;list-style:none}
-summary::-webkit-details-marker{display:none}
-summary span{font-size:14px;color:#656560}
-summary:after{content:"+";font:300 23px Arial;transition:transform .3s}
-details[open] summary:after{transform:rotate(45deg)}
-.courses details p{margin:0 0 24px 29%;font-size:14px}
-h3{font-size:20px;font-weight:500}
-.split p{margin-top:20px}
-.ring{position:relative;display:grid;place-items:center;width:min(80%,350px);margin:auto;aspect-ratio:1}
-.ring svg{width:100%;transform:rotate(-90deg)}
-.ring circle{transition:stroke-dasharray 1.25s cubic-bezier(.22,.72,.3,1)}
-.ring div{position:absolute;text-align:center}
-.number{display:block;font:400 clamp(76px,9vw,132px)/1 Georgia,serif;letter-spacing:-.06em;font-variant-numeric:lining-nums}
-.legend{display:flex;justify-content:center;gap:24px;margin-top:24px;font-size:14px}
-.legend span:before{display:inline-block;content:"";width:9px;height:9px;background:#242625;border-radius:50%;margin-right:9px}
-.legend span+span:before{background:#c9b7a1}
-.dark,footer{background:#050505;color:#fff}
-.dark p,.dark .eyebrow,small{color:#b3b6ba}
-.dark .split{border-bottom:1px solid #333;border-top:0}
-.grade,.total,footer,footer nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.grade{width:100%;padding:16px 0;border-top:1px solid #383838;text-align:left}
-.grade b{font-weight:400;min-width:78px;display:flex;align-items:center;justify-content:space-between;background:#1b1b1b;border:1px solid #414141;border-radius:12px;padding:6px 14px}
-.grade b:after{content:"";width:6px;height:6px;border:solid #aaa;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
-.grade{cursor:default}
-.grade button{border-radius:12px}
-.grade button[aria-expanded=true] b:after{transform:rotate(225deg)}
-#options{position:fixed;z-index:10;overflow:auto;overscroll-behavior:contain;background:#212122;color:#fff;border:1px solid #444;border-radius:14px;box-shadow:0 12px 36px #0006;padding:5px;width:112px;outline:none}
-#options [role=option]{cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:6px 13px;border-radius:9px}
-#options [aria-selected=true]:after{content:"✓"}
-#options .focused{background:#414142}
-@media(prefers-reduced-motion:no-preference){
- #options:not([hidden]),details[open] p{animation:enter .2s ease-out}
- @keyframes enter{from{opacity:0;transform:translateY(4px)}}
+
+h1,h2{font-family:DisplaySong,"Songti SC",serif;font-weight:400;letter-spacing:-.015em;line-height:1.32;text-wrap:balance}
+h1{font-size:clamp(38px,4.8vw,68px)}
+h2{font-size:clamp(30px,3.3vw,48px)}
+p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
+
+/* ===== Liquid Glass Optical Surface System ===== */
+.lg-surface{
+  position:relative;
+  isolation:isolate;
+  border-radius:var(--lg-radius,28px);
+  background:rgba(255,255,255,.56);
+  -webkit-backdrop-filter:blur(24px) saturate(185%);
+  backdrop-filter:blur(24px) saturate(185%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.88),
+    inset 0 -1px 0 rgba(20,21,23,.05),
+    0 0 0 .5px rgba(20,21,23,.08),
+    0 22px 54px -26px rgba(20,21,23,.16),
+    0 4px 14px -4px rgba(20,21,23,.06);
 }
-.total output{display:flex;letter-spacing:0;line-height:1.12;font-family:"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:clamp(62px,7vw,104px);font-variant-numeric:tabular-nums}
-.digit{display:block;position:relative;overflow:hidden;height:1.12em;width:.56em}
+.lg-surface::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:1;
+  background:linear-gradient(155deg,rgba(255,255,255,.58) 0%,rgba(255,255,255,.12) 32%,rgba(255,255,255,0) 60%,rgba(198,175,144,.08) 100%);
+}
+.lg-surface>.lg-specular{
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:2;
+  background-size:100% 100%;
+  opacity:.72;
+  mix-blend-mode:plus-lighter;
+}
+.lg-surface>.lg-body{
+  position:relative;
+  z-index:3;
+}
+.lg-surface--dark{
+  background:rgba(24,25,28,.54);
+  -webkit-backdrop-filter:blur(26px) saturate(175%);
+  backdrop-filter:blur(26px) saturate(175%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(255,255,255,.04),
+    0 0 0 .5px rgba(255,255,255,.12),
+    0 28px 68px -28px rgba(0,0,0,.78),
+    0 6px 18px -6px rgba(0,0,0,.45);
+}
+.lg-surface--dark::before{
+  background:linear-gradient(150deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.02) 36%,rgba(0,0,0,0) 64%,rgba(198,175,144,.09) 100%);
+}
+.lg-surface--dark>.lg-specular{
+  opacity:.42;
+}
+.lg-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+
+/* ===== Light Gallery Stage ===== */
+.stage-light{
+  position:relative;
+  background:var(--bg-pearl);
+  overflow:clip;
+}
+.stage-light::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:0;
+  right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(198,175,144,.32),transparent);
+  pointer-events:none;
+}
+
+/* Intro Editorial Statement */
+.intro{
+  position:relative;
+  text-align:center;
+  padding:clamp(76px,9vw,136px) 0 clamp(68px,8vw,112px);
+}
+.intro-aura{
+  position:absolute;
+  left:50%;
+  top:52%;
+  width:min(760px,92vw);
+  height:320px;
+  transform:translate(-50%,-50%);
+  background:
+    radial-gradient(ellipse 56% 58% at 34% 48%,rgba(210,189,158,.30),transparent 72%),
+    radial-gradient(ellipse 50% 56% at 68% 54%,rgba(205,214,226,.34),transparent 74%);
+  filter:blur(28px);
+  pointer-events:none;
+  z-index:0;
+}
+.intro .wrap{position:relative;z-index:1}
+.intro p{
+  margin:18px auto 0;
+  font-size:clamp(16px,1.25vw,18px);
+  color:var(--ink-muted);
+}
+
+/* Floating Liquid Glass Chapter Dock */
+.glass-dock{
+  --lg-radius:999px;
+  display:inline-flex;
+  align-items:center;
+  margin-top:clamp(32px,4vw,46px);
+  padding:5px;
+}
+.glass-dock .lg-body{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.glass-dock a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  padding:0 20px;
+  border-radius:999px;
+  font-size:14px;
+  color:var(--ink-muted);
+  letter-spacing:.01em;
+}
+.glass-dock a:hover{
+  color:var(--ink);
+  background:rgba(255,255,255,.72);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 8px -2px rgba(20,21,23,.08);
+}
+.glass-dock a:active{transform:scale(.97)}
+
+/* ===== Editorial Split Chapters ===== */
+.chapter{
+  position:relative;
+  padding:clamp(68px,8.5vw,124px) 0;
+}
+.chapter+.chapter{
+  border-top:1px solid var(--hairline);
+}
+.split{
+  display:grid;
+  grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+  align-items:center;
+  gap:clamp(40px,7vw,92px);
+}
+.split--reverse{
+  grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);
+}
+.split>*{min-width:0}
+
+.chapter-tag{
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  padding:6px 14px;
+  border-radius:999px;
+  font-size:13px;
+  letter-spacing:.04em;
+  color:var(--champagne-deep);
+  background:rgba(255,255,255,.68);
+  border:1px solid rgba(198,175,144,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+  margin-bottom:24px;
+}
+.chapter-tag i{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--champagne);
+  display:block;
+}
+.chapter-copy p{
+  margin-top:20px;
+  font-size:16px;
+  line-height:1.8;
+}
+
+/* Subtle Prerequisite Chain Preview */
+.prereq-trail{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  margin-top:30px;
+  font-size:13px;
+  color:var(--ink-subtle);
+}
+.prereq-trail span{
+  padding:4px 11px;
+  border-radius:999px;
+  background:rgba(20,21,23,.038);
+  border:1px solid rgba(20,21,23,.06);
+  color:var(--ink-muted);
+}
+.prereq-trail b{
+  font-weight:400;
+  color:var(--champagne-deep);
+  opacity:.75;
+}
+
+/* Optical Stage Behind Glass Cards (Gives Liquid Glass Real Light to Refract) */
+.glass-stage{
+  position:relative;
+}
+.glass-caustic{
+  position:absolute;
+  inset:-18px -22px;
+  pointer-events:none;
+  z-index:0;
+  border-radius:40px;
+  overflow:hidden;
+}
+.glass-caustic::before,
+.glass-caustic::after{
+  content:"";
+  position:absolute;
+  border-radius:50%;
+  filter:blur(34px);
+}
+.glass-caustic--warm::before{
+  width:64%;
+  height:66%;
+  top:-8%;
+  right:-4%;
+  background:radial-gradient(circle,rgba(206,181,146,.46),rgba(206,181,146,.08) 62%,transparent 76%);
+}
+.glass-caustic--warm::after{
+  width:58%;
+  height:60%;
+  bottom:-10%;
+  left:-6%;
+  background:radial-gradient(circle,rgba(196,208,224,.44),rgba(196,208,224,.08) 62%,transparent 76%);
+}
+.glass-caustic--ring::before{
+  width:72%;
+  height:72%;
+  top:14%;
+  left:14%;
+  background:radial-gradient(circle,rgba(208,186,154,.44),rgba(208,186,154,.06) 66%,transparent 78%);
+}
+.glass-caustic--ring::after{
+  width:52%;
+  height:52%;
+  top:-6%;
+  right:6%;
+  background:radial-gradient(circle,rgba(216,223,234,.42),transparent 74%);
+}
+.glass-caustic--dark::before{
+  width:68%;
+  height:68%;
+  top:-12%;
+  right:-8%;
+  background:radial-gradient(circle,rgba(198,175,144,.24),rgba(198,175,144,.04) 62%,transparent 76%);
+}
+.glass-caustic--dark::after{
+  width:56%;
+  height:56%;
+  bottom:-14%;
+  left:-6%;
+  background:radial-gradient(circle,rgba(148,163,184,.16),transparent 74%);
+}
+
+/* Fine Architectural Arcs Behind Glass to Accentuate Edge Refraction */
+.glass-arcs{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:.55;
+}
+
+/* ===== Section 01: Course Guide Glass Panel ===== */
+.glass-card{
+  --lg-radius:28px;
+  padding:10px 26px;
+}
+.courses details{
+  border-top:1px solid rgba(20,21,23,.075);
+}
+.courses details:first-child{
+  border-top:none;
+}
+.courses summary{
+  display:grid;
+  grid-template-columns:86px 1fr auto auto;
+  align-items:center;
+  gap:14px;
+  cursor:pointer;
+  min-height:66px;
+  padding:18px 4px;
+  list-style:none;
+  transition:opacity .2s var(--ease-apple);
+}
+.courses summary:hover{opacity:.78}
+.courses summary::-webkit-details-marker{display:none}
+.course-code{
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.03em;
+  color:var(--ink-subtle);
+}
+.course-name{
+  font-size:16px;
+  font-weight:500;
+  color:var(--ink);
+}
+.course-credit{
+  font-size:12px;
+  color:var(--champagne-deep);
+  background:rgba(198,175,144,.16);
+  border:1px solid rgba(198,175,144,.28);
+  padding:3px 10px;
+  border-radius:999px;
+  white-space:nowrap;
+}
+.course-plus{
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:rgba(20,21,23,.04);
+  color:var(--ink);
+  font:300 18px/1 "Helvetica Neue",Arial,sans-serif;
+  transition:transform .32s var(--ease-spring),background .25s var(--ease-apple);
+}
+.courses details[open] .course-plus{
+  transform:rotate(45deg);
+  background:rgba(20,21,23,.09);
+}
+.course-detail{
+  padding:0 4px 22px 100px;
+}
+.course-detail p{
+  font-size:14px;
+  line-height:1.72;
+  color:var(--ink-muted);
+  max-width:none;
+}
+.course-chips{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-top:12px;
+}
+.course-chips span{
+  font-size:12px;
+  color:var(--ink-muted);
+  background:rgba(255,255,255,.76);
+  border:1px solid rgba(20,21,23,.08);
+  padding:3px 10px;
+  border-radius:999px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+}
+
+/* ===== Section 02: Minor Credit Ring Glass Panel ===== */
+.glass-card--ring{
+  padding:clamp(30px,3.6vw,44px) clamp(24px,3vw,36px) clamp(24px,3vw,32px);
+}
+.ring{
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:min(82%,316px);
+  margin:auto;
+  aspect-ratio:1;
+}
+.ring svg{
+  width:100%;
+  transform:rotate(-90deg);
+  overflow:visible;
+}
+.ring circle{
+  transition:stroke-dasharray 1.25s cubic-bezier(.22,.72,.3,1),opacity .35s var(--ease-apple),stroke-width .35s var(--ease-apple);
+}
+.ring-track{
+  stroke:rgba(20,21,23,.06);
+}
+.ring-core{
+  cursor:pointer;
+}
+.ring-elective{
+  cursor:pointer;
+}
+.ring-center{
+  position:absolute;
+  width:64%;
+  aspect-ratio:1;
+  border-radius:50%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.78),rgba(255,255,255,.32) 72%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 10px 26px -18px rgba(20,21,23,.18);
+  pointer-events:none;
+}
+.number{
+  display:block;
+  font:400 clamp(68px,7.5vw,108px)/1 Georgia,"Times New Roman",serif;
+  letter-spacing:-.05em;
+  font-variant-numeric:lining-nums tabular-nums;
+  color:var(--ink);
+}
+.ring-label{
+  margin-top:6px;
+  font-size:13px;
+  color:var(--ink-muted);
+  letter-spacing:.03em;
+}
+.legend{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-top:26px;
+}
+.legend-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:44px;
+  padding:8px 14px;
+  border-radius:16px;
+  font-size:13.5px;
+  color:var(--ink-muted);
+  background:rgba(255,255,255,.62);
+  border:1px solid rgba(20,21,23,.075);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+}
+.legend-btn:hover,
+.legend-btn.active{
+  color:var(--ink);
+  background:rgba(255,255,255,.92);
+  border-color:rgba(20,21,23,.16);
+  transform:translateY(-1px);
+}
+.legend-dot{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  flex-shrink:0;
+}
+.legend-dot--core{background:#1f2120}
+.legend-dot--elective{background:#c6af90}
+
+/* Minor Spec Rows on Right Editorial Column */
+.spec-list{
+  margin-top:28px;
+  border-top:1px solid var(--hairline);
+}
+.spec-row{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:16px;
+  padding:15px 0;
+  border-bottom:1px solid var(--hairline);
+  font-size:14px;
+}
+.spec-row span{color:var(--ink-muted)}
+.spec-row strong{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* ===== Seamless Tonal Bridge into Dark Obsidian Stage ===== */
+.tonal-bridge{
+  height:clamp(64px,7vw,108px);
+  background:linear-gradient(180deg,var(--bg-pearl) 0%,#dad7d0 32%,#232220 76%,var(--bg-obsidian) 100%);
+}
+
+/* ===== Dark Smoked Liquid Glass Stage & Preserved Footer ===== */
+.dark,footer{background:var(--bg-obsidian);color:#fff}
+.dark p{color:var(--ink-dark-muted)}
+.dark .chapter{
+  padding:clamp(68px,8.5vw,124px) 0 clamp(76px,9vw,128px);
+}
+.dark .chapter-tag{
+  color:#d9c4a4;
+  background:rgba(255,255,255,.06);
+  border-color:rgba(198,175,144,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+.dark .chapter-tag i{background:#d9c4a4}
+
+/* GPA Calculator Smoked Liquid Glass Panel */
+.glass-card--dark{
+  padding:clamp(26px,3.2vw,38px) clamp(24px,3vw,34px) clamp(22px,2.6vw,30px);
+}
+.total{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+  padding-bottom:24px;
+  border-bottom:1px solid var(--hairline-dark);
+}
+.total-meta{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding-bottom:6px;
+}
+.total-title{
+  font-size:14px;
+  color:var(--ink-dark-muted);
+}
+.gpa-delta{
+  display:inline-flex;
+  align-items:center;
+  align-self:flex-start;
+  padding:3px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+  color:#e4d2b8;
+  background:rgba(198,175,144,.14);
+  border:1px solid rgba(198,175,144,.28);
+}
+.gpa-delta[hidden]{display:none}
+.total output{
+  display:flex;
+  letter-spacing:-.02em;
+  line-height:1.08;
+  font-family:"Helvetica Neue",-apple-system,Arial,sans-serif;
+  font-weight:300;
+  font-size:clamp(58px,6.4vw,96px);
+  font-variant-numeric:tabular-nums;
+  color:#fff;
+}
+.digit{display:block;position:relative;overflow:hidden;height:1.08em;width:.56em}
 .digit i{position:absolute;inset:0;font-style:normal}
 
-.total{margin-bottom:28px;align-items:end}
-.total>span{margin-bottom:8px}
-small{display:block;font-size:13px}
-figure small{margin-top:10px}
+.grade-list{margin-top:6px}
+.grade{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  width:100%;
+  padding:15px 0;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  text-align:left;
+  cursor:default;
+}
+.grade-info{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  min-width:0;
+}
+.grade-title{
+  font-size:15.5px;
+  color:var(--ink-dark);
+}
+.grade-sub{
+  font-size:12.5px;
+  color:var(--ink-dark-muted);
+}
+.grade button{
+  border-radius:14px;
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+}
+.grade button:active{transform:scale(.97)}
+.grade b{
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+  min-width:82px;
+  height:38px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 14px;
+  border-radius:12px;
+  color:#fff;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+  transition:background .2s var(--ease-apple),border-color .2s var(--ease-apple);
+}
+.grade button:hover b,
+.grade button[aria-expanded=true] b{
+  background:rgba(255,255,255,.15);
+  border-color:rgba(198,175,144,.45);
+}
+.grade b:after{
+  content:"";
+  width:6px;
+  height:6px;
+  border:solid rgba(255,255,255,.72);
+  border-width:0 1.25px 1.25px 0;
+  transform:translateY(-2px) rotate(45deg);
+  transition:transform .22s var(--ease-apple);
+}
+.grade button[aria-expanded=true] b:after{
+  transform:translateY(1px) rotate(225deg);
+}
+
+.calc-foot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:16px;
+}
+small{display:block;font-size:13px;color:var(--ink-dark-muted)}
+.reset-btn{
+  font-size:13px;
+  color:#d9c4a4;
+  padding:6px 12px;
+  border-radius:999px;
+  background:rgba(198,175,144,.12);
+  border:1px solid rgba(198,175,144,.24);
+}
+.reset-btn:hover{background:rgba(198,175,144,.22)}
+.reset-btn[hidden]{display:none}
+
+/* Floating Liquid Glass Grade Listbox */
+#options{
+  position:fixed;
+  z-index:20;
+  overflow:auto;
+  overscroll-behavior:contain;
+  background:rgba(28,29,33,.84);
+  -webkit-backdrop-filter:blur(26px) saturate(180%);
+  backdrop-filter:blur(26px) saturate(180%);
+  color:#fff;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:16px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 20px 48px rgba(0,0,0,.62);
+  padding:6px;
+  width:118px;
+  outline:none;
+}
+#options [role=option]{
+  cursor:pointer;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  min-height:36px;
+  padding:6px 13px;
+  border-radius:10px;
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+#options [aria-selected=true]:after{content:"✓";color:#d9c4a4}
+#options .focused{background:rgba(255,255,255,.14)}
+
+/* ===== Preserved Closing Astrolabe CTA & Footer ===== */
 .end{position:relative;overflow:hidden;text-align:center;padding-top:clamp(80px,10vw,160px)}
-.end video{display:block;width:100%;margin-top:-16vw;mask-image:linear-gradient(transparent,#000 54%,#000 77%,transparent)}
+.end video{display:block;width:100%;margin-top:-16vw;mask-image:linear-gradient(transparent,#000 54%,#000 77%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 54%,#000 77%,transparent)}
 .end .logo{margin:0 auto 24px;filter:brightness(0) invert(1);width:clamp(126px,13vw,192px)}
 .end .wrap{position:relative;z-index:1}
 footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
-@media(max-width:780px){
- h1{font-size:min(10vw,55px)}.pill{padding:7px 16px}header{height:62px;padding:0 5%}.logo{width:100px}
- .split{grid-template-columns:100%;gap:36px}.wrap{width:87%}summary{grid-template-columns:30% 1fr auto}.courses details p{margin-left:0}
- .end video{width:160%;margin-left:-30%;margin-top:-15vw}
-}
-@media(prefers-reduced-motion:no-preference){
- .reveal{transition:opacity .75s,transform .95s cubic-bezier(.2,.7,.24,1)}
- .pending{opacity:0;transform:translateY(36px)}
- .pending circle{stroke-dasharray:0 100}
+footer,footer nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
 
- .end video.pending{transform:translateY(16%)}
+/* ===== Responsive ===== */
+@media(max-width:860px){
+  .split,.split--reverse{grid-template-columns:100%;gap:36px}
+  .split--reverse .chapter-copy{order:-1}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:after{transition:none!important}}
+@media(max-width:780px){
+  h1{font-size:min(10vw,52px)}
+  .pill{padding:7px 16px}
+  header{height:62px;padding:0 5%}
+  .logo{width:100px}
+  .wrap{width:88%}
+  .glass-dock{width:100%;max-width:360px}
+  .glass-dock .lg-body{width:100%;justify-content:space-between}
+  .glass-dock a{flex:1;padding:0 10px;font-size:13.5px}
+  .glass-card{padding:8px 18px}
+  .courses summary{grid-template-columns:72px 1fr auto auto;gap:10px}
+  .course-credit{display:none}
+  .course-detail{padding:0 2px 20px 0}
+  .glass-card--ring{padding:26px 18px 22px}
+  .legend{grid-template-columns:1fr;gap:8px}
+  .glass-card--dark{padding:24px 18px 20px}
+  .end video{width:160%;margin-left:-30%;margin-top:-15vw}
+}
+
+/* ===== Motion & Accessibility Fallbacks ===== */
+@media(prefers-reduced-motion:no-preference){
+  #options:not([hidden]),details[open] .course-detail{animation:enter .24s var(--ease-apple)}
+  @keyframes enter{from{opacity:0;transform:translateY(5px)}}
+  .reveal{transition:opacity .75s var(--ease-apple),transform .9s var(--ease-apple)}
+  .pending{opacity:0;transform:translateY(28px)}
+  .ring-pending circle.ring-arc{stroke-dasharray:0 100}
+  .end video.pending{transform:translateY(16%)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*:after,*:before{transition:none!important;animation:none!important}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .lg-surface{background:rgba(255,255,255,.92)}
+  .lg-surface--dark,#options{background:rgba(22,23,26,.94)}
+}
+@media(prefers-reduced-transparency:reduce){
+  .lg-surface{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .lg-surface--dark,#options{background:#18191c;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .lg-surface>.lg-specular{display:none}
+}
+@media(prefers-contrast:more){
+  .lg-surface{box-shadow:0 0 0 1px rgba(20,21,23,.45)}
+  .lg-surface--dark,#options{box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+}
 </style>
 </head>
 <body>
@@ -134,62 +807,417 @@ updateFilm()
 still.addEventListener('change',updateFilm)
 </script>
 </section>
-<section class="intro wrap" id="features">
-<h1>看见成绩之外</h1>
-<p>从选课到毕业，掌握每一学分的去向。</p>
-</section>
-<section class="wrap split courses">
-<div><span class="eyebrow">01　课程导览</span><h2>下一门金融课，<br>先修什么？</h2>
-<p>用课名或课号查找课程，核对先修条件与开课学期。展开一门金融课，看看选课前需要做哪些准备。</p></div>
-<figure aria-label="温肯金融学先修示例">
-<details name="finance"><summary><span>FIN 3310</span>基础金融 I</summary><p>3 学分 · 需先完成经济学原理 I、II、ACCT 2200，以及 MATH 1044 或 MATH 1054。</p></details>
-<details name="finance" open><summary><span>FIN 3311</span>基础金融 II</summary><p>3 学分 · 先修 FIN 3310。完成本课后，可继续修读投资学。</p></details>
-<details name="finance"><summary><span>FIN 4300</span>投资学</summary><p>3 学分 · 先修 FIN 3311，或取得授课教师、金融学协调员或执行主任的许可。</p></details>
-<details name="finance"><summary><span>FIN 4310</span>金融机构与市场</summary><p>3 学分 · 先修 FIN 3310。这门课和基础金融 II 有相同的先修要求。</p></details>
-</figure></section>
-<section class="wrap split">
-<div><span class="eyebrow">02　辅修要求</span><h2>金融学辅修，<br>学分怎么分配？</h2>
-<p>温肯金融学辅修需要 6 门必修课和 1 门专业选修课。对照修读记录，就能看出还差哪些课。</p></div>
-<figure aria-label="金融学辅修学分构成"><div class="ring">
-<svg viewBox="0 0 300 300" aria-hidden="true" fill="none" stroke-width="18">
-<circle cx="150" cy="150" r="138" pathLength="100" stroke="#242625" stroke-dasharray="85 15"/>
-<circle cx="150" cy="150" r="138" pathLength="100" stroke="#c9b7a1" stroke-dasharray="13.7 86.3" stroke-dashoffset="-85.7"/>
-</svg><div><span class="number">21</span>辅修总学分</div></div>
-<figcaption class="legend"><span>必修 18 学分</span><span>选修 3 学分</span></figcaption></figure>
-</section>
+
+<div class="stage-light">
+  <section class="intro" id="features">
+    <div class="intro-aura" aria-hidden="true"></div>
+    <div class="wrap">
+      <h1>看见成绩之外</h1>
+      <p>从选课到毕业，掌握每一学分的去向。</p>
+      <nav class="glass-dock lg-surface" data-lg="pill" aria-label="功能导览">
+        <div class="lg-body">
+          <a href="#courses">课程导览</a>
+          <a href="#minor">辅修要求</a>
+          <a href="#calculator">成绩试算</a>
+        </div>
+      </nav>
+    </div>
+  </section>
+
+  <section class="chapter courses" id="courses">
+    <div class="wrap split">
+      <div class="chapter-copy">
+        <span class="chapter-tag"><i aria-hidden="true"></i>课程导览</span>
+        <h2>下一门金融课，<br>先修什么？</h2>
+        <p>用课名或课号查找课程，核对先修条件与开课学期。展开一门金融课，看看选课前需要做哪些准备。</p>
+        <div class="prereq-trail" aria-label="金融课程进阶路径">
+          <span>FIN 3310</span><b aria-hidden="true">›</b>
+          <span>FIN 3311</span><b aria-hidden="true">›</b>
+          <span>FIN 4300</span>
+        </div>
+      </div>
+      <div class="glass-stage">
+        <div class="glass-caustic glass-caustic--warm" aria-hidden="true">
+          <svg class="glass-arcs" viewBox="0 0 600 440" fill="none">
+            <circle cx="480" cy="70" r="190" stroke="rgba(168,142,106,.22)" stroke-width="1"/>
+            <circle cx="110" cy="380" r="160" stroke="rgba(140,156,178,.22)" stroke-width="1"/>
+          </svg>
+        </div>
+        <figure class="glass-card lg-surface" data-lg="card" aria-label="温肯金融学先修示例">
+          <div class="lg-body">
+            <details name="finance">
+              <summary>
+                <span class="course-code">FIN 3310</span>
+                <span class="course-name">基础金融 I</span>
+                <span class="course-credit">3 学分</span>
+                <span class="course-plus" aria-hidden="true">+</span>
+              </summary>
+              <div class="course-detail">
+                <p>需先完成经济学原理 I、II、ACCT 2200，以及 MATH 1044 或 MATH 1054。</p>
+                <div class="course-chips"><span>ECON 1020 / 1021</span><span>ACCT 2200</span><span>MATH 1044 / 1054</span></div>
+              </div>
+            </details>
+            <details name="finance" open>
+              <summary>
+                <span class="course-code">FIN 3311</span>
+                <span class="course-name">基础金融 II</span>
+                <span class="course-credit">3 学分</span>
+                <span class="course-plus" aria-hidden="true">+</span>
+              </summary>
+              <div class="course-detail">
+                <p>先修 FIN 3310。完成本课后，可继续修读投资学。</p>
+                <div class="course-chips"><span>先修 FIN 3310</span><span>衔接 FIN 4300</span></div>
+              </div>
+            </details>
+            <details name="finance">
+              <summary>
+                <span class="course-code">FIN 4300</span>
+                <span class="course-name">投资学</span>
+                <span class="course-credit">3 学分</span>
+                <span class="course-plus" aria-hidden="true">+</span>
+              </summary>
+              <div class="course-detail">
+                <p>先修 FIN 3311，或取得授课教师、金融学协调员或执行主任的许可。</p>
+                <div class="course-chips"><span>先修 FIN 3311</span><span>或院系许可</span></div>
+              </div>
+            </details>
+            <details name="finance">
+              <summary>
+                <span class="course-code">FIN 4310</span>
+                <span class="course-name">金融机构与市场</span>
+                <span class="course-credit">3 学分</span>
+                <span class="course-plus" aria-hidden="true">+</span>
+              </summary>
+              <div class="course-detail">
+                <p>先修 FIN 3310。这门课和基础金融 II 有相同的先修要求。</p>
+                <div class="course-chips"><span>先修 FIN 3310</span><span>与 FIN 3311 并行可选</span></div>
+              </div>
+            </details>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="minor">
+    <div class="wrap split split--reverse">
+      <div class="glass-stage">
+        <div class="glass-caustic glass-caustic--ring" aria-hidden="true">
+          <svg class="glass-arcs" viewBox="0 0 560 480" fill="none">
+            <circle cx="280" cy="220" r="210" stroke="rgba(168,142,106,.18)" stroke-width="1"/>
+            <circle cx="280" cy="220" r="158" stroke="rgba(168,142,106,.14)" stroke-width="1" stroke-dasharray="4 6"/>
+          </svg>
+        </div>
+        <figure class="glass-card glass-card--ring lg-surface" data-lg="card" aria-label="金融学辅修学分构成">
+          <div class="lg-body">
+            <div class="ring" id="minor-ring">
+              <svg viewBox="0 0 300 300" aria-hidden="true" fill="none" stroke-width="16" stroke-linecap="round">
+                <circle class="ring-track" cx="150" cy="150" r="134"/>
+                <circle class="ring-arc ring-core" cx="150" cy="150" r="134" pathLength="100" stroke="#1f2120" stroke-dasharray="83.5 16.5"/>
+                <circle class="ring-arc ring-elective" cx="150" cy="150" r="134" pathLength="100" stroke="#c6af90" stroke-dasharray="12 88" stroke-dashoffset="-86"/>
+              </svg>
+              <div class="ring-center">
+                <span class="number" id="ring-value">21</span>
+                <span class="ring-label" id="ring-caption">辅修总学分</span>
+              </div>
+            </div>
+            <figcaption class="legend">
+              <button type="button" class="legend-btn" data-segment="core">
+                <span class="legend-dot legend-dot--core" aria-hidden="true"></span>
+                <span>必修 18 学分</span>
+              </button>
+              <button type="button" class="legend-btn" data-segment="elective">
+                <span class="legend-dot legend-dot--elective" aria-hidden="true"></span>
+                <span>选修 3 学分</span>
+              </button>
+            </figcaption>
+          </div>
+        </figure>
+      </div>
+      <div class="chapter-copy">
+        <span class="chapter-tag"><i aria-hidden="true"></i>辅修要求</span>
+        <h2>金融学辅修，<br>学分怎么分配？</h2>
+        <p>温肯金融学辅修需要 6 门必修课和 1 门专业选修课。对照修读记录，就能看出还差哪些课。</p>
+        <div class="spec-list">
+          <div class="spec-row"><span>核心必修</span><strong>6 门 · 18 学分</strong></div>
+          <div class="spec-row"><span>专业选修</span><strong>1 门 · 3 学分</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="tonal-bridge" aria-hidden="true"></div>
+
 <div class="dark">
-<section class="wrap split">
-<div><span class="eyebrow">03　成绩试算</span><h2>一门课的变化，<br>对绩点影响多大？</h2>
-<p>试着把基础金融 II 从 B 改成 A，看看这学期的绩点会升多少。</p></div>
-<figure><div class="total"><span>示例学期 GPA</span><output class="number" aria-label="3.67">3.67</output></div>
-<div class="grade"><span>基础金融 II · 3 学分</span><button type="button" aria-label="基础金融 II · 3 学分，成绩 B" aria-expanded="false" aria-haspopup="listbox" aria-controls="options" data-grade="3"><b>B</b></button></div>
-<div class="grade"><span>金融机构与市场 · 3 学分</span><button type="button" aria-label="金融机构与市场 · 3 学分，成绩 A" aria-expanded="false" aria-haspopup="listbox" aria-controls="options" data-grade="0"><b>A</b></button></div>
-<div class="grade"><span>心理学通识 · 3 学分</span><button type="button" aria-label="心理学通识 · 3 学分，成绩 A" aria-expanded="false" aria-haspopup="listbox" aria-controls="options" data-grade="0"><b>A</b></button></div>
-<small>试算不会写入个人记录。</small></figure></section>
-<div id="options" role="listbox" tabindex="-1" aria-label="选择成绩" hidden></div>
-<section class="end"><div class="wrap"><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><h2>从现在开始</h2><a class="pill" href="/app">开始使用</a></div>
-<video poster="/assets/astrolabe.webp" width="1600" height="900" style="height:auto" muted loop playsinline disablepictureinpicture aria-hidden="true"></video></section>
-</div></main>
+  <section class="chapter" id="calculator">
+    <div class="wrap split">
+      <div class="chapter-copy">
+        <span class="chapter-tag"><i aria-hidden="true"></i>成绩试算</span>
+        <h2>一门课的变化，<br>对绩点影响多大？</h2>
+        <p>试着把基础金融 II 从 B 改成 A，看看这学期的绩点会升多少。</p>
+      </div>
+      <div class="glass-stage">
+        <div class="glass-caustic glass-caustic--dark" aria-hidden="true">
+          <svg class="glass-arcs" viewBox="0 0 600 440" fill="none">
+            <circle cx="490" cy="80" r="185" stroke="rgba(198,175,144,.16)" stroke-width="1"/>
+            <circle cx="95" cy="365" r="150" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+          </svg>
+        </div>
+        <figure class="glass-card glass-card--dark lg-surface lg-surface--dark" data-lg="card" aria-label="学期绩点交互试算">
+          <div class="lg-body">
+            <div class="total">
+              <div class="total-meta">
+                <span class="total-title">示例学期 GPA</span>
+                <span class="gpa-delta" id="gpa-delta" hidden></span>
+              </div>
+              <output class="number" aria-label="3.67">3.67</output>
+            </div>
+            <div class="grade-list">
+              <div class="grade">
+                <div class="grade-info">
+                  <span class="grade-title">基础金融 II</span>
+                  <span class="grade-sub">FIN 3311 · 3 学分</span>
+                </div>
+                <button type="button" aria-label="基础金融 II · 3 学分，成绩 B" aria-expanded="false" aria-haspopup="listbox" aria-controls="options" data-grade="3" data-default="3"><b>B</b></button>
+              </div>
+              <div class="grade">
+                <div class="grade-info">
+                  <span class="grade-title">金融机构与市场</span>
+                  <span class="grade-sub">FIN 4310 · 3 学分</span>
+                </div>
+                <button type="button" aria-label="金融机构与市场 · 3 学分，成绩 A" aria-expanded="false" aria-haspopup="listbox" aria-controls="options" data-grade="0" data-default="0"><b>A</b></button>
+              </div>
+              <div class="grade">
+                <div class="grade-info">
+                  <span class="grade-title">心理学通识</span>
+                  <span class="grade-sub">PSY 1000 · 3 学分</span>
+                </div>
+                <button type="button" aria-label="心理学通识 · 3 学分，成绩 A" aria-expanded="false" aria-haspopup="listbox" aria-controls="options" data-grade="0" data-default="0"><b>A</b></button>
+              </div>
+            </div>
+            <div class="calc-foot">
+              <small>试算不会写入个人记录。</small>
+              <button type="button" class="reset-btn" id="reset-gpa" hidden>恢复示例</button>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <div id="options" role="listbox" tabindex="-1" aria-label="选择成绩" hidden></div>
+
+  <section class="end"><div class="wrap"><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><h2>从现在开始</h2><a class="pill" href="/app">开始使用</a></div>
+  <video poster="/assets/astrolabe.webp" width="1600" height="900" style="height:auto" muted loop playsinline disablepictureinpicture aria-hidden="true"></video></section>
+</div>
+</main>
 <footer><span>© GPAway</span><nav><a href="/legal/terms">服务条款</a><a href="/legal/privacy">隐私政策</a></nav></footer>
+
 <script>
+/* ===== Authentic Liquid Glass Optical Engine (Snell's Law Rim Refraction) ===== */
+(()=>{
+ const reduceTransp=matchMedia('(prefers-reduced-transparency:reduce)')
+ if(reduceTransp.matches)return
+ const ua=navigator.userAgent||''
+ const supportsSvg=/Chrome\/\d+/.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua)
+ const SVG_NS='http://www.w3.org/2000/svg'
+ const SAMPLES=128
+ let seq=0
+
+ function profileHeight(t){
+  t=Math.min(1,Math.max(0,t))
+  return Math.pow(1-Math.pow(1-t,4),.25)
+ }
+ function refractionProfile(bezel,thickness,ior){
+  const out=new Float32Array(SAMPLES),eta=1/ior,h=1e-3
+  for(let i=0;i<SAMPLES;i++){
+   const t=(i+.5)/SAMPLES,z=profileHeight(t)*thickness
+   const slope=((profileHeight(t+h)-profileHeight(t-h))/(2*h))*(thickness/bezel)
+   const inv=1/Math.hypot(slope,1),nx=-slope*inv,nz=inv
+   const k=1-eta*eta*(1-nz*nz)
+   if(k<0){out[i]=0;continue}
+   const f=eta*nz-Math.sqrt(k)
+   out[i]=((f*nx)/-(-eta+f*nz))*z
+  }
+  return out
+ }
+ function rrField(px,py,w,h,r,f){
+  const hw=w/2,hh=h/2,dx=px-hw,dy=py-hh
+  const sx=dx<0?-1:1,sy=dy<0?-1:1
+  const qx=Math.abs(dx)-(hw-r),qy=Math.abs(dy)-(hh-r)
+  if(qx>0&&qy>0){
+   const len=Math.hypot(qx,qy)||1e-4
+   f.dist=r-len;f.nx=(sx*qx)/len;f.ny=(sy*qy)/len
+  }else if(qx>qy){f.dist=r-qx;f.nx=sx;f.ny=0}
+  else{f.dist=r-qy;f.nx=0;f.ny=sy}
+ }
+ function toPng(w,h,rgba){
+  const c=document.createElement('canvas')
+  c.width=w;c.height=h
+  const ctx=c.getContext('2d')
+  if(!ctx)return''
+  const img=ctx.createImageData(w,h)
+  img.data.set(rgba)
+  ctx.putImageData(img,0,0)
+  return c.toDataURL('image/png')
+ }
+ function buildMaps(width,height,radius,bezel,thickness){
+  const step=(width*height>90000)?.5:1
+  const W=Math.max(12,Math.round(width*step)),H=Math.max(12,Math.round(height*step))
+  const R=Math.min(radius*step,W/2,H/2),B=Math.max(2,Math.min(bezel*step,W/2,H/2))
+  const prof=refractionProfile(bezel,thickness,1.48)
+  let max=0
+  for(let i=0;i<prof.length;i++)max=Math.max(max,Math.abs(prof[i]))
+  max=max||1
+  const disp=supportsSvg?new Uint8ClampedArray(W*H*4):null
+  const spec=new Uint8ClampedArray(W*H*4)
+  const rad=-135*Math.PI/180,lx=Math.cos(rad),ly=Math.sin(rad)
+  const f={dist:0,nx:0,ny:0}
+  for(let y=0;y<H;y++){
+   for(let x=0;x<W;x++){
+    const o=(y*W+x)*4
+    rrField(x+.5,y+.5,W,H,R,f)
+    if(disp){
+     let vx=0,vy=0
+     if(f.dist>=0&&f.dist<B){
+      const s=prof[Math.min(SAMPLES-1,Math.floor((f.dist/B)*SAMPLES))]/max
+      vx=-f.nx*s;vy=-f.ny*s
+     }
+     disp[o]=128+vx*127;disp[o+1]=128+vy*127;disp[o+2]=128;disp[o+3]=255
+    }
+    if(f.dist>=0&&f.dist<2.2){
+     const dot=Math.max(0,f.nx*lx+f.ny*ly)
+     const rim=Math.pow(dot,1.6)*(1-f.dist/2.2)
+     const a=Math.min(255,Math.round(rim*235))
+     spec[o]=255;spec[o+1]=255;spec[o+2]=255;spec[o+3]=a
+    }
+   }
+  }
+  return{
+   dispUrl:disp?toPng(W,H,disp):'',
+   specUrl:toPng(W,H,spec),
+   scale:Math.min(18,max*1.4)
+  }
+ }
+ function attach(el){
+  const rect=el.getBoundingClientRect()
+  const w=Math.round(rect.width),h=Math.round(rect.height)
+  if(w<24||h<24)return
+  if(el._lgW===w&&el._lgH===h)return
+  el._lgW=w;el._lgH=h
+  const isPill=el.dataset.lg==='pill'
+  const isDark=el.classList.contains('lg-surface--dark')
+  const radius=isPill?Math.min(w,h)/2:28
+  const bezel=isPill?Math.min(16,h*.36):22
+  const maps=buildMaps(w,h,radius,bezel,isPill?14:18)
+  let specEl=el.querySelector(':scope > .lg-specular')
+  if(!specEl){
+   specEl=document.createElement('span')
+   specEl.className='lg-specular'
+   specEl.setAttribute('aria-hidden','true')
+   el.prepend(specEl)
+  }
+  if(maps.specUrl)specEl.style.backgroundImage='url('+maps.specUrl+')'
+  if(supportsSvg&&maps.dispUrl){
+   let svg=el.querySelector(':scope > svg.lg-defs')
+   const id=el._lgId||('lg-f-'+(++seq))
+   el._lgId=id
+   if(!svg){
+    svg=document.createElementNS(SVG_NS,'svg')
+    svg.setAttribute('class','lg-defs')
+    svg.setAttribute('aria-hidden','true')
+    el.prepend(svg)
+   }
+   svg.innerHTML='<defs><filter id="'+id+'" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="'+maps.dispUrl+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="'+maps.scale.toFixed(2)+'" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'
+   const blur=isDark?'24px':'22px'
+   const sat=isDark?'175%':'185%'
+   el.style.backdropFilter='blur('+blur+') saturate('+sat+') url(#'+id+')'
+  }
+ }
+ const targets=[...document.querySelectorAll('.lg-surface')]
+ if(!targets.length)return
+ const updateAll=()=>targets.forEach(attach)
+ if('ResizeObserver' in window){
+  const ro=new ResizeObserver(entries=>{
+   for(const entry of entries)attach(entry.target)
+  })
+  targets.forEach(el=>ro.observe(el))
+ }else{
+  updateAll()
+  addEventListener('resize',updateAll,{passive:true})
+ }
+ requestAnimationFrame(updateAll)
+})()
+
+/* ===== Scroll Reveal (Only on Non-Glass Copy & Ring Arcs) ===== */
 if(!still.matches && 'IntersectionObserver' in window){
  const reveal=new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries)if(isIntersecting){
-   target.classList.remove('pending')
+   target.classList.remove('pending','ring-pending')
    reveal.unobserve(target)
   }
- })
- document.querySelectorAll(' .intro,.split>*,.end>*').forEach(el=>{
+ },{threshold:.14})
+ document.querySelectorAll('.intro .wrap,.chapter-copy,.end>*').forEach(el=>{
   if(el.getBoundingClientRect().top>=innerHeight){
    el.classList.add('reveal','pending')
    reveal.observe(el)
   }
  })
+ const ringEl=document.querySelector('#minor-ring')
+ if(ringEl&&ringEl.getBoundingClientRect().top>=innerHeight){
+  ringEl.classList.add('ring-pending')
+  reveal.observe(ringEl)
+ }
 }
+
+/* ===== Minor Ring Interactive Focus ===== */
+(()=>{
+ const coreArc=document.querySelector('.ring-core')
+ const elecArc=document.querySelector('.ring-elective')
+ const valEl=document.querySelector('#ring-value')
+ const capEl=document.querySelector('#ring-caption')
+ const btns=[...document.querySelectorAll('.legend-btn')]
+ let pinned=null
+
+ function render(seg){
+  btns.forEach(b=>b.classList.toggle('active',b.dataset.segment===seg))
+  if(seg==='core'){
+   valEl.textContent='18';capEl.textContent='核心必修 · 6 门'
+   coreArc.style.opacity='1';coreArc.style.strokeWidth='18'
+   elecArc.style.opacity='.28';elecArc.style.strokeWidth='14'
+  }else if(seg==='elective'){
+   valEl.textContent='3';capEl.textContent='专业选修 · 1 门'
+   elecArc.style.opacity='1';elecArc.style.strokeWidth='18'
+   coreArc.style.opacity='.28';coreArc.style.strokeWidth='14'
+  }else{
+   valEl.textContent='21';capEl.textContent='辅修总学分'
+   coreArc.style.opacity='1';coreArc.style.strokeWidth='16'
+   elecArc.style.opacity='1';elecArc.style.strokeWidth='16'
+  }
+ }
+ btns.forEach(btn=>{
+  const seg=btn.dataset.segment
+  btn.addEventListener('pointerenter',()=>{if(!pinned)render(seg)})
+  btn.addEventListener('pointerleave',()=>{if(!pinned)render(null)})
+  btn.addEventListener('click',()=>{
+   pinned=pinned===seg?null:seg
+   render(pinned)
+  })
+ })
+ coreArc.addEventListener('click',()=>{pinned=pinned==='core'?null:'core';render(pinned)})
+ elecArc.addEventListener('click',()=>{pinned=pinned==='elective'?null:'elective';render(pinned)})
+})()
+
+/* ===== Astrolabe Closing Video & Interactive GPA Calculator ===== */
 const scale=[['A',4],['A-',3.7],['B+',3.3],['B',3],['B-',2.7],['C+',2.3],['C',2],['D',1],['F',0]]
 const rows=[...document.querySelectorAll('.grade button')]
 const score=document.querySelector('output')
+const deltaEl=document.querySelector('#gpa-delta')
+const resetBtn=document.querySelector('#reset-gpa')
 const dial=document.querySelector('.end video')
+const baseline=3.67
+
 function playDial(visible){
  if(still.matches || !visible){dial.pause();return}
  if(!dial.hasAttribute('src'))dial.src='/assets/dial-ambient.mp4'
@@ -204,12 +1232,23 @@ if('IntersectionObserver' in window){
  },{rootMargin:'350px'}).observe(dial)
 }else playDial(near=true)
 still.addEventListener('change',()=>playDial(near))
+
 const options=document.querySelector('#options')
 let active
 function calculate(){
- const value=(rows.reduce((sum,row)=>sum+scale[row.dataset.grade][1],0)/rows.length).toFixed(2)
+ const raw=rows.reduce((sum,row)=>sum+scale[row.dataset.grade][1],0)/rows.length
+ const value=raw.toFixed(2)
  const previous=score.getAttribute('aria-label')
  score.setAttribute('aria-label',value)
+ const diff=Number(value)-baseline
+ const isModified=rows.some(r=>r.dataset.grade!==r.dataset.default)
+ resetBtn.hidden=!isModified
+ if(Math.abs(diff)>=.005){
+  deltaEl.textContent='较示例 '+(diff>0?'+':'')+diff.toFixed(2)
+  deltaEl.hidden=false
+ }else{
+  deltaEl.hidden=true
+ }
  const offset=value>previous?100:-100
  score.replaceChildren(...Array.from(value,(digit,i)=>{
   if(digit==='.')return digit
@@ -230,6 +1269,7 @@ function calculate(){
   return slot
  }))
 }
+
 let cursor=0
 function closeList(restore=false){
  if(!active)return
@@ -257,7 +1297,8 @@ function highlight(index,scroll=true){
 function choose(index){
  active.dataset.grade=index
  active.querySelector('b').textContent=scale[index][0]
- active.setAttribute('aria-label',active.previousElementSibling.textContent+'，成绩 '+scale[index][0])
+ const title=active.closest('.grade').querySelector('.grade-title').textContent
+ active.setAttribute('aria-label',title+' · 3 学分，成绩 '+scale[index][0])
  closeList(true)
  calculate()
 }
@@ -285,6 +1326,16 @@ rows.forEach(row=>{
  row.onclick=toggle
  row.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();toggle()}}
 })
+resetBtn.onclick=()=>{
+ rows.forEach(row=>{
+  const def=Number(row.dataset.default)
+  row.dataset.grade=def
+  row.querySelector('b').textContent=scale[def][0]
+  const title=row.closest('.grade').querySelector('.grade-title').textContent
+  row.setAttribute('aria-label',title+' · 3 学分，成绩 '+scale[def][0])
+ })
+ calculate()
+}
 options.onkeydown=e=>{
  if(e.key==='Tab')return closeList(true)
  e.preventDefault()
@@ -301,4 +1352,6 @@ document.addEventListener('pointerdown',e=>{
 window.addEventListener('scroll',()=>closeList(),{passive:true})
 window.addEventListener('resize',positionList)
 calculate()
-</script></body></html>
+</script>
+</body>
+</html>
