@@ -29,8 +29,6 @@ nav{font-size:14px;gap:32px}
 .pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:#212122;color:white;white-space:nowrap}
 .film{position:relative;background:black}
 video{display:block;width:100%;height:auto;max-height:74svh;object-fit:contain}
-#sound{position:absolute;bottom:20px;right:24px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;color:white;background:#1818186b;border:1px solid #ffffff65;backdrop-filter:blur(12px)}
-svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 body{background:white}
 h1,h2,p{margin:0;font-weight:400}
 .intro{text-align:center;padding:clamp(54px,7vw,100px) 0}
@@ -53,7 +51,6 @@ h2{font-size:clamp(26px,2.4vw,38px);margin:34px 0 14px;line-height:1.5}
 footer{padding:32px 0;color:#656565;flex-wrap:wrap;font-size:14px}
 @media(max-width:780px){
  header{height:62px;padding:0 5%}.logo{width:100px}nav{gap:14px;font-size:13px}.pill{padding:7px 15px}
- #sound{bottom:12px;right:12px;width:30px;height:30px}
  .show{grid-template-columns:1fr;gap:32px}.intro p{max-width:19em;line-height:1.9}
  h2{margin-top:22px}#copy{min-height:0}#go{margin-top:18px}
  .line,.line b{font-size:14px}.line span{font-size:13px}
@@ -66,9 +63,7 @@ footer{padding:32px 0;color:#656565;flex-wrap:wrap;font-size:14px}
 <header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><nav><a href="#features">功能介绍</a><a class="pill" href="/app">开始使用</a></nav></header>
 <main>
 <section class="film" aria-label="See beyond the grade">
-<video autoplay muted loop playsinline disablepictureinpicture poster="/assets/grade-loop.jpg" src="/assets/grade-loop.mp4" aria-label="See beyond the grade"></video>
-<button id="sound" aria-label="开启声音"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z"/><path id="wave" d="M17 10L22 15M22 10L17 15"/></svg></button>
-
+<video autoplay muted loop playsinline disablepictureinpicture poster="/assets/grade-loop.jpg" src="/assets/grade-silent.mp4" aria-label="See beyond the grade"></video>
 </section>
 <section class="intro wrap">
 <h1>看见成绩之外。</h1>
@@ -89,13 +84,7 @@ footer{padding:32px 0;color:#656565;flex-wrap:wrap;font-size:14px}
 </div>
 
 <script>
-const $=s=>document.querySelector(s),v=$('video'),sound=$('#sound')
-sound.onclick=()=>{
- v.muted=!v.muted
- sound.setAttribute('aria-label',v.muted?'开启声音':'静音')
- $('#wave').setAttribute('d',v.muted?'M17 10L22 15M22 10L17 15':'M16 9Q19 12 16 15M19 5Q25 12 19 19')
- if(v.paused)v.play().catch(()=>{})
-}
+const $=s=>document.querySelector(s)
 const demo=[
  ['这一学期，修了多少？','按学期添加注册课程，录入每门课的成绩。回到学业首页，就能查看累计绩点和已修学分。','记录我的课程','registered','秋季学期 · 成绩示例','3 门课程，9 学分',[
  ['会计学原理 I','ACCT 2200 · 3 学分','A'],['经济学原理 I','ECON 1020 · 3 学分','B+'],['心理学通识','PSY 1000 · 3 学分','A−']]],
