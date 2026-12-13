@@ -1557,7 +1557,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             ${minorPlans.map(minor => `<option value="${escape(minor.source)}">${escape(minor.name)}</option>`).join('')}
           </select></label>
         </section>
-        <div id="minor-requirements" hidden></div>`
+        <div id="minor-requirements" hidden></div>
+        <section class="card registration-header">
+          <label>美国肯恩大学辅修<select id="kean-minor" disabled><option value="">请选择辅修科目</option></select></label>
+        </section>
+        <div id="kean-requirements" hidden></div>`
+      setupKeanMinors($('kean-minor'), $('kean-requirements'))
       $('minor-subject').value = selectedMinor
       renderMinorRequirements()
       filterCourses()
@@ -1604,6 +1609,60 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   function pendingElectives(slotId) {
     return [...selectedElectives].filter(([id]) => id === slotId || electiveComponent(id)?.slotId === slotId)
+  }
+
+  let keanMinors
+  async function setupKeanMinors(select, output) {
+    try {
+      if (!keanMinors) {
+        const response = await fetch('/assets/kean-minors.json')
+        if (!response.ok) throw new Error('Kean minors unavailable')
+        keanMinors = await response.json()
+      }
+    } catch {
+      select.options[0].textContent = '加载失败，请重新打开辅修课程要求'
+      return
+    }
+    if (!select.isConnected) return
+    keanMinors.forEach((minor, index) => select.add(new Option(minor.name, String(index))))
+    select.disabled = false
+    select.onchange = () => {
+      const minor = keanMinors[select.value]
+      output.hidden = !minor
+      output.replaceChildren()
+      if (!minor) return
+      const credits = value => value == null ? '' : value + ' 学分'
+      const row = ([code, title, units, note, prerequisite]) => {
+        const meta = [code, credits(units)].filter(Boolean).join(' · ')
+        return `<div class="course-button minor-course">
+          <div><span class="course-title">${escape(title)}</span>
+            ${meta ? `<span class="course-meta">${escape(meta)}</span>` : ''}
+            ${prerequisite ? `<span class="course-meta">先修条件：${escape(prerequisite)}</span>` : ''}
+            ${note ? `<span class="course-meta">${escape(note)}</span>` : ''}
+          </div>
+        </div>`
+      }
+      const group = ({ title, credits: units, rule, rows }) => {
+        const heading = `<span>${escape(title)} ${escape(credits(units))}${rule ? `<small class="minor-note">${escape(rule)}</small>` : ''}</span>`
+        if (!rows.length) return `<section class="card registration-header">${heading}</section>`
+        return `<details class="card minor-group" open>
+          <summary>${heading}<span class="disclosure-control">${disclosureLabel}</span></summary>
+          <div class="registration-list">${rows.map(row).join('')}</div>
+        </details>`
+      }
+      output.innerHTML = `
+        <section class="card registration-header minor-overview">
+          <div class="minor-credit-heading">
+            <div class="minor-credit-title"><h3>学分要求</h3><strong>${escape(credits(minor.credits) || '总学分未公布')}</strong></div>
+            <span class="course-meta">${escape(minor.english)}</span>
+          </div>
+          <p class="course-meta minor-credit-note">成绩要求：${escape(minor.grade)}</p>
+          <p class="course-meta minor-credit-note">${escape(minor.note)}</p>
+          <p class="course-meta minor-credit-note">校级通则：通常至少 15 学分，其中至少 6 学分为 3000–4000 级。转入学分通常不超过总学分的一半，辅修不得与主修同专业。</p>
+        </section>
+        <div class="minor-groups">${minor.groups.map(group).join('')}</div>`
+      enter(output)
+    }
   }
 
   function renderMinorRequirements(animated = false) {

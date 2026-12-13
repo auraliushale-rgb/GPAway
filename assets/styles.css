@@ -1198,7 +1198,8 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
 }
 
 /* Minor Requirements */
-#minor-requirements { display: grid; gap: 16px; }
+#kean-requirements .minor-course { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+#kean-requirements, #minor-requirements { display: grid; gap: 16px; }
 .minor-overview { padding: 16px var(--panel-padding); }
 .minor-credit-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; }
 .minor-credit-title { display: inline-flex; align-items: baseline; gap: 10px; }
