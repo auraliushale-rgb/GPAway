@@ -1550,21 +1550,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('courses-title').textContent = activeView.querySelector('.full-nav-label')?.textContent || activeView.textContent
     $('ge-catalog-open').hidden = system !== 'US' || usView !== 'planned'
     if (showingMinor) {
-      list.innerHTML = `
-        <section class="card registration-header">
-          <label>辅修科目<select id="minor-subject">
-            <option value="">请选择辅修科目</option>
-            ${minorPlans.map(minor => `<option value="${escape(minor.source)}">${escape(minor.name)}</option>`).join('')}
-          </select></label>
-        </section>
-        <div id="minor-requirements" hidden></div>
-        <section class="card registration-header">
-          <label>美国肯恩大学辅修<select id="kean-minor" disabled><option value="">请选择辅修科目</option></select></label>
-        </section>
-        <div id="kean-requirements" hidden></div>`
-      setupKeanMinors($('kean-minor'), $('kean-requirements'))
-      $('minor-subject').value = selectedMinor
-      renderMinorRequirements()
+      renderMinorCatalog(list)
       filterCourses()
       if (animated) enter(list.hidden ? $('course-search-results') : list, 6)
       return
@@ -1612,57 +1598,112 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   let keanMinors
-  async function setupKeanMinors(select, output) {
-    try {
-      if (!keanMinors) {
-        const response = await fetch('/assets/kean-minors.json')
-        if (!response.ok) throw new Error('Kean minors unavailable')
-        keanMinors = await response.json()
-      }
-    } catch {
-      select.options[0].textContent = '加载失败，请重新打开辅修课程要求'
-      return
-    }
-    if (!select.isConnected) return
-    keanMinors.forEach((minor, index) => select.add(new Option(minor.name, String(index))))
-    select.disabled = false
-    select.onchange = () => {
-      const minor = keanMinors[select.value]
-      output.hidden = !minor
-      output.replaceChildren()
-      if (!minor) return
-      const credits = value => value == null ? '' : value + ' 学分'
-      const row = ([code, title, units, note, prerequisite]) => {
-        const meta = [code, credits(units)].filter(Boolean).join(' · ')
-        return `<div class="course-button minor-course">
-          <div><span class="course-title">${escape(title)}</span>
-            ${meta ? `<span class="course-meta">${escape(meta)}</span>` : ''}
-            ${prerequisite ? `<span class="course-meta">先修条件：${escape(prerequisite)}</span>` : ''}
-            ${note ? `<span class="course-meta">${escape(note)}</span>` : ''}
-          </div>
-        </div>`
-      }
-      const group = ({ title, credits: units, rule, rows }) => {
-        const heading = `<span>${escape(title)} ${escape(credits(units))}${rule ? `<small class="minor-note">${escape(rule)}</small>` : ''}</span>`
-        if (!rows.length) return `<section class="card registration-header">${heading}</section>`
-        return `<details class="card minor-group" open>
-          <summary>${heading}<span class="disclosure-control">${disclosureLabel}</span></summary>
-          <div class="registration-list">${rows.map(row).join('')}</div>
-        </details>`
-      }
-      output.innerHTML = `
-        <section class="card registration-header minor-overview">
-          <div class="minor-credit-heading">
-            <div class="minor-credit-title"><h3>学分要求</h3><strong>${escape(credits(minor.credits) || '总学分未公布')}</strong></div>
-            <span class="course-meta">${escape(minor.english)}</span>
-          </div>
-          <p class="course-meta minor-credit-note">成绩要求：${escape(minor.grade)}</p>
-          <p class="course-meta minor-credit-note">${escape(minor.note)}</p>
-          <p class="course-meta minor-credit-note">校级通则：通常至少 15 学分，其中至少 6 学分为 3000–4000 级。转入学分通常不超过总学分的一半，辅修不得与主修同专业。</p>
+  function renderMinorCatalog(list) {
+    const cards = (plans, campus) => plans.map((plan, index) => {
+      const units = campus === 'kean' && plan.credits != null ? plan.credits + ' 学分' : plan.credits
+      return `<button type="button" class="ge-entry cg-tile" data-campus="${campus}" data-minor-index="${index}">
+        <strong>${escape(plan.name)}</strong>
+        <span class="ge-course-meta">${escape(units || '总学分未公布')}</span>
+      </button>`
+    }).join('')
+    list.innerHTML = `
+      <div class="minor-campuses">
+        <section class="cg"><h3>温州肯恩大学辅修</h3>
+          <div class="minor-tiles">${cards(minorPlans, 'wku')}</div>
         </section>
-        <div class="minor-groups">${minor.groups.map(group).join('')}</div>`
-      enter(output)
+        <section class="cg"><h3>美国肯恩大学辅修</h3>
+          <div class="minor-tiles" id="kean-tiles" aria-live="polite">正在加载…</div>
+        </section>
+      </div>
+      <div class="minor-credit-heading" hidden>
+        <button type="button" class="button">‹ 返回辅修列表</button><h3></h3>
+      </div>
+      <div id="minor-requirements" hidden></div>
+      <div id="kean-requirements" hidden></div>`
+    const catalog = list.querySelector('.minor-campuses')
+    const heading = list.querySelector('.minor-credit-heading')
+    const back = heading.querySelector('button')
+    const tiles = $('kean-tiles')
+    async function loadKean() {
+      try {
+        if (!keanMinors) {
+          const response = await fetch('/assets/kean-minors.json')
+          if (!response.ok) throw new Error('Kean minors unavailable')
+          keanMinors = await response.json()
+        }
+        tiles.innerHTML = cards(keanMinors, 'kean')
+      } catch {
+        tiles.innerHTML = '<button type="button" class="button">重新加载</button>'
+        tiles.firstElementChild.onclick = loadKean
+      }
     }
+    loadKean()
+    function showMinor(button, interactive) {
+      const kean = button.dataset.campus === 'kean'
+      const minor = (kean ? keanMinors : minorPlans)[button.dataset.minorIndex]
+      selectedMinor = kean ? '' : minor.source
+      catalog.hidden = true
+      heading.hidden = false
+      heading.querySelector('h3').textContent = minor.name
+      if (kean) renderKeanMinor(minor, $('kean-requirements'))
+      else renderMinorRequirements(interactive)
+      if (interactive) {
+        back.focus({ preventScroll: true })
+        heading.scrollIntoView({ block: 'start' })
+      }
+      back.onclick = () => {
+        selectedMinor = ''
+        for (const output of [$('minor-requirements'), $('kean-requirements')]) {
+          output.hidden = true
+          output.replaceChildren()
+        }
+        heading.hidden = true
+        catalog.hidden = false
+        enter(catalog)
+        button.focus()
+      }
+    }
+    catalog.onclick = event => {
+      const button = event.target.closest('[data-minor-index]')
+      if (button) showMinor(button, true)
+    }
+    const index = minorPlans.findIndex(plan => plan.source === selectedMinor)
+    if (index >= 0) showMinor(catalog.querySelectorAll('[data-campus="wku"]')[index], false)
+  }
+
+  function renderKeanMinor(minor, output) {
+    output.hidden = false
+    const credits = value => value == null ? '' : value + ' 学分'
+    const row = ([code, title, units, note, prerequisite]) => {
+      const meta = [code, credits(units)].filter(Boolean).join(' · ')
+      return `<div class="course-button minor-course">
+        <div><span class="course-title">${escape(title)}</span>
+          ${meta ? `<span class="course-meta">${escape(meta)}</span>` : ''}
+          ${prerequisite ? `<span class="course-meta">先修条件：${escape(prerequisite)}</span>` : ''}
+          ${note ? `<span class="course-meta">${escape(note)}</span>` : ''}
+        </div>
+      </div>`
+    }
+    const group = ({ title, credits: units, rule, rows }) => {
+      const heading = `<span>${escape(title)} ${escape(credits(units))}${rule ? `<small class="minor-note">${escape(rule)}</small>` : ''}</span>`
+      if (!rows.length) return `<section class="card registration-header">${heading}</section>`
+      return `<details class="card minor-group" open>
+        <summary>${heading}<span class="disclosure-control">${disclosureLabel}</span></summary>
+        <div class="registration-list">${rows.map(row).join('')}</div>
+      </details>`
+    }
+    output.innerHTML = `
+      <section class="card registration-header minor-overview">
+        <div class="minor-credit-heading">
+          <div class="minor-credit-title"><h3>学分要求</h3><strong>${escape(credits(minor.credits) || '总学分未公布')}</strong></div>
+          <span class="course-meta">${escape(minor.english)}</span>
+        </div>
+        <p class="course-meta minor-credit-note">成绩要求：${escape(minor.grade)}</p>
+        <p class="course-meta minor-credit-note">${escape(minor.note)}</p>
+        <p class="course-meta minor-credit-note">校级通则：通常至少 15 学分，其中至少 6 学分为 3000–4000 级。转入学分通常不超过总学分的一半，辅修不得与主修同专业。</p>
+      </section>
+      <div class="minor-groups">${minor.groups.map(group).join('')}</div>`
+    enter(output)
   }
 
   function renderMinorRequirements(animated = false) {
@@ -1802,12 +1843,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <div class="registration-list">${rows.map(course => courseRow(course)).join('') || '<p class="registration-empty">本学期暂无注册课程。</p>'}</div>
       </section>`
   }
-  document.addEventListener('change', event => {
-    if (event.target.id === 'minor-subject') {
-      selectedMinor = event.target.value
-      renderMinorRequirements(true)
-    }
-  })
   document.addEventListener('click', event => {
     const b=event.target.closest('button'); if(!b)return
     if ('termChoice' in b.dataset) {

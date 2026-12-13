@@ -1198,6 +1198,22 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
 }
 
 /* Minor Requirements */
+.minor-campuses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+.minor-campuses h3 { font-size: 16px; color: var(--ink-strong); }
+.minor-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.minor-tiles .cg-tile strong { display: block; overflow: visible; }
+.minor-campuses + .minor-credit-heading { justify-content: flex-start; scroll-margin-top: 85px; }
+@container (max-width: 444px) {
+  .minor-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 940px) {
+  .minor-campuses { grid-template-columns: minmax(0, 1fr); }
+}
 #kean-requirements .minor-course { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
 #kean-requirements, #minor-requirements { display: grid; gap: 16px; }
 .minor-overview { padding: 16px var(--panel-padding); }
