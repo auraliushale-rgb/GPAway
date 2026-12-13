@@ -158,15 +158,15 @@ function openCourse(x,cs,china){
  dialog.oncancel=e=>{e.preventDefault();dismiss()}
  window.__gpawayOpenDialog(dialog)
 }
-window.renderCourseGuide=async (list,china=false)=>{
- const state=china?chinaState:usState
+window.renderCourseGuide=async (list,china=false,query='')=>{
+ const state=query?{q:query,page:0}:china?chinaState:usState
  const root=document.createElement('div');root.className='cg'
  list.replaceChildren(root)
  root.textContent='正在载入课程导览…'
  let rows
  try{rows=china?chinaRows:await load()}catch{
   root.textContent='课程资料载入失败。'
-  btn(root,'重新载入',()=>window.renderCourseGuide(list,china));return
+  btn(root,'重新载入',()=>window.renderCourseGuide(list,china,query));return
  }
  if(!root.isConnected)return
  root.replaceChildren()
@@ -190,6 +190,7 @@ window.renderCourseGuide=async (list,china=false)=>{
  const search=add(finder,'input')
  search.type='search';search.placeholder='搜索课程名称或课号';search.value=state.q
  search.setAttribute('aria-label','搜索课程导览')
+ if(query)finder.remove()
  search.oninput=()=>{state.q=search.value;state.page=0;draw(false)}
  const filters=china?document.createElement('div'):add(panel,'div','','cg-filters')
  function select(key,label,fn){
@@ -223,14 +224,21 @@ window.renderCourseGuide=async (list,china=false)=>{
  }
  function draw(animate=true){
   const term=norm(state.q),matches=[]
+  panel.hidden=!!term
   for(const x of rows){
+   if(term){
+    const cs=['w','u'].filter(c=>x[c])
+    if(cs.some(c=>x[c].key.includes(term)))matches.push([x,cs])
+    continue
+   }
    if(state.area&&group[x.subject]!==state.area||state.subject&&x.subject!==state.subject)continue
    const cs=available(x)
    if(cs.some(c=>x[c].key.includes(term)))matches.push([x,cs])
   }
+
   const size=150,total=Math.max(1,Math.ceil(matches.length/size))
   state.page=Math.min(state.page,total-1)
-  stats.textContent=(china?'中方课程':names[state.campus])+' · '+matches.length.toLocaleString('zh-CN')+' 门课程'
+  stats.textContent=(term?'找到 ':(china?'中方课程':names[state.campus])+' · ')+matches.length.toLocaleString('zh-CN')+' 门课程'
   bar.querySelector('select')?.remove()
   results.replaceChildren();pager.replaceChildren();pager.hidden=true
   if(animate)window.__gpawayRevealPanel(results,6)
@@ -270,7 +278,7 @@ window.renderCourseGuide=async (list,china=false)=>{
   btn(pager,'下一页',()=>move(1)).disabled=state.page+1>=total
  }
  reset(true)
- window.__gpawayRevealPanel(finder,6)
+ if(!query)window.__gpawayRevealPanel(finder,6)
  window.__gpawayRevealPanel(panel,6)
  window.__gpawayRevealPanel(bar,6)
 }

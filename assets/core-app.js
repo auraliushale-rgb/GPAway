@@ -2400,20 +2400,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       $('course-feedback').textContent = ''
       return
     }
-    const inMinor = system === 'US' && usView === 'minor'
-    const matches = courseSearchIndex().filter(({ terms }) => terms.some(term => term.includes(query)))
-    results.innerHTML = matches.length ? '<div class="registration-list">' + matches.map(({ course, sources, editable, minor }) => {
-      const badge = statusClass(course.status)
-      return `<div class="course-button search-course">
-        <div>${courseSummary(course, !inMinor)}<span class="course-meta">${escape(sources.join(' · '))}</span></div>
-        <div class="course-actions">
-          ${editable && !inMinor && (system !== 'US' || usView !== 'planned') ? `<button class="edit-label minor-edit" data-course="${escape(course.id)}" data-curriculum="${course.system}" data-search-minor="${escape(minor || '')}">编辑</button>` : ''}
-          <span class="badge${badge}">${escape(course.statusText)}</span>
-        </div>
-      </div>`
-    }).join('') + '</div>' : ''
-    results.hidden = !matches.length
-    $('course-feedback').textContent = matches.length ? '找到 ' + matches.length + ' 门课程' : '无匹配课程'
+    results.hidden = false
+    $('course-feedback').textContent = ''
+    window.renderCourseGuide(results, system === 'China', currentSearch().value)
   }
   function renderUnlinkedGrades() {
     const rows = Object.entries(data.US.records).filter(([, record]) => record.unlinkedGrade && !Core.hasCourseGrade(record))
