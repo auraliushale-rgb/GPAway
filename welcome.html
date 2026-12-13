@@ -7,16 +7,15 @@
 if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) location.replace('/app'+location.search+location.hash)
 </script>
 <title>GPAway</title>
-<link rel="preload" href="/assets/fonts/welcome-song-v3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/welcome-sans.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
 <link rel="preload" href="/assets/shell.webp" as="image">
 <style>
-@font-face{font-family:Song;src:url(/assets/fonts/welcome-song-v3.woff2) format("woff2");font-display:swap}
+@font-face{font-family:GPAwaySans;font-weight:400 500;src:url(/assets/fonts/welcome-sans.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:#050505}
-body{margin:0;color:#20201f;font:16px/1.7 "Times New Roman",Song,"Songti SC",SimSun,serif;background:#faf9f6}
 a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
 button{background:none;border:none;padding:0}
 a,button{transition:opacity .25s,background .25s}
@@ -36,73 +35,71 @@ nav{font-size:14px;gap:32px}
 .shell-scene video,.shell-scene img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .shell-scene img{pointer-events:none}
 @media(max-width:780px){.shell-scene{width:145%;margin-left:-22.5%}}
-body{background:#faf6eb;color:#302318;--wine:#70252a;--gold:#ac874b}
-h1,h2,h3,p,figure{margin:0;font-weight:400}
-.intro,.end{text-align:center;padding:clamp(50px,7vw,112px) 0}
-.kicker{font-size:13px;letter-spacing:.22em;color:var(--wine);text-transform:uppercase}
-h1,h2{line-height:1.4;font-size:clamp(27px,3vw,45px);margin:16px 0 22px;text-wrap:balance}
-h1{font-size:clamp(34px,5vw,76px)}
-p{line-height:2;color:#5d4938;margin:14px 0}
-.intro p,.end p{max-width:34em;margin:18px auto;text-wrap:pretty}
-.index{margin:42px auto 0;display:grid;grid-template-columns:repeat(4,1fr);border-block:3px double var(--gold);padding:18px 0}
-.index a+a{border-left:1px solid #cdb892}
-em{color:var(--wine);margin-right:12px}
-.chapter{display:grid;grid-template-columns: .95fr 1.05fr;gap:8%;align-items:center;padding:clamp(54px,7vw,112px) 0;border-bottom:1px solid #cdb892;position:relative}
-.chapter:after{content:"";width:17px;height:17px;border:1px solid var(--gold);background:var(--wine);box-shadow:inset 0 0 0 4px #faf6eb,0 0 0 8px #faf6eb;transform:rotate(45deg);position:absolute;bottom:-10px;left:calc(50% - 9px)}
-.chapter:first-of-type{padding-top:0}
-.reverse{grid-template-columns:1.05fr .95fr}
-.reverse figure{order:-1}
-.chapter div>a:last-child.open{display:inline-block;color:var(--wine);border-bottom:1px solid var(--gold);padding:4px 0;margin-top:10px}
-figure{min-width:0;background:#fffcf4;border:1px solid #b89b65;outline:1px solid #cfbb94;outline-offset:-7px;padding:clamp(24px,3vw,44px);box-shadow:0 15px 38px #492b0c0c}
-figcaption{font-size:14px;color:var(--wine);margin-bottom:14px}
-h3{font-size:clamp(19px,2vw,26px);line-height:1.5;margin-bottom:16px}
-.row,summary,.result{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.row,details{border-top:1px solid #decfb3;padding:14px 0}
-small{display:block;color:#735e49;font-size:14px}
-summary{cursor:pointer;list-style:none}
-summary::-webkit-details-marker{display:none}
-summary:after{content:"+";color:var(--wine);font-size:22px}
-details[open] summary:after{content:"−"}
-figure p{font-size:14px;margin:8px 0 0}
-.result{border-top:3px double var(--gold);padding-top:14px;color:var(--wine)}
-output{font-size:32px}
-select{font:inherit;background:#fffdf8;color:var(--wine);border:1px solid #cdb892;border-radius:5px;padding:4px 9px}
-.end .pill{margin-top:12px;background:var(--wine)}
-.preview{background:none;border:0;outline:0;box-shadow:none;padding:0}
-.zoom,.zoom img{display:block;width:100%;height:auto;border-radius:14px}
-.zoom{cursor:zoom-in;box-shadow:0 20px 50px -15px #3c270d35,0 0 0 1px #432a141c;transition:box-shadow .35s}
-.zoom:hover{opacity:1;box-shadow:0 20px 55px -12px #3c270d55}
-.preview figcaption{margin:22px 0 0;font-size:13px;text-align:center;letter-spacing:.03em}
-.path{margin-top:20px}
-dialog{padding:0;border:0;border-radius:16px;width:min(94vw,1100px);background:#f6f7f8}
-dialog::backdrop{background:#0d0905c9}
-dialog button{display:block;margin:12px 20px 12px auto}
-dialog div{overflow:auto;max-height:72svh}
-dialog img{display:block;width:100%;min-width:650px}
-body:has(dialog[open]){overflow:hidden}
-.end{background:#050505;color:#fff8e7;overflow:hidden;margin-top:clamp(60px,8vw,128px);padding-bottom:0}
-.end p{color:#e4dac1}.end .kicker{color:#d3b475}.end .pill{background:#fff8e7;color:#211810}
-.dial{aspect-ratio:16/9;width:100%;display:block;margin-top:-12vw;mask-image:linear-gradient(transparent,#000 48%)}
+body{margin:0;background:#fafaf8;color:#191a1a;font:400 16px/1.75 "Helvetica Neue",Arial,GPAwaySans,"PingFang SC","Microsoft YaHei",sans-serif}
+h1,h2,h3,p,figure{margin:0;font-weight:inherit}
+h1,h2{font-weight:500;line-height:1.25;letter-spacing:-.045em;text-wrap:balance}
+h1{font-size:min(5vw,72px)}
+h2{font-size:clamp(31px,3.5vw,54px)}
+p{color:#606365;max-width:33em;text-wrap:pretty}
+.intro,.split{padding:clamp(72px,9vw,152px) 0;display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:9%}
+.intro p{font-size:clamp(16px,1.36vw,21px)}
+.eyebrow{display:block;font-size:14px;margin-bottom:22px;color:#606365}
+.chapter{border-block:1px solid #d8d9d6;padding:clamp(60px,7vw,108px) 0}
+.head h2 span,h1{white-space:nowrap}.head{display:flex;align-items:end;justify-content:space-between;gap:24px}
+.link{display:inline-block;font-size:14px;border-bottom:1px solid currentColor;padding-bottom:2px;margin-top:24px}
+.track{display:grid;grid-template-columns:repeat(4,1fr);margin:64px 0 38px;position:relative;isolation:isolate}
+.track:before,.track:after{content:"";height:1px;position:absolute;top:7px;background:#cacbc9;left:0;right:0;z-index:-1}
+.track:after{background:#171918;transform:scaleX(var(--length,.5));transform-origin:left;transition:transform .52s}
+.track button{text-align:left;color:#696b6c;padding:0 0 12px}
+.track button:before{content:"";display:block;width:13px;height:13px;background:#fafaf8;border:1px solid #aaa;border-radius:50%;margin:0 0 28px;transition:background .3s,box-shadow .3s}
+.track [aria-pressed=true]{color:#161616}
+.track [aria-pressed=true]:before{background:#181919;box-shadow:0 0 0 7px #dedfdc;border-color:#181919}
+.track b{display:block;font:400 clamp(23px,2.65vw,40px)/1.4 Georgia,serif;letter-spacing:-.04em}
+.track span{font-size:15px}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:9%;padding-top:32px;border-top:1px solid #dedfdb}
+h3{font-size:21px;line-height:1.5;margin-bottom:12px;font-weight:500}
+.split p{margin-top:20px}
+.ring{position:relative;display:grid;place-items:center;width:min(80%,350px);margin:auto;aspect-ratio:1}
+.ring svg{width:100%;transform:rotate(-90deg)}
+.ring circle{transition:stroke-dasharray 1.25s cubic-bezier(.22,.72,.3,1)}
+.ring div{position:absolute;text-align:center}
+.number{display:block;font:400 clamp(76px,9vw,132px)/1 Georgia,serif;letter-spacing:-.06em;font-variant-numeric:lining-nums}
+.legend{display:flex;justify-content:center;gap:24px;margin-top:24px;font-size:14px}
+.legend span:before{display:inline-block;content:"";width:9px;height:9px;background:#242625;border-radius:50%;margin-right:9px}
+.legend span+span:before{background:#c9b7a1}
+.dark,footer{background:#050505;color:#fff}
+.dark p,.dark .eyebrow,small{color:#b3b6ba}
+.dark .split{align-items:start;border-bottom:1px solid #333}
+label,.total,footer,footer nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
+label{padding:16px 0;border-top:1px solid #383838}
+select{font:inherit;color:white;background:#161616;border:1px solid #555;border-radius:8px;padding:5px 12px}
+.total{margin-bottom:28px;align-items:end}
+.total span{margin-bottom:8px}
+small{display:block;font-size:13px}
+figure small{margin-top:10px}
+.end{position:relative;overflow:hidden;text-align:center;padding-top:clamp(80px,10vw,160px)}
+.end .pill{background:white;color:#141414;margin-top:32px}
+.end img{display:block;width:100%;margin-top:-16vw;mask-image:linear-gradient(transparent,#000 54%,#000 77%,transparent)}
 .end .wrap{position:relative;z-index:1}
-.chapter:last-child{border:none}.chapter:last-child:after{display:none}
-@media(max-width:780px){.dial{width:145%;margin-left:-22.5%}}
-@media(prefers-reduced-motion:no-preference){
- .waiting{opacity:0;transform:translateY(32px)}
- .arrived{transition:opacity .76s ease,transform .88s cubic-bezier(.19,1,.22,1)}
- figure.arrived{transition-delay:.13s}
- .dial.waiting{transform:translateY(22%)}
- .dial.arrived{transition-duration:1.6s}
- .index a{transition:color .25s}.index a:hover{color:var(--wine)}
-}
-footer{padding:28px 7%;background:#050505;color:#fff6df;font-size:14px;flex-wrap:wrap}
+footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
 @media(max-width:780px){
- header{height:62px;padding:0 5%}.logo{width:100px}nav{gap:14px;font-size:13px}.pill{padding:7px 15px}
- .chapter,.reverse{grid-template-columns:100%;gap:30px}.reverse figure{order:0}
- .index{grid-template-columns:1fr 1fr;row-gap:14px;font-size:14px}.index a:nth-child(3){border:0}
- body{font-size:15px}.wrap{width:89%}.kicker{font-size:12px}small{font-size:13px}
+ h1{font-size:min(10vw,55px)}.head h2 span{display:block}header{height:62px;padding:0 5%}.logo{width:100px}.pill{padding:7px 16px}
+ .intro,.split,.notes{grid-template-columns:1fr;gap:28px}
+ .split{gap:48px}.head{display:block}.wrap{width:87%}
+ .track{grid-template-columns:1fr 1fr;gap:14px;margin:36px 0 24px}
+ .track:before,.track:after,.track button:before{display:none}
+ .track button{border-bottom:2px solid #dedfdb}.track [aria-pressed=true]{border-color:#151616}
+ .track span,.legend{font-size:13px}.legend{gap:15px}
+ .end img{width:160%;margin-left:-30%;margin-top:-15vw}
 }
-@media(prefers-reduced-motion:no-preference){details[open] p{animation:ink .32s ease-out}@keyframes ink{from{opacity:0;transform:translateY(4px)}}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none}}
+@media(prefers-reduced-motion:no-preference){
+ .reveal{transition:opacity .75s,transform .95s cubic-bezier(.2,.7,.24,1)}
+ .pending{opacity:0;transform:translateY(36px)}
+ .pending circle{stroke-dasharray:0 100}
+ .track.pending:after{transform:scaleX(0)}
+ .end img.pending{transform:translateY(16%)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:after{transition:none!important}}
 </style>
 </head>
 <body>
@@ -127,77 +124,72 @@ still.addEventListener('change',updateFilm)
 </script>
 </section>
 <section class="intro wrap" id="features">
-<div class="kicker">GPAway &nbsp; · &nbsp; A Student’s Handbook</div>
 <h1>看见成绩之外。</h1>
-<p>想在主修之外，再读一个会计学辅修？从第一门先修课到最后一笔学分，跟着这份温肯学生的学业手册，试着排出自己的四年。</p>
-<nav class="index" aria-label="手册目录"><a href="#part0"><em>I</em>查课程</a><a href="#part1"><em>II</em>排学期</a><a href="#part2"><em>III</em>读辅修</a><a href="#part3"><em>IV</em>算绩点</a></nav>
+<p>一门课，可能是下学期的先修条件，也可能刚好计入辅修。GPAway 帮你把课程、学分和成绩放在一起，想清楚下一步怎么选。</p>
 </section>
-<div class="wrap">
-<article class="chapter" id="part0">
-<div><div class="kicker">I &nbsp; / &nbsp; Catalogue</div>
-<h2>想读中级会计，<br>从哪门课开始？</h2>
-<p>在课程导览里输入 ACCT 3210，或用中英文课名搜索。点开课程卡片，就能查看学分、先修和同修条件，以及已收录的开课学期。</p>
-<p>沿着先修条件往前查，会发现中级会计 I 之前还有两门原理课。把它们一起记下来，就知道要提前几个学期准备。</p>
-<p>美方课程可跨温肯、美肯两个校区检索，同一课号合并显示。查体育、艺术等中方课程时，请进入<a style="text-decoration:underline;text-underline-offset:4px" href="/courses/china/guide">中方课程导览</a>。</p>
-<a class="open" href="/courses/us/guide">打开美方课程导览</a></div>
-<figure class="preview">
-<button class="zoom" aria-label="放大查看搜索 ACCT，按课程级别查看结果"><img loading="lazy" width="1440" height="872" src="/assets/sample-lookup.webp" alt="搜索 ACCT，按课程级别查看结果"></button>
-<figcaption>搜索 ACCT，按课程级别查看结果 · 点击放大</figcaption><details class="path"><summary>查看四门课的先修顺序</summary><p>会计学原理 I（ACCT 2200）起步，再修原理 II（ACCT 2210），接着是中级会计 I（ACCT 3210）和中级会计 II（ACCT 3220）。</p></details>
-</figure></article>
-<article class="chapter reverse" id="part1"><div><div class="kicker">II &nbsp; / &nbsp; Study Plan</div>
-<h2>把四门课排进四年。</h2>
-<p>先在设置里选好专业和当前学期，再打开计划课程，按学年查看每学期的安排。对照已有的主修课程，找出能接上先修顺序的空位。</p>
-<p>到了选课季，进入「注册课程」，点击「添加注册课程」。已有安排可以从计划课程勾选，辅修课按项目查找，其余课程直接在「全部课程」里搜索课号。</p>
-<p>这里记录的是你的个人课表。实际开课时间和正式选课结果，以学校系统为准。</p><a class="open" href="/courses/us/planned">查看我的计划课程</a></div>
-<figure class="preview">
-<button class="zoom" aria-label="放大查看在全部课程中查找会计学原理"><img loading="lazy" width="1440" height="850" src="/assets/sample-register.webp" alt="在全部课程中查找会计学原理"></button>
-<figcaption>在全部课程中查找会计学原理 · 点击放大</figcaption>
-</figure></article>
-<article class="chapter" id="part2"><div><div class="kicker">III &nbsp; / &nbsp; Minor</div>
-<h2>修完必修，<br>还差哪几门？</h2>
-<p>在辅修课程要求里，先选温肯或美肯的辅修项目。展开必修和选修分组，就能逐门核对修读状态。需要确认原文时，可下载官方 PDF，或前往官网查看。</p>
-<p>以温肯会计学为例，最低成绩要求为 C，四门必修合计 12 学分，还需在指导下选两门 ACCT 3000 或 4000 级课程，合计 6 学分。回到注册课程，选择辅修项目，点开「待选择」，就能在符合科目和级别的列表中搜索。</p>
-<p>辅修页只展示修读进度。要改课程记录或成绩，请回到注册课程操作。</p><a class="open" href="/courses/us/minor">查阅辅修要求</a></div>
-<figure class="preview">
-<button class="zoom" aria-label="放大查看会计学辅修的四门必修课与修读状态"><img loading="lazy" width="1440" height="900" src="/assets/sample-minor.webp" alt="会计学辅修的四门必修课与修读状态"></button>
-<figcaption>会计学辅修的四门必修课与修读状态 · 点击放大</figcaption>
-</figure></article>
-<article class="chapter reverse" id="part3"><div><div class="kicker">IV &nbsp; / &nbsp; Grade Book</div>
-<h2>一门课的成绩，<br>会怎样影响绩点？</h2>
-<p>把会计学原理 I 从 B 调到 A，看看这三门课的平均绩点会变多少。每门课的绩点先乘以学分，加总后再除以计入计算的总学分。</p>
-<p>在主站，按学期录入美方课程成绩，回到首页就能查看累计绩点、已获学分、在修学分和剩余学分。中方课程在「课程记录」里单独管理。</p>
-<a class="open" href="/courses/us/registered">记录本学期课程</a></div>
-<figure><figcaption>互动试算 · 不会写入个人记录</figcaption><h3>秋季学期 · 9 学分</h3>
-<label class="row"><span>会计学原理 I<small>ACCT 2200 · 3 学分</small></span><select><option value="4" >A</option><option value="3" selected>B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label><label class="row"><span>经济学原理 I<small>ECON 1020 · 3 学分</small></span><select><option value="4" selected>A</option><option value="3" >B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label><label class="row"><span>心理学通识<small>PSY 1000 · 3 学分</small></span><select><option value="4" selected>A</option><option value="3" >B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label>
-<div class="result">示例学期绩点<output>3.67</output></div><p>简化示例仅列整级成绩，A 至 F 分别按 4、3、2、1、0 计算。</p></figure></article>
+<section class="chapter wrap">
+<div class="head"><div><span class="eyebrow">课程导览与学期计划</span><h2><span>想读中级会计，</span><wbr><span>先修什么？</span></h2></div><a class="link" href="/courses/us/guide">打开课程导览</a></div>
+<div class="track" role="group" aria-label="选择课号查看先修条件">
+<button type="button" aria-pressed="false"><b>ACCT 2200</b><span>会计学原理 I</span></button>
+<button type="button" aria-pressed="false"><b>ACCT 2210</b><span>会计学原理 II</span></button>
+<button type="button" aria-pressed="true"><b>ACCT 3210</b><span>中级会计 I</span></button>
+<button type="button" aria-pressed="false"><b>ACCT 3220</b><span>中级会计 II</span></button>
 </div>
-<section class="end"><div class="wrap"><div class="kicker">GPAway</div><h2>从本学期开始。</h2><p>选好专业，填入正在修读的课程，看看离下一门想上的课还有几步。</p><a class="pill" href="/app">开始使用</a></div>
-<img class="dial" src="/assets/astrolabe.webp" alt="" loading="lazy"></section>
-<dialog aria-label="主站界面预览"><button aria-label="关闭预览">关闭</button><div><img alt=""></div></dialog>
-</main>
+<div class="notes">
+<div aria-live="polite" id="prereq"><h3>中级会计 I · 3 学分</h3><p>先修 ACCT 2210。如果刚读完会计学原理 I，下一门应先安排会计学原理 II。</p></div>
+<div><h3>把课程放进学期里</h3><p>用课号或中英文课名跨校区查找美方课程，核对先修、同修条件和已收录的开课学期。中方课程有独立导览。</p>
+<p>在注册课程里，可以从计划或辅修中勾选，也可以搜索全部课程。正式选课仍需在学校系统完成。</p><a class="link" href="/courses/us/planned">查看计划课程</a></div>
+</div></section>
+<section class="wrap split">
+<div><span class="eyebrow">辅修要求</span><h2>四门必修之后，<br>还差多少学分？</h2>
+<p>以温肯会计学（国际会计方向）为例，上面四门课共 12 学分。还需在指导下选两门 ACCT 3000 或 4000 级课程，共 6 学分。最低成绩要求为 C。</p>
+<p>打开温肯或美肯的辅修项目，逐门核对修读状态，下载官方 PDF 或前往官网查看原文。在注册课程里点开「待选择」，就能从符合科目和级别的课程中挑选。</p>
+<a class="link" href="/courses/us/minor">查阅辅修要求</a></div>
+<figure aria-label="会计学辅修学分构成"><div class="ring">
+<svg viewBox="0 0 300 300" aria-hidden="true" fill="none" stroke-width="18">
+<circle cx="150" cy="150" r="138" pathLength="100" stroke="#242625" stroke-dasharray="66 34"/>
+<circle cx="150" cy="150" r="138" pathLength="100" stroke="#c9b7a1" stroke-dasharray="32.65 67.35" stroke-dashoffset="-66.67"/>
+</svg><div><span class="number">18</span>辅修总学分</div></div>
+<figcaption class="legend"><span>必修 12 学分</span><span>选修 6 学分</span></figcaption></figure>
+</section>
+<div class="dark">
+<section class="wrap split">
+<div><span class="eyebrow">成绩与学分</span><h2>一门课的变化，<br>对绩点影响多大？</h2>
+<p>试着把会计学原理 I 从 B 改成 A。每门课程的绩点乘以学分，求和后再除以计入的总学分，就得到学期绩点。</p>
+<p>在 GPAway 按学期记录美方课程成绩，首页就能查看累计绩点、已获学分、在修学分和剩余学分。中方课程在「课程记录」里单独管理。</p>
+<a class="link" href="/courses/us/registered">记录本学期课程</a></div>
+<figure><div class="total"><span>示例学期 GPA</span><output class="number">3.67</output></div>
+<label>会计学原理 I · 3 学分<select><option value="4" >A</option><option value="3" selected>B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label>
+<label>经济学原理 I · 3 学分<select><option value="4" selected>A</option><option value="3" >B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label>
+<label>心理学通识 · 3 学分<select><option value="4" selected>A</option><option value="3" >B</option><option value="2" >C</option><option value="1" >D</option><option value="0" >F</option></select></label>
+<small>仅试算整级成绩，不会写入个人记录。</small></figure></section>
+<section class="end"><div class="wrap"><h2>从这一学期开始。</h2><a class="pill" href="/app">开始使用</a></div>
+<img src="/assets/earth-rise.webp" width="1920" style="height:auto" height="1080" loading="lazy" alt=""></section>
+</div></main>
 <footer><span>© GPAway</span><nav><a href="/legal/terms">服务条款</a><a href="/legal/privacy">隐私政策</a></nav></footer>
 <script>
-const viewer=document.querySelector('dialog')
-document.querySelectorAll('.zoom').forEach(button=>button.onclick=()=>{
- const img=button.querySelector('img')
- const full=viewer.querySelector('img')
- full.src=img.src
- full.alt=img.alt
- viewer.showModal()
- viewer.querySelector('div').scrollTo(0,0)
+const steps=[...document.querySelectorAll('.track button')]
+const copy=['这是这条路径的起点。读完会计学原理 I，下一步可以安排 ACCT 2210。','先修 ACCT 2200。完成这门课后，可以继续安排中级会计 I。',document.querySelector('#prereq p').textContent,'先修 ACCT 3210。这是这组会计学辅修必修课中的最后一门。']
+const card=document.querySelector('#prereq')
+steps.forEach((button,i)=>button.onclick=()=>{
+ steps.forEach(el=>el.setAttribute('aria-pressed',String(el===button)))
+ button.parentElement.style.setProperty('--length',i/4)
+ card.firstElementChild.textContent=button.lastElementChild.textContent+' · 3 学分'
+ card.lastElementChild.textContent=copy[i]
+ if(!still.matches)card.animate([{opacity:.25,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:300})
 })
-viewer.onclick=e=>{if(e.target===viewer || e.target.closest('button'))viewer.close()}
 if(!still.matches && 'IntersectionObserver' in window){
- const observer=new IntersectionObserver(entries=>{
-  for(const entry of entries)if(entry.isIntersecting){
-   entry.target.classList.add('arrived')
-   entry.target.classList.remove('waiting')
-   observer.unobserve(entry.target)
+ const reveal=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries)if(isIntersecting){
+   target.classList.remove('pending')
+   reveal.unobserve(target)
   }
- },{rootMargin:'0px 0px -5% 0px'})
- document.querySelectorAll('.intro,.chapter>div,.chapter>figure,.end .wrap,.dial').forEach(el=>{
-  if(el.getBoundingClientRect().top>innerHeight*.9)el.classList.add('waiting')
-  observer.observe(el)
+ })
+ document.querySelectorAll('.intro,.head,.track,.notes,.split>*,.end>*').forEach(el=>{
+  if(el.getBoundingClientRect().top>=innerHeight){
+   el.classList.add('reveal','pending')
+   reveal.observe(el)
+  }
  })
 }
 const grades = [...document.querySelectorAll('figure select')]
