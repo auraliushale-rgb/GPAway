@@ -9,7 +9,7 @@ if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_to
 <title>GPAway</title>
 <link rel="preload" href="/assets/fonts/landing-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/landing-song.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
+<meta name="description" content="GPAway 是面向温州肯恩大学学生的四年学业规划与 GPA 管理工具：覆盖 21 个本科专业、20 项辅修、4,553 个美方课号与 68 门中方课程，支持成绩试算、云端同步与隐私自主管理。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
 <link rel="preload" href="/assets/shell.webp" as="image">
@@ -18,20 +18,19 @@ if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_to
 @font-face{font-family:DisplaySong;src:url(/assets/fonts/landing-song.woff2) format("woff2");font-display:swap}
 
 :root{
-  --bg-pearl:#f6f5f1;
+  --bg-pearl:#f4f2ec;
   --bg-obsidian:#050505;
-  --ink:#141517;
-  --ink-muted:#575a5f;
-  --ink-subtle:#767874;
-  --ink-dark:#f5f5f2;
-  --ink-dark-muted:#a9adb4;
-  --champagne:#c6af90;
-  --champagne-soft:rgba(198,175,144,.28);
-  --champagne-deep:#8c7250;
-  --hairline:rgba(20,21,23,.09);
-  --hairline-dark:rgba(255,255,255,.11);
+  --ink:#121316;
+  --ink-muted:#4f5359;
+  --ink-subtle:#717478;
+  --ink-dark:#f6f5f2;
+  --ink-dark-muted:#b0b4bc;
+  --champagne:#c8b08e;
+  --champagne-deep:#866b47;
+  --hairline:rgba(18,19,22,.09);
+  --hairline-dark:rgba(255,255,255,.12);
   --ease-apple:cubic-bezier(.22,.72,.24,1);
-  --ease-spring:cubic-bezier(.2,1.35,.35,1);
+  --ease-spring:cubic-bezier(.2,1.4,.35,1);
 }
 
 *{box-sizing:border-box}
@@ -47,10 +46,10 @@ body{
 }
 a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
 button{background:none;border:none;padding:0}
-a,button{transition:opacity .25s var(--ease-apple),background .25s var(--ease-apple),transform .3s var(--ease-apple),border-color .25s var(--ease-apple)}
+a,button{transition:opacity .25s var(--ease-apple),background .25s var(--ease-apple),transform .38s var(--ease-spring),border-color .25s var(--ease-apple),color .25s var(--ease-apple)}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 
-.wrap{width:min(88%,1140px);margin:auto}
+.wrap{width:min(88%,1160px);margin:auto}
 
 /* ===== Preserved Header & Shell Hero ===== */
 header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:22px}
@@ -71,67 +70,167 @@ h1,h2,h3,p,figure{margin:0;font-weight:inherit}
 .pill:hover{opacity:.86}
 .end .pill{margin-top:32px}
 
-h1,h2{font-family:DisplaySong,"Songti SC",serif;font-weight:400;letter-spacing:-.015em;line-height:1.32;text-wrap:balance}
-h1{font-size:clamp(38px,4.8vw,68px)}
-h2{font-size:clamp(30px,3.3vw,48px)}
-p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
+h1,h2{font-family:DisplaySong,"Songti SC",serif;font-weight:400;letter-spacing:-.015em;line-height:1.3;text-wrap:balance}
+h1{font-size:clamp(38px,5vw,70px)}
+h2{font-size:clamp(30px,3.2vw,46px)}
+h3{font-size:18px;font-weight:500;line-height:1.4}
+p{color:var(--ink-muted);max-width:34em;text-wrap:pretty}
 
-/* ===== Liquid Glass Optical Surface System ===== */
-.lg-surface{
+/* =====================================================================
+   Authentic iOS 26 / leonardseo Liquid Glass Material System
+   - Clear-bezel Snell's-law SVG refraction + RGB chromatic dispersion
+   - Dual-angle Fresnel specular rim (-135deg primary + +45deg bounce)
+   - Pointer-tracking liquid sheen + elastic press scale
+   ===================================================================== */
+.lg{
+  --lg-px:50%;
+  --lg-py:20%;
   position:relative;
   isolation:isolate;
   border-radius:var(--lg-radius,28px);
-  background:rgba(255,255,255,.56);
-  -webkit-backdrop-filter:blur(24px) saturate(185%);
-  backdrop-filter:blur(24px) saturate(185%);
+  background:rgba(255,255,255,.36);
+  -webkit-backdrop-filter:blur(14px) saturate(185%) brightness(1.04);
+  backdrop-filter:blur(14px) saturate(185%) brightness(1.04);
   box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.88),
-    inset 0 -1px 0 rgba(20,21,23,.05),
-    0 0 0 .5px rgba(20,21,23,.08),
-    0 22px 54px -26px rgba(20,21,23,.16),
-    0 4px 14px -4px rgba(20,21,23,.06);
+    inset 0 1.5px 0 rgba(255,255,255,.92),
+    inset 0 -1px 0 rgba(255,255,255,.38),
+    inset 0 0 22px rgba(255,255,255,.22),
+    0 0 0 .5px rgba(18,19,22,.12),
+    0 24px 56px -22px rgba(18,19,22,.24),
+    0 6px 18px -6px rgba(18,19,22,.1);
+  transform:translateZ(0);
 }
-.lg-surface::before{
-  content:"";
+.lg--clear{
+  background:rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(6px) saturate(195%) brightness(1.06);
+  backdrop-filter:blur(6px) saturate(195%) brightness(1.06);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255,255,255,.95),
+    inset 0 -1.5px 1px rgba(255,255,255,.45),
+    inset 0 0 16px rgba(255,255,255,.18),
+    0 0 0 .5px rgba(18,19,22,.14),
+    0 18px 44px -16px rgba(18,19,22,.28),
+    0 4px 12px -4px rgba(18,19,22,.12);
+}
+.lg--dark{
+  background:rgba(24,25,30,.42);
+  -webkit-backdrop-filter:blur(14px) saturate(185%) brightness(.96);
+  backdrop-filter:blur(14px) saturate(185%) brightness(.96);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.34),
+    inset 0 -1px 0 rgba(255,255,255,.12),
+    inset 0 0 24px rgba(255,255,255,.06),
+    0 0 0 .5px rgba(255,255,255,.18),
+    0 28px 64px -22px rgba(0,0,0,.78),
+    0 6px 20px -6px rgba(0,0,0,.45);
+}
+.lg--dark.lg--clear{
+  background:rgba(18,19,24,.26);
+  -webkit-backdrop-filter:blur(6px) saturate(195%) brightness(1.04);
+  backdrop-filter:blur(6px) saturate(195%) brightness(1.04);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255,255,255,.44),
+    inset 0 -1px 1px rgba(255,255,255,.18),
+    0 0 0 .5px rgba(255,255,255,.22),
+    0 22px 52px -18px rgba(0,0,0,.75);
+}
+.lg>.lg-specular,
+.lg>.lg-sheen{
   position:absolute;
   inset:0;
   border-radius:inherit;
   pointer-events:none;
-  z-index:1;
-  background:linear-gradient(155deg,rgba(255,255,255,.58) 0%,rgba(255,255,255,.12) 32%,rgba(255,255,255,0) 60%,rgba(198,175,144,.08) 100%);
 }
-.lg-surface>.lg-specular{
-  position:absolute;
-  inset:0;
-  border-radius:inherit;
-  pointer-events:none;
+.lg>.lg-specular{
   z-index:2;
   background-size:100% 100%;
-  opacity:.72;
-  mix-blend-mode:plus-lighter;
+  opacity:.95;
 }
-.lg-surface>.lg-body{
-  position:relative;
-  z-index:3;
+.lg--dark>.lg-specular{
+  opacity:.68;
 }
-.lg-surface--dark{
-  background:rgba(24,25,28,.54);
-  -webkit-backdrop-filter:blur(26px) saturate(175%);
-  backdrop-filter:blur(26px) saturate(175%);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,.22),
-    inset 0 -1px 0 rgba(255,255,255,.04),
-    0 0 0 .5px rgba(255,255,255,.12),
-    0 28px 68px -28px rgba(0,0,0,.78),
-    0 6px 18px -6px rgba(0,0,0,.45);
+.lg>.lg-sheen{
+  z-index:2;
+  opacity:0;
+  background:radial-gradient(280px circle at var(--lg-px) var(--lg-py),rgba(255,255,255,.38),rgba(255,255,255,0) 68%);
+  transition:opacity .35s var(--ease-apple);
 }
-.lg-surface--dark::before{
-  background:linear-gradient(150deg,rgba(255,255,255,.13) 0%,rgba(255,255,255,.02) 36%,rgba(0,0,0,0) 64%,rgba(198,175,144,.09) 100%);
+.lg--dark>.lg-sheen{
+  background:radial-gradient(280px circle at var(--lg-px) var(--lg-py),rgba(255,244,226,.22),rgba(255,255,255,0) 68%);
 }
-.lg-surface--dark>.lg-specular{
-  opacity:.42;
-}
+.lg:hover>.lg-sheen{opacity:1}
+.lg>.lg-body{position:relative;z-index:3}
 .lg-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+
+/* ===== Floating Liquid Glass Dock (Glides Over Live Content & Refracts It!) ===== */
+.floating-dock-wrap{
+  position:fixed;
+  left:50%;
+  bottom:max(20px,env(safe-area-inset-bottom));
+  transform:translate(-50%,20px);
+  z-index:40;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .45s var(--ease-apple),transform .55s var(--ease-spring);
+}
+.floating-dock-wrap.visible{
+  opacity:1;
+  transform:translate(-50%,0);
+  pointer-events:auto;
+}
+.floating-dock{
+  --lg-radius:999px;
+  padding:5px;
+}
+.floating-dock .lg-body{
+  display:flex;
+  align-items:center;
+  gap:2px;
+}
+.floating-dock a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  padding:0 16px;
+  border-radius:999px;
+  font-size:13.5px;
+  font-weight:500;
+  color:var(--ink);
+  white-space:nowrap;
+  text-shadow:0 1px 10px rgba(255,255,255,.65);
+}
+.floating-dock a:hover,
+.floating-dock a.active{
+  background:rgba(255,255,255,.62);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 10px -3px rgba(18,19,22,.16);
+}
+.floating-dock a.dock-cta{
+  margin-left:4px;
+  background:#121316;
+  color:#fff;
+  font-family:DisplaySong,"Songti SC",serif;
+  text-shadow:none;
+  padding:0 18px;
+}
+.floating-dock a.dock-cta:hover{
+  background:#26282e;
+  opacity:1;
+}
+.floating-dock.is-dark a{
+  color:#f5f5f2;
+  text-shadow:0 1px 10px rgba(0,0,0,.6);
+}
+.floating-dock.is-dark a:hover,
+.floating-dock.is-dark a.active{
+  background:rgba(255,255,255,.18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
+}
+.floating-dock.is-dark a.dock-cta{
+  background:#fff;
+  color:#121316;
+  text-shadow:none;
+}
 
 /* ===== Light Gallery Stage ===== */
 .stage-light{
@@ -139,107 +238,145 @@ p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
   background:var(--bg-pearl);
   overflow:clip;
 }
-.stage-light::before{
-  content:"";
-  position:absolute;
-  top:0;
-  left:0;
-  right:0;
-  height:1px;
-  background:linear-gradient(90deg,transparent,rgba(198,175,144,.32),transparent);
-  pointer-events:none;
-}
 
-/* Intro Editorial Statement */
+/* Editorial Statement + Horizon Photography Canvas with Floating Glass Stats */
 .intro{
   position:relative;
+  padding:clamp(76px,8.5vw,128px) 0 clamp(68px,7.5vw,108px);
+}
+.intro-head{
   text-align:center;
-  padding:clamp(76px,9vw,136px) 0 clamp(68px,8vw,112px);
+  max-width:740px;
+  margin:0 auto clamp(42px,5vw,64px);
 }
-.intro-aura{
-  position:absolute;
-  left:50%;
-  top:52%;
-  width:min(760px,92vw);
-  height:320px;
-  transform:translate(-50%,-50%);
-  background:
-    radial-gradient(ellipse 56% 58% at 34% 48%,rgba(210,189,158,.30),transparent 72%),
-    radial-gradient(ellipse 50% 56% at 68% 54%,rgba(205,214,226,.34),transparent 74%);
-  filter:blur(28px);
-  pointer-events:none;
-  z-index:0;
+.intro-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-size:13.5px;
+  letter-spacing:.05em;
+  color:var(--champagne-deep);
+  margin-bottom:16px;
 }
-.intro .wrap{position:relative;z-index:1}
-.intro p{
+.intro-head p{
   margin:18px auto 0;
   font-size:clamp(16px,1.25vw,18px);
-  color:var(--ink-muted);
+  line-height:1.85;
+  max-width:38em;
 }
 
-/* Floating Liquid Glass Chapter Dock */
-.glass-dock{
+/* Full-Bleed-Width Optical Horizon Canvas (Crisp Photography Underneath Liquid Glass!) */
+.horizon-showcase{
+  position:relative;
+  border-radius:34px;
+  overflow:hidden;
+  padding:clamp(28px,4vw,52px);
+  min-height:clamp(300px,32vw,420px);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:28px;
+  box-shadow:0 32px 72px -34px rgba(18,19,22,.28);
+}
+.horizon-bg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center 42%;
+  transform:scale(1.03);
+}
+.horizon-scrim{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,rgba(12,13,16,.24) 0%,rgba(12,13,16,.08) 45%,rgba(12,13,16,.48) 100%);
+  pointer-events:none;
+}
+.horizon-top{
+  position:relative;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex-wrap:wrap;
+}
+.horizon-badge{
   --lg-radius:999px;
+  padding:8px 18px;
+  font-size:13.5px;
+  color:#fff;
+  letter-spacing:.02em;
+}
+.horizon-badge .lg-body{
   display:inline-flex;
   align-items:center;
-  margin-top:clamp(32px,4vw,46px);
-  padding:5px;
+  gap:9px;
 }
-.glass-dock .lg-body{
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
+.horizon-badge i{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#e6cfa9;
+  display:block;
 }
-.glass-dock a{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  min-height:42px;
-  padding:0 20px;
-  border-radius:999px;
-  font-size:14px;
-  color:var(--ink-muted);
-  letter-spacing:.01em;
+.stats-grid{
+  position:relative;
+  z-index:2;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(12px,1.6vw,20px);
 }
-.glass-dock a:hover{
-  color:var(--ink);
-  background:rgba(255,255,255,.72);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 8px -2px rgba(20,21,23,.08);
+.stat-glass{
+  --lg-radius:24px;
+  padding:clamp(20px,2.2vw,28px) clamp(18px,2vw,24px);
+  color:#fff;
 }
-.glass-dock a:active{transform:scale(.97)}
+.stat-num{
+  display:block;
+  font:400 clamp(34px,3.6vw,52px)/1.05 Georgia,"Times New Roman",serif;
+  letter-spacing:-.04em;
+  font-variant-numeric:lining-nums tabular-nums;
+  color:#fff;
+  text-shadow:0 2px 18px rgba(0,0,0,.22);
+}
+.stat-label{
+  display:block;
+  margin-top:10px;
+  font-size:14.5px;
+  font-weight:500;
+  color:rgba(255,255,255,.95);
+}
+.stat-desc{
+  display:block;
+  margin-top:4px;
+  font-size:12.5px;
+  line-height:1.55;
+  color:rgba(255,255,255,.78);
+}
 
-/* ===== Editorial Split Chapters ===== */
+/* ===== Shared Chapter Rhythm ===== */
 .chapter{
   position:relative;
-  padding:clamp(68px,8.5vw,124px) 0;
+  padding:clamp(72px,8.5vw,124px) 0;
 }
 .chapter+.chapter{
   border-top:1px solid var(--hairline);
 }
-.split{
-  display:grid;
-  grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
-  align-items:center;
-  gap:clamp(40px,7vw,92px);
-}
-.split--reverse{
-  grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);
-}
-.split>*{min-width:0}
-
 .chapter-tag{
   display:inline-flex;
   align-items:center;
-  gap:9px;
+  gap:8px;
   padding:6px 14px;
   border-radius:999px;
   font-size:13px;
   letter-spacing:.04em;
   color:var(--champagne-deep);
-  background:rgba(255,255,255,.68);
-  border:1px solid rgba(198,175,144,.32);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
-  margin-bottom:24px;
+  background:rgba(255,255,255,.72);
+  border:1px solid rgba(198,175,144,.34);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+  margin-bottom:22px;
 }
 .chapter-tag i{
   width:6px;
@@ -249,126 +386,204 @@ p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
   display:block;
 }
 .chapter-copy p{
-  margin-top:20px;
+  margin-top:18px;
   font-size:16px;
-  line-height:1.8;
+  line-height:1.82;
 }
-
-/* Subtle Prerequisite Chain Preview */
-.prereq-trail{
-  display:flex;
-  flex-wrap:wrap;
+.split{
+  display:grid;
+  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);
   align-items:center;
-  gap:8px;
-  margin-top:30px;
-  font-size:13px;
-  color:var(--ink-subtle);
+  gap:clamp(40px,6.5vw,88px);
 }
-.prereq-trail span{
-  padding:4px 11px;
+.split--reverse{
+  grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+}
+.split>*{min-width:0}
+
+/* ===== Chapter 1: Real Product Workspace Showcase with Liquid Glass Controls ===== */
+.workspace-head{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:28px;
+  margin-bottom:clamp(30px,4vw,44px);
+  flex-wrap:wrap;
+}
+.workspace-head p{margin-top:14px}
+.seg-glass{
+  --lg-radius:999px;
+  padding:5px;
+  display:inline-flex;
+}
+.seg-glass .lg-body{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.seg-btn{
+  min-height:42px;
+  padding:0 18px;
   border-radius:999px;
-  background:rgba(20,21,23,.038);
-  border:1px solid rgba(20,21,23,.06);
+  font-size:14px;
   color:var(--ink-muted);
+  white-space:nowrap;
 }
-.prereq-trail b{
-  font-weight:400;
-  color:var(--champagne-deep);
-  opacity:.75;
+.seg-btn:hover{color:var(--ink)}
+.seg-btn[aria-selected=true]{
+  background:#121316;
+  color:#fff;
+  box-shadow:0 4px 14px -4px rgba(18,19,22,.35);
 }
-
-/* Optical Stage Behind Glass Cards (Gives Liquid Glass Real Light to Refract) */
-.glass-stage{
+.workspace-stage{
   position:relative;
-}
-.glass-caustic{
-  position:absolute;
-  inset:-18px -22px;
-  pointer-events:none;
-  z-index:0;
-  border-radius:40px;
+  border-radius:32px;
   overflow:hidden;
+  background:#e8e4dc;
+  padding:clamp(18px,2.8vw,34px);
+  box-shadow:0 28px 66px -34px rgba(18,19,22,.22);
 }
-.glass-caustic::before,
-.glass-caustic::after{
-  content:"";
-  position:absolute;
-  border-radius:50%;
-  filter:blur(34px);
-}
-.glass-caustic--warm::before{
-  width:64%;
-  height:66%;
-  top:-8%;
-  right:-4%;
-  background:radial-gradient(circle,rgba(206,181,146,.46),rgba(206,181,146,.08) 62%,transparent 76%);
-}
-.glass-caustic--warm::after{
-  width:58%;
-  height:60%;
-  bottom:-10%;
-  left:-6%;
-  background:radial-gradient(circle,rgba(196,208,224,.44),rgba(196,208,224,.08) 62%,transparent 76%);
-}
-.glass-caustic--ring::before{
-  width:72%;
-  height:72%;
-  top:14%;
-  left:14%;
-  background:radial-gradient(circle,rgba(208,186,154,.44),rgba(208,186,154,.06) 66%,transparent 78%);
-}
-.glass-caustic--ring::after{
-  width:52%;
-  height:52%;
-  top:-6%;
-  right:6%;
-  background:radial-gradient(circle,rgba(216,223,234,.42),transparent 74%);
-}
-.glass-caustic--dark::before{
-  width:68%;
-  height:68%;
-  top:-12%;
-  right:-8%;
-  background:radial-gradient(circle,rgba(198,175,144,.24),rgba(198,175,144,.04) 62%,transparent 76%);
-}
-.glass-caustic--dark::after{
-  width:56%;
-  height:56%;
-  bottom:-14%;
-  left:-6%;
-  background:radial-gradient(circle,rgba(148,163,184,.16),transparent 74%);
-}
-
-/* Fine Architectural Arcs Behind Glass to Accentuate Edge Refraction */
-.glass-arcs{
+.workspace-backdrop{
   position:absolute;
   inset:0;
   width:100%;
   height:100%;
-  opacity:.55;
+  object-fit:cover;
+  opacity:.42;
+  pointer-events:none;
+}
+.workspace-frame{
+  position:relative;
+  z-index:1;
+  border-radius:20px;
+  overflow:hidden;
+  background:#fff;
+  box-shadow:0 24px 60px -24px rgba(18,19,22,.26),0 0 0 1px rgba(18,19,22,.08);
+  aspect-ratio:16/9.6;
+}
+.workspace-frame img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:top center;
+  opacity:0;
+  transform:scale(1.015);
+  transition:opacity .48s var(--ease-apple),transform .65s var(--ease-apple);
+}
+.workspace-frame img.active{
+  opacity:1;
+  transform:scale(1);
+}
+/* Floating Liquid Glass Caption Card Overlapping Bottom-Left of Real UI */
+.workspace-note{
+  --lg-radius:24px;
+  position:absolute;
+  left:clamp(28px,4vw,52px);
+  bottom:clamp(28px,4vw,48px);
+  z-index:3;
+  max-width:440px;
+  padding:20px 24px;
+}
+.workspace-note h3{
+  font-family:DisplaySong,"Songti SC",serif;
+  font-size:21px;
+  font-weight:400;
+  color:var(--ink);
+}
+.workspace-note p{
+  margin-top:8px;
+  font-size:14px;
+  line-height:1.7;
+  color:var(--ink);
+  opacity:.82;
+}
+.workspace-highlights{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+  margin-top:24px;
+}
+.mini-pillar{
+  padding:20px 22px;
+  border-radius:22px;
+  background:rgba(255,255,255,.68);
+  border:1px solid var(--hairline);
+}
+.mini-pillar strong{
+  display:block;
+  font-size:15.5px;
+  font-weight:500;
+  color:var(--ink);
+}
+.mini-pillar p{
+  margin-top:6px;
+  font-size:14px;
+  line-height:1.68;
 }
 
-/* ===== Section 01: Course Guide Glass Panel ===== */
+/* ===== Textured Visual Backing for Glass Panels (Makes Refraction Visibly Alive!) ===== */
+.optical-frame{
+  position:relative;
+  border-radius:34px;
+  padding:clamp(18px,2.6vw,30px);
+  overflow:hidden;
+  box-shadow:0 26px 64px -32px rgba(18,19,22,.22);
+}
+.optical-frame--light{
+  background:#dfd9cd;
+}
+.optical-frame--dark{
+  background:#0a0b0e;
+  box-shadow:0 32px 76px -28px rgba(0,0,0,.78);
+}
+.optical-bg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  pointer-events:none;
+}
+.optical-frame--light .optical-bg{
+  opacity:.88;
+  filter:saturate(1.08) contrast(1.04);
+}
+.optical-frame--dark .optical-bg{
+  opacity:.82;
+  filter:saturate(1.18) contrast(1.08);
+}
+.optical-scrim{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+}
+.optical-frame--light .optical-scrim{
+  background:radial-gradient(circle at 20% 20%,rgba(255,255,255,.32),rgba(244,242,236,.16) 55%,rgba(198,175,144,.22) 100%);
+}
+.optical-frame--dark .optical-scrim{
+  background:linear-gradient(145deg,rgba(5,5,5,.22) 0%,rgba(5,5,5,.14) 50%,rgba(5,5,5,.52) 100%);
+}
+
+/* ===== Chapter 2: Course Guide & Cross-Campus Directory ===== */
 .glass-card{
-  --lg-radius:28px;
-  padding:10px 26px;
+  --lg-radius:26px;
+  padding:10px 24px;
 }
 .courses details{
-  border-top:1px solid rgba(20,21,23,.075);
+  border-top:1px solid rgba(18,19,22,.09);
 }
-.courses details:first-child{
-  border-top:none;
-}
+.courses details:first-child{border-top:none}
 .courses summary{
   display:grid;
-  grid-template-columns:86px 1fr auto auto;
+  grid-template-columns:84px 1fr auto auto;
   align-items:center;
-  gap:14px;
+  gap:12px;
   cursor:pointer;
-  min-height:66px;
-  padding:18px 4px;
+  min-height:64px;
+  padding:16px 4px;
   list-style:none;
-  transition:opacity .2s var(--ease-apple);
 }
 .courses summary:hover{opacity:.78}
 .courses summary::-webkit-details-marker{display:none}
@@ -386,8 +601,8 @@ p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
 .course-credit{
   font-size:12px;
   color:var(--champagne-deep);
-  background:rgba(198,175,144,.16);
-  border:1px solid rgba(198,175,144,.28);
+  background:rgba(255,255,255,.72);
+  border:1px solid rgba(198,175,144,.38);
   padding:3px 10px;
   border-radius:999px;
   white-space:nowrap;
@@ -398,69 +613,75 @@ p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
   border-radius:50%;
   display:grid;
   place-items:center;
-  background:rgba(20,21,23,.04);
+  background:rgba(18,19,22,.06);
   color:var(--ink);
   font:300 18px/1 "Helvetica Neue",Arial,sans-serif;
-  transition:transform .32s var(--ease-spring),background .25s var(--ease-apple);
+  transition:transform .34s var(--ease-spring),background .25s var(--ease-apple);
 }
 .courses details[open] .course-plus{
   transform:rotate(45deg);
-  background:rgba(20,21,23,.09);
+  background:rgba(18,19,22,.12);
 }
-.course-detail{
-  padding:0 4px 22px 100px;
-}
+.course-detail{padding:0 4px 20px 96px}
 .course-detail p{
   font-size:14px;
   line-height:1.72;
-  color:var(--ink-muted);
+  color:var(--ink);
+  opacity:.82;
   max-width:none;
 }
 .course-chips{
   display:flex;
   flex-wrap:wrap;
   gap:7px;
-  margin-top:12px;
+  margin-top:11px;
 }
 .course-chips span{
   font-size:12px;
-  color:var(--ink-muted);
-  background:rgba(255,255,255,.76);
-  border:1px solid rgba(20,21,23,.08);
+  color:var(--ink);
+  background:rgba(255,255,255,.78);
+  border:1px solid rgba(18,19,22,.09);
   padding:3px 10px;
   border-radius:999px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
 }
 
-/* ===== Section 02: Minor Credit Ring Glass Panel ===== */
+.info-bullets{
+  margin:26px 0 0;
+  padding:0;
+  list-style:none;
+  border-top:1px solid var(--hairline);
+}
+.info-bullets li{
+  padding:14px 0;
+  border-bottom:1px solid var(--hairline);
+  font-size:14.5px;
+  color:var(--ink-muted);
+  display:grid;
+  grid-template-columns:96px 1fr;
+  gap:14px;
+  align-items:baseline;
+}
+.info-bullets strong{
+  font-weight:500;
+  color:var(--ink);
+}
+
+/* ===== Chapter 3: Minor & Degree Audit Ring ===== */
 .glass-card--ring{
-  padding:clamp(30px,3.6vw,44px) clamp(24px,3vw,36px) clamp(24px,3vw,32px);
+  padding:clamp(28px,3.2vw,40px) clamp(22px,2.8vw,32px) clamp(22px,2.6vw,28px);
 }
 .ring{
   position:relative;
   display:grid;
   place-items:center;
-  width:min(82%,316px);
+  width:min(82%,306px);
   margin:auto;
   aspect-ratio:1;
 }
-.ring svg{
-  width:100%;
-  transform:rotate(-90deg);
-  overflow:visible;
-}
-.ring circle{
-  transition:stroke-dasharray 1.25s cubic-bezier(.22,.72,.3,1),opacity .35s var(--ease-apple),stroke-width .35s var(--ease-apple);
-}
-.ring-track{
-  stroke:rgba(20,21,23,.06);
-}
-.ring-core{
-  cursor:pointer;
-}
-.ring-elective{
-  cursor:pointer;
-}
+.ring svg{width:100%;transform:rotate(-90deg);overflow:visible}
+.ring circle{transition:stroke-dasharray 1.25s cubic-bezier(.22,.72,.3,1),opacity .35s var(--ease-apple),stroke-width .35s var(--ease-apple)}
+.ring-track{stroke:rgba(18,19,22,.09)}
+.ring-core,.ring-elective{cursor:pointer}
 .ring-center{
   position:absolute;
   width:64%;
@@ -471,29 +692,19 @@ p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
   align-items:center;
   justify-content:center;
   text-align:center;
-  background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.78),rgba(255,255,255,.32) 72%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 10px 26px -18px rgba(20,21,23,.18);
+  background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.88),rgba(255,255,255,.46) 72%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 12px 28px -18px rgba(18,19,22,.22);
   pointer-events:none;
 }
 .number{
   display:block;
-  font:400 clamp(68px,7.5vw,108px)/1 Georgia,"Times New Roman",serif;
+  font:400 clamp(64px,7vw,100px)/1 Georgia,"Times New Roman",serif;
   letter-spacing:-.05em;
   font-variant-numeric:lining-nums tabular-nums;
   color:var(--ink);
 }
-.ring-label{
-  margin-top:6px;
-  font-size:13px;
-  color:var(--ink-muted);
-  letter-spacing:.03em;
-}
-.legend{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-  margin-top:26px;
-}
+.ring-label{margin-top:6px;font-size:13px;color:var(--ink-muted);letter-spacing:.03em}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}
 .legend-btn{
   display:flex;
   align-items:center;
@@ -503,97 +714,80 @@ p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
   padding:8px 14px;
   border-radius:16px;
   font-size:13.5px;
-  color:var(--ink-muted);
-  background:rgba(255,255,255,.62);
-  border:1px solid rgba(20,21,23,.075);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
-}
-.legend-btn:hover,
-.legend-btn.active{
   color:var(--ink);
-  background:rgba(255,255,255,.92);
-  border-color:rgba(20,21,23,.16);
+  background:rgba(255,255,255,.68);
+  border:1px solid rgba(18,19,22,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95);
+}
+.legend-btn:hover,.legend-btn.active{
+  background:rgba(255,255,255,.96);
+  border-color:rgba(18,19,22,.22);
   transform:translateY(-1px);
 }
-.legend-dot{
-  width:9px;
-  height:9px;
-  border-radius:50%;
-  flex-shrink:0;
-}
-.legend-dot--core{background:#1f2120}
-.legend-dot--elective{background:#c6af90}
+.legend-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.legend-dot--core{background:#181a1b}
+.legend-dot--elective{background:#b8976a}
 
-/* Minor Spec Rows on Right Editorial Column */
-.spec-list{
-  margin-top:28px;
-  border-top:1px solid var(--hairline);
-}
+.spec-list{margin-top:26px;border-top:1px solid var(--hairline)}
 .spec-row{
   display:flex;
   align-items:baseline;
   justify-content:space-between;
   gap:16px;
-  padding:15px 0;
+  padding:14px 0;
   border-bottom:1px solid var(--hairline);
-  font-size:14px;
+  font-size:14.5px;
 }
 .spec-row span{color:var(--ink-muted)}
 .spec-row strong{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
 
 /* ===== Seamless Tonal Bridge into Dark Obsidian Stage ===== */
 .tonal-bridge{
-  height:clamp(64px,7vw,108px);
-  background:linear-gradient(180deg,var(--bg-pearl) 0%,#dad7d0 32%,#232220 76%,var(--bg-obsidian) 100%);
+  height:clamp(68px,7.5vw,116px);
+  background:linear-gradient(180deg,var(--bg-pearl) 0%,#d8d3c9 30%,#1e1d1b 76%,var(--bg-obsidian) 100%);
 }
 
-/* ===== Dark Smoked Liquid Glass Stage & Preserved Footer ===== */
+/* ===== Dark Smoked Liquid Glass Stage ===== */
 .dark,footer{background:var(--bg-obsidian);color:#fff}
 .dark p{color:var(--ink-dark-muted)}
-.dark .chapter{
-  padding:clamp(68px,8.5vw,124px) 0 clamp(76px,9vw,128px);
-}
+.dark .chapter{padding:clamp(72px,8.5vw,124px) 0}
+.dark .chapter+.chapter{border-top:1px solid rgba(255,255,255,.08)}
 .dark .chapter-tag{
-  color:#d9c4a4;
-  background:rgba(255,255,255,.06);
-  border-color:rgba(198,175,144,.24);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+  color:#e2cca8;
+  background:rgba(255,255,255,.08);
+  border-color:rgba(200,176,142,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
 }
-.dark .chapter-tag i{background:#d9c4a4}
+.dark .chapter-tag i{background:#e2cca8}
+.dark .info-bullets{border-top-color:var(--hairline-dark)}
+.dark .info-bullets li{border-bottom-color:var(--hairline-dark);color:var(--ink-dark-muted)}
+.dark .info-bullets strong{color:var(--ink-dark)}
 
-/* GPA Calculator Smoked Liquid Glass Panel */
+/* GPA Calculator Smoked Liquid Glass Panel Over Luminous Earth-Rise Canvas */
 .glass-card--dark{
-  padding:clamp(26px,3.2vw,38px) clamp(24px,3vw,34px) clamp(22px,2.6vw,30px);
+  padding:clamp(26px,3.2vw,36px) clamp(22px,2.8vw,32px) clamp(20px,2.4vw,28px);
 }
 .total{
   display:flex;
   align-items:flex-end;
   justify-content:space-between;
   gap:16px;
-  padding-bottom:24px;
-  border-bottom:1px solid var(--hairline-dark);
+  padding-bottom:22px;
+  border-bottom:1px solid rgba(255,255,255,.14);
 }
-.total-meta{
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-  padding-bottom:6px;
-}
-.total-title{
-  font-size:14px;
-  color:var(--ink-dark-muted);
-}
+.total-meta{display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
+.total-title{font-size:14px;color:rgba(255,255,255,.78)}
 .gpa-delta{
   display:inline-flex;
   align-items:center;
   align-self:flex-start;
-  padding:3px 10px;
+  padding:3px 11px;
   border-radius:999px;
   font-size:12px;
   font-variant-numeric:tabular-nums;
-  color:#e4d2b8;
-  background:rgba(198,175,144,.14);
-  border:1px solid rgba(198,175,144,.28);
+  color:#f0dec0;
+  background:rgba(200,176,142,.2);
+  border:1px solid rgba(200,176,142,.38);
 }
 .gpa-delta[hidden]{display:none}
 .total output{
@@ -602,14 +796,15 @@ p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
   line-height:1.08;
   font-family:"Helvetica Neue",-apple-system,Arial,sans-serif;
   font-weight:300;
-  font-size:clamp(58px,6.4vw,96px);
+  font-size:clamp(56px,6.2vw,92px);
   font-variant-numeric:tabular-nums;
   color:#fff;
+  text-shadow:0 2px 24px rgba(0,0,0,.35);
 }
 .digit{display:block;position:relative;overflow:hidden;height:1.08em;width:.56em}
 .digit i{position:absolute;inset:0;font-style:normal}
 
-.grade-list{margin-top:6px}
+.grade-list{margin-top:4px}
 .grade{
   display:flex;
   align-items:center;
@@ -617,31 +812,15 @@ p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
   gap:16px;
   width:100%;
   padding:15px 0;
-  border-bottom:1px solid rgba(255,255,255,.08);
+  border-bottom:1px solid rgba(255,255,255,.1);
   text-align:left;
   cursor:default;
 }
-.grade-info{
-  display:flex;
-  flex-direction:column;
-  gap:2px;
-  min-width:0;
-}
-.grade-title{
-  font-size:15.5px;
-  color:var(--ink-dark);
-}
-.grade-sub{
-  font-size:12.5px;
-  color:var(--ink-dark-muted);
-}
-.grade button{
-  border-radius:14px;
-  min-height:44px;
-  display:inline-flex;
-  align-items:center;
-}
-.grade button:active{transform:scale(.97)}
+.grade-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.grade-title{font-size:15.5px;color:#fff}
+.grade-sub{font-size:12.5px;color:rgba(255,255,255,.68)}
+.grade button{border-radius:14px;min-height:44px;display:inline-flex;align-items:center}
+.grade button:active{transform:scale(.96)}
 .grade b{
   font-weight:500;
   font-variant-numeric:tabular-nums;
@@ -653,61 +832,50 @@ p{color:var(--ink-muted);max-width:30em;text-wrap:pretty}
   padding:0 14px;
   border-radius:12px;
   color:#fff;
-  background:rgba(255,255,255,.08);
-  border:1px solid rgba(255,255,255,.16);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
-  transition:background .2s var(--ease-apple),border-color .2s var(--ease-apple);
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.24);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26);
 }
-.grade button:hover b,
-.grade button[aria-expanded=true] b{
-  background:rgba(255,255,255,.15);
-  border-color:rgba(198,175,144,.45);
+.grade button:hover b,.grade button[aria-expanded=true] b{
+  background:rgba(255,255,255,.22);
+  border-color:rgba(226,204,168,.58);
 }
 .grade b:after{
   content:"";
   width:6px;
   height:6px;
-  border:solid rgba(255,255,255,.72);
+  border:solid rgba(255,255,255,.82);
   border-width:0 1.25px 1.25px 0;
   transform:translateY(-2px) rotate(45deg);
   transition:transform .22s var(--ease-apple);
 }
-.grade button[aria-expanded=true] b:after{
-  transform:translateY(1px) rotate(225deg);
-}
-
-.calc-foot{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  margin-top:16px;
-}
-small{display:block;font-size:13px;color:var(--ink-dark-muted)}
+.grade button[aria-expanded=true] b:after{transform:translateY(1px) rotate(225deg)}
+.calc-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+small{display:block;font-size:13px;color:rgba(255,255,255,.7)}
 .reset-btn{
   font-size:13px;
-  color:#d9c4a4;
-  padding:6px 12px;
+  color:#f0dec0;
+  padding:6px 13px;
   border-radius:999px;
-  background:rgba(198,175,144,.12);
-  border:1px solid rgba(198,175,144,.24);
+  background:rgba(200,176,142,.18);
+  border:1px solid rgba(200,176,142,.34);
 }
-.reset-btn:hover{background:rgba(198,175,144,.22)}
+.reset-btn:hover{background:rgba(200,176,142,.28)}
 .reset-btn[hidden]{display:none}
 
 /* Floating Liquid Glass Grade Listbox */
 #options{
   position:fixed;
-  z-index:20;
+  z-index:50;
   overflow:auto;
   overscroll-behavior:contain;
-  background:rgba(28,29,33,.84);
-  -webkit-backdrop-filter:blur(26px) saturate(180%);
-  backdrop-filter:blur(26px) saturate(180%);
+  background:rgba(24,25,30,.82);
+  -webkit-backdrop-filter:blur(22px) saturate(185%);
+  backdrop-filter:blur(22px) saturate(185%);
   color:#fff;
-  border:1px solid rgba(255,255,255,.16);
+  border:1px solid rgba(255,255,255,.22);
   border-radius:16px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 20px 48px rgba(0,0,0,.62);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 22px 52px rgba(0,0,0,.68);
   padding:6px;
   width:118px;
   outline:none;
@@ -723,8 +891,80 @@ small{display:block;font-size:13px;color:var(--ink-dark-muted)}
   font-size:14px;
   font-variant-numeric:tabular-nums;
 }
-#options [aria-selected=true]:after{content:"✓";color:#d9c4a4}
-#options .focused{background:rgba(255,255,255,.14)}
+#options [aria-selected=true]:after{content:"✓";color:#e2cca8}
+#options .focused{background:rgba(255,255,255,.16)}
+
+/* ===== Chapter 5: Cloud Sync, Security & Privacy Architecture ===== */
+.trust-head{
+  max-width:660px;
+  margin-bottom:clamp(34px,4.5vw,52px);
+}
+.trust-head p{margin-top:16px}
+.trust-canvas{
+  position:relative;
+  border-radius:34px;
+  padding:clamp(22px,3vw,34px);
+  overflow:hidden;
+  background:#0a0b0f;
+}
+.trust-bg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  opacity:.46;
+  filter:saturate(1.1) contrast(1.06);
+  pointer-events:none;
+}
+.trust-grid{
+  position:relative;
+  z-index:2;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(14px,1.8vw,22px);
+}
+.trust-card{
+  --lg-radius:24px;
+  padding:clamp(24px,2.6vw,30px);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:18px;
+}
+.trust-card h3{
+  font-family:DisplaySong,"Songti SC",serif;
+  font-size:22px;
+  font-weight:400;
+  color:#fff;
+}
+.trust-card p{
+  margin-top:12px;
+  font-size:14.5px;
+  line-height:1.78;
+  color:rgba(255,255,255,.78);
+  max-width:none;
+}
+.trust-meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  padding-top:16px;
+  border-top:1px solid rgba(255,255,255,.12);
+}
+.trust-meta span,
+.trust-meta a{
+  font-size:12.5px;
+  padding:4px 11px;
+  border-radius:999px;
+  color:#e8d6b8;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14);
+}
+.trust-meta a:hover{
+  background:rgba(255,255,255,.16);
+  opacity:1;
+}
 
 /* ===== Preserved Closing Astrolabe CTA & Footer ===== */
 .end{position:relative;overflow:hidden;text-align:center;padding-top:clamp(80px,10vw,160px)}
@@ -735,7 +975,9 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
 footer,footer nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
 
 /* ===== Responsive ===== */
-@media(max-width:860px){
+@media(max-width:960px){
+  .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .workspace-highlights,.trust-grid{grid-template-columns:1fr}
   .split,.split--reverse{grid-template-columns:100%;gap:36px}
   .split--reverse .chapter-copy{order:-1}
 }
@@ -745,17 +987,32 @@ footer,footer nav{display:flex;align-items:center;justify-content:space-between;
   header{height:62px;padding:0 5%}
   .logo{width:100px}
   .wrap{width:88%}
-  .glass-dock{width:100%;max-width:360px}
-  .glass-dock .lg-body{width:100%;justify-content:space-between}
-  .glass-dock a{flex:1;padding:0 10px;font-size:13.5px}
-  .glass-card{padding:8px 18px}
-  .courses summary{grid-template-columns:72px 1fr auto auto;gap:10px}
+  .floating-dock-wrap{width:calc(100% - 24px);max-width:410px}
+  .floating-dock{width:100%}
+  .floating-dock .lg-body{justify-content:space-between}
+  .floating-dock a{padding:0 10px;font-size:12.5px}
+  .floating-dock a.dock-cta{padding:0 13px}
+  .horizon-showcase{padding:20px;border-radius:26px}
+  .stats-grid{gap:10px}
+  .stat-glass{padding:16px 14px;--lg-radius:18px}
+  .workspace-stage{padding:14px;border-radius:24px}
+  .workspace-frame{aspect-ratio:16/11}
+  .workspace-note{position:static;margin-top:14px;max-width:none;padding:16px 18px}
+  .seg-glass{width:100%;overflow-x:auto}
+  .seg-glass .lg-body{width:100%;justify-content:space-between}
+  .seg-btn{flex:1;padding:0 12px;font-size:13px}
+  .optical-frame{padding:14px;border-radius:26px}
+  .glass-card{padding:8px 16px}
+  .courses summary{grid-template-columns:72px 1fr auto;gap:10px}
   .course-credit{display:none}
-  .course-detail{padding:0 2px 20px 0}
-  .glass-card--ring{padding:26px 18px 22px}
+  .course-detail{padding:0 2px 18px 0}
+  .info-bullets li{grid-template-columns:1fr;gap:4px}
+  .glass-card--ring{padding:24px 16px 20px}
   .legend{grid-template-columns:1fr;gap:8px}
-  .glass-card--dark{padding:24px 18px 20px}
+  .glass-card--dark{padding:22px 16px 18px}
+  .trust-canvas{padding:14px;border-radius:26px}
   .end video{width:160%;margin-left:-30%;margin-top:-15vw}
+  footer{padding-bottom:84px}
 }
 
 /* ===== Motion & Accessibility Fallbacks ===== */
@@ -772,23 +1029,39 @@ footer,footer nav{display:flex;align-items:center;justify-content:space-between;
   *,*:after,*:before{transition:none!important;animation:none!important}
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .lg-surface{background:rgba(255,255,255,.92)}
-  .lg-surface--dark,#options{background:rgba(22,23,26,.94)}
+  .lg{background:rgba(255,255,255,.92)}
+  .lg--dark,#options{background:rgba(20,21,26,.94)}
 }
 @media(prefers-reduced-transparency:reduce){
-  .lg-surface{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
-  .lg-surface--dark,#options{background:#18191c;-webkit-backdrop-filter:none;backdrop-filter:none}
-  .lg-surface>.lg-specular{display:none}
+  .lg{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .lg--dark,#options{background:#18191c;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .lg>.lg-specular,.lg>.lg-sheen{display:none}
 }
 @media(prefers-contrast:more){
-  .lg-surface{box-shadow:0 0 0 1px rgba(20,21,23,.45)}
-  .lg-surface--dark,#options{box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+  .lg{box-shadow:0 0 0 1px rgba(18,19,22,.5)}
+  .lg--dark,#options{box-shadow:0 0 0 1px rgba(255,255,255,.6)}
 }
 </style>
 </head>
 <body>
 <header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><a class="pill" href="/app">开始使用</a></header>
+
+<!-- Floating Refractive Liquid Glass Navigation Dock (Glides Over Live Page Content) -->
+<div class="floating-dock-wrap" id="floating-dock-wrap">
+  <nav class="floating-dock lg lg--clear" id="floating-dock" data-lg="pill" data-lg-blur="3" data-lg-dispersion="0.09" aria-label="快速导航">
+    <div class="lg-body">
+      <a href="#workspace">实机界面</a>
+      <a href="#courses">课程导览</a>
+      <a href="#minor">辅修规划</a>
+      <a href="#calculator">绩点试算</a>
+      <a href="#privacy">云端隐私</a>
+      <a class="dock-cta" href="/app">开始使用</a>
+    </div>
+  </nav>
+</div>
+
 <main>
+<!-- ===== Preserved Shell Hero ===== -->
 <section class="shell" lang="en">
 <div class="shell-scene">
 <video muted loop playsinline disablepictureinpicture poster="/assets/shell.webp" aria-hidden="true"></video>
@@ -808,42 +1081,126 @@ still.addEventListener('change',updateFilm)
 </script>
 </section>
 
+<!-- ===== Light Gallery Stage ===== -->
 <div class="stage-light">
-  <section class="intro" id="features">
-    <div class="intro-aura" aria-hidden="true"></div>
+  <section class="intro" id="overview">
     <div class="wrap">
-      <h1>看见成绩之外</h1>
-      <p>从选课到毕业，掌握每一学分的去向。</p>
-      <nav class="glass-dock lg-surface" data-lg="pill" aria-label="功能导览">
-        <div class="lg-body">
-          <a href="#courses">课程导览</a>
-          <a href="#minor">辅修要求</a>
-          <a href="#calculator">成绩试算</a>
+      <div class="intro-head">
+        <span class="intro-kicker">温州肯恩大学 · 四年学业规划与 GPA 管理</span>
+        <h1>看见成绩之外</h1>
+        <p>把四年培养方案、两校课程目录、辅修要求与每学期真实成绩放在同一张视野里。从大一第一次选课到大四毕业审核，清楚看见每一学分的去向。</p>
+      </div>
+
+      <div class="horizon-showcase">
+        <img class="horizon-bg" src="/assets/gpaway-horizon.jpg" alt="" aria-hidden="true" loading="eager">
+        <div class="horizon-scrim" aria-hidden="true"></div>
+        <div class="horizon-top">
+          <div class="horizon-badge lg lg--dark lg--clear" data-lg="pill" data-lg-blur="3" data-lg-dispersion="0.08">
+            <div class="lg-body"><i aria-hidden="true"></i>覆盖中美两校目录与原始培养方案</div>
+          </div>
         </div>
-      </nav>
+        <div class="stats-grid">
+          <div class="stat-glass lg lg--dark lg--clear" data-lg="card" data-lg-blur="5" data-lg-dispersion="0.07">
+            <div class="lg-body">
+              <span class="stat-num">21</span>
+              <span class="stat-label">本科专业与方向</span>
+              <span class="stat-desc">内置 41 份原始培养方案 PDF，随时对照适用年级要求</span>
+            </div>
+          </div>
+          <div class="stat-glass lg lg--dark lg--clear" data-lg="card" data-lg-blur="5" data-lg-dispersion="0.07">
+            <div class="lg-body">
+              <span class="stat-num">20</span>
+              <span class="stat-label">项辅修培养方案</span>
+              <span class="stat-desc">自动核对已修课程，清晰标出剩余必修与选修缺口</span>
+            </div>
+          </div>
+          <div class="stat-glass lg lg--dark lg--clear" data-lg="card" data-lg-blur="5" data-lg-dispersion="0.07">
+            <div class="lg-body">
+              <span class="stat-num">4,553</span>
+              <span class="stat-label">美方独立课号</span>
+              <span class="stat-desc">温州校区 471 门与美国校区 4,551 门同号跨校检索</span>
+            </div>
+          </div>
+          <div class="stat-glass lg lg--dark lg--clear" data-lg="card" data-lg-blur="5" data-lg-dispersion="0.07">
+            <div class="lg-body">
+              <span class="stat-num">68</span>
+              <span class="stat-label">门中方核心课程</span>
+              <span class="stat-desc">完整收录国情 20 门、体育 19 门与艺术 29 门课程</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
+  <!-- Chapter 1: Real Product UI Showcase -->
+  <section class="chapter" id="workspace">
+    <div class="wrap">
+      <div class="workspace-head">
+        <div>
+          <span class="chapter-tag"><i aria-hidden="true"></i>主站实景</span>
+          <h2>四年课表与学分进度，<br>一屏尽收眼底</h2>
+          <p>无需在多个 PDF、教务系统与表格之间反复切换。点击下方视图，预览 GPAway 主站的真实工作区。</p>
+        </div>
+        <div class="seg-glass lg lg--clear" data-lg="pill" data-lg-blur="3" data-lg-dispersion="0.08" role="tablist" aria-label="切换主站实机界面">
+          <div class="lg-body">
+            <button type="button" class="seg-btn" role="tab" aria-selected="true" data-view="0">课程与成绩</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-view="1">跨校区导览</button>
+            <button type="button" class="seg-btn" role="tab" aria-selected="false" data-view="2">辅修对照</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="workspace-stage">
+        <img class="workspace-backdrop" src="/assets/gpaway-textile.jpg" alt="" aria-hidden="true" loading="lazy">
+        <div class="workspace-frame">
+          <img class="active" src="/assets/sample-register.webp" alt="GPAway 课程登记与修读进度界面" data-view-img="0" loading="lazy">
+          <img src="/assets/sample-lookup.webp" alt="GPAway 跨校区课程检索与先修详情界面" data-view-img="1" loading="lazy">
+          <img src="/assets/sample-minor.webp" alt="GPAway 辅修方案与已修课程对照界面" data-view-img="2" loading="lazy">
+        </div>
+        <div class="workspace-note lg lg--clear" data-lg="card" data-lg-blur="6" data-lg-dispersion="0.08">
+          <div class="lg-body">
+            <h3 id="view-title">已注册、规划与历史成绩统一视图</h3>
+            <p id="view-desc">按学期管理美方与中方课程，实时汇总已完成学分、在修学分与加权 GPA，支持从学校系统文本快速导入。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="workspace-highlights">
+        <div class="mini-pillar">
+          <strong>美方与中方双轨记录</strong>
+          <p>美方课程采用 4.0 加权绩点体系，中方课程独立归类国情、体育与艺术模块，清晰标注 ESL 不计学分分组。</p>
+        </div>
+        <div class="mini-pillar">
+          <strong>文本粘贴一键课程同步</strong>
+          <p>直接粘贴教务记录即可自动解析课号、学分与成绩，并在导入前完整预览每一项变更，避免误覆盖。</p>
+        </div>
+        <div class="mini-pillar">
+          <strong>全设备自适应体验</strong>
+          <p>在桌面端每行可同屏浏览多张课程卡片，在手机与平板上自动重排为单列触控布局，选课季随时查阅。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chapter 2: Course Guide & Prerequisites -->
   <section class="chapter courses" id="courses">
     <div class="wrap split">
       <div class="chapter-copy">
         <span class="chapter-tag"><i aria-hidden="true"></i>课程导览</span>
         <h2>下一门金融课，<br>先修什么？</h2>
-        <p>用课名或课号查找课程，核对先修条件与开课学期。展开一门金融课，看看选课前需要做哪些准备。</p>
-        <div class="prereq-trail" aria-label="金融课程进阶路径">
-          <span>FIN 3310</span><b aria-hidden="true">›</b>
-          <span>FIN 3311</span><b aria-hidden="true">›</b>
-          <span>FIN 4300</span>
-        </div>
+        <p>选课前最容易忽略的三件事：这门课是否计入培养要求、需要先修或同修哪些基础课、目标校区往年在什么学期开设。用课号或中英文关键词检索，一次核对清楚。</p>
+        <ul class="info-bullets">
+          <li><strong>跨校区对照</strong><span>准备赴美交流前，可用同一课号对比温州校区与美国校区的学分、先修条件与历史排课记录。</span></li>
+          <li><strong>先修与同修</strong><span>逐条列明前置课程、最低成绩或分级要求，提醒需要配套安排在同一学期的同修课程。</span></li>
+          <li><strong>中方与国际生</strong><span>按国情、体育、艺术分类查阅 68 门中方课程，并对国际学生适用课程提供清晰标注。</span></li>
+        </ul>
       </div>
-      <div class="glass-stage">
-        <div class="glass-caustic glass-caustic--warm" aria-hidden="true">
-          <svg class="glass-arcs" viewBox="0 0 600 440" fill="none">
-            <circle cx="480" cy="70" r="190" stroke="rgba(168,142,106,.22)" stroke-width="1"/>
-            <circle cx="110" cy="380" r="160" stroke="rgba(140,156,178,.22)" stroke-width="1"/>
-          </svg>
-        </div>
-        <figure class="glass-card lg-surface" data-lg="card" aria-label="温肯金融学先修示例">
+
+      <div class="optical-frame optical-frame--light">
+        <img class="optical-bg" src="/assets/gpaway-textile.jpg" alt="" aria-hidden="true" loading="lazy">
+        <div class="optical-scrim" aria-hidden="true"></div>
+        <figure class="glass-card lg" data-lg="card" data-lg-blur="9" data-lg-dispersion="0.06" aria-label="温肯金融学先修示例">
           <div class="lg-body">
             <details name="finance">
               <summary>
@@ -865,7 +1222,7 @@ still.addEventListener('change',updateFilm)
                 <span class="course-plus" aria-hidden="true">+</span>
               </summary>
               <div class="course-detail">
-                <p>先修 FIN 3310。完成本课后，可继续修读投资学。</p>
+                <p>先修 FIN 3310。完成本课后，可继续修读投资学等高阶金融课程。</p>
                 <div class="course-chips"><span>先修 FIN 3310</span><span>衔接 FIN 4300</span></div>
               </div>
             </details>
@@ -889,8 +1246,8 @@ still.addEventListener('change',updateFilm)
                 <span class="course-plus" aria-hidden="true">+</span>
               </summary>
               <div class="course-detail">
-                <p>先修 FIN 3310。这门课和基础金融 II 有相同的先修要求。</p>
-                <div class="course-chips"><span>先修 FIN 3310</span><span>与 FIN 3311 并行可选</span></div>
+                <p>先修 FIN 3310。这门课与基础金融 II 拥有相同的先修条件，可按学期节奏并行选修。</p>
+                <div class="course-chips"><span>先修 FIN 3310</span><span>可与 FIN 3311 并行</span></div>
               </div>
             </details>
           </div>
@@ -899,22 +1256,19 @@ still.addEventListener('change',updateFilm)
     </div>
   </section>
 
+  <!-- Chapter 3: Minor & Degree Requirements -->
   <section class="chapter" id="minor">
     <div class="wrap split split--reverse">
-      <div class="glass-stage">
-        <div class="glass-caustic glass-caustic--ring" aria-hidden="true">
-          <svg class="glass-arcs" viewBox="0 0 560 480" fill="none">
-            <circle cx="280" cy="220" r="210" stroke="rgba(168,142,106,.18)" stroke-width="1"/>
-            <circle cx="280" cy="220" r="158" stroke="rgba(168,142,106,.14)" stroke-width="1" stroke-dasharray="4 6"/>
-          </svg>
-        </div>
-        <figure class="glass-card glass-card--ring lg-surface" data-lg="card" aria-label="金融学辅修学分构成">
+      <div class="optical-frame optical-frame--light">
+        <img class="optical-bg" src="/assets/college-engraving.webp" alt="" aria-hidden="true" loading="lazy">
+        <div class="optical-scrim" aria-hidden="true"></div>
+        <figure class="glass-card glass-card--ring lg" data-lg="card" data-lg-blur="9" data-lg-dispersion="0.06" aria-label="金融学辅修学分构成">
           <div class="lg-body">
             <div class="ring" id="minor-ring">
               <svg viewBox="0 0 300 300" aria-hidden="true" fill="none" stroke-width="16" stroke-linecap="round">
                 <circle class="ring-track" cx="150" cy="150" r="134"/>
-                <circle class="ring-arc ring-core" cx="150" cy="150" r="134" pathLength="100" stroke="#1f2120" stroke-dasharray="83.5 16.5"/>
-                <circle class="ring-arc ring-elective" cx="150" cy="150" r="134" pathLength="100" stroke="#c6af90" stroke-dasharray="12 88" stroke-dashoffset="-86"/>
+                <circle class="ring-arc ring-core" cx="150" cy="150" r="134" pathLength="100" stroke="#181a1b" stroke-dasharray="83.5 16.5"/>
+                <circle class="ring-arc ring-elective" cx="150" cy="150" r="134" pathLength="100" stroke="#b8976a" stroke-dasharray="12 88" stroke-dashoffset="-86"/>
               </svg>
               <div class="ring-center">
                 <span class="number" id="ring-value">21</span>
@@ -934,13 +1288,16 @@ still.addEventListener('change',updateFilm)
           </div>
         </figure>
       </div>
+
       <div class="chapter-copy">
-        <span class="chapter-tag"><i aria-hidden="true"></i>辅修要求</span>
+        <span class="chapter-tag"><i aria-hidden="true"></i>辅修与培养方案</span>
         <h2>金融学辅修，<br>学分怎么分配？</h2>
-        <p>温肯金融学辅修需要 6 门必修课和 1 门专业选修课。对照修读记录，就能看出还差哪些课。</p>
+        <p>温肯金融学辅修需要 6 门必修课与 1 门专业选修课。在 GPAway 中打开任意一项辅修方案，系统会自动对照你的修读记录，直接标出已满足与待补充的课程。</p>
         <div class="spec-list">
-          <div class="spec-row"><span>核心必修</span><strong>6 门 · 18 学分</strong></div>
-          <div class="spec-row"><span>专业选修</span><strong>1 门 · 3 学分</strong></div>
+          <div class="spec-row"><span>核心必修课程</span><strong>6 门 · 18 学分</strong></div>
+          <div class="spec-row"><span>专业选修课程</span><strong>1 门 · 3 学分</strong></div>
+          <div class="spec-row"><span>通识与主修协同</span><strong>自动去重，不重复计学分</strong></div>
+          <div class="spec-row"><span>原始方案查阅</span><strong>41 份官方培养方案 PDF 内置</strong></div>
         </div>
       </div>
     </div>
@@ -949,22 +1306,25 @@ still.addEventListener('change',updateFilm)
 
 <div class="tonal-bridge" aria-hidden="true"></div>
 
+<!-- ===== Dark Smoked Liquid Glass Stage ===== -->
 <div class="dark">
+  <!-- Chapter 4: Interactive GPA Calculator -->
   <section class="chapter" id="calculator">
     <div class="wrap split">
       <div class="chapter-copy">
         <span class="chapter-tag"><i aria-hidden="true"></i>成绩试算</span>
         <h2>一门课的变化，<br>对绩点影响多大？</h2>
-        <p>试着把基础金融 II 从 B 改成 A，看看这学期的绩点会升多少。</p>
+        <p>期末前想评估每门课的目标等级，或权衡重修与选修策略？试着把右侧「基础金融 II」从 B 改成 A，立即看见本学期绩点的真实变动。</p>
+        <ul class="info-bullets">
+          <li><strong>加权精确计算</strong><span>按每门课程实际学分权重实时计算学期 GPA 与累计 GPA，支持全档位成绩换算。</span></li>
+          <li><strong>安全沙盒推演</strong><span>首页试算完全在本地运行，不写入个人记录；进入主站后可保存多个学期的规划方案。</span></li>
+        </ul>
       </div>
-      <div class="glass-stage">
-        <div class="glass-caustic glass-caustic--dark" aria-hidden="true">
-          <svg class="glass-arcs" viewBox="0 0 600 440" fill="none">
-            <circle cx="490" cy="80" r="185" stroke="rgba(198,175,144,.16)" stroke-width="1"/>
-            <circle cx="95" cy="365" r="150" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
-          </svg>
-        </div>
-        <figure class="glass-card glass-card--dark lg-surface lg-surface--dark" data-lg="card" aria-label="学期绩点交互试算">
+
+      <div class="optical-frame optical-frame--dark">
+        <img class="optical-bg" src="/assets/earth-rise.webp" alt="" aria-hidden="true" loading="lazy">
+        <div class="optical-scrim" aria-hidden="true"></div>
+        <figure class="glass-card glass-card--dark lg lg--dark" data-lg="card" data-lg-blur="10" data-lg-dispersion="0.07" aria-label="学期绩点交互试算">
           <div class="lg-body">
             <div class="total">
               <div class="total-meta">
@@ -1006,8 +1366,58 @@ still.addEventListener('change',updateFilm)
     </div>
   </section>
 
+  <!-- Chapter 5: Cloud Sync, Security & Privacy Portal -->
+  <section class="chapter" id="privacy">
+    <div class="wrap">
+      <div class="trust-head">
+        <span class="chapter-tag"><i aria-hidden="true"></i>云端同步与数据自主</span>
+        <h2>你的学业数据，<br>始终归你掌控</h2>
+        <p>GPAway 将日常学业规划与个人隐私治理清晰分离：支持多端无缝同步与本地备份，同时也提供独立的隐私门户，让你随时查阅、导出或彻底移除自己的云端记录。</p>
+      </div>
+
+      <div class="trust-canvas">
+        <img class="trust-bg" src="/assets/see-beyond.jpg" alt="" aria-hidden="true" loading="lazy">
+        <div class="trust-grid">
+          <article class="trust-card lg lg--dark lg--clear" data-lg="card" data-lg-blur="8" data-lg-dispersion="0.06">
+            <div class="lg-body">
+              <h3>云端同步与 JSON 备份</h3>
+              <p>登录云账号后，课表、成绩与学期规划在电脑、平板与手机间自动保持一致。同时支持随时导出标准 JSON 学业备份，换设备或离线存档都无后顾之忧。</p>
+            </div>
+            <div class="lg-body trust-meta">
+              <span>跨设备实时同步</span>
+              <span>本地 JSON 迁移</span>
+            </div>
+          </article>
+
+          <article class="trust-card lg lg--dark lg--clear" data-lg="card" data-lg-blur="8" data-lg-dispersion="0.06">
+            <div class="lg-body">
+              <h3>多方式登录与二步验证</h3>
+              <p>支持邮箱验证码、Google 与 Microsoft 账号登录，并内置 TOTP 身份验证器二步验证保护，重要专业变更与敏感操作均需二次核验。</p>
+            </div>
+            <div class="lg-body trust-meta">
+              <span>Google / Microsoft</span>
+              <span>TOTP 二步验证</span>
+            </div>
+          </article>
+
+          <article class="trust-card lg lg--dark lg--clear" data-lg="card" data-lg-blur="8" data-lg-dispersion="0.06">
+            <div class="lg-body">
+              <h3>独立隐私门户</h3>
+              <p>前往专属隐私门户，可自主申请完整云端数据副本、追踪导出历史、核对每一条近期登录设备日志，或按验证流程永久删除云账号。</p>
+            </div>
+            <div class="lg-body trust-meta">
+              <a href="https://privacy.gpaway.cn/">访问隐私门户</a>
+              <a href="/legal/privacy">隐私权政策</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <div id="options" role="listbox" tabindex="-1" aria-label="选择成绩" hidden></div>
 
+  <!-- ===== Preserved Closing Astrolabe CTA & Footer ===== -->
   <section class="end"><div class="wrap"><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><h2>从现在开始</h2><a class="pill" href="/app">开始使用</a></div>
   <video poster="/assets/astrolabe.webp" width="1600" height="900" style="height:auto" muted loop playsinline disablepictureinpicture aria-hidden="true"></video></section>
 </div>
@@ -1015,7 +1425,13 @@ still.addEventListener('change',updateFilm)
 <footer><span>© GPAway</span><nav><a href="/legal/terms">服务条款</a><a href="/legal/privacy">隐私政策</a></nav></footer>
 
 <script>
-/* ===== Authentic Liquid Glass Optical Engine (Snell's Law Rim Refraction) ===== */
+/* =====================================================================
+   Authentic leonardseo/liquid-glass-react Optical Engine (Vanilla)
+   - Snell's-law squircle bezel refraction (filterUnits="userSpaceOnUse")
+   - RGB chromatic dispersion via 3-channel feDisplacementMap + feColorMatrix
+   - Dual-angle Fresnel specular rim (-135deg primary + +45deg counter-glow)
+   - Pointer-tracking sheen & Safari/iOS/Firefox frosted fallback
+   ===================================================================== */
 (()=>{
  const reduceTransp=matchMedia('(prefers-reduced-transparency:reduce)')
  if(reduceTransp.matches)return
@@ -1063,16 +1479,18 @@ still.addEventListener('change',updateFilm)
   return c.toDataURL('image/png')
  }
  function buildMaps(width,height,radius,bezel,thickness){
-  const step=(width*height>90000)?.5:1
-  const W=Math.max(12,Math.round(width*step)),H=Math.max(12,Math.round(height*step))
-  const R=Math.min(radius*step,W/2,H/2),B=Math.max(2,Math.min(bezel*step,W/2,H/2))
-  const prof=refractionProfile(bezel,thickness,1.48)
+  const step=(width*height>110000)?.5:1
+  const W=Math.max(16,Math.round(width*step)),H=Math.max(16,Math.round(height*step))
+  const R=Math.min(radius*step,W/2,H/2),B=Math.max(3,Math.min(bezel*step,W/2,H/2))
+  const prof=refractionProfile(bezel,thickness,1.5)
   let max=0
   for(let i=0;i<prof.length;i++)max=Math.max(max,Math.abs(prof[i]))
   max=max||1
   const disp=supportsSvg?new Uint8ClampedArray(W*H*4):null
   const spec=new Uint8ClampedArray(W*H*4)
-  const rad=-135*Math.PI/180,lx=Math.cos(rad),ly=Math.sin(rad)
+  const rad1=-135*Math.PI/180,lx1=Math.cos(rad1),ly1=Math.sin(rad1)
+  const rad2=45*Math.PI/180,lx2=Math.cos(rad2),ly2=Math.sin(rad2)
+  const rimW=Math.max(2.2,2.8*step)
   const f={dist:0,nx:0,ny:0}
   for(let y=0;y<H;y++){
    for(let x=0;x<W;x++){
@@ -1086,10 +1504,12 @@ still.addEventListener('change',updateFilm)
      }
      disp[o]=128+vx*127;disp[o+1]=128+vy*127;disp[o+2]=128;disp[o+3]=255
     }
-    if(f.dist>=0&&f.dist<2.2){
-     const dot=Math.max(0,f.nx*lx+f.ny*ly)
-     const rim=Math.pow(dot,1.6)*(1-f.dist/2.2)
-     const a=Math.min(255,Math.round(rim*235))
+    if(f.dist>=0&&f.dist<rimW){
+     const edge=1-f.dist/rimW
+     const d1=Math.max(0,f.nx*lx1+f.ny*ly1)
+     const d2=Math.max(0,f.nx*lx2+f.ny*ly2)
+     const intensity=(Math.pow(d1,1.35)+Math.pow(d2,2.2)*.55)*edge
+     const a=Math.min(255,Math.round(intensity*248))
      spec[o]=255;spec[o+1]=255;spec[o+2]=255;spec[o+3]=a
     }
    }
@@ -1097,7 +1517,7 @@ still.addEventListener('change',updateFilm)
   return{
    dispUrl:disp?toPng(W,H,disp):'',
    specUrl:toPng(W,H,spec),
-   scale:Math.min(18,max*1.4)
+   scale:Math.min(36,Math.max(18,max*1.85))
   }
  }
  function attach(el){
@@ -1107,10 +1527,13 @@ still.addEventListener('change',updateFilm)
   if(el._lgW===w&&el._lgH===h)return
   el._lgW=w;el._lgH=h
   const isPill=el.dataset.lg==='pill'
-  const isDark=el.classList.contains('lg-surface--dark')
-  const radius=isPill?Math.min(w,h)/2:28
-  const bezel=isPill?Math.min(16,h*.36):22
-  const maps=buildMaps(w,h,radius,bezel,isPill?14:18)
+  const isDark=el.classList.contains('lg--dark')
+  const isClear=el.classList.contains('lg--clear')
+  const radius=isPill?Math.min(w,h)/2:Math.min(28,Math.min(w,h)/2)
+  const bezel=isPill?Math.min(20,h*.42):Math.min(30,Math.min(w,h)*.18)
+  const thickness=isPill?18:24
+  const maps=buildMaps(w,h,radius,bezel,thickness)
+
   let specEl=el.querySelector(':scope > .lg-specular')
   if(!specEl){
    specEl=document.createElement('span')
@@ -1118,7 +1541,15 @@ still.addEventListener('change',updateFilm)
    specEl.setAttribute('aria-hidden','true')
    el.prepend(specEl)
   }
+  let sheenEl=el.querySelector(':scope > .lg-sheen')
+  if(!sheenEl){
+   sheenEl=document.createElement('span')
+   sheenEl.className='lg-sheen'
+   sheenEl.setAttribute('aria-hidden','true')
+   el.prepend(sheenEl)
+  }
   if(maps.specUrl)specEl.style.backgroundImage='url('+maps.specUrl+')'
+
   if(supportsSvg&&maps.dispUrl){
    let svg=el.querySelector(':scope > svg.lg-defs')
    const id=el._lgId||('lg-f-'+(++seq))
@@ -1127,16 +1558,42 @@ still.addEventListener('change',updateFilm)
     svg=document.createElementNS(SVG_NS,'svg')
     svg.setAttribute('class','lg-defs')
     svg.setAttribute('aria-hidden','true')
+    svg.setAttribute('width','0')
+    svg.setAttribute('height','0')
     el.prepend(svg)
    }
-   svg.innerHTML='<defs><filter id="'+id+'" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage href="'+maps.dispUrl+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="'+maps.scale.toFixed(2)+'" xChannelSelector="R" yChannelSelector="G"/></filter></defs>'
-   const blur=isDark?'24px':'22px'
-   const sat=isDark?'175%':'185%'
-   el.style.backdropFilter='blur('+blur+') saturate('+sat+') url(#'+id+')'
+   const dispAmt=Number(el.dataset.lgDispersion||0.06)
+   const sc=maps.scale
+   let inner='<feImage href="'+maps.dispUrl+'" x="0" y="0" width="'+w+'" height="'+h+'" preserveAspectRatio="none" result="map"/>'
+   if(dispAmt>0){
+    inner+=
+     '<feDisplacementMap in="SourceGraphic" in2="map" scale="'+(sc*(1+dispAmt)).toFixed(2)+'" xChannelSelector="R" yChannelSelector="G" result="br"/>'+
+     '<feColorMatrix in="br" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>'+
+     '<feDisplacementMap in="SourceGraphic" in2="map" scale="'+sc.toFixed(2)+'" xChannelSelector="R" yChannelSelector="G" result="bg"/>'+
+     '<feColorMatrix in="bg" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>'+
+     '<feDisplacementMap in="SourceGraphic" in2="map" scale="'+(sc*(1-dispAmt)).toFixed(2)+'" xChannelSelector="R" yChannelSelector="G" result="bb"/>'+
+     '<feColorMatrix in="bb" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>'+
+     '<feComposite in="r" in2="g" operator="arithmetic" k2="1" k3="1" result="rg"/>'+
+     '<feComposite in="rg" in2="b" operator="arithmetic" k2="1" k3="1"/>'
+   }else{
+    inner+='<feDisplacementMap in="SourceGraphic" in2="map" scale="'+sc.toFixed(2)+'" xChannelSelector="R" yChannelSelector="G"/>'
+   }
+   svg.innerHTML='<defs><filter id="'+id+'" x="0" y="0" width="'+w+'" height="'+h+'" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">'+inner+'</filter></defs>'
+   const blurPx=el.dataset.lgBlur||(isClear?'4':'10')
+   const sat=isClear?'195%':'180%'
+   const br=isDark?(isClear?'1.04':'0.96'):'1.05'
+   el.style.backdropFilter='blur('+blurPx+'px) url(#'+id+') saturate('+sat+') brightness('+br+')'
   }
  }
- const targets=[...document.querySelectorAll('.lg-surface')]
+ const targets=[...document.querySelectorAll('.lg')]
  if(!targets.length)return
+ targets.forEach(el=>{
+  el.addEventListener('pointermove',e=>{
+   const r=el.getBoundingClientRect()
+   el.style.setProperty('--lg-px',(((e.clientX-r.left)/r.width)*100).toFixed(1)+'%')
+   el.style.setProperty('--lg-py',(((e.clientY-r.top)/r.height)*100).toFixed(1)+'%')
+  },{passive:true})
+ })
  const updateAll=()=>targets.forEach(attach)
  if('ResizeObserver' in window){
   const ro=new ResizeObserver(entries=>{
@@ -1150,6 +1607,58 @@ still.addEventListener('change',updateFilm)
  requestAnimationFrame(updateAll)
 })()
 
+/* ===== Floating Liquid Glass Dock Visibility & Theme Adaptation ===== */
+(()=>{
+ const dockWrap=document.querySelector('#floating-dock-wrap')
+ const dock=document.querySelector('#floating-dock')
+ const shell=document.querySelector('.shell')
+ const darkZone=document.querySelector('.dark')
+ const endZone=document.querySelector('.end')
+ const links=[...dock.querySelectorAll('a[href^="#"]')]
+ const sections=links.map(a=>document.querySelector(a.getAttribute('href'))).filter(Boolean)
+
+ function syncDock(){
+  const shellBottom=shell.getBoundingClientRect().bottom
+  const endTop=endZone.getBoundingClientRect().top
+  const show=shellBottom<innerHeight*.35 && endTop>innerHeight*.62
+  dockWrap.classList.toggle('visible',show)
+  const darkTop=darkZone.getBoundingClientRect().top
+  const inDark=darkTop<innerHeight-40
+  dock.classList.toggle('is-dark',inDark)
+  dock.classList.toggle('lg--dark',inDark)
+  let currentId=''
+  for(const sec of sections){
+   if(sec.getBoundingClientRect().top<=innerHeight*.45)currentId=sec.id
+  }
+  links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+currentId))
+ }
+ addEventListener('scroll',syncDock,{passive:true})
+ addEventListener('resize',syncDock,{passive:true})
+ syncDock()
+})()
+
+/* ===== Workspace Real UI Switcher ===== */
+(()=>{
+ const views=[
+  {title:'已注册、规划与历史成绩统一视图',desc:'按学期管理美方与中方课程，实时汇总已完成学分、在修学分与加权 GPA，支持从学校系统文本快速导入。'},
+  {title:'跨校区课程目录与先修链路检索',desc:'按课号、中英文关键词与学科筛选 4,553 个美方课号与 68 门中方课程，温州与美国校区排课记录一键切换。'},
+  {title:'20 项辅修方案与已修课程自动对照',desc:'无需人工翻查表格，选择意向辅修即可直观看到已满足的必修课与剩余选修学分缺口。'}
+ ]
+ const tabs=[...document.querySelectorAll('.seg-btn')]
+ const imgs=[...document.querySelectorAll('[data-view-img]')]
+ const titleEl=document.querySelector('#view-title')
+ const descEl=document.querySelector('#view-desc')
+ tabs.forEach(btn=>{
+  btn.onclick=()=>{
+   const idx=Number(btn.dataset.view)
+   tabs.forEach((b,i)=>b.setAttribute('aria-selected',String(i===idx)))
+   imgs.forEach((img,i)=>img.classList.toggle('active',i===idx))
+   titleEl.textContent=views[idx].title
+   descEl.textContent=views[idx].desc
+  }
+ })
+})()
+
 /* ===== Scroll Reveal (Only on Non-Glass Copy & Ring Arcs) ===== */
 if(!still.matches && 'IntersectionObserver' in window){
  const reveal=new IntersectionObserver(entries=>{
@@ -1158,7 +1667,7 @@ if(!still.matches && 'IntersectionObserver' in window){
    reveal.unobserve(target)
   }
  },{threshold:.14})
- document.querySelectorAll('.intro .wrap,.chapter-copy,.end>*').forEach(el=>{
+ document.querySelectorAll('.intro-head,.workspace-head,.chapter-copy,.trust-head,.end>*').forEach(el=>{
   if(el.getBoundingClientRect().top>=innerHeight){
    el.classList.add('reveal','pending')
    reveal.observe(el)
@@ -1200,10 +1709,7 @@ if(!still.matches && 'IntersectionObserver' in window){
   const seg=btn.dataset.segment
   btn.addEventListener('pointerenter',()=>{if(!pinned)render(seg)})
   btn.addEventListener('pointerleave',()=>{if(!pinned)render(null)})
-  btn.addEventListener('click',()=>{
-   pinned=pinned===seg?null:seg
-   render(pinned)
-  })
+  btn.addEventListener('click',()=>{pinned=pinned===seg?null:seg;render(pinned)})
  })
  coreArc.addEventListener('click',()=>{pinned=pinned==='core'?null:'core';render(pinned)})
  elecArc.addEventListener('click',()=>{pinned=pinned==='elective'?null:'elective';render(pinned)})
