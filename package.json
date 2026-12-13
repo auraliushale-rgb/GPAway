@@ -1,0 +1,20 @@
+{
+  "name": "gpaway-wku",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/apply-privacy-approval.js && node scripts/patch-index.js && npm run build:cloud && node scripts/update-admin.cjs && node scripts/site-ux.cjs && node scripts/inbox.cjs && node scripts/portal.cjs && node scripts/portal4.cjs && node scripts/settings-ui.cjs && node scripts/course-guide.cjs",
+    "build:glisse": "esbuild assets/glisse-ui.jsx --bundle --minify --format=iife --define:process.env.NODE_ENV=\\\"production\\\" --outfile=assets/glisse-ui.js",
+    "build:cloud": "esbuild assets/cloud-account-entry.js --bundle --minify --format=iife --outfile=assets/cloud-account.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "glisse": "1.0.2",
+    "qrcode": "^1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanitize-html": "^2.18.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -1,0 +1,144 @@
+#admin-dashboard-section #panel-legal .legal-fields { display: grid; gap: 14px; }
+#admin-dashboard-section #panel-legal .legal-fields[hidden] { display: none; }
+#panel-legal .legal-pickers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; }
+#panel-legal label { display: grid; gap: 6px; }
+#admin-dashboard-section #panel-legal :is(input, select),
+#admin-dashboard-section #panel-authenticators textarea {
+  width: 100%;
+  box-sizing: border-box;
+  color-scheme: dark;
+  padding: 9px 11px;
+  color: var(--ad-ink) !important;
+  background: var(--ad-bg) !important;
+  border: 1px solid var(--ad-border) !important;
+  border-radius: 8px;
+}
+#admin-dashboard-section #legal-visual-editor {
+  white-space: normal;
+  padding: 0 18px;
+  max-height: min(60vh, 700px);
+  overflow: auto;
+}
+#legal-visual-editor section {
+  min-height: 2.5em;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--ad-border);
+}
+#legal-visual-editor section:last-child { border-bottom: 0; }
+#legal-visual-editor section:focus-visible { outline: 2px solid #7a9ece; outline-offset: -2px; }
+#legal-visual-editor :is(h2, h3) { margin: 0 0 .65em; font-size: 1.12em; }
+#legal-visual-editor p { margin: 0 0 .75em; }
+#legal-visual-editor p:last-child { margin-bottom: 0; }
+#legal-visual-editor a { color: #9cc3ff; text-decoration: none; cursor: context-menu; }
+#legal-visual-editor a[href^="mailto:" i] { color: inherit; }
+#legal-visual-editor .terms-table-wrap { overflow-x: auto; }
+#legal-visual-editor table { width: 100%; border-collapse: collapse; }
+#legal-visual-editor :is(th, td) { text-align: start; padding: 8px 10px; border: 1px solid var(--ad-border); }
+#admin-dashboard-section #legal-visual-editor :is(.terms-table-wrap, table, thead, tbody, tr, td, th) {
+  background: var(--ad-card) !important;
+  border-color: var(--ad-border-strong) !important;
+  color: var(--ad-ink) !important;
+  box-shadow: none !important;
+}
+#admin-dashboard-section #legal-visual-editor table.terms-table th { background: var(--ad-raised) !important; }
+#legal-updated, #legal-status { color: var(--ad-ink-2); margin: 0; }
+#admin-dashboard-section :is(.legal-link-dialog, #panel-authenticators .ad-modal) {
+  color-scheme: dark;
+  color: var(--ad-ink);
+  background: var(--ad-card);
+  border-color: var(--ad-border);
+}
+#admin-dashboard-section .legal-link-dialog h2 { margin-top: 0; }
+#admin-dashboard-section .legal-link-dialog [role=alert] { color: #f3a5a5; }
+#authenticator-list { margin-bottom: 14px; }
+#authenticator-list .authenticator-record { display: block; padding: 15px 20px; }
+#authenticator-list ul { padding-left: 0; list-style: none; }
+#authenticator-list li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding-block: 8px; }
+#panel-authenticators textarea { display: block; min-height: 5rem; margin-bottom: 12px; }
+@media (max-width: 640px) {
+  #panel-legal .legal-pickers { grid-template-columns: 1fr; }
+}
+
+#admin-dashboard-section #legal-context-link {
+  position: fixed;
+  z-index: 100;
+  color: var(--ad-ink) !important;
+  background: var(--ad-raised) !important;
+  border: 1px solid var(--ad-border-strong) !important;
+  box-shadow: 0 6px 20px #0006;
+}
+#admin-dashboard-section #legal-context-link[hidden] { display: none; }
+#admin-dashboard-section #panel-legal label,
+#admin-dashboard-section #legal-visual-editor :is(h2,h3,strong,li,td,th) { color: var(--ad-ink) !important; }
+#admin-dashboard-section #panel-legal .legal-pickers { align-items: end; }
+#admin-dashboard-section #panel-legal select { height: 42px; margin: 0; box-shadow: none !important; }
+#admin-dashboard-section #legal-visual-editor { background: transparent !important; border: 0 !important; }
+#admin-dashboard-section #panel-legal .ad-card-pad { padding: 20px; }
+#admin-dashboard-section #panel-legal form > div:last-child button { background: var(--ad-raised) !important; color: var(--ad-ink) !important; border: 1px solid var(--ad-border-strong) !important; padding: 9px 16px !important; border-radius: 8px !important; }
+#authenticator-list .authenticator-record { padding: 0; }
+#authenticator-list summary { list-style: none; cursor: pointer; }
+#authenticator-list summary::-webkit-details-marker { display: none; }
+#authenticator-prev, #authenticator-next { display: none !important; }
+
+#panel-legal .legal-pickers > div { min-width: 0; }
+#panel-legal .legal-pickers select[hidden] { display: none !important; }
+#panel-legal .legal-picker { position: relative; margin-top: 6px; }
+#panel-legal .legal-picker summary {
+  cursor: pointer; list-style: none; padding: 9px 32px 9px 11px;
+  background: var(--ad-bg); color: var(--ad-ink); border-radius: 8px;
+  border: 1px solid var(--ad-border); line-height: 22px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#panel-legal summary::-webkit-details-marker { display: none; }
+
+#panel-legal .legal-picker > div {
+  position: absolute; inset: calc(100% + 5px) 0 auto; z-index: 50;
+  background: #202023; border: 1px solid var(--ad-border-strong);
+  border-radius: 10px; box-shadow: 0 10px 28px #0006; padding: 4px;
+  max-height: min(38vh, 360px); overflow: auto; color-scheme: dark;
+}
+#admin-dashboard-section #panel-legal .legal-picker button {
+  display: block; width: 100%; text-align: left; padding: 9px 12px;
+  font: inherit; color: var(--ad-ink) !important; background: transparent !important;
+  border: 0; border-radius: 6px; cursor: pointer; white-space: normal;
+}
+#admin-dashboard-section #panel-legal .legal-picker button:is(:hover,:focus-visible,[aria-pressed=true]) {
+  background: #38383e !important;
+}
+#admin-dashboard-section #panel-legal #legal-visual-editor section:focus {
+  outline: none !important; box-shadow: inset 3px 0 #8299b8 !important;
+  background: #ffffff05; border-radius: 4px; caret-color: var(--ad-ink);
+}
+#admin-dashboard-section #legal-visual-editor section { padding-inline: 12px; overflow-wrap: anywhere; }
+#admin-dashboard-section #panel-legal #legal-link-title { color: var(--ad-ink) !important; margin-bottom: 12px; }
+#admin-dashboard-section #panel-legal .legal-link-dialog input::placeholder { color: #a1a1a6 !important; opacity: 1; }
+#panel-legal .legal-link-dialog .ad-actions { margin-top: 14px; }
+#panel-legal #legal-updated { font-size: 13px; font-variant-numeric: tabular-nums; }
+
+#admin-dashboard-section [data-dash-panel] { animation: none !important; transition: none !important; }
+#admin-dashboard-section [data-dash-panel][hidden],
+#panel-authenticators .ad-toolbar[hidden], #admin-dashboard-section #legal-retry[hidden],
+#authenticator-status:empty, #legal-status:empty { display: none !important; }
+#admin-dashboard-section .ad-nav-btn { transition: none; touch-action: manipulation; }
+#admin-dashboard-section #authenticator-list .authenticator-record { display: block; padding: 0; }
+#admin-dashboard-section #authenticator-list summary.ad-list-row { padding: 12px 16px !important; gap: 12px; }
+#authenticator-list summary > .ad-row-sub { margin-left: auto; white-space: nowrap; }
+#admin-dashboard-section #authenticator-list .ad-card-pad { padding: 6px 16px 10px; border-top: 1px solid var(--ad-border); }
+#authenticator-list ul { margin: 0; padding: 0; }
+#authenticator-list li { padding: 4px 0; font-size: 14px; }
+#authenticator-list li span { overflow-wrap: anywhere; }
+#admin-dashboard-section #panel-legal .legal-pickers { grid-template-columns: minmax(0, 210px) minmax(0, 460px); }
+#panel-legal .legal-picker summary { position: relative; }
+#panel-legal .legal-picker summary::after, #authenticator-list summary::after {
+  content: ''; width: 7px; height: 7px; flex: none;
+  border: solid var(--ad-ink-2); border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg); margin-top: -3px;
+}
+#panel-legal .legal-picker summary::after { position: absolute; right: 16px; top: 50%; margin-top: -6px; }
+#panel-legal .legal-picker[open] summary::after, #authenticator-list details[open] summary::after {
+  transform: rotate(225deg); margin-top: -1px;
+}
+#admin-dashboard-section #legal-visual-editor { scroll-behavior: auto !important; }
+@media (max-width: 640px) {
+  #admin-dashboard-section #panel-legal .legal-pickers { grid-template-columns: minmax(0, 1fr); }
+}

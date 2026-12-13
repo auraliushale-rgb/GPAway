@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>您的 GPAway 账号已暂停</title>
+</head>
+<body style="margin:0;background:#f9f6ef;color:#2d251e;font-family:'Times New Roman',SimSun,'Songti SC',serif">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f9f6ef">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:680px">
+        <tr><td style="padding:38px 28px 24px;font-size:16px;line-height:1.75">
+          <img src="https://gpaway.cn/assets/gpaway-email-wordmark.png" alt="GPAway" width="180" style="display:block;width:180px;max-width:100%;height:auto;margin:0 0 32px">
+          <h1 style="margin:0 0 20px;font-size:29px;font-weight:400;letter-spacing:.05em;line-height:1.3">您的账号已被暂停</h1>
+          <p style="margin:0 0 10px">您好，您的 GPAway 账号已暂停。</p>
+          <p style="margin:0 0 22px">账号邮箱 <strong>{{ .Email }}</strong></p>
+          <p style="margin:0 0 18px">该账号在 30 天内第三次提交了通过邮箱验证的更换专业请求。系统已暂停账号，本次专业更换未生效。</p>
+          {{ if .SuspensionDetails }}
+          <p style="margin:0 0 18px">{{ .SuspensionDetails }}</p>
+          {{ end }}
+          <p style="margin:0 0 20px">如果您认为这是误判，可提交申诉。请在邮件中附上账号邮箱和申诉理由。</p>
+          <a href="mailto:support@gpaway.cn?subject=GPAway%20%E8%B4%A6%E5%8F%B7%E6%9A%82%E5%81%9C%E7%94%B3%E8%AF%89" style="display:inline-block;background:#762823;color:#fff;padding:12px 25px;text-decoration:none">提交申诉</a>
+          <p style="margin:12px 0 24px;color:#675546;font-size:14px">也可以直接发邮件至 support@gpaway.cn。</p>
+          <p style="margin:0 0 24px;color:#675546;font-size:14px">申诉时请勿提供密码、验证码或学校教务账号。</p>
+          <p style="margin:0">GPAway 团队</p>
+        </td></tr>
+        <tr><td style="padding:20px 28px;background:#f2ecdf;color:#675546;font-size:13px;line-height:1.7">
+          GPAway 是面向温州肯恩大学学生的独立学业管理工具，与温州肯恩大学及美国肯恩大学无隶属关系。<br>
+          此邮件由 no-reply@gpaway.cn 自动发送。
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

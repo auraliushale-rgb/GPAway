@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="light">
+  <title>GPAway · 我的学业</title>
+  <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./assets/styles.css?v=20261205-code-spinner">
+  <link rel="stylesheet" href="./assets/account-support.css">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261204-brand">
+  <link rel="icon" type="image/png" href="./favicon.png?v=20261204-brand">
+    <meta name="theme-color" content="#F5F6F8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="GPAway">
+  <meta name="format-detection" content="telephone=no">
+
+</head>
+<body>
+  <div class="lg-ambient-blobs" data-glisse-backdrop aria-hidden="true">
+    <span class="lg-blob lg-blob-1"></span>
+    <span class="lg-blob lg-blob-2"></span>
+    <span class="lg-blob lg-blob-3"></span>
+  </div>
+
+  <section id="auth-page" class="auth-page" aria-labelledby="auth-heading" hidden>
+    <header class="auth-topbar">
+      <div class="auth-topbar-brand">
+        <img src="./assets/gpaway-logo.svg" alt="GPAway" class="auth-topbar-logo">
+      </div>
+    </header>
+
+    <div class="auth-stage">
+      <div class="auth-editorial">
+        <div class="auth-intro">
+          <h1 id="auth-heading">温州肯恩大学</h1>
+          <p class="auth-subheadline">个人四年学业管理系统</p>
+        </div>
+
+        <!-- Alternating 2-Scene Stage: (1) Hand-Drawn Line-Art Hero -> (2) Brisk UI Preview -> Loop -->
+        <div class="auth-scenes" id="auth-scenes" aria-hidden="true">
+          <!-- Scene 1: Claude-orange Calligraphic One-Line Sketch Animation (一笔画变粗细橙色简笔画) -->
+          <figure class="auth-scene auth-scene-sketch is-active" id="auth-scene-sketch">
+            <div class="sketch-canvas-wrap">
+              <canvas id="auth-sketch-canvas" class="sketch-canvas" width="936" height="420"></canvas>
+            </div>
+          </figure>
+
+          <!-- Scene 2: Brisk Compact Liquid Glass UI Preview (快速交替演示) -->
+          <div class="auth-scene auth-scene-preview" id="auth-scene-preview">
+            <div class="pv-card pv-main">
+              <div class="pv-head">
+                <span class="pv-title">美方课程</span>
+                <span class="pv-chip">大三 · 春季学期</span>
+              </div>
+              <div class="pv-stats">
+                <div class="pv-stat"><small>累计绩点</small><b>3.78</b></div>
+                <div class="pv-stat"><small>已获学分</small><span class="pv-credit-val"><b class="pv-credits"></b><em>/ 120</em></span></div>
+                <div class="pv-ring-wrap">
+                  <svg class="pv-ring" viewBox="0 0 56 56">
+                    <circle class="pv-ring-track" cx="28" cy="28" r="22"/>
+                    <circle class="pv-ring-fill" cx="28" cy="28" r="22"/>
+                  </svg>
+                  <span class="pv-ring-label"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pv-card pv-list">
+              <div class="pv-row" style="--r:0">
+                <div><b>商业及经济学微积分</b><small>MATH 2400 · 3 学分</small></div>
+                <span class="pv-badges"><i class="pv-b1">计划中</i><i class="pv-b2">在修</i><i class="pv-b3">已修</i></span>
+              </div>
+              <div class="pv-row" style="--r:1">
+                <div><b>会计学原理 I</b><small>ACCT 2200 · 3 学分</small></div>
+                <span class="pv-badges"><i class="pv-b1">计划中</i><i class="pv-b2">在修</i><i class="pv-b3">已修</i></span>
+              </div>
+              <div class="pv-row" style="--r:2">
+                <div><b>管理学原理</b><small>MGS 2030 · 3 学分</small></div>
+                <span class="pv-badges"><i class="pv-b1">计划中</i><i class="pv-b2">在修</i><i class="pv-b3">已修</i></span>
+              </div>
+            </div>
+
+            <div class="pv-toast"><span class="pv-check"></span>课程已完成，绩点已更新</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mobile-auth-cta" id="mobile-auth-cta">
+        <button type="button" class="auth-provider-button auth-password-entry" id="m-open-login">使用电子邮件</button>
+        <section class="auth-provider-section" aria-labelledby="mobile-provider-heading">
+          <p id="mobile-provider-heading" class="auth-provider-heading">其他登录方式</p>
+          <div class="auth-provider-options">
+            <button class="auth-provider-button" type="button" data-auth-provider="google">
+              <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
+              <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
+            </button>
+            <button class="auth-provider-button" type="button" data-auth-provider="microsoft">
+              <span class="auth-microsoft-mark" aria-hidden="true"></span><span class="auth-provider-label"><span>使用</span> <span lang="en">Microsoft</span> <span>继续</span></span>
+            </button>
+            <button class="auth-provider-button" type="button" data-auth-provider="apple">
+              <img src="./assets/apple-sign-in.png" width="20" height="20" alt="">
+              <span class="auth-provider-label"><span>使用</span> <span lang="en">Apple</span> <span>继续</span></span>
+            </button>
+          </div>
+        </section>
+        <p class="m-cta-terms">继续即表示您同意 GPAway 的<a id="m-open-terms" class="auth-terms-link" href="https://terms.gpaway.cn/terms.html">《用户服务协议与免责声明》</a>。</p>
+      </div>
+
+      <form id="auth-form" class="auth-card" novalidate autocomplete="off">
+        <div class="mobile-auth-topbar">
+          <button type="button" id="mobile-auth-close" class="settings-back-btn mobile-auth-back" aria-label="返回欢迎页">‹ 返回</button>
+        </div>
+        <div class="auth-card-head">
+          <img class="mobile-auth-logo" src="./assets/gpaway-logo.svg" width="1453" height="370" alt="GPAway">
+          <h2 id="auth-card-title">账号登录</h2>
+          <p id="auth-card-subtitle">请输入电子邮件地址以继续。</p>
+        </div>
+
+        <div class="auth-tabs" id="auth-tabs" role="tablist" aria-label="账号操作" data-mode="login">
+          <span class="auth-tab-indicator" aria-hidden="true"></span>
+          <button type="button" class="auth-tab" role="tab" data-auth-mode="login" aria-selected="true">登录</button>
+          <button type="button" class="auth-tab" role="tab" data-auth-mode="register" aria-selected="false">创建账号</button>
+        </div>
+
+        <div class="auth-fields">
+          <div id="auth-user-reveal" class="auth-reveal" style="margin-top:0">
+            <div class="auth-reveal-inner">
+              <label class="auth-field">
+                <span>电子邮件地址</span>
+                <div class="auth-input-wrap">
+                  <input id="auth-user" type="email" inputmode="email" autocapitalize="none" autocorrect="off" placeholder="请输入电子邮件地址" autocomplete="username" required>
+                  <button type="button" id="auth-step-next" class="auth-step-next" aria-label="继续" title="继续">→</button>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div id="auth-pass-reveal" class="auth-reveal is-collapsed" inert>
+            <div class="auth-reveal-inner">
+              <label class="auth-field">
+                <span>密码</span>
+                <div class="auth-pass-wrap">
+                  <input id="auth-pass" type="password" lang="en" inputmode="latin" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="请输入密码" autocomplete="off" data-lpignore="true" data-1p-ignore="true" maxlength="64">
+                  <button type="button" id="auth-toggle-pass" class="auth-eye" aria-label="显示或隐藏密码">显示</button>
+                </div>
+              </label>
+              <div class="auth-forgot-row auth-reveal is-collapsed" id="auth-forgot-row" inert>
+                <div class="auth-reveal-inner">
+                  <button type="button" id="auth-use-code" class="auth-forgot-link">其他验证方式</button>
+                  <button type="button" id="auth-forgot-btn" class="auth-forgot-link">忘记密码？</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="auth-confirm-reveal" class="auth-reveal is-collapsed" inert>
+            <div class="auth-reveal-inner">
+              <label class="auth-field">
+                <span>确认密码</span>
+                <input id="auth-confirm" type="password" lang="en" inputmode="latin" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="请再次输入密码" autocomplete="off" data-lpignore="true" data-1p-ignore="true" maxlength="64">
+              </label>
+            </div>
+          </div>
+
+          <div id="auth-agree-reveal" class="auth-reveal is-collapsed" inert>
+            <div class="auth-reveal-inner">
+              <div class="auth-agree-box" id="auth-agree-box">
+                <label class="auth-agree-label">
+                  <input type="checkbox" id="auth-agree-check">
+                  <span>我已阅读并同意</span>
+                </label>
+                <button type="button" id="open-agreement-btn" class="auth-agree-link">《用户服务协议与免责声明》</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p id="auth-error" class="auth-error" role="alert" aria-live="polite"></p>
+        <button type="submit" id="auth-submit" class="button primary auth-submit">继续</button>
+        <section class="auth-provider-section" aria-labelledby="auth-provider-heading">
+          <p id="auth-provider-heading" class="auth-provider-heading">其他登录方式</p>
+          <div class="auth-provider-options">
+            <button class="auth-provider-button" type="button" data-auth-provider="google">
+              <img src="./assets/google-sign-in.png" width="20" height="20" alt="">
+              <span class="auth-provider-label"><span>使用</span> <span lang="en">Google</span> <span>继续</span></span>
+            </button>
+            <button class="auth-provider-button" type="button" data-auth-provider="microsoft">
+              <span class="auth-microsoft-mark" aria-hidden="true"></span><span class="auth-provider-label"><span>使用</span> <span lang="en">Microsoft</span> <span>继续</span></span>
+            </button>
+            <button class="auth-provider-button" type="button" data-auth-provider="apple">
+              <img src="./assets/apple-sign-in.png" width="20" height="20" alt="">
+              <span class="auth-provider-label"><span>使用</span> <span lang="en">Apple</span> <span>继续</span></span>
+            </button>
+          </div>
+        </section>
+        <div class="auth-footnote-reveal">
+          <p class="auth-footnote">继续即表示您同意 GPAway 的<a class="auth-terms-link" href="https://terms.gpaway.cn/terms.html">《用户服务协议与免责声明》</a>。</p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <dialog id="agreement-dialog" aria-labelledby="agreement-title">
+    <form id="agreement-form" novalidate>
+      <header class="dialog-head">
+        <div><p class="kicker">使用条款</p><h2 id="agreement-title">用户服务协议与免责声明</h2></div>
+      </header>
+      <div class="dialog-body agreement-body">
+        <p class="agreement-meta"><strong>自正式发布之日起生效</strong> · 适用范围：GPAway 网站及其原版浏览器插件</p>
+        <p>请在创建帐号、首次通过第三方帐号登录或首次使用插件导入教务数据前阅读本协议，并在相应界面主动确认。访问公开协议页面本身不视为同意。</p>
+        <ol class="agreement-list">
+          <li><strong>平台定位与非官方声明。</strong>GPAway 是面向温州肯恩大学学生的独立学业辅助工具，与温州肯恩大学（Wenzhou-Kean University）、美国肯恩大学（Kean University）及其注册办、教务部门、学院和其他官方机构无隶属关系，未获校方授权或背书。学校名称仅用于说明服务对象、课程体系和资料来源。GPA 测算、学分统计、修读规划、辅修对照、课程导入，以及任何学费预估或先修课对照均供个人参考，不构成官方学业凭证、收费通知、选课批准、毕业资格认定或录取承诺。</li>
+          <li><strong>课程资料、学分与 GPA。</strong>GPAway 整理各专业及方向的培养计划、辅修要求和课程资料，并提供相应的学校原版 PDF。请核对原版文件的适用年级、专业方向与生效日期。课程标题、译名、编号、学分、学期和选修组合可能随资料版本和学校政策变化。重修、成绩替换、等效课认定、转学分、学分豁免、通过或不通过课程、未完成课程及跨学期记录均可能造成计算差异。正式办理选课、退课、转专业、辅修或毕业申请前，请以校方最新文件和正式记录为准，并向学业导师、注册办或主管部门核实特殊情况。GPAway 内的调整不会写入学校正式记录。</li>
+          <li><strong>离线插件与授权范围。</strong>原版插件在本地浏览器运行。在你通过学校正常方式登录本人教务帐号并主动触发导入后，插件只读检索当前教务网页的源代码和页面结构，提取页面已向本人展示且为导入所必需的课程编号、名称、学期、学分和成绩等信息。原版插件不向学校系统提交选课、退课、成绩修改或其他写入操作。该功能不要求你向 GPAway 提供学校密码、验证码、Cookie、会话令牌等登录凭证，也不以收集、存储或传输这些凭证为用途。主动导入 GPAway 帐号的课程记录按本协议的数据条款处理。浏览器可以看到源代码、隐藏元素或内嵌数据，不代表你有权提取或使用其中全部信息。请遵守校方的访问与自动化规则。学校禁止相关操作时，应停止使用插件并改为手动录入。教务页面变动可能导致漏读、误读、重复导入或无法导入，请核对每次导入结果。</li>
+          <li><strong>禁止的插件和自动化用途。</strong>以下规则同样适用于修改版插件、脚本和其他自动化工具。
+            <ul>
+              <li>禁止为实施违规而分析、拆解、修改、重新打包插件、注入脚本或剥离只读限制，也禁止冒充官方版本分发改装插件，或出售、组织、协助他人使用违规工具。善意的兼容性检查或安全报告须限于获准访问的范围并遵守法律和校规。</li>
+              <li>禁止绕过身份验证、访问权限或使用限制，冒用帐号、使用未经授权的凭证，或利用页面源代码和隐藏字段收集、保存、出售、传输或公开非公开数据，包括他人的学号、成绩、课表和登录凭证。</li>
+              <li>禁止自动抢课、自动退课、占课、囤积或倒卖名额，禁止通过高频、并发、批量操作干扰教务系统、GPAway 或其他学生的公平使用，禁止未经授权探测或攻击相关系统。</li>
+              <li>禁止未经授权修改校方教务记录，或将伪造、篡改、模拟生成的成绩、学分或学籍材料冒充学校正式文件，以取得名额、资格、录取或其他利益。</li>
+              <li>禁止出售、出租、出借或多人共享个人 GPAway 帐号，利用他人帐号或非公开教务资料有偿代抢课、代查或代排课，或未经许可转售服务、批量调用服务对外收费。</li>
+              <li>禁止分发恶意代码、凭证收集工具，冒充 GPAway 索取敏感信息，或诱导他人安装、授权此类扩展。</li>
+            </ul>
+            <p>离线运行不改变这些规则。GPAway 无法实时获知本地改动。单纯使用离线插件、一次导入失败或数据格式差异不足以认定篡改。意外发现非公开信息或访问权限异常时，请停止操作并向 support@gpaway.cn 报告。报告中请勿附上未脱敏的他人记录、密码、验证码或会话凭证。</p>
+          </li>
+          <li><strong>自动化风控、暂停和申诉。</strong>GPAway 可以按实际启用的规则限制操作、结束会话或暂停帐号。如启用转专业暂停规则，滚动 30 天内第三次提交经邮箱验证的更换专业请求时，账户将暂停，当次更换不生效，原有注册课程和成绩保留。自动暂停属于保护措施，本身不足以证明插件滥用、抢课、学术不端或严重违规。你可通过暂停页或 support@gpaway.cn 提交申诉。团队成员将审核说明、相关活动及可核实的材料，通过邮件通知结果，并在人工复核后决定是否恢复帐号。暂停期间仍可申请导出数据，也可完成电子邮件验证后删除帐号。</li>
+          <li><strong>严重违规、证据及报告。</strong>经人工核实、有可靠证据，并且已造成实质损害、存在事实支持的重大风险，或经明确通知后仍持续同类违规并严重影响服务或公平使用，才可能认定为严重违规。例子包括窃取或传播非公开学业记录及凭证、篡改校方正式记录、组织批量抢课或倒卖名额并明显影响课程分配、造成教务服务显著中断，或传播可窃取凭证的改装插件。单次误操作、一般同步错误、欠缺证据的举报或仅触发自动暂停，均不足以达到该门槛。经核实的行为与学校事务直接相关，且报告是防止、控制或处理实质损害所必需时，GPAway 保留在法律允许的范围内向注册办、信息安全、学生事务等主管部门报告的权利。报告仅披露所需的最少信息，并遵守适用的告知和保密要求。是否调查或处分由相关部门决定。GPAway 可在合法、必要范围内处理已持有的申诉和安全事件记录，并在目的完成或法定期限届满后删除或匿名化。本协议未设定统一 30 天违规日志保留期，也未设定因暂停而自动拒绝注销的规则。</li>
+          <li><strong>DeepSeek 检索与付费功能仍在探索。</strong>GPAway 正在探索基于 DeepSeek 等模型的公开资料检索、海外院校先修课对照及其他辅助分析。相关付费功能尚未推出，目前未就该功能收费、出售配额或接受预付款。接受本协议不授权扣费。未来如提供相关分析，其输出可能滞后、误读来源、引用错误或产生模型幻觉，不构成专业留学咨询、先修课认定或录取保证。请以目标院校官网和正式答复为准。如未来推出付费版本，将在开通前另行展示费用、服务内容、计费和用量限制、第三方数据处理及取消与退款规则，由用户主动确认。</li>
+          <li><strong>帐号安全、隐私和数据权利。</strong>请使用本人控制的邮箱，保护帐号和验证码。GPAway 团队不会通过邮件、聊天、申诉或技术支持索取你的学校教务密码、邮箱密码或一次性验证码。验证码仅应在主动打开的 GPAway 官方验证界面输入。为提供登录、安全、通知与同步，GPAway 会处理帐号邮箱、验证及会话信息，保存你主动填写或导入的学业记录，以及选择保存的自定义姓名和头像。浏览器可能留存本地缓存。Google 提供 Google 登录验证，邮件服务负责投递验证码和通知。你可以备份、申请导出或完成邮箱验证后删除帐号。GPAway 按适用法律处理相关云端数据，依法必须保留的最少记录按对应期限处理。个人设备中的下载文件及校方的正式记录由各自渠道管理。</li>
+          <li><strong>服务中断、数据误差和责任。</strong>GPAway 按现有状态提供，并尽合理努力维护服务。校方规则变更或个别审批，用户录入和规则选择差异，导入、同步、缓存或备份问题，学校系统、登录、邮件、云服务、网络或浏览器故障，使用改装插件、未经授权的访问，以及不可抗力，都可能影响结果或导致服务中断。请在正式办理学业事项前核对校方资料，并备份重要记录。责任根据实际原因、双方的控制范围、过错和适用法律确定。依法不得排除或限制的责任仍由相应主体承担。本协议不限制用户依法享有的个人信息保护、消费者权益、申诉和争议解决权利。</li>
+          <li><strong>协议变更与联系。</strong>插件访问范围、数据处理、帐号处置、收费或其他重要权利义务发生实质变更时，GPAway 会在站内说明，并在依法需要或应当重新取得同意时要求主动确认。新版本原则上不追溯适用于此前行为，法律另有规定的除外。不同意协议时，可停止使用相关服务，并申请导出数据或删除帐号。技术支持、安全报告与帐号申诉请联系 support@gpaway.cn。隐私、数据导出及删除请求请联系 privacy@gpaway.cn。</li>
+        </ol>
+      </div>
+      <div class="dialog-actions" id="agreement-register-actions">
+        <button type="button" class="button secondary" data-close>暂不同意</button>
+        <button type="submit" id="agreement-confirm-btn" class="button primary" disabled>请先阅读协议（剩余 15 秒）</button>
+      </div>
+      <div class="dialog-actions" id="agreement-review-actions" hidden>
+        <button type="button" id="agreement-object-delete" class="button danger-soft">对此协议有异议并删除账号</button>
+        <button type="button" class="button primary" data-close>关闭</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="auth-email-dialog" aria-labelledby="auth-email-title">
+    <form id="auth-email-form" novalidate>
+      <header class="dialog-head">
+        <h2 id="auth-email-title">使用个人电子邮件</h2>
+        <button type="button" class="close" data-close aria-label="关闭">×</button>
+      </header>
+      <div class="dialog-body">
+        <label for="auth-email-address">电子邮件地址</label>
+        <input id="auth-email-address" type="email" inputmode="email" autocomplete="email" required>
+        <div id="auth-email-code-fields" hidden>
+          <p id="auth-email-code-help" role="status"></p>
+          <div class="email-code-heading"><label for="auth-email-code">邮箱验证码</label><button type="button" class="button secondary email-resend" id="auth-email-resend">重新发送验证码</button></div>
+          <input id="auth-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="auth-email-code-help">
+        </div>
+        <div id="auth-email-password-fields" hidden>
+          <label>新密码<input id="auth-email-new-password" type="password" autocomplete="new-password" minlength="8" required></label>
+          <label>确认新密码<input id="auth-email-confirm-password" type="password" autocomplete="new-password" required></label>
+        </div>
+        <p id="auth-email-error" class="error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close autofocus>取消</button>
+        <button type="submit" class="button primary" id="auth-email-submit">发送验证码</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="cloud-email-change" aria-labelledby="cloud-email-change-title">
+    <form id="cloud-email-change-form" novalidate>
+      <header class="dialog-head"><h2 id="cloud-email-change-title">更换电子邮件</h2><button type="button" class="close" data-close aria-label="关闭">×</button></header>
+      <div class="dialog-body">
+        <label>新电子邮件地址<input id="cloud-email-new" type="email" required autocomplete="email"></label>
+        <div id="cloud-email-change-codes" hidden>
+          <label><span id="cloud-email-old-label">原邮箱验证码</span><input id="cloud-email-old-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+          <div class="email-code-heading"><label for="cloud-email-new-code" id="cloud-email-new-label">新邮箱验证码</label><button type="button" class="button secondary email-resend" id="cloud-email-resend">重新发送验证码</button></div>
+          <input id="cloud-email-new-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+        </div>
+        <p id="cloud-email-change-status" role="alert"></p>
+      </div>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close>取消</button><button type="submit" class="button primary">发送验证码</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="account-suspended-dialog" aria-labelledby="account-suspended-title">
+    <header class="dialog-head">
+      <h2 id="account-suspended-title">您的帐号已暂停</h2>
+      <button type="button" class="close" data-close aria-label="关闭">×</button>
+    </header>
+    <div class="dialog-body">
+      <p>我们的自动化系统检测到，您的帐号在滚动 30 天内第三次提交了经邮箱验证的更换专业请求，违反了用户协议。为保护您的登录安全，系统已结束已有会话，并暂时停用登录。</p>
+      <p>您可以提交申诉。一位 GPAway 团队成员会审核您的帐号和活动，并通过电子邮件通知您审核结果。</p>
+      <p>暂停期间，您也可以申请导出数据或删除帐号。</p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="button secondary" data-close>关闭</button>
+      <a class="button secondary" href="./account-support.html?action=export">导出数据</a>
+      <a class="button secondary" href="./account-support.html?action=delete">删除帐号</a>
+      <a class="button primary" href="./account-support.html?action=appeal">提交申诉</a>
+    </div>
+  </dialog>
+
+  <div id="app-shell" hidden>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <button class="wordmark" data-page="home" aria-label="GPAway 首页">
+        <span class="brand-crop"><img src="./assets/gpaway-logo.svg" alt="" class="brand-image"></span>
+      </button>
+      <nav aria-label="主导航" class="tabbar">
+        <button data-page="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/></svg>首页</button>
+        <div id="course-navigation" class="nav-branch" role="group" aria-labelledby="course-nav-label">
+          <div class="nav-branch-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2"/><path d="M9 3v18m4-13h4m-4 4h4"/></svg><span id="course-nav-label">课程</span></div>
+          <div class="course-navigation">
+            <div id="us-navigation" class="nav-branch">
+              <div class="nav-branch-label">美方课程</div>
+              <div class="course-navigation-views" role="group" aria-label="美方课程分类">
+                <button data-usview="registered">注册课程</button>
+                <button data-usview="planned">计划课程</button>
+                <button data-usview="minor" aria-label="辅修课程要求"><span class="full-nav-label">辅修课程要求</span><span class="short-nav-label" aria-hidden="true">辅修要求</span></button>
+              </div>
+            </div>
+            <button data-system="China">中方课程</button>
+          </div>
+        </div>
+        <button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>设置</button>
+      </nav>
+      
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p id="storage-warning" class="callout" role="alert" hidden></p>
+    <section id="home-page" aria-labelledby="home-title">
+      <header class="page-heading">
+        <h1 id="home-title">学业概览</h1>
+        <p class="lede">查看美方和中方的学分进度与成绩。</p>
+      </header>
+      <div id="getting-started" class="start-card">
+        <div><h2>从一门课开始</h2><p class="muted">选课程，填状态，保存后查看进度。</p></div>
+        <button class="button primary" data-start="US">开始录入</button>
+      </div>
+      <div id="overview" class="overview-grid"></div>
+    </section>
+
+    <section id="courses-page" aria-labelledby="courses-title" hidden>
+      <header class="page-heading courses-heading">
+        <div class="courses-head-row">
+          <h1 id="courses-title">课程</h1>
+          <div class="course-search" role="search" id="us-search-wrap">
+            <button type="button" class="m-search-open" aria-controls="course-search" aria-expanded="false">搜索</button>
+            <div class="search-field">
+              <input id="course-search" type="search" aria-label="搜索课程" placeholder="搜索课程名称或编号">
+              <button type="button" class="m-search-close" aria-label="收起搜索">×</button>
+            </div>
+          </div>
+          <div class="course-search" role="search" id="china-search-wrap" hidden>
+            <button type="button" class="m-search-open" aria-controls="china-course-search" aria-expanded="false">搜索</button>
+            <div class="search-field">
+              <input id="china-course-search" type="search" aria-label="搜索课程" placeholder="搜索课程名称或编号">
+              <button type="button" class="m-search-close" aria-label="收起搜索">×</button>
+            </div>
+          </div>
+        </div>
+        <div class="course-plan-tools">
+          <button type="button" id="ge-catalog-open" class="doc-download-pill" aria-haspopup="dialog" aria-controls="ge-catalog-dialog" hidden>通识教育课程清单</button>
+        </div>
+      </header>
+      <div id="mobile-courses-nav" class="mobile-courses-nav" aria-label="课程体系与视图切换">
+        <div class="m-seg" id="m-system-seg" role="tablist" data-active="US">
+          <span class="m-seg-indicator" aria-hidden="true"></span>
+          <button type="button" class="m-seg-btn" role="tab" data-m-sys="US" aria-selected="true">美方课程</button>
+          <button type="button" class="m-seg-btn" role="tab" data-m-sys="China" aria-selected="false">中方课程</button>
+        </div>
+        <div class="m-subpills-wrap" id="m-us-subpills-wrap">
+          <div class="m-subpills-inner">
+            <div class="m-subpills" role="tablist" aria-label="美方课程分类">
+              <button type="button" class="m-pill" data-m-view="registered" aria-selected="true">注册课程</button>
+              <button type="button" class="m-pill" data-m-view="planned" aria-selected="false">计划课程</button>
+              <button type="button" class="m-pill" data-m-view="minor" aria-selected="false">辅修要求</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <p id="course-feedback" class="quiet-note" role="status"></p>
+      <div id="course-search-results" class="card registration-panel" hidden></div>
+      <div id="course-list" class="course-list"></div>
+    </section>
+
+    <section id="settings-page" aria-labelledby="settings-title" hidden>
+      <header class="page-heading">
+        <h1 id="settings-title">设置</h1>
+        
+      </header>
+      <div id="settings-root-view" class="settings-sections">
+        <button type="button" class="card settings-profile-row" data-settings-open="profile">
+          <div class="profile-avatar-circle" id="settings-avatar-preview" aria-hidden="true"></div>
+          <div class="settings-row-copy">
+            <strong id="settings-display-name" class="settings-profile-name">用户信息</strong>
+            <span class="settings-row-sub">ID：<span id="settings-account-name"></span></span>
+          </div>
+          <span class="link-meta">编辑</span>
+        </button>
+
+        <div class="card settings-major-row">
+          <strong>专业</strong>
+          <span id="settings-major-name">金融学（国际金融方向）</span>
+          <button type="button" id="settings-major-options" class="button secondary" aria-expanded="false" aria-controls="settings-major-actions">选项</button>
+          <div id="settings-major-actions" class="settings-major-actions">
+            <button type="button" id="open-major-switch" class="button secondary">更换专业</button>
+            <a id="plan-document" href="./docs/Finance-4Year-Plan.pdf" download="温州肯恩大学-金融学四年计划.pdf" target="_blank" rel="noopener" class="doc-download-pill">下载官方 PDF</a>
+          </div>
+        </div>
+
+        <section class="card settings-group-card" aria-label="功能设置分区">
+          <button type="button" class="settings-group-row" data-settings-open="sync">
+            <span class="settings-row-copy"><strong>课程同步</strong></span>
+            <span class="link-meta">进入</span>
+          </button>
+          <button type="button" class="settings-group-row" data-settings-open="term">
+            <span class="settings-row-copy"><strong>学期设置</strong></span>
+            <span class="link-meta">进入</span>
+          </button>
+          <button type="button" class="settings-group-row" data-settings-open="rules">
+            <span class="settings-row-copy"><strong>绩点规则</strong></span>
+            <span class="link-meta">进入</span>
+          </button>
+          <button type="button" class="settings-group-row" data-settings-open="backup">
+            <span class="settings-row-copy"><strong>数据备份</strong></span>
+            <span class="link-meta">进入</span>
+          </button>
+        </section>
+
+        <button type="button" id="lock-system" class="card settings-logout-row"><span class="settings-logout-label">退出登录</span></button>
+      </div>
+
+      <!-- Subpage 1: 用户信息（OpenAI 账户式清晰行架构 + Liquid Glass UI） -->
+      <section id="settings-sub-profile" class="settings-subpage" hidden aria-label="用户信息">
+        <div class="settings-sub-bar">
+          <button type="button" class="settings-back-btn" data-settings-back>‹ 返回设置</button>
+          <h2>用户信息</h2>
+        </div>
+        <div class="settings-sub-stack">
+          <section class="card profile-detail-card">
+            <h3 class="profile-section-heading">详细信息</h3>
+            <div class="profile-detail-row">
+              <div class="profile-row-left">
+                <strong>头像</strong>
+                <span>点击头像可更换或恢复默认</span>
+              </div>
+              <div class="profile-row-right">
+                <button type="button" class="profile-avatar-circle" id="profile-avatar-preview" aria-label="管理头像" title="点击更换或恢复默认头像"></button>
+                <input type="file" id="profile-avatar-file" accept="image/*" hidden>
+              </div>
+            </div>
+
+            <div class="profile-detail-row">
+              <div class="profile-row-left">
+                <strong>自定义姓名</strong>
+                <span>个人资料中显示的自定义名称</span>
+              </div>
+              <div class="profile-row-right profile-name-slot" id="profile-name-slot">
+                <div class="profile-name-view">
+                  <span id="profile-display-value" class="profile-value-text"></span>
+                  <button type="button" id="profile-edit-name-btn" class="profile-icon-btn" aria-label="编辑自定义姓名" title="编辑">✎</button>
+                </div>
+                <form id="profile-form" class="profile-inline-editor" novalidate>
+                  <input id="profile-display-name" type="text" maxlength="24" placeholder="输入自定义姓名">
+                  <button type="submit" class="button primary profile-mini-btn">保存</button>
+                  <button type="button" id="profile-cancel-name-btn" class="button secondary profile-mini-btn">取消</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="profile-detail-row">
+              <div class="profile-row-left">
+                <strong>电子邮件</strong>
+                <span>用于登录和身份验证</span>
+              </div>
+              <div class="profile-row-right profile-name-slot" id="profile-email-slot">
+                <div class="profile-name-view">
+                  <span id="profile-email-value" class="profile-value-text">未设置</span>
+                  <button type="button" id="profile-edit-email-btn" class="profile-icon-btn" aria-label="编辑电子邮件" title="编辑">✎</button>
+                </div>
+                <form id="profile-email-form" class="profile-inline-editor" novalidate>
+                  <input id="profile-email-input" type="email" inputmode="email" autocapitalize="none" autocorrect="off" autocomplete="off" maxlength="64" placeholder="输入电子邮箱">
+                  <button type="submit" class="button primary profile-mini-btn">保存</button>
+                  <button type="button" id="profile-cancel-email-btn" class="button secondary profile-mini-btn">取消</button>
+                </form>
+              </div>
+            </div>
+
+            <div class="profile-detail-row">
+              <div class="profile-row-left">
+                <strong>登录密码</strong>
+                <span>定期更新以保障本地账户安全</span>
+              </div>
+              <div class="profile-row-right">
+                <button type="button" id="open-change-password" class="button secondary profile-mini-btn">修改密码</button>
+              </div>
+            </div>
+
+            <div class="profile-detail-row">
+              <div class="profile-row-left">
+                <strong>用户服务协议与免责声明</strong>
+                <span>查阅完整使用条款，如有异议可注销账户</span>
+              </div>
+              <div class="profile-row-right">
+                <button type="button" id="open-profile-agreement" class="button secondary profile-mini-btn">查看协议</button>
+              </div>
+            </div>
+
+            <div class="profile-detail-row is-danger-row">
+              <div class="profile-row-left">
+                <strong>删除账户</strong>
+                <span>永久删除你的账户及其全部本地学业数据</span>
+              </div>
+              <div class="profile-row-right">
+                <button type="button" id="open-delete-account" class="button danger-soft profile-mini-btn">删除</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Subpage 2: 课程同步 -->
+      <section id="settings-sub-sync" class="settings-subpage" hidden aria-label="课程同步">
+        <div class="settings-sub-bar">
+          <button type="button" class="settings-back-btn" data-settings-back>‹ 返回设置</button>
+          <h2>课程同步</h2>
+        </div>
+        <div class="settings-sub-stack">
+          <section class="card settings-card sync-card">
+            <div class="sync-card-head">
+              <span class="sync-card-title-wrap"><h3>美方课程同步</h3><span class="beta-pill">仍在测试</span></span>
+              <button type="button" class="button secondary plugin-dl-pill" data-download-plugin>下载插件包</button>
+            </div>
+            <p class="muted" style="font-size:14px">前往 Kean 官网登录 KeanWISE，使用浏览器插件读取已注册课程与最终成绩并粘贴同步。</p>
+            <div class="actions">
+              <button type="button" id="open-keanwise-sync" class="button primary">粘贴同步文本</button>
+              <a href="https://www.kean.edu/" target="_blank" rel="noopener noreferrer" class="button secondary">前往 Kean 官网</a>
+            </div>
+          </section>
+          <section class="card settings-card sync-card">
+            <div class="sync-card-head">
+              <span class="sync-card-title-wrap"><h3>中方课程同步</h3><span class="beta-pill">仍在测试</span></span>
+              <button type="button" class="button secondary plugin-dl-pill" data-download-plugin>下载插件包</button>
+            </div>
+            <p class="muted" style="font-size:14px">前往温州肯恩大学官网后请先进入 My WKU → WKU Campus，使用同一插件读取同步。</p>
+            <div class="actions">
+              <button type="button" id="open-china-sync" class="button primary">粘贴同步文本</button>
+              <a href="https://www.wku.edu.cn/" target="_blank" rel="noopener noreferrer" class="button secondary">前往 WKU 官网</a>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Subpage 3: 学期设置 -->
+      <section id="settings-sub-term" class="settings-subpage" hidden aria-label="学期设置">
+        <div class="settings-sub-bar">
+          <button type="button" class="settings-back-btn" data-settings-back>‹ 返回设置</button>
+          <h2>学期设置</h2>
+        </div>
+        <div class="settings-sub-stack">
+          <section class="card settings-card">
+            <h3>美方当前学期</h3>
+            <div id="current-term-picker" style="margin-top:10px"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Subpage 4: 绩点规则 -->
+      <section id="settings-sub-rules" class="settings-subpage" hidden aria-label="绩点规则">
+        <div class="settings-sub-bar">
+          <button type="button" class="settings-back-btn" data-settings-back>‹ 返回设置</button>
+          <h2>绩点规则</h2>
+        </div>
+        <div class="settings-sub-stack">
+          <section class="card settings-card">
+            <button type="button" class="setting-link" data-rules="US"><span>美方绩点</span><span class="link-meta" id="rules-us-state"></span></button>
+            <button type="button" class="setting-link" data-rules="China"><span>中方绩点</span><span class="link-meta" id="rules-china-state"></span></button>
+          </section>
+        </div>
+      </section>
+
+      <!-- Subpage 5: 数据备份 -->
+      <section id="settings-sub-backup" class="settings-subpage" hidden aria-label="数据备份">
+        <div class="settings-sub-bar">
+          <button type="button" class="settings-back-btn" data-settings-back>‹ 返回设置</button>
+          <h2>数据备份</h2>
+        </div>
+        <div class="settings-sub-stack">
+          <section class="card settings-card">
+            <p class="muted" style="font-size:14.5px;line-height:1.7">所有学业记录均保存在当前浏览器本地。更换浏览器、设备或清理缓存前，请及时导出 JSON 备份文件，随时可在任意设备导入恢复。</p>
+            <div class="actions">
+              <button type="button" id="export" class="button primary">导出备份</button>
+              <button type="button" id="import" class="button secondary">导入备份</button>
+            </div>
+          </section>
+          <section id="unlinked-grades" class="card settings-card" hidden>
+            <h3>未计入的历史成绩</h3>
+            <p class="muted">这些旧成绩没有对应的注册学期，已从学分和 GPA 中移出。如果某门课是单独录入的，可在这里恢复。</p>
+            <div id="unlinked-grade-list"></div>
+          </section>
+        </div>
+      </section>
+    </section>
+
+  </main>
+
+  <dialog id="course-dialog" aria-labelledby="edit-title">
+    <form id="course-form">
+      <header class="dialog-head">
+        <div><p id="edit-system" class="kicker"></p><h2 id="edit-title"></h2><p id="edit-meta" class="muted"></p></div>
+        <button type="button" class="close" data-close aria-label="关闭课程记录">×</button>
+      </header>
+      <div class="dialog-body">
+        <section id="edit-course-identity" class="form-section" hidden>
+          <h3>课程信息</h3>
+          <div class="field-grid">
+            <label>课程名称<input id="edit-course-name" type="text" maxlength="80"></label>
+            <label>课程编号<input id="edit-course-code" type="text" maxlength="32"></label>
+            <label id="edit-course-credits-field" hidden>学分<input id="edit-course-credits" type="number" min="1" max="12" step="any" inputmode="decimal"></label>
+          </div>
+        </section>
+        <section id="edit-course-grades" class="form-section">
+          <div class="field-grid course-grade-grid">
+            <label id="edit-status-auto">修读状态<input id="edit-status" type="text" readonly></label>
+            <label id="edit-status-manual" hidden>修读状态<select id="edit-china-status"></select></label>
+            <label>分数<input id="edit-score" type="number" min="0" max="100" step="any" inputmode="decimal"></label>
+            <label>等第<select id="edit-grade"></select></label>
+            <div>
+              <span class="requirement-label" id="edit-gpa-label">绩点</span>
+              <output id="edit-gpa" for="edit-grade edit-score" aria-labelledby="edit-gpa-label" aria-live="polite" tabindex="0">—</output>
+            </div>
+          </div>
+          <div id="edit-requirement-section">
+            <span class="requirement-label" id="edit-requirement-label">最低通过要求</span>
+            <p id="edit-requirement" aria-labelledby="edit-requirement-label" tabindex="0"></p>
+          </div>
+          <label id="edit-custom-grade-field" hidden>其他等第<input id="edit-custom-grade" type="text" maxlength="32"></label>
+          <p id="edit-credit-note" class="credit-note" hidden></p>
+        </section>
+        <section id="policy-fields" class="form-section" hidden>
+          <h3>出勤进度</h3>
+          <p class="muted field-hint">毕业要求为至少 12 次且累计至少 1350 分钟。</p>
+          <div class="field-grid">
+            <label>参加次数<input id="edit-visits" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric"></label>
+            <label>累计分钟<input id="edit-minutes" type="number" min="0" max="9007199254740991" step="1" inputmode="numeric"></label>
+          </div>
+        </section>
+        <p id="edit-error" class="error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close>取消</button><button class="button primary">保存课程</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="rules-dialog" aria-labelledby="rules-title">
+    <form id="rules-form">
+      <header class="dialog-head">
+        <div><p class="kicker">设置</p><h2 id="rules-title"></h2></div>
+        <button type="button" class="close" data-close aria-label="关闭绩点规则">×</button>
+      </header>
+      <div class="dialog-body">
+        <div id="rule-rows"></div>
+        <button type="button" class="button secondary" id="add-rule">添加成绩规则</button>
+        <p id="rules-error" class="error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close>取消</button><button class="button primary">保存规则</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <header class="dialog-head">
+      <div><p class="kicker">数据备份</p><h2 id="export-title">导出备份</h2></div>
+      <button type="button" class="close" data-close aria-label="关闭导出备份">×</button>
+    </header>
+    <div class="dialog-body">
+      <label>备份文本<textarea id="export-source" rows="7" readonly spellcheck="false"></textarea></label>
+      <p id="export-message" class="muted field-hint" aria-live="polite">下载文件，或把完整文本保存到你选择的位置。</p>
+    </div>
+    <div class="dialog-actions">
+      <button id="copy-backup" type="button" class="button secondary">复制文本</button>
+      <a id="download-backup" class="button primary" download="GPAway-backup.json">下载 JSON</a>
+    </div>
+  </dialog>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form id="import-form">
+      <header class="dialog-head">
+        <div><p class="kicker">数据备份</p><h2 id="import-title">导入备份</h2></div>
+        <button type="button" class="close" data-close aria-label="关闭导入备份">×</button>
+      </header>
+      <div class="dialog-body">
+        <label>选择备份文件<input id="import-file" type="file" accept=".json,.txt,application/json,text/plain"></label>
+        <label>或粘贴备份文本<textarea id="import-source" rows="5" spellcheck="false" placeholder="粘贴导出的备份文本"></textarea></label>
+        <p id="import-preview" class="callout" aria-live="polite" hidden></p>
+        <p id="import-error" class="error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close>取消</button><button id="import-submit" class="button primary">检查备份</button></div>
+    </form>
+  </dialog>
+  <dialog id="remove-dialog" aria-labelledby="remove-title">
+    <form id="remove-form">
+      <header class="dialog-head">
+        <h2 id="remove-title">确认移除课程</h2>
+        <button type="button" class="close" data-close aria-label="关闭移除确认">×</button>
+      </header>
+      <div class="dialog-body">
+        <section class="form-section">
+          <p class="muted">要从当前学期移除这门课程吗？若没有其他学期的注册记录，已录入的成绩也会一并清除。</p>
+          <div id="remove-course-summary"></div>
+          <div id="remove-verification" hidden>
+            <label for="remove-confirmation">请输入验证码 <strong id="remove-word" lang="en"></strong></label>
+            <input id="remove-confirmation" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+          </div>
+          <p id="remove-error" class="error" role="alert" hidden></p>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button id="remove-submit" class="button remove-label">确认删除</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="ge-catalog-dialog" aria-labelledby="ge-catalog-title">
+    <header class="dialog-head">
+      <h2 id="ge-catalog-title">通识教育课程清单</h2>
+      <button type="button" class="close" data-close aria-label="关闭通识教育课程清单" autofocus>×</button>
+    </header>
+    <div class="dialog-body ge-catalog-body" id="ge-catalog-groups" tabindex="0" role="region" aria-label="通识教育课程"></div>
+  </dialog>
+
+  <dialog id="registration-dialog" aria-labelledby="registration-title">
+    <div class="registration-layers">
+      <form id="registration-form">
+        <header class="dialog-head"><h2 id="registration-title">添加注册课程</h2><button type="button" class="close" data-close aria-label="关闭选课">×</button></header>
+        <div class="actions registration-source" role="group" aria-label="选课来源">
+          <button type="button" class="button" data-registration-source="plan">计划课程</button>
+          <button type="button" class="button" data-registration-source="minor">辅修课程</button>
+        </div>
+        <div class="dialog-body" id="registration-options"></div>
+        <div class="dialog-actions">
+          <p id="registration-error" class="error" role="alert" hidden></p>
+          <span id="registration-count" role="status"></span>
+          <button type="button" class="button secondary" data-close>取消</button>
+          <button class="button primary" id="registration-submit" disabled>添加到本学期</button>
+        </div>
+      </form>
+      <form id="ge-picker-form" hidden>
+        <header class="dialog-head">
+          <div><button type="button" class="settings-back-btn" data-ge-back>‹ 返回</button><h2 id="ge-picker-title"></h2></div>
+          <button type="button" class="close" data-close aria-label="关闭选课">×</button>
+        </header>
+        <div class="dialog-body ge-catalog-body">
+          <div id="ge-picker-options"></div>
+        </div>
+        <div class="dialog-actions">
+          <p id="ge-picker-error" class="error" role="alert" hidden></p>
+          <button type="button" class="button secondary" data-ge-back>取消</button>
+          <button id="ge-picker-submit" class="button primary" disabled>确定选择</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+    <dialog id="onboarding-dialog" aria-labelledby="onboarding-title">
+    <form id="onboarding-form" novalidate>
+      <header class="dialog-head">
+        <div><p class="kicker">学期配置</p><h2 id="onboarding-title">设置学业计划</h2></div>
+      </header>
+      <div class="dialog-body">
+        <p class="field-hint" style="margin-bottom:14px">选择当前年级、学期和专业，即可查看对应的四年计划。</p>
+        <section class="form-section">
+          <div id="onboarding-major-fields" class="field-grid">
+            <label>学院<select id="onboarding-college" required></select></label>
+            <label>专业<select id="onboarding-major" required></select></label>
+          </div>
+          <label>当前年级
+            <select id="onboarding-year">
+              <option value="0">大一</option>
+              <option value="1">大二</option>
+              <option value="2">大三</option>
+              <option value="3">大四</option>
+            </select>
+          </label>
+          <label style="margin-top:12px">当前学期
+            <select id="onboarding-season">
+              <option value="秋季">秋季学期</option>
+              <option value="冬季">冬季学期</option>
+              <option value="春季">春季学期</option>
+              <option value="夏季">夏季学期</option>
+            </select>
+          </label>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <p id="onboarding-error" class="error" role="alert" hidden></p>
+        <button type="submit" class="button primary">完成并开始使用</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="major-switch-dialog" aria-labelledby="major-switch-title">
+    <form id="major-switch-form">
+      <header class="dialog-head">
+        <h2 id="major-switch-title">更换专业</h2>
+        <button type="button" class="close" data-close aria-label="关闭更换专业">×</button>
+      </header>
+      <div class="dialog-body">
+        <p id="major-switch-current" class="field-hint"></p>
+        <div class="field-grid">
+          <label>新学院<select id="switch-college" required></select></label>
+          <label>新专业<select id="switch-major" required></select></label>
+        </div>
+        <p class="callout">更换后会更新四年计划。已注册课程及其成绩、修读状态、中方课程记录、当前年级和学期会保留。未注册的旧专业记录会清除，美方绩点规则会恢复默认设置。30 天内第三次提交经验证的更换请求会暂停账号，须提交申诉并由人工审核后解封。</p>
+        <p class="field-hint">验证码将发送到当前账号的电子邮件地址。</p>
+        <div class="email-code-heading"><label for="major-switch-code">邮箱验证码</label><button type="button" class="button secondary email-resend" id="major-switch-send">发送验证码</button></div>
+        <div hidden><input id="major-switch-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+        <p id="major-switch-error" class="error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" class="button remove-label">确认更换</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="avatar-action-dialog" aria-labelledby="avatar-action-title">
+    <div class="avatar-action-sheet">
+      <header class="dialog-head">
+        <div><p class="kicker">头像设置</p><h2 id="avatar-action-title">管理个人头像</h2></div>
+        <button type="button" class="close" data-close aria-label="关闭头像设置">×</button>
+      </header>
+      <div class="dialog-body avatar-action-body">
+        <div class="profile-avatar-circle avatar-action-preview" id="avatar-action-preview"></div>
+        <p class="field-hint" style="text-align:center">选择本地图片进行圆形裁切，或恢复为默认 GPAway 头像。</p>
+      </div>
+      <div class="dialog-actions avatar-action-footer">
+        <button type="button" id="profile-avatar-reset" class="button secondary">恢复默认</button>
+        <button type="button" id="profile-avatar-upload" class="button primary">更换头像</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="avatar-crop-dialog" aria-labelledby="avatar-crop-title">
+    <form id="avatar-crop-form" novalidate>
+      <header class="dialog-head">
+        <div><p class="kicker">头像裁切</p><h2 id="avatar-crop-title">调整头像区域</h2></div>
+        <button type="button" class="close" data-close aria-label="关闭头像裁切">×</button>
+      </header>
+      <div class="dialog-body avatar-crop-body">
+        <div class="avatar-crop-stage" id="avatar-crop-stage">
+          <canvas id="avatar-crop-canvas" width="240" height="240"></canvas>
+          <div class="avatar-crop-ring" aria-hidden="true"></div>
+        </div>
+        <label class="avatar-crop-zoom-row">
+          <span>缩放</span>
+          <input id="avatar-crop-zoom" type="range" min="1" max="3" step="0.02" value="1">
+        </label>
+        <p class="field-hint" style="text-align:center">拖动图片调整位置，滑动下方滑块缩放裁切比例。</p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" class="button primary">确认裁切</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="profile-field-dialog" aria-labelledby="profile-field-title">
+    <form id="profile-field-form" novalidate>
+      <header class="dialog-head">
+        <div><p class="kicker">个人信息</p><h2 id="profile-field-title">编辑信息</h2></div>
+        <button type="button" class="close" data-close aria-label="关闭编辑">×</button>
+      </header>
+      <div class="dialog-body">
+        <section class="form-section">
+          <label><span id="profile-field-label">内容</span><small id="profile-field-subhint" class="field-subhint" hidden></small><input id="profile-field-input" type="text" autocomplete="off" maxlength="64"></label>
+        </section>
+        <p id="profile-field-error" class="error" role="alert"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" class="button primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="logout-dialog" aria-labelledby="logout-title">
+    <form id="logout-form" method="dialog">
+      <header class="dialog-head">
+        <div><p class="kicker">账号安全</p><h2 id="logout-title">确认退出登录</h2></div>
+        <button type="button" class="close" data-close aria-label="关闭退出确认">×</button>
+      </header>
+      <div class="dialog-body">
+        <section class="form-section">
+          <p class="muted">确定要退出当前账号 <strong id="logout-account-label"></strong> 吗？</p>
+          <p class="field-hint">退出后需重新输入用户名与密码方可进入系统。</p>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" id="logout-confirm" class="button primary">确认退出</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="change-password-dialog" aria-labelledby="cp-title">
+    <form id="change-password-form" novalidate autocomplete="off">
+      <header class="dialog-head">
+        <div><p class="kicker">账号安全</p><h2 id="cp-title">修改密码</h2></div>
+        <button type="button" class="close" data-close aria-label="关闭修改密码">×</button>
+      </header>
+      <div class="dialog-body">
+        <section class="form-section">
+          <label><span>当前密码</span><input id="cp-current" type="password" placeholder="请输入当前密码" autocomplete="off" data-lpignore="true" maxlength="64"></label>
+          <label>新密码<input id="cp-next" type="password" placeholder="请输入新密码" autocomplete="off" data-lpignore="true" maxlength="64"></label>
+          <label>确认新密码<input id="cp-confirm" type="password" placeholder="请再次输入新密码" autocomplete="off" data-lpignore="true" maxlength="64"></label>
+          <p id="cp-error" class="dialog-error" role="alert" aria-live="polite"></p>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" id="cp-submit" class="button primary">保存新密码</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="delete-account-dialog" aria-labelledby="del-acct-title">
+    <form id="delete-account-form" novalidate autocomplete="off">
+      <header class="dialog-head">
+        <div><p class="kicker">账号安全</p><h2 id="del-acct-title">删除账号</h2></div>
+        <button type="button" class="close" data-close aria-label="关闭删除账号">×</button>
+      </header>
+      <div class="dialog-body">
+        <section class="form-section">
+          <p class="muted">确定要永久删除账号 <strong id="delete-account-label"></strong> 吗？</p>
+          <p class="field-hint">删除后将永久清除该账号及其本机和云端学业记录。验证码将发送到当前账号的电子邮件地址。</p>
+          <div class="email-code-heading"><label for="delete-account-code">邮箱验证码</label><button type="button" class="button secondary email-resend" id="delete-account-send">发送验证码</button></div>
+          <div hidden><input id="delete-account-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+          <p id="delete-account-error" class="dialog-error" role="alert" aria-live="polite"></p>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" id="delete-account-confirm" class="button danger-solid">确认删除账号</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="keanwise-dialog" aria-labelledby="kw-title">
+    <form id="keanwise-form" novalidate>
+      <header class="dialog-head">
+        <div><p id="kw-kicker" class="kicker">美方课程同步</p><h2 id="kw-title">粘贴插件同步文本</h2></div>
+        <button type="button" class="close" data-close aria-label="关闭课程同步">×</button>
+      </header>
+      <div class="dialog-body">
+        <section class="form-section">
+          <label><span id="kw-source-label">插件生成的同步文本（自动识别学期、课程编号与最终成绩）</span>
+            <textarea id="kw-source" rows="5" spellcheck="false" placeholder="[GPAWAY-KEANWISE-SYNC]&#10;TERM: 2025 Fall&#10;ENG 1300 | A&#10;MATH 2400 | A-"></textarea>
+          </label>
+          <p id="kw-summary" class="field-hint"></p>
+          <div id="kw-preview" class="kw-preview-list"></div>
+          <p id="kw-error" class="dialog-error" role="alert" aria-live="polite"></p>
+        </section>
+        <details class="supplement">
+          <summary><span>如何通过插件生成同步文本</span><span class="disclosure-control">展开</span></summary>
+          <ol id="kw-guide-list" class="kw-guide-steps">
+            <li>点击「下载插件包」获取单个 <code>GPAway-课程同步插件.crx</code> 文件，在 Chrome 或 Edge 打开 <code>chrome://extensions</code>（或 <code>edge://extensions</code>），开启「开发者模式」后直接将 <code>.crx</code> 文件拖入扩展页即可安装（美方与中方共用同一插件）。</li>
+            <li id="kw-guide-step2">前往 <code>www.kean.edu</code> 登录 KeanWISE 并进入课表或 Grades 页面，点击浏览器右上角插件图标。</li>
+            <li>点击「读取已注册课程」→「一键复制」（复制后插件自动关闭），再粘贴到上方输入框即可同步。</li>
+          </ol>
+        </details>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-download-plugin>下载插件包</button>
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" id="kw-import-submit" class="button primary" disabled>确认同步</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="plugin-download-dialog" aria-labelledby="plugin-dl-title">
+    <form id="plugin-download-form" novalidate>
+      <header class="dialog-head">
+        <div><p class="kicker">课程同步插件 · 仍在测试</p><h2 id="plugin-dl-title">选择你的浏览器类型</h2></div>
+        <button type="button" class="close" data-close aria-label="关闭插件下载">×</button>
+      </header>
+      <div class="dialog-body">
+        <div class="browser-grid" id="browser-grid">
+          <button type="button" class="browser-option" data-browser="chrome">
+            <span class="browser-option-head"><b>Google Chrome</b><span class="browser-detect-tag" hidden>当前浏览器</span></span>
+            <small>单文件 .crx · 拖入扩展页安装</small>
+          </button>
+          <button type="button" class="browser-option" data-browser="edge">
+            <span class="browser-option-head"><b>Microsoft Edge</b><span class="browser-detect-tag" hidden>当前浏览器</span></span>
+            <small>单文件 .crx · 拖入扩展页安装</small>
+          </button>
+          <button type="button" class="browser-option" data-browser="firefox">
+            <span class="browser-option-head"><b>Mozilla Firefox</b><span class="browser-detect-tag" hidden>当前浏览器</span></span>
+            <small>单文件 .xpi · 扩展页加载</small>
+          </button>
+          <button type="button" class="browser-option" data-browser="safari">
+            <span class="browser-option-head"><b>Apple Safari</b><span class="browser-detect-tag" hidden>当前浏览器</span></span>
+            <small>需通过 Chrome / Edge 运行</small>
+          </button>
+        </div>
+        <p id="browser-install-tip" class="browser-install-tip"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button secondary" data-close>取消</button>
+        <button type="submit" id="plugin-dl-confirm" class="button primary">下载对应插件包</button>
+      </div>
+    </form>
+  </dialog>
+
+  <nav id="mobile-dock" class="mobile-dock" aria-label="底部导航" data-active-idx="0">
+    <span class="mobile-dock-indicator" aria-hidden="true"></span>
+    <button type="button" class="mobile-dock-tab" data-m-tab="home" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7v9a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6.5h-5V21H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>
+      <span>首页</span>
+    </button>
+    <button type="button" class="mobile-dock-tab" data-m-tab="courses">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 0 5 22z"/><path d="M5 4.5v15A2.5 2.5 0 0 1 7.5 17H19"/></svg>
+      <span>课程</span>
+    </button>
+    <button type="button" class="mobile-dock-tab" data-m-tab="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>设置</span>
+    </button>
+  </nav>
+
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script>
+  if (!window.__gpawayActiveAccount) {
+    document.getElementById('auth-page').hidden = false;
+  }
+  </script>
+  <script src="./assets/ge-catalog.js?v=20261203-dialog-motion" defer></script>
+  <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
+  <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
+  <script src="./assets/core-app.js?v=20261205-major-code" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=20261205-major-code" defer></script>
+  <script src="./assets/cloud-account.js?v=20261205-major-code" defer></script>
+  <script src="./assets/glisse-ui.js?v=20261205-apple-toast" defer></script>
+</body>
+</html>

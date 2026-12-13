@@ -1,0 +1,90 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": ".",
+  "routes": [
+    {
+      "src": "/assets/fonts/(.*)",
+      "headers": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      },
+      "continue": true
+    },
+    {
+      "src": "/(.*)",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/(?:scripts(?:/.*)?|supabase(?:/.*)?|api/_lib(?:/.*)?|assets/(?:cloud-account-entry\\.js|glisse-ui\\.jsx))$",
+      "status": 404,
+      "dest": "/404"
+    },
+    {
+      "src": "^/(?:login|overview|appeals|exports|legal|authenticators|users(?:/[^/]+)?|inbox(?:/[^/]+)?)?/?$",
+      "has": [
+        {
+          "type": "host",
+          "value": "admin.gpaway.cn"
+        }
+      ],
+      "dest": "/admin.html"
+    },
+    {
+      "src": "^/(?:login|portal(?:/(?:export|delete|history|account-log))?)?/?$",
+      "has": [
+        {
+          "type": "host",
+          "value": "privacy.gpaway.cn"
+        }
+      ],
+      "dest": "/privacy.html"
+    },
+    {
+      "src": "^/account/suspended/?$",
+      "dest": "/suspended.html"
+    },
+    {
+      "src": "^/account/appeal/?$",
+      "dest": "/appeal.html"
+    },
+    {
+      "src": "^/account/export/?$",
+      "status": 301,
+      "headers": {
+        "Location": "https://privacy.gpaway.cn/portal/export"
+      }
+    },
+    {
+      "src": "^/account/delete/?$",
+      "status": 301,
+      "headers": {
+        "Location": "https://privacy.gpaway.cn/portal/delete"
+      }
+    },
+    {
+      "src": "^/legal/(terms|privacy)/?$",
+      "dest": "/terms.html"
+    },
+    {
+      "src": "^/(terms|privacy)/?$",
+      "dest": "/terms.html"
+    },
+    {
+      "src": "^/(?:courses(?:/(?:us(?:/(?:registered|planned|minor))?|china))?|settings(?:/(?:profile|sync|term|rules|backup))?)/?$",
+      "dest": "/index.html"
+    },
+    {
+      "src": "^/(?:scripts/(?:apply-privacy-approval\\.js|privacy-approval\\.patch)|supabase/migrations/20261210173000_privacy_login_log\\.sql)$",
+      "status": 404
+    },
+    {
+      "handle": "filesystem"
+    }
+  ]
+}

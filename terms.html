@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>协议中心 · GPAway</title>
+  <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v13">
+  <link rel="stylesheet" href="/assets/public-terms.css?v=20261207-v13">
+  <style>
+    .terms-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 14px 0 18px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.62);
+      box-shadow: var(--rim-control);
+    }
+    .terms-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      color: var(--ink);
+      min-width: 560px;
+    }
+    .terms-table th,
+    .terms-table td {
+      padding: 11px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-top: 1px solid rgba(46, 48, 54, 0.08);
+    }
+    .terms-table thead th {
+      border-top: none;
+      font-weight: 700;
+      color: var(--ink-strong);
+      background: rgba(46, 48, 54, 0.035);
+      white-space: nowrap;
+    }
+    .gp-ext-arrow {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      margin-left: 3px;
+      vertical-align: -0.06em;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body class="terms-center-body">
+  <div class="lg-ambient-blobs" aria-hidden="true">
+    <span class="lg-blob lg-blob-1"></span>
+    <span class="lg-blob lg-blob-2"></span>
+    <span class="lg-blob lg-blob-3"></span>
+  </div>
+
+  <header class="terms-topbar">
+    <a href="/" class="terms-logo-link" aria-label="返回 GPAway 首页">
+      <img src="/assets/gpaway-logo.svg" alt="GPAway" class="terms-logo-img">
+    </a>
+    <a href="/" class="terms-login-btn">登录 GPAway</a>
+  </header>
+
+  <div class="terms-shell">
+    <aside class="terms-sidebar" aria-label="协议栏目导航">
+      <p class="terms-sidebar-kicker">协议中心</p>
+      <nav class="terms-nav" role="tablist" aria-label="协议切换">
+        <button type="button" class="terms-nav-btn is-active" id="tab-terms" role="tab" aria-selected="true" aria-controls="panel-terms" data-doc="terms">
+          <span class="terms-nav-title">服务条款</span>
+        </button>
+        <button type="button" class="terms-nav-btn" id="tab-privacy" role="tab" aria-selected="false" aria-controls="panel-privacy" data-doc="privacy">
+          <span class="terms-nav-title">隐私权政策</span>
+        </button>
+      </nav>
+
+      <div class="terms-toc" id="terms-toc">
+        <p class="terms-toc-title">本页目录</p>
+        <ul id="terms-toc-list"></ul>
+      </div>
+    </aside>
+
+    <main class="terms-content">
+      <!-- ==================== 服务条款 ==================== -->
+      <article id="panel-terms" class="terms-article" role="tabpanel" aria-labelledby="tab-terms" data-doc-panel="terms">
+        <span id="terms" class="terms-anchor" aria-hidden="true"></span>
+        <header class="terms-doc-header">
+          <p class="terms-doc-kicker">GPAway 协议中心 · 公开文档</p>
+          <h1>GPAway 服务条款</h1>
+          <p class="terms-doc-meta">最后更新：2026年12月7日</p>
+        </header>
+
+        <div class="terms-callout">
+          <strong>平台独立性与非官方声明：</strong><a href="https://gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway</a> 是由独立开发者团队运营维护的个人学业规划辅助平台，面向温州肯恩大学（Wenzhou-Kean University）学生提供非官方学业记录与测算工具。GPAway 与温州肯恩大学、美国肯恩大学（Kean University）及其注册办、教务部门、学院、信息安全部门或其他任何官方机构均无隶属、合作、委托、赞助或背书关系。平台内出现的学校名称、课程编号、学分规则与培养计划仅用于说明服务对象与参考来源，所有测算与展示结果仅供个人学习参考，不构成学校官方成绩单、选课批准、学籍凭证、收费通知、毕业资格认定或升学录取承诺。
+        </div>
+
+        <section id="terms-acceptance" class="terms-section">
+          <h2>一、协议接受、定义与适用对象</h2>
+          <p>1.1 <strong>协议效力与同意方式：</strong>本《服务条款》（以下简称“本条款”）构成您与 GPAway 独立开发者团队（以下简称“GPAway”或“我们”）之间具有法律约束力的协议。新用户注册账号或首次通过第三方身份服务登录前，必须在站内协议弹窗中阅读本条款与<a href="/legal/privacy">《隐私权政策》</a>，并主动勾选确认同意后方可完成注册或使用服务。仅浏览公开协议页面不视为同意；若您不同意本条款任何内容，请勿注册或继续使用本服务。</p>
+          <p>1.2 <strong>核心定义：</strong>“本服务”指通过 <a href="https://gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway</a>、<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway 隐私门户</a>及配套原版浏览器扩展提供的个人学业规划与数据权利服务；“用户”或“您”指注册、登录或以其他方式使用本服务的自然人；“用户内容”指您在平台内主动录入、导入、编辑或上传的课程记录、成绩、学业规划、自定义名称与头像等个人数据。</p>
+          <p>1.3 <strong>适用对象与资格：</strong>本服务面向年满 16 周岁、具备相应民事行为能力的高校在读学生及学习者。若您未满 18 周岁，应在监护人知情并同意的前提下使用本服务。</p>
+        </section>
+
+        <section id="terms-scope" class="terms-section">
+          <h2>二、服务范围、免费说明与非官方边界</h2>
+          <p>2.1 <strong>核心功能：</strong>GPAway 提供美方与中方课程记录管理、GPA 与学分进度测算、专业培养方案与辅修要求对照、官方公开课程资料参考、个人学业记录云端同步以及通过<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">隐私门户</a>办理数据导出与账号删除等功能。</p>
+          <p>2.2 <strong>与学校教务系统的差异与最终核实责任：</strong>平台整理的培养方案、通识教育清单、辅修要求及先修课对照虽力求准确，但可能因校方政策调整、不同入学年级适用目录差异、课程替代、转学分、学分豁免、等效课认定、重修成绩替换、Pass/Fail 或 Incomplete 课程规则以及跨学期安排而与学校正式教务记录存在偏差。在办理正式选课、退课、转专业、辅修申报或毕业审核前，您必须以温州肯恩大学官方最新文件及注册办、学术导师的正式答复为准，并独立承担核实责任。</p>
+          <p>2.3 <strong>仅限个人记录，不写入校方系统：</strong>您在 GPAway 内进行的任何课程录入、成绩模拟、学分规划或专业切换均仅保存于 GPAway 个人账号与本地缓存中，绝不会同步、提交或写入温州肯恩大学或美国肯恩大学的官方教务系统。</p>
+          <p>2.4 <strong>当前免费与未上线功能声明：</strong>GPAway 当前向用户免费提供全部已上线功能，未推出任何付费订阅、配额售卖或自动扣费服务，亦未上线任何 AI 对话、AI 决策分析或 AI 模型训练功能。接受本条款不构成任何扣费授权。若未来推出付费服务或新功能，我们将在正式上线前另行公布费用标准、退订规则与补充条款，并在依法需要时重新征得您的明示同意。</p>
+        </section>
+
+        <section id="terms-account" class="terms-section">
+          <h2>三、账号注册、登录方式与安全责任</h2>
+          <p>3.1 <strong>可用登录方式：</strong>GPAway 目前支持通过<strong>个人电子邮箱（密码或一次性邮箱验证码）</strong>及 <strong>Google 账号</strong>注册或登录。界面中预留展示的 <strong>Microsoft 登录与 Apple 登录目前暂未开放</strong>，我们不对该等未开放登录方式的接入进度或可用性作出承诺。</p>
+          <p>3.2 <strong>入口权限边界：</strong><a href="https://gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway</a> 提供登录与新用户注册入口；<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway 隐私门户</a>仅面向已注册账号提供身份验证，不开放新用户注册；账号暂停说明页仅在用户登录且账号确处于暂停状态时方可进入。<a href="/legal/terms">协议中心</a>无需登录即可公开查阅。</p>
+          <p>3.3 <strong>凭证保管与操作归责：</strong>您应使用本人合法控制的电子邮箱或 Google 账号，确保注册信息真实有效，并妥善保管密码、一次性验证码及登录设备。凡通过您的账号及有效会话发出的操作，均视为您的本人行为并由您承担相应后果。通过第三方 OAuth 登录的账号不支持在设置中直接修改绑定邮箱。GPAway 团队绝不会以任何形式向您索取学校教务密码、邮箱密码或一次性验证码。</p>
+        </section>
+
+        <section id="terms-major-change" class="terms-section">
+          <h2>四、专业更换频次限制与自动保护</h2>
+          <p>4.1 为防范批量抓取各专业培养计划、恶意刷取接口或异常自动化行为，GPAway 对账号内的专业更换操作实施服务端强校验与频次限制。</p>
+          <div class="terms-highlight-box">
+            <strong>专业更换自动暂停规则：</strong>每次更换专业均须通过注册邮箱 6 位一次性验证码核验，并由服务端原子化记录。若同一账号在<strong>滚动 30 天内第 3 次提交经验证的更换专业请求</strong>，自动化风控系统将立即暂停该账号；当次更换不会生效，您原有保存的课程与成绩数据保持完整不受清除。
+          </div>
+          <p>4.2 频次统计与风控判定完全由服务端执行，因网络抖动造成的重复提交不会重复计次。所有频次限制以本条款为准。</p>
+        </section>
+
+        <section id="terms-aup" class="terms-section">
+          <h2>五、可接受使用政策与禁止行为</h2>
+          <p>您承诺严格遵守适用法律法规、校方合理信息安全规定及本条款。以下行为均明确禁止，一经自动化风控检测到或经人工核实，GPAway 有权不经事先通知立即采取限流、终止会话、限制功能、<strong>暂停账号</strong>或永久终止服务等措施：</p>
+          <ul>
+            <li><strong>高频异常更换专业：</strong>滚动 30 天内提交第 3 次经验证的专业更换请求，触发自动化暂停保护。</li>
+            <li><strong>自动化抓取与资源滥用：</strong>使用爬虫、脚本、无头浏览器、外挂或高频/并发/批量请求抓取培养方案、课程资料，或恶意消耗服务器、数据库及邮件投递额度。</li>
+            <li><strong>篡改或滥用配套扩展：</strong>对 GPAway 原版浏览器扩展或前端代码进行反编译、拆解、修改、重新打包、注入脚本、剥离只读限制，或冒充官方版本分发改装扩展及凭证窃取工具。</li>
+            <li><strong>窃取或传播非公开信息：</strong>绕过身份验证或访问控制，利用网页源代码、隐藏字段或接口收集、保存、出售、传输或公开他人的学号、姓名、成绩、课表、邮箱或登录凭证。</li>
+            <li><strong>干扰教务系统与抢课行为：</strong>利用本平台或关联脚本从事自动抢课、自动退课、占课、囤积或倒卖课程名额、并发冲击校方教务系统或破坏公平选课秩序。</li>
+            <li><strong>伪造官方文件与学术不端：</strong>将 GPAway 模拟或录入生成的 GPA、学分、课程记录截图或导出文件冒充学校正式成绩单、在读证明或毕业材料，用于骗取选课资格、奖学金、实习或升学录取。</li>
+            <li><strong>账号共享与商业转售：</strong>出售、出租、出借、转让或多人共用个人账号，或利用本平台从事有偿代排课、代抢课、代查成绩及未经授权的商业转售。</li>
+            <li><strong>恶意攻击与接口滥用：</strong>未经授权进行漏洞扫描、渗透测试、暴力破解、撞库、高频恶意触发验证码、伪造请求头，或反复恶意提交虚假申诉、骚扰客服与滥用导出接口。</li>
+          </ul>
+        </section>
+
+        <section id="terms-ip" class="terms-section">
+          <h2>六、知识产权与用户内容许可</h2>
+          <p>6.1 <strong>平台知识产权：</strong>GPAway 平台（包括但不限于网站界面设计、图形徽标、前端与后端代码、结构化整理逻辑、文档与商标标识）的所有权利、所有权与知识产权均归 GPAway 独立开发者团队或其合法权利人所有。除本条款明确授予的个人非商业使用许可外，您不得复制、修改、分发、出租、反向工程或创建衍生作品。</p>
+          <p>6.2 <strong>用户内容所有权与有限许可：</strong>您对自己在平台内录入或导入的个人学业数据及上传的自定义头像保留完整所有权。为向您提供存储、多端同步、GPA 测算、数据导出及账号安全保障，您授予 GPAway 一项非排他、免许可费、仅限于提供和维护本服务所必需范围内的托管、处理与展示许可；该许可在您永久删除账号或相应数据后终止（依法必须保留的匿名审计或安全日志除外）。</p>
+        </section>
+
+        <section id="terms-enforcement" class="terms-section">
+          <h2>七、风控检测、账号暂停、复核与严重违规报告</h2>
+          <p>7.1 <strong>自动暂停与人工暂停：</strong>除前述 30 天内第 3 次更换专业触发自动化暂停外，如管理员经核查发现账号存在违反本条款或危及平台安全的行为，亦有权手动暂停该账号。账号暂停时系统将向您的注册邮箱发送通知，且暂停期间您原有保存的云端学业数据保持安全，不会被自动清除。</p>
+          <p>7.2 <strong>暂停期间的法定与数据权利：</strong>在账号暂停期间或无法访问 GPAway 账户时，您仍可查阅<a href="/legal/terms">协议中心</a>、按站内暂停提示或联系 <a href="mailto:support@gpaway.cn">support@gpaway.cn</a> 申请复核，以及随时访问<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway 隐私门户</a>申请导出个人学业数据或完成邮箱验证后永久删除账号。</p>
+          <p>7.3 <strong>人工复核流程：</strong>如您认为账号暂停属于误判，可在账号暂停期间按站内提示或联系 <a href="mailto:support@gpaway.cn">support@gpaway.cn</a> 提交复核说明。同一暂停记录在审核完成前不可重复提交；GPAway 团队成员将结合您的说明与必要活动日志进行人工审核（通常约需 <strong>3 天</strong>），并通过邮件通知批准或拒绝结果。</p>
+          <div class="terms-highlight-box">
+            <strong>严重违规报告权与安全日志留存：</strong>自动化暂停仅属预防性保护措施，本身不直接等同于严重违规定性。如经人工复核并掌握可靠证据，确认用户实施了<strong>严重违规行为</strong>（包括窃取或传播他人非公开学业记录与登录凭证、伪造校方正式文件用于欺诈、组织批量抢课或倒卖名额并严重影响教学秩序、恶意攻击校方教务系统或 GPAway 导致服务中断、或散布窃密恶意插件），<strong>GPAway 保留在法律允许范围内向温州肯恩大学注册办、信息安全部门、学生事务部门或相关主管机关报告的权利</strong>，且仅披露核实与止损所必需的最少信息。<br><br>
+            为支持风控审计、人工复核与安全事件溯源，<strong>与登录安全、风控触发、账号暂停、复核审核相关的操作日志可能被保留 30 天或更长时间</strong>；涉及争议处理或法定义务的记录可延长保留至处理完毕或法定期限届满。
+          </div>
+        </section>
+
+        <section id="terms-privacy-ref" class="terms-section">
+          <h2>八、隐私保护、数据导出与账号删除</h2>
+          <p>8.1 我们如何收集、使用、存储、共享及保护您的个人信息，均受<a href="/legal/privacy">《GPAway 隐私权政策》</a>及<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">《隐私门户说明》</a>约束；该等文件构成本条款不可分割的组成部分。</p>
+          <p>8.2 您可随时通过<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway 隐私门户</a>提交个人学业数据导出请求（私有存储保留 7 天，单次签发 15 分钟有效下载链接）或经邮箱 6 位验证码校验及二次确认后永久删除账号。账号删除<strong>不可撤销</strong>，删除后云端学业记录、申诉与导出文件将被永久清除；若曾绑定 Google 登录，系统将优先尝试调用 Google 官方接口撤销授权，并向您如实反馈结果。</p>
+        </section>
+
+        <section id="terms-third-party" class="terms-section">
+          <h2>九、第三方服务与外部链接</h2>
+          <p>9.1 本服务依托 Supabase（数据库与身份认证）、Vercel（托管与网络加速）、Resend（事务性邮件收发）及 Google Identity Services（可选登录）等第三方基础设施运行。该等服务各自受其独立条款与隐私政策约束。</p>
+          <p>9.2 平台中包含的指向温州肯恩大学官网、美国肯恩大学官网、<a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理</a>或其他第三方网站的链接仅为便利提供。GPAway 不控制亦不对任何第三方服务或网站的可用性、内容准确性、安全性或隐私实践承担责任。</p>
+        </section>
+
+        <section id="terms-disclaimer" class="terms-section">
+          <h2>十、免责声明与责任限制</h2>
+          <p>10.1 <strong>按“现状”与“可用”提供：</strong>在适用法律允许的最大范围内，本服务严格按“现状（AS IS）”和“可用（AS AVAILABLE）”基础提供，不附带任何明示、默示或法定的担保，包括但不限于适销性、特定用途适用性、不侵权、持续不中断、绝对安全、零错误或与校方最新教务细则完全一致的担保。</p>
+          <p>10.2 <strong>学业与决策结果免责：</strong>本平台生成的 GPA 测算、学分统计、先修课对照与毕业进度提示仅供个人参考，不构成任何官方或专业意见。因校方规则变更、培养计划更新、个人录入失误、扩展读取差异或本地缓存清理导致的任何选课失误、学分遗漏、延期毕业、奖学金或升学申请损失，均由您自行核对并承担。</p>
+          <p>10.3 <strong>间接损害排除：</strong>在法律允许的最大范围内，GPAway 及运营团队在任何情况下均不对因使用或无法使用本服务而产生的任何间接性、附带性、特殊性、结果性或惩罚性损害（包括但不限于利润损失、数据丢失、学业机会损失、商誉损害或其他无形损失）承担赔偿责任，即使我们已被告知发生此类损害的可能性。</p>
+          <p>10.4 <strong>赔偿责任上限：</strong>在适用法律允许的最大范围内，无论基于合同、侵权（含过失）或其他任何法律理论，GPAway 就与本服务或本条款相关的全部索赔所承担的累计赔偿总额，<strong>不超过您在引起索赔的事件发生前十二（12）个月内就使用本服务实际向 GPAway 支付的费用总额（鉴于本服务当前免费，该上限为人民币 0 元）</strong>。依法不得排除或限制的强制性责任除外。</p>
+        </section>
+
+        <section id="terms-indemnity" class="terms-section">
+          <h2>十一、用户赔偿与不可抗力</h2>
+          <p>11.1 <strong>赔偿义务：</strong>如因您违反本条款、违反适用法律法规、侵犯第三方合法权益、滥用配套扩展或伪造学业材料而导致 GPAway 及其运营团队遭受任何第三方索赔、行政处罚、损失、合理律师费或抗辩支出，您同意向我们作出赔偿并使我们免受损害。</p>
+          <p>11.2 <strong>不可抗力：</strong>因自然灾害、疫情、战争、政府或校方政策变动、基础电信故障、第三方云/邮件/认证服务中断、大规模网络攻击或其他超出我们合理控制范围的事件导致服务中断、延迟或数据同步失败的，GPAway 不承担违约或赔偿责任。</p>
+        </section>
+
+        <section id="terms-termination" class="terms-section">
+          <h2>十二、协议期限、终止、变更与法律适用</h2>
+          <p>12.1 <strong>期限与终止：</strong>本条款自您同意之日起持续有效，直至您通过<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">隐私门户</a>永久删除账号，或我们因您严重违反本条款而永久终止您的访问权限。本条款中关于知识产权、免责声明、责任限制、赔偿、安全日志留存及法律适用的条款在协议终止后继续有效。</p>
+          <p>12.2 <strong>条款修订：</strong>当服务范围、数据处理、风控规则或重要权利义务发生实质变更时，我们将更新本页“最后更新”日期，并通过站内提示或邮件通知。新条款原则上不追溯适用于生效前的行为；若您不同意修订内容，可停止使用本服务并通过<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">隐私门户</a>导出数据或删除账号。</p>
+          <p>12.3 <strong>可分割性与完整协议：</strong>如本条款任何条款被有管辖权的机构认定为无效或不可执行，该条款应在最小必要范围内进行修正或剔除，其余条款继续完全有效。本条款连同<a href="/legal/privacy">《隐私权政策》</a>及<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">《隐私门户说明》</a>构成您与 GPAway 之间就本服务的完整协议，取代此前一切口头或书面约定。我们未立即行使某项权利不构成对该权利的放弃。</p>
+          <p>12.4 <strong>适用法律与争议解决：</strong>本条款的订立、效力、解释与履行均适用<strong>中华人民共和国法律</strong>（不含冲突法规则）。因本条款或本服务引发的任何争议，双方应首先通过友好协商解决；协商不成的，任何一方均可向有管辖权的人民法院提起诉讼。</p>
+          <p>12.5 <strong>联系方式：</strong>技术支持、安全报告与账号复核请联系 <a href="mailto:support@gpaway.cn">support@gpaway.cn</a>；隐私与个人信息权利事务请联系 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>。</p>
+        </section>
+      </article>
+
+      <!-- ==================== 隐私权政策 ==================== -->
+      <article id="panel-privacy" class="terms-article" role="tabpanel" aria-labelledby="tab-privacy" data-doc-panel="privacy" hidden>
+        <span id="privacy" class="terms-anchor" aria-hidden="true"></span>
+        <header class="terms-doc-header">
+          <p class="terms-doc-kicker">GPAway 协议中心 · 公开文档</p>
+          <h1>GPAway 隐私权政策</h1>
+          <p class="terms-doc-meta">最后更新：2026年12月7日</p>
+        </header>
+
+        <div class="terms-callout">
+          <strong>数据最小化与零商业出售承诺：</strong><a href="https://gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway</a> 是面向温州肯恩大学学生的独立个人学业规划平台，与温州肯恩大学及美国肯恩大学无隶属或官方授权关系。我们严格遵循合法、正当、必要和最小化原则，仅收集实现身份认证、学业同步、账号安全与隐私权利响应所必需的信息。我们<strong>绝不出售</strong>您的个人信息，不投放第三方商业广告，不部署广告追踪像素，亦不将您的数据用于任何 AI 模型训练。
+        </div>
+
+        <section id="privacy-inventory" class="terms-section">
+          <h2>一、我们收集的个人信息清单与处理依据</h2>
+          <p>基于对 GPAway 全站前后端接口与数据库的真实盘点，我们仅收集以下必要类别的个人信息：</p>
+          <div class="terms-table-wrap">
+            <table class="terms-table">
+              <thead>
+                <tr>
+                  <th>数据类别</th>
+                  <th>具体信息字段</th>
+                  <th>收集方式</th>
+                  <th>处理目的</th>
+                  <th>法律依据</th>
+                  <th>保存期限</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>账号与身份信息</strong></td>
+                  <td>电子邮箱、系统用户 ID（UUID）、加密密码摘要、邮箱验证状态、登录方式（邮箱 / Google）、协议同意时间与版本</td>
+                  <td>用户注册、登录或协议确认时主动提供 / 系统生成</td>
+                  <td>账号创建、身份认证、会话维护与合规留证</td>
+                  <td>履行服务合同必需 / 取得明示同意</td>
+                  <td>账号存续期间；永久删除账号后立即清除</td>
+                </tr>
+                <tr>
+                  <td><strong>个人学业规划数据</strong></td>
+                  <td>课程编号、名称、学期、学分、修读状态、成绩、GPA 规则、专业与辅修规划、可选自定义显示名与头像</td>
+                  <td>用户在站内手动录入、编辑、上传或通过原版离线扩展主动导入</td>
+                  <td>GPA 测算、学分进度展示、多端云端同步与数据导出</td>
+                  <td>履行服务合同必需</td>
+                  <td>账号存续期间（含暂停期）；删除账号后永久清除</td>
+                </tr>
+                <tr>
+                  <td><strong>安全与登录日志</strong></td>
+                  <td>注册与登录时间戳、登录方式、客户端 IP 地址、浏览器 User-Agent、专业更换时间、风控暂停与复核记录</td>
+                  <td>用户登录、触发敏感操作或提交复核时由服务端自动记录</td>
+                  <td>防范盗号与暴力破解、执行 30 天换专业风控、人工复核与安全溯源</td>
+                  <td>维护系统安全与正当利益 / 履行法定义务</td>
+                  <td>风控、登录与安全日志可能保留 30 天或更长时间；涉及严重违规或争议的保留至处理完毕</td>
+                </tr>
+                <tr>
+                  <td><strong>隐私请求与邮件沟通</strong></td>
+                  <td>数据导出任务状态与私有数据包、删除验证码（5 分钟失效）、您发送至技术支持或隐私事务邮箱的来信及回复记录</td>
+                  <td>用户在<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">隐私门户</a>提交请求或主动发送客服/隐私邮件</td>
+                  <td>响应查阅、导出、删除与客服复核请求</td>
+                  <td>履行法定义务与用户请求</td>
+                  <td>导出文件私有保留 7 天；验证码 5 分钟失效；客服/隐私邮件记录保留至事务处理完毕及合理合规期</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>我们<strong>绝不收集或索取</strong>您的温州肯恩大学教务系统密码、学校邮箱密码、学校登录 Cookie 或银行卡/支付信息。由于 <strong>Microsoft 与 Apple 登录目前暂未开放</strong>，我们当前不从 Microsoft 或 Apple 接收任何用户数据。</p>
+        </section>
+
+        <section id="privacy-google" class="terms-section">
+          <h2>二、Google 登录数据声明（Google API Services User Data Policy）</h2>
+          <div class="terms-highlight-box">
+            <strong>最小权限范围：</strong>当您主动点击“使用 Google 继续”登录 GPAway 时，我们仅向 Google 请求 <code>openid</code> 与 <code>email</code> 两项基础身份权限，仅用于获取您的 Google 唯一身份标识（<code>sub</code>）及电子邮箱地址。我们<strong>不请求</strong>您的 Google 姓名、头像、通讯录、云端硬盘、日历或 Gmail 数据。
+          </div>
+          <p>2.1 <strong>严格限定用途：</strong>从 Google 获取的身份标识与邮箱仅用于创建/登录 GPAway 账号、识别账号归属以及发送必要的账号安全与服务状态邮件。</p>
+          <p>2.2 <strong>遵守 Limited Use 要求：</strong>GPAway 对从 Google API 获取信息的任何使用与传输，均严格遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>（包括 Limited Use 限制使用要求），绝不用于广告投放、用户画像、数据出售或 AI/机器学习模型训练。</p>
+          <p>2.3 <strong>不长期保存令牌与授权撤销：</strong>GPAway 不请求 Google 离线刷新令牌（<code>refresh_token</code>），不在数据库中长期保存 Google 访问令牌。单次登录获得的短期访问令牌仅存储于浏览器的 <code>HttpOnly; Secure</code> 临时 Cookie 中并自动过期。您永久删除账号时，系统将优先调用 Google 官方 Token Revocation 接口尝试自动撤销授权并如实告知结果；如令牌已过期或未持有，您可前往<a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理</a>手动移除 GPAway（退出 GPAway 登录不等同于撤销 Google 授权）。</p>
+        </section>
+
+        <section id="privacy-academic" class="terms-section">
+          <h2>三、课程及成绩数据的隔离保护</h2>
+          <p>3.1 您录入或导入的课程与成绩记录仅用于向您本人展示、测算 GPA、同步及导出。</p>
+          <p>3.2 <strong>内部访问权限隔离：</strong>授权运维与审核人员在处理复核、数据导出工单或用户来信时，仅能查看对应工单状态、账号基础信息及必要安全日志，<strong>默认无权查阅或下载您的具体课程列表与成绩单内容</strong>。</p>
+          <p>3.3 <strong>无 AI 训练与自动化画像：</strong>GPAway 当前未接入任何大模型对话或分析服务，您的学业数据不会被传输给任何 AI 模型供应商或用于模型训练。</p>
+        </section>
+
+        <section id="privacy-third-party" class="terms-section">
+          <h2>四、第三方服务商与数据共享边界</h2>
+          <p>除以下为维持平台正常运行所必需的受信任基础设施服务商，或法律法规强制要求及严重违规止损报告情形外，我们不会向任何无关第三方出售、出租或共享您的个人信息：</p>
+          <div class="terms-table-wrap">
+            <table class="terms-table">
+              <thead>
+                <tr>
+                  <th>服务商</th>
+                  <th>处理角色与用途</th>
+                  <th>涉及数据</th>
+                  <th>隐私政策</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Supabase</strong></td>
+                  <td>数据处理者：云端数据库（Postgres + RLS）、身份认证与私有存储桶（区域：<code>ap-northeast-1</code> 日本东京）</td>
+                  <td>账号认证信息、个人学业记录、安全日志、私有导出数据包</td>
+                  <td><a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer">查看隐私政策<svg class="gp-ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></td>
+                </tr>
+                <tr>
+                  <td><strong>Vercel</strong></td>
+                  <td>数据处理者：静态站点与无服务器 API 托管、全站 HTTPS/TLS 传输</td>
+                  <td>网络请求元数据（含 IP、User-Agent）及经加密传输的接口载荷</td>
+                  <td><a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">查看隐私政策<svg class="gp-ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></td>
+                </tr>
+                <tr>
+                  <td><strong>Resend</strong></td>
+                  <td>数据处理者：事务性验证码/状态邮件发送，以及技术支持与隐私事务邮箱站内安全收信与回复（区域：<code>ap-northeast-1</code>）</td>
+                  <td>收件邮箱、发件邮箱、邮件主题与正文内容</td>
+                  <td><a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">查看隐私政策<svg class="gp-ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></td>
+                </tr>
+                <tr>
+                  <td><strong>Google Identity Services</strong></td>
+                  <td>独立控制者：仅在您主动选择 Google 登录时提供 OAuth 身份验证</td>
+                  <td><code>openid</code> 身份标识与电子邮箱</td>
+                  <td><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">查看隐私政策<svg class="gp-ext-arrow" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg></a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>发送至 <a href="mailto:support@gpaway.cn">support@gpaway.cn</a> 与 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a> 的邮件均由受保护的站内收件箱直接接收与回复，不再转发至任何第三方个人邮箱，以降低数据扩散风险。</p>
+        </section>
+
+        <section id="privacy-cookies" class="terms-section">
+          <h2>五、Cookie、本地存储与零广告追踪说明</h2>
+          <p>5.1 <strong>仅使用严格必要的技术存储：</strong>GPAway 仅使用维持登录认证与跨页安全所需的 <code>HttpOnly; Secure; SameSite</code> Cookie（如 OAuth 登录状态与临时会话凭证），以及用于缓存学业界面状态与标签页会话隔离的浏览器 <code>localStorage</code> / <code>sessionStorage</code>。</p>
+          <p>5.2 <strong>零分析像素与零跨站追踪：</strong>GPAway 未接入 Google Analytics、Meta Pixel 或任何第三方广告/行为追踪 SDK，不进行跨网站用户行为追踪，亦不向任何广告网络出售或共享您的浏览器标识。</p>
+        </section>
+
+        <section id="privacy-transfer" class="terms-section">
+          <h2>六、跨境数据传输与数据安全措施</h2>
+          <p>6.1 <strong>跨境存储与传输：</strong>为保障全球访问稳定性与云端可用性，您的账号与学业数据托管于位于日本东京（<code>ap-northeast-1</code>）的 Supabase 与 Resend 基础设施，并经由 Vercel 边缘网络提供服务。我们通过全链路 HTTPS/TLS 加密、最小化字段传输及访问控制保障跨境传输安全。</p>
+          <p>6.2 <strong>实际实施的安全防护：</strong></p>
+          <ul>
+            <li>全站强制 HTTPS 加密通信，配置 <code>X-Content-Type-Options</code>、<code>Referrer-Policy</code> 等安全响应头；</li>
+            <li>数据库核心业务表全部启用 Postgres 行级安全策略（RLS），用户仅能访问自身数据，且暂停账号由数据库策略强制阻断 GPAway 学业数据读写；</li>
+            <li>敏感高危操作（更换专业、永久删除账号等）强制要求注册邮箱 6 位一次性验证码（5 分钟失效）与二次确认；</li>
+            <li>数据导出文件统一存放于非公开私有存储桶（Private Storage Bucket），禁止公开直链，仅由服务端验证本人身份后签发 15 分钟有效签名链接；</li>
+            <li>后台运维入口实行独立强密码认证、暴力破解频次限制与会话隔离。</li>
+          </ul>
+          <p>6.3 尽管我们采取了合理的行业通行防护措施，但互联网传输与电子存储无法保证绝对安全。若不幸发生可能危及您个人信息安全的事件，我们将依法及时采取补救措施并通过站内公告或注册邮箱通知您。</p>
+        </section>
+
+        <section id="privacy-retention" class="terms-section">
+          <h2>七、保存期限与账号删除后的处理</h2>
+          <p>7.1 账号存续期间（含暂停期间），您的学业规划数据将持续保留以便使用、复核或导出。</p>
+          <p>7.2 个人数据导出文件在私有存储桶中保留 <strong>7 天</strong>后自动失效；单次下载链接有效期为 <strong>15 分钟</strong>；一次性邮箱验证码有效期为 <strong>5 分钟</strong>。</p>
+          <p>7.3 登录 IP、风控拦截、账号暂停及复核审核等安全合规日志可能保留 <strong>30 天或更长时间</strong>，并在目的达成或法定期限届满后删除或匿名化。</p>
+          <p>7.4 经您主动完成邮箱验证并确认永久删除账号后，系统将立即不可逆地清除您的账号记录、云端学业数据、复核记录、历史导出任务及私有存储文件，仅留存不含邮箱、不含课程成绩与个人身份信息的匿名删除审计记录（删除时间与 Google 撤销状态）。</p>
+        </section>
+
+        <section id="privacy-rights" class="terms-section">
+          <h2>八、您的个人信息权利、未成年人保护与联系方式</h2>
+          <p>8.1 <strong>您的法定权利（适用中国《个人信息保护法》、GDPR 及 CCPA/CPRA 原则）：</strong>您依法享有以下权利，我们不会因您行使隐私权利而对您采取歧视性对待：</p>
+          <ul>
+            <li><strong>查阅与更正权：</strong>登录 <a href="https://gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway</a> 随时查看、修改或删除您的课程记录与个人设置；</li>
+            <li><strong>数据可携带与导出权：</strong>随时（含账号暂停或无法访问 GPAway 时）访问<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway 隐私门户</a>申请导出完整结构化 JSON 个人学业数据；</li>
+            <li><strong>删除权与撤回同意权：</strong>随时通过<a href="https://privacy.gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway 隐私门户</a>永久删除账号，或前往<a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理</a>撤销第三方授权；</li>
+            <li><strong>自动化决策说明与人工复核权：</strong>若您因自动化风控触发账号暂停，有权按站内提示或联系 <a href="mailto:support@gpaway.cn">support@gpaway.cn</a> 申请人工复核并获取处理结果；</li>
+            <li><strong>拒绝出售/共享声明（CCPA/CPRA）：</strong>GPAway 从不出售您的个人信息，亦不用于跨上下文行为广告。</li>
+          </ul>
+          <p>8.2 <strong>未成年人保护：</strong>本服务面向高校学生，不面向未满 14 周岁的儿童提供服务，亦不会故意收集儿童个人信息。如监护人发现我们意外收集了未满 14 周岁儿童的信息，请联系 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>，我们核实后将立即删除。</p>
+          <p>8.3 <strong>政策更新与联系渠道：</strong>本政策如有重大变更，我们将更新页面顶部的“最后更新”日期并通过站内提示或邮件告知。任何隐私咨询、权利请求或安全报告请发送至 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>（技术支持与复核：<a href="mailto:support@gpaway.cn">support@gpaway.cn</a>），我们将在 15 个工作日内（或适用法律规定的更短期限内）核实并回复。</p>
+        </section>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('[data-doc]');
+      const panels = document.querySelectorAll('[data-doc-panel]');
+      const tocList = document.getElementById('terms-toc-list');
+      let currentSections = [];
+      let currentTocLinks = new Map();
+
+      function setActiveToc(id) {
+        currentTocLinks.forEach((link, key) => {
+          link.classList.toggle('is-active', key === id);
+        });
+      }
+
+      function updateTocOnScroll() {
+        if (!currentSections.length) return;
+        const offset = 130;
+        let activeId = currentSections[0].id;
+        for (const sec of currentSections) {
+          const rect = sec.getBoundingClientRect();
+          if (rect.top <= offset) activeId = sec.id;
+          else break;
+        }
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+          activeId = currentSections[currentSections.length - 1].id;
+        }
+        setActiveToc(activeId);
+      }
+
+      function buildToc(docKey) {
+        const panel = document.querySelector(`[data-doc-panel="${docKey}"]`);
+        if (!panel || !tocList) return;
+        tocList.innerHTML = '';
+        currentTocLinks.clear();
+        currentSections = Array.from(panel.querySelectorAll('.terms-section[id]'));
+        currentSections.forEach((sec, idx) => {
+          const h2 = sec.querySelector('h2');
+          if (!h2) return;
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = '#' + sec.id;
+          a.textContent = h2.textContent;
+          if (idx === 0) a.classList.add('is-active');
+          a.addEventListener('click', () => setActiveToc(sec.id));
+          li.appendChild(a);
+          tocList.appendChild(li);
+          currentTocLinks.set(sec.id, a);
+        });
+        updateTocOnScroll();
+      }
+
+      function activateDoc(docKey, updateUrl = false) {
+        const target = docKey === 'privacy' ? 'privacy' : 'terms';
+        tabs.forEach(btn => {
+          const active = btn.dataset.doc === target;
+          btn.setAttribute('aria-selected', String(active));
+          btn.classList.toggle('is-active', active);
+        });
+        panels.forEach(panel => {
+          panel.hidden = panel.dataset.docPanel !== target;
+        });
+        buildToc(target);
+        document.title = (target === 'privacy' ? '隐私权政策' : '服务条款') + ' · GPAway 协议中心';
+        if (updateUrl) {
+          history.replaceState(null, '', target === 'privacy' ? '/legal/privacy' : '/legal/terms');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+
+      function syncFromLocation() {
+        const path = (location.pathname || '').toLowerCase();
+        const hash = (location.hash || '').replace(/^#/, '').toLowerCase();
+        if (path.includes('privacy') || hash === 'privacy' || hash.startsWith('privacy-')) activateDoc('privacy', false);
+        else activateDoc('terms', false);
+        if (hash) {
+          requestAnimationFrame(() => {
+            const el = document.getElementById(hash);
+            if (el) {
+              el.scrollIntoView({ behavior: 'auto', block: 'start' });
+              if (currentTocLinks.has(hash)) setActiveToc(hash);
+            }
+          });
+        }
+      }
+
+      tabs.forEach(btn => btn.addEventListener('click', () => activateDoc(btn.dataset.doc, true)));
+      window.addEventListener('hashchange', syncFromLocation);
+      window.addEventListener('scroll', updateTocOnScroll, { passive: true });
+      syncFromLocation();
+    })();
+  </script>
+</body>
+</html>

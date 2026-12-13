@@ -1,0 +1,41 @@
+(() => {
+  const formatDate = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZone: 'Asia/Shanghai' });
+
+  /** 将同一份发布正文应用到公开页面和主站协议弹窗，保留章节锚点。 */
+  function render(root, document, updateLabel) {
+    if (!root || !document?.revision) return;
+    for (const [id, html] of Object.entries(document.blocks)) {
+      const node = id === 'intro' ? root.querySelector('.terms-callout') :
+        root.querySelector('[data-legal-block="' + CSS.escape(id) + '"], #' + CSS.escape(id));
+      if (!node) continue;
+      node.innerHTML = html;
+      const heading = node.querySelector('h2');
+      if (heading) {
+        for (const link of window.document.querySelectorAll('.terms-toc a[href="#' + CSS.escape(id) + '"]')) {
+          link.textContent = heading.textContent;
+        }
+      }
+    }
+    if (updateLabel) updateLabel.textContent = '最后更新：' + formatDate.format(new Date(document.updated_at));
+  }
+
+  window.GPAwayLegalReady = (async () => {
+    const response = await fetch('/api/legal-documents', { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    if (!response.ok) throw new Error('协议加载失败');
+    const { documents } = await response.json();
+    const targets = { terms: 'panel-terms', privacy: 'panel-privacy', portal: 'privacy-policy-article' };
+    for (const [key, id] of Object.entries(targets)) {
+      const root = document.getElementById(id);
+      render(root, documents[key], root?.querySelector('.terms-doc-meta'));
+    }
+    const modal = document.getElementById('agreement-dialog');
+    if (modal) {
+      const sections = modal.querySelectorAll('.agreement-full-doc');
+      render(sections[0], documents.terms);
+      render(sections[1], documents.privacy);
+      const newest = [documents.terms, documents.privacy].filter(item => item.revision)
+        .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0];
+      if (newest) modal.querySelector('.kicker').textContent = '最后更新：' + formatDate.format(new Date(newest.updated_at));
+    }
+  })().catch(() => {});
+})();

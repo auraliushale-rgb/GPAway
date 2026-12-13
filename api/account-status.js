@@ -1,0 +1,182 @@
+/**
+ * 账号状态查询与登录日志记录接口（GET / POST /api/account-status）
+ * GET：返回当前登录用户的协议版本、暂停状态与最近申诉记录；
+ * POST：通过后端 Service Role 记录登录/注册审计日志与城市级地理位置。
+ */
+const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
+
+/**
+ * 解析账号暂停原因字段，区分自动频繁换专业暂停与管理员人工暂停。
+ * @param {string} rawReason 数据库中存储的原始暂停原因
+ * @returns {{type: 'repeat_major_change'|'manual_admin', detail: string|null}}
+ */
+function parseSuspensionReason(rawReason) {
+  const raw = String(rawReason || '');
+  if (raw === 'repeat_major_change') {
+    return { type: 'repeat_major_change', detail: null };
+  }
+  if (raw.startsWith('manual_admin:')) {
+    return { type: 'manual_admin', detail: raw.slice('manual_admin:'.length).trim() || null };
+  }
+  if (raw === 'manual_admin') {
+    return { type: 'manual_admin', detail: null };
+  }
+  return { type: 'manual_admin', detail: raw || null };
+}
+
+/**
+ * 识别当前用户的主要登录渠道（google / apple / microsoft / email）。
+ * @param {object} user Supabase 用户对象
+ * @returns {string} 登录方式标识
+ */
+function detectProvider(user) {
+  const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [];
+  const primary = user.app_metadata?.provider || '';
+  if (primary === 'google' || (providers.includes('google') && !providers.includes('email'))) return 'google';
+  if (primary === 'apple') return 'apple';
+  if (primary === 'azure') return 'microsoft';
+  return 'email';
+}
+
+/**
+ * 判断给定 IP 地址是否为本地回环或内网私有地址。
+ * @param {string} ip IP 地址字符串
+ * @returns {boolean} 是否为私有/内网 IP
+ */
+function isPrivateIp(ip) {
+  const s = String(ip || '').trim();
+  if (!s || s === 'unknown' || s === '::1' || s === '127.0.0.1') return true;
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|fe80:|fc00:|fd00:)/i.test(s)) return true;
+  return false;
+}
+
+/**
+ * 从 Vercel 边缘请求头提取国家、地区与城市信息作为地理位置兜底。
+ * @param {object} request HTTP 请求对象
+ * @returns {string} 拼接后的地理位置文本
+ */
+function formatVercelGeoHeader(request) {
+  const safeDecode = (v) => {
+    if (!v) return '';
+    try { return decodeURIComponent(String(v)).trim(); } catch { return String(v).trim(); }
+  };
+  const country = safeDecode(request.headers['x-vercel-ip-country']);
+  const region = safeDecode(request.headers['x-vercel-ip-country-region']);
+  const city = safeDecode(request.headers['x-vercel-ip-city']);
+  const parts = [country, region, city].filter(Boolean);
+  return parts.length ? parts.join(' · ') : '';
+}
+
+/**
+ * 解析公网 IP 的中文城市级地理位置，超时或失败时降级使用 Vercel Geo 请求头。
+ * @param {string} ip 客户端 IP
+ * @param {object} request HTTP 请求对象
+ * @returns {Promise<string|null>} 地理位置字符串或 null
+ */
+async function resolveCityLocation(ip, request) {
+  if (!isPrivateIp(ip)) {
+    try {
+      const res = await fetch(
+        `http://ip-api.com/json/${encodeURIComponent(ip)}?lang=zh-CN&fields=status,country,regionName,city`,
+        { signal: AbortSignal.timeout(2200) }
+      );
+      if (res.ok) {
+        const d = await res.json().catch(() => null);
+        if (d && d.status === 'success') {
+          const parts = [d.country, d.regionName, d.city].filter((p, i, arr) => p && arr.indexOf(p) === i);
+          if (parts.length) return parts.join(' · ');
+        }
+      }
+    } catch {}
+  }
+  return formatVercelGeoHeader(request) || null;
+}
+
+/**
+ * 处理账号状态查询（GET）与登录审计日志写入（POST）。
+ * @param {object} request HTTP 请求对象
+ * @param {object} response HTTP 响应对象
+ */
+module.exports = async function accountStatus(request, response) {
+  applyCors(request, response, 'GET, POST, OPTIONS');
+  if (request.method === 'OPTIONS') return response.status(204).end();
+  if (!['GET', 'POST'].includes(request.method)) {
+    response.setHeader('Allow', 'GET, POST, OPTIONS');
+    return response.status(405).end();
+  }
+
+  const authResult = await getAuthenticatedUser(request);
+  if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
+  const { user, env } = authResult;
+
+  if (request.method === 'POST') {
+    try {
+      const requested = request.body?.eventType === 'register' ? 'register' : 'login';
+      const ipAddress = getClientIp(request);
+      const userAgent = String(request.headers['user-agent'] || '').slice(0, 300);
+      const location = await resolveCityLocation(ipAddress, request);
+
+      const rpcRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_record_login_log', {
+        method: 'POST',
+        body: {
+          p_user_id: user.id,
+          p_email: user.email,
+          p_event_type: requested,
+          p_provider: detectProvider(user),
+          p_ip_address: ipAddress,
+          p_location: location,
+          p_user_agent: userAgent
+        }
+      });
+      const inserted = rpcRes.ok ? await rpcRes.json().catch(() => true) : false;
+      return response.json({ ok: true, deduped: !inserted });
+    } catch {
+      return response.json({ ok: false });
+    }
+  }
+
+  try {
+    const [suspRes, appealRes] = await Promise.all([
+      supabaseRest(
+        env,
+        `/rest/v1/gpaway_account_suspensions?user_id=eq.${encodeURIComponent(user.id)}&released_at=is.null&order=suspended_at.desc&limit=1`
+      ),
+      supabaseRest(
+        env,
+        `/rest/v1/gpaway_appeals?user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=5`
+      )
+    ]);
+
+    const suspensions = suspRes.ok ? await suspRes.json() : [];
+    const activeSuspension = Array.isArray(suspensions) ? suspensions[0] || null : null;
+    const appeals = appealRes.ok ? await appealRes.json() : [];
+    const latestAppeal = Array.isArray(appeals) ? appeals[0] || null : null;
+    const googleLinked = Boolean(user.identities?.some(item => item.provider === 'google'));
+
+    const parsed = activeSuspension ? parseSuspensionReason(activeSuspension.reason) : null;
+
+    return response.json({
+      user: {
+        id: user.id,
+        email: user.email,
+        googleLinked,
+        agreementVersion: user.user_metadata?.gpaway_agreement || null,
+        privacyVersion: user.user_metadata?.gpaway_privacy_version || null
+      },
+      suspension: activeSuspension
+        ? {
+            suspended: true,
+            id: activeSuspension.id,
+            reason: activeSuspension.reason,
+            type: parsed.type,
+            detail: parsed.detail,
+            suspendedAt: activeSuspension.suspended_at,
+            suspendedAtFormatted: formatBeijingTime(activeSuspension.suspended_at)
+          }
+        : { suspended: false },
+      latestAppeal
+    });
+  } catch {
+    return response.status(503).json({ error: '无法读取账号状态，请稍后重试。' });
+  }
+};

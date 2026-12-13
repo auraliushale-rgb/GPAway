@@ -1,0 +1,43 @@
+@media (min-width: 761px) {
+  .auth-stage:has(#auth-form, #sub-login-form) {
+    padding-block: clamp(12px, 3dvh, 36px) !important;
+    align-items: center !important;
+    margin-block: auto !important;
+  }
+  .auth-stage > :is(#auth-form, #sub-login-form) { align-self: center; min-width: 0; }
+}
+.auth-provider-options { grid-auto-rows: auto; grid-template-rows: none; }
+@media (max-width: 760px) {
+  .auth-page .mobile-auth-cta { margin-block: auto; gap: 10px; }
+}
+html body [data-gp-pending]:not([data-login-spinner]) {
+  position: relative;
+  cursor: progress !important;
+  color: transparent !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+  transition: none !important;
+}
+[data-gp-pending]:not([data-login-spinner]) > * { visibility: hidden !important; }
+html body [data-gp-pending]:not([data-login-spinner])::after,
+button :is(.gp-spinner, .gp-totp-spinner) {
+  content: "";
+  display: inline-block !important;
+  box-sizing: border-box;
+  width: 18px !important;
+  height: 18px !important;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: gp-action-turn .7s linear infinite !important;
+}
+html body [data-gp-pending]:not([data-login-spinner])::after {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  color: #495365;
+  pointer-events: none;
+}
+html body :is(.primary,.danger-solid,.remove-label,.auth-submit,[id^=panel-] button)[data-gp-pending]:not([data-login-spinner])::after { color: white; }
+#admin-dashboard-section [data-dash-panel] button[data-gp-pending] { color: transparent !important; }
+@keyframes gp-action-turn { to { transform: rotate(360deg); } }

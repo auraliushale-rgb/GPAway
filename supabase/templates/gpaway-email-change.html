@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>验证 GPAway 邮箱</title>
+</head>
+<body style="margin:0;background:#f5f6f8;color:#252830;font-family:'Times New Roman',SimSun,'Songti SC',serif">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f5f6f8">
+    <tr>
+      <td align="center" style="padding:24px 12px">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#ffffff;border:1px solid #e5e7eb;border-radius:16px">
+          <tr>
+            <td style="padding:28px;font-size:16px;line-height:1.6">
+              <img src="https://gpaway.cn/assets/gpaway-email-wordmark.png" alt="GPAway" width="180" style="display:block;width:180px;max-width:100%;height:auto;margin:0 0 24px">
+              {{ if .SendingTo }}
+                {{ if eq .SendingTo .NewEmail }}
+                  <h1 style="margin:0 0 12px;font-size:23px;line-height:1.3">新邮箱验证码</h1>
+                  <p style="margin:0 0 16px">请将以下验证码填入 GPAway 的「新邮箱验证码」。</p>
+                {{ else }}
+                  <h1 style="margin:0 0 12px;font-size:23px;line-height:1.3">原邮箱验证码</h1>
+                  <p style="margin:0 0 16px">请将以下验证码填入 GPAway 的「原邮箱验证码」。</p>
+                {{ end }}
+                <p style="margin:0 0 16px;overflow-wrap:anywhere">本邮件收件邮箱：<strong>{{ .SendingTo }}</strong></p>
+              {{ else }}
+                <h1 style="margin:0 0 12px;font-size:23px;line-height:1.3">更换邮箱验证码</h1>
+                <p style="margin:0 0 16px;overflow-wrap:anywhere">原邮箱：{{ .Email }}<br>新邮箱：{{ .NewEmail }}</p>
+                <p style="margin:0 0 16px">请查看本邮件的收件地址，把验证码填入对应的输入框。</p>
+              {{ end }}
+              <p style="margin:0 0 20px;padding:12px;background:#f5f6f8;text-align:center;font-size:30px;letter-spacing:6px;font-weight:bold">{{ .Token }}</p>
+              <p style="margin:0 0 22px;color:#565b65;font-size:14px">请勿将验证码转发给他人。如果你没有申请更换电子邮件，可以忽略此邮件。</p>
+              <p style="margin:0">GPAway 团队</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

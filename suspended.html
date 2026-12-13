@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>您的账号已暂停 · GPAway</title>
+  <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
+  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v13">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v13">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v13">
+  <script src="/assets/subpage-auth.js?v=20261207-v13" defer></script>
+  <style>
+    .suspended-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f5f6f8; }
+    .suspended-boot[hidden] { display: none !important; }
+  </style>
+</head>
+<body class="gpaway-subpage">
+  <div class="lg-ambient-blobs" aria-hidden="true">
+    <span class="lg-blob lg-blob-1"></span>
+    <span class="lg-blob lg-blob-2"></span>
+    <span class="lg-blob lg-blob-3"></span>
+  </div>
+
+  <div id="suspended-boot" class="suspended-boot" role="status" aria-live="polite">
+    <img src="/assets/gpaway-logo.svg" alt="GPAway" style="height:32px;width:auto;">
+    <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
+  </div>
+
+  <div id="subpage-content-wrap" hidden>
+    <header class="subpage-topbar">
+      <a href="/" class="subpage-logo" aria-label="GPAway">
+        <img src="/assets/gpaway-logo.svg" alt="GPAway">
+      </a>
+      <button type="button" id="btn-subpage-logout" class="subpage-btn-outline">退出登录</button>
+    </header>
+    <main class="subpage-main">
+      <svg class="subpage-icon-top" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/>
+      </svg>
+      <h1 class="subpage-title">您的账号已暂停</h1>
+      <p id="suspended-body" class="subpage-lead">
+        我们的自动化系统检测到您在1个月内频繁更换了专业三次，这违反了我们的<a href="/legal/terms">服务条款</a>，所以我们已于 <strong id="suspended-time">（正在加载）</strong> 暂停了你的账号，您的对话和数据都是安全的。
+      </p>
+      <div id="suspended-manual-note" class="subpage-alert subpage-alert-info" hidden></div>
+
+      <h2 class="subpage-section-title">接下来你可以怎么做</h2>
+      <div class="subpage-box" aria-label="申诉流程说明">
+        <div class="subpage-row">
+          <span class="subpage-step-num" aria-hidden="true">1</span>
+          <div class="subpage-row-body"><p class="subpage-row-title">提交申诉</p><p id="suspended-step1-desc" class="subpage-row-desc">请详细说明频繁更换专业的原因或其他异常操作</p></div>
+        </div>
+        <div class="subpage-row">
+          <span class="subpage-step-num" aria-hidden="true">2</span>
+          <div class="subpage-row-body"><p class="subpage-row-title">我们将审核您的账户活动。</p><p class="subpage-row-desc">一位GPAway团队成员会一并审核你的申诉请求和活动。</p></div>
+        </div>
+        <div class="subpage-row">
+          <span class="subpage-step-num" aria-hidden="true">3</span>
+          <div class="subpage-row-body"><p class="subpage-row-title">申诉结果将会以电子邮件发放。</p><p class="subpage-row-desc">审核大约需要3天。</p></div>
+        </div>
+      </div>
+      <a href="/account/appeal" class="subpage-btn-black">提交申诉</a>
+      <div class="subpage-box" style="margin-top: 22px;" aria-label="数据与账号操作">
+        <a href="https://privacy.gpaway.cn/portal/export" class="subpage-row subpage-row-link">
+          <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+          <div class="subpage-row-body"><p class="subpage-row-title">导出您的数据</p><p class="subpage-row-desc">前往 GPAway 隐私门户，将你的学业数据打包导出以供下载。</p></div>
+          <span class="subpage-row-arrow" aria-hidden="true">›</span>
+        </a>
+        <a href="https://privacy.gpaway.cn/portal/delete" class="subpage-row subpage-row-link">
+          <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          <div class="subpage-row-body"><p class="subpage-row-title">删除您的账号</p><p class="subpage-row-desc">前往 GPAway 隐私门户永久删除您的账户和数据。此操作无法撤销。</p></div>
+          <span class="subpage-row-arrow" aria-hidden="true">›</span>
+        </a>
+      </div>
+    </main>
+    <footer class="subpage-footer">
+      查看我们的<a href="/legal/terms">服务条款</a>和<a href="/legal/privacy">隐私权政策</a>，了解GPAway的使用范围。
+    </footer>
+  </div>
+  <script>
+    window.addEventListener('DOMContentLoaded', async function () {
+      window.GPAwaySubpageLogin.ensureTabSession();
+      document.getElementById('btn-subpage-logout').addEventListener('click', () => window.GPAwaySubpageLogin.logout('/'));
+      try {
+        const res = await fetch('/api/account-status', { credentials: 'include' });
+        if (!res.ok) { location.replace('/'); return; }
+        const data = await res.json();
+        if (!data?.suspension?.suspended) { location.replace('/'); return; }
+        const susp = data.suspension;
+        const timeStr = susp.suspendedAtFormatted || susp.suspendedAt;
+
+        if (susp.type === 'manual_admin') {
+          const bodyEl = document.getElementById('suspended-body');
+          bodyEl.innerHTML =
+            '经 GPAway 安全与合规团队人工核查，我们检测到您的账号存在违反<a href="/legal/terms">《服务条款》</a>的使用行为或安全风险，因此已于 <strong></strong> 暂停了您的账号访问权限。暂停期间您将暂时无法使用主站学业规划功能，但您原有保存的云端课程与成绩数据依然安全，不会被自动删除。';
+          bodyEl.querySelector('strong').textContent = timeStr;
+          if (susp.detail) {
+            const noteEl = document.getElementById('suspended-manual-note');
+            noteEl.textContent = '暂停原因说明：' + susp.detail;
+            noteEl.hidden = false;
+          }
+          document.getElementById('suspended-step1-desc').textContent =
+            '如您认为此次暂停存在误判，或希望就相关使用情况作出解释说明，可提交申诉由团队进一步人工复核。';
+        } else {
+          document.getElementById('suspended-time').textContent = timeStr;
+        }
+
+        document.getElementById('suspended-boot').hidden = true;
+        document.getElementById('subpage-content-wrap').hidden = false;
+      } catch {
+        location.replace('/');
+      }
+    });
+  </script>
+</body>
+</html>
