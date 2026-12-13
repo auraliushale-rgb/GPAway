@@ -1210,10 +1210,14 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
   font-size: 17px;
   font-weight: 700;
   line-height: 1.45;
-  color: var(--ink-strong);
-  background: color-mix(in srgb, currentColor 6%, transparent);
-  border: 1px solid var(--separator);
+  color: var(--cg-accent);
+  background: #e5f1ff;
+  border: 1px solid #b5d5fa;
   border-radius: 13px;
+}
+[data-theme=dark] .minor-campuses h3 {
+  background: #142e50;
+  border-color: #345e90;
 }
 .minor-campuses .cg-tile strong { display: block; overflow: visible; }
 .minor-campuses + .minor-credit-heading { justify-content: flex-start; scroll-margin-top: 85px; }
