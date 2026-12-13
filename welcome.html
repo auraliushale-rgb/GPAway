@@ -569,10 +569,6 @@ small{display:block;font-size:13px}
 .trust-card{
   --lg-radius:24px;
   padding:28px 26px;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  gap:22px;
 }
 .trust-card h3{
   font-family:var(--font-serif);
@@ -581,28 +577,7 @@ small{display:block;font-size:13px}
   color:#fff;
 }
 .trust-card p{margin-top:12px;font-size:14.5px;line-height:1.82;max-width:none}
-.trust-links{
-  display:flex;
-  flex-wrap:wrap;
-  align-content:flex-start;
-  gap:8px;
-  min-height:80px;
-  padding-top:16px;
-  border-top:1px solid rgba(255,255,255,.1);
-  font-size:12.5px;
-  color:#dfd0ba;
-}
-.trust-links span,
-.trust-links a{
-  display:inline-flex;
-  align-items:center;
-  height:28px;
-  padding:0 11px;
-  border-radius:999px;
-  background:rgba(255,255,255,.07);
-  border:1px solid rgba(255,255,255,.12);
-  white-space:nowrap;
-}
+.trust-card a{color:#e4d3bc;text-decoration:underline;text-underline-offset:4px}
 
 /* ===== Preserved Closing Astrolabe CTA & Footer ===== */
 .end{position:relative;overflow:hidden;text-align:center;padding-top:clamp(80px,10vw,160px)}
@@ -618,7 +593,6 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .split,.split--reverse{grid-template-columns:100%;gap:36px}
   .split--reverse .copy-col{order:-1}
   .trust-grid{grid-template-columns:1fr}
-  .trust-links{min-height:0}
 }
 @media(max-width:780px){
   h1{font-size:min(10vw,55px)}
@@ -778,26 +752,26 @@ still.addEventListener('change',updateFilm);
 </section>
 
 <section class="wrap split split--reverse" id="minor">
-  <figure class="glass-panel glass-panel--ring lg kn" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05" aria-label="金融学辅修学分构成">
+  <figure class="glass-panel glass-panel--ring lg kn" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05" aria-label="数学辅修学分构成">
     <div class="lg-body">
       <div class="ring" id="minor-ring">
         <svg viewBox="0 0 300 300" aria-hidden="true" fill="none" stroke-width="18">
           <circle cx="150" cy="150" r="138" stroke="rgba(25,26,26,.06)"/>
-          <circle class="ring-arc ring-core" cx="150" cy="150" r="138" pathLength="100" stroke="#242625" stroke-dasharray="85 15"/>
-          <circle class="ring-arc ring-elective" cx="150" cy="150" r="138" pathLength="100" stroke="#c9b7a1" stroke-dasharray="13.7 86.3" stroke-dashoffset="-85.7"/>
+          <circle class="ring-arc ring-core" cx="150" cy="150" r="138" pathLength="100" stroke="#242625" stroke-dasharray="39 61"/>
+          <circle class="ring-arc ring-elective" cx="150" cy="150" r="138" pathLength="100" stroke="#c9b7a1" stroke-dasharray="58.6 41.4" stroke-dashoffset="-40.2"/>
         </svg>
-        <div><span class="number" id="ring-value">21</span><span class="ring-cap" id="ring-caption">辅修总学分</span></div>
+        <div><span class="number" id="ring-value">20</span><span class="ring-cap" id="ring-caption">辅修总学分</span></div>
       </div>
       <figcaption class="legend">
-        <button type="button" class="legend-btn" data-segment="core"><span class="legend-dot legend-dot--core" aria-hidden="true"></span>必修 18 学分</button>
-        <button type="button" class="legend-btn" data-segment="elective"><span class="legend-dot legend-dot--elective" aria-hidden="true"></span>选修 3 学分</button>
+        <button type="button" class="legend-btn" data-segment="core"><span class="legend-dot legend-dot--core" aria-hidden="true"></span>必修 8 学分</button>
+        <button type="button" class="legend-btn" data-segment="elective"><span class="legend-dot legend-dot--elective" aria-hidden="true"></span>选修 12 学分</button>
       </figcaption>
     </div>
   </figure>
   <div class="copy-col kn" style="--kn-delay:110ms">
     <span class="eyebrow">02　培养方案与辅修</span>
-    <h2>金融学辅修，<br>学分怎么分配？</h2>
-    <p>温肯金融学辅修需要 6 门必修课和 1 门专业选修课。在主站中打开任意本科专业或辅修方案，对照修读记录，就能看出已完成多少学分、还差哪些课。</p>
+    <h2>数学辅修，<br>学分怎么分配？</h2>
+    <p>温肯数学辅修共需 20 学分，包含 2 门微积分必修课（8 学分）与 12 学分专业选修课（MATH 2000 级及以上，其中至少 6 学分为 3000 级及以上）。在主站中打开任意本科专业或辅修方案，对照修读记录，就能看出已完成多少学分、还差哪些课。</p>
     <ul class="feature-list">
       <li><strong>三态进度</strong><span>区分已修、在修与计划课程，按美方与中方轨道汇总学分，避免漏修先修课或重复计算学分。</span></li>
       <li><strong>原始方案</strong><span>收录 21 个本科专业方向、20 项辅修要求与 41 份原始培养方案 PDF，随时按入学年级核对。</span></li>
@@ -889,21 +863,18 @@ PSY*1000*W02   General Psychology                 3.00   A   2026FA</div>
           <h3>云端同步与 JSON 备份</h3>
           <p>登录账号后，课表、成绩与学期设置在电脑、平板与手机间自动同步，同时支持随时导出标准 JSON 学业备份，便于离线留底与跨设备迁移。</p>
         </div>
-        <div class="lg-body trust-links"><span>多端实时同步</span><span>JSON 学业备份</span><span>跨设备恢复</span></div>
       </article>
       <article class="trust-card lg lg--dark kn" style="--kn-delay:110ms" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
           <h3>多方式登录与 TOTP 二步验证</h3>
           <p>支持邮箱、Google 与 Microsoft 账号登录，内置标准 TOTP 动态口令二步验证，全面兼容 Okta Verify、Google Authenticator 与 Microsoft Authenticator。</p>
         </div>
-        <div class="lg-body trust-links"><span>Okta Verify</span><span>Google Authenticator</span><span>Microsoft Authenticator</span></div>
       </article>
       <article class="trust-card lg lg--dark kn" style="--kn-delay:180ms" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
           <h3>独立隐私门户</h3>
-          <p>前往专属隐私门户即可自主申请云端数据导出、追踪导出历史、核对每条近期登录日志，或按验证流程永久彻底删除云账号与关联数据。</p>
+          <p>前往 <a href="https://privacy.gpaway.cn/">privacy.gpaway.cn</a> 即可自主申请云端数据导出、追踪导出历史、核对每条近期登录日志，或按验证流程永久彻底删除云账号。</p>
         </div>
-        <div class="lg-body trust-links"><a href="https://privacy.gpaway.cn/">privacy.gpaway.cn</a><a href="/legal/privacy">隐私政策</a><span>登录日志与导出</span></div>
       </article>
     </div>
   </section>
@@ -1192,15 +1163,15 @@ PSY*1000*W02   General Psychology                 3.00   A   2026FA</div>
  function render(seg){
   btns.forEach(b=>b.classList.toggle('active',b.dataset.segment===seg));
   if(seg==='core'){
-   valEl.textContent='18';capEl.textContent='必修 6 门';
+   valEl.textContent='8';capEl.textContent='必修 2 门 · 微积分 I / II';
    coreArc.style.opacity='1';coreArc.style.strokeWidth='20';
    elecArc.style.opacity='.28';elecArc.style.strokeWidth='16';
   }else if(seg==='elective'){
-   valEl.textContent='3';capEl.textContent='选修 1 门';
+   valEl.textContent='12';capEl.textContent='选修 · 至少 6 学分 3000+';
    elecArc.style.opacity='1';elecArc.style.strokeWidth='20';
    coreArc.style.opacity='.28';coreArc.style.strokeWidth='16';
   }else{
-   valEl.textContent='21';capEl.textContent='辅修总学分';
+   valEl.textContent='20';capEl.textContent='辅修总学分';
    coreArc.style.opacity='1';coreArc.style.strokeWidth='18';
    elecArc.style.opacity='1';elecArc.style.strokeWidth='18';
   }
