@@ -9,6 +9,7 @@ if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_to
 <title>GPAway · 看见成绩之外</title>
 <meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
 <link rel="icon" href="/favicon.png">
+<link rel="preload" href="/assets/fonts/Fraunces.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="/assets/shell.webp" as="image">
 <style>
 @font-face{font-family:Song;src:url(/assets/fonts/noto-serif-sc-Regular.woff2) format("woff2");font-display:swap}
@@ -31,7 +32,8 @@ nav{font-size:14px;gap:32px}
 .pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:#212122;color:white;white-space:nowrap}
 .shell{overflow:hidden;background:#000}
 .shell svg{display:block;width:100%;height:auto}
-.shell text{font:bold 114px "Times New Roman",serif;fill:white}
+@font-face{font-family:Fraunces;src:url(/assets/fonts/Fraunces.ttf) format("truetype");font-weight:100 900;font-display:swap}
+.shell text{font:620 114px Fraunces,serif;font-variation-settings:"opsz" 90,"SOFT" 36,"WONK" 0;fill:white}
 @media(max-width:780px){.shell svg{width:150%;margin-left:-25%}}
 body{background:white}
 h1,h2,p{margin:0;font-weight:400}
