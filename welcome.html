@@ -7,13 +7,13 @@
 if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) location.replace('/app'+location.search+location.hash)
 </script>
 <title>GPAway</title>
-<link rel="preload" href="/assets/fonts/finance-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/landing-sans.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="在 GPAway 记录成绩、查阅两校课程与辅修要求，规划每个学期。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
 <link rel="preload" href="/assets/shell.webp" as="image">
 <style>
-@font-face{font-family:GPAwaySans;font-weight:400 500;src:url(/assets/fonts/finance-sans.woff2) format("woff2");font-display:swap}
+@font-face{font-family:GPAwaySans;font-weight:400 500;src:url(/assets/fonts/landing-sans.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:#050505}
 a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
@@ -39,7 +39,7 @@ h1,h2{font-weight:500;line-height:1.25;letter-spacing:-.045em;text-wrap:balance}
 h1{font-size:min(5vw,72px)}
 h2{font-size:clamp(31px,3.5vw,54px)}
 p{color:#606365;max-width:33em;text-wrap:pretty}
-@font-face{font-family:DisplaySong;src:url(/assets/fonts/finance-song.woff2) format("woff2");font-display:swap}
+@font-face{font-family:DisplaySong;src:url(/assets/fonts/landing-song.woff2) format("woff2");font-display:swap}
 .pill,footer{font-family:DisplaySong,"Songti SC",serif}
 .pill{display:inline-flex;align-items:center;justify-content:center;padding:8px 23px;border-radius:50px;background:white;color:#141414;font-size:14px}
 .end .pill{margin-top:32px}
@@ -74,38 +74,41 @@ h3{font-size:20px;font-weight:500}
 .grade{width:100%;padding:16px 0;border-top:1px solid #383838;text-align:left}
 .grade b{font-weight:400;min-width:78px;display:flex;align-items:center;justify-content:space-between;background:#1b1b1b;border:1px solid #414141;border-radius:12px;padding:6px 14px}
 .grade b:after{content:"";width:6px;height:6px;border:solid #aaa;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg)}
-dialog{background:#202020;color:white;border:1px solid #444;padding:26px;border-radius:24px;width:min(90%,370px);text-align:center}
-dialog::backdrop{background:#0009;backdrop-filter:blur(7px)}
-#options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:24px 0 18px}
-#options button{padding:12px 0;background:#323232;border-radius:12px;font-size:19px}
-#options [aria-pressed=true]{background:white;color:#151515}
-.cancel{color:#ddd;padding:5px 18px}
+.grade{cursor:default}
+.grade button{border-radius:12px}
+.grade button[aria-expanded=true] b:after{transform:rotate(225deg)}
+#options{position:fixed;z-index:10;overflow:auto;overscroll-behavior:contain;background:#212122;color:#fff;border:1px solid #444;border-radius:14px;box-shadow:0 12px 36px #0006;padding:5px;width:112px;outline:none}
+#options [role=option]{cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:6px 13px;border-radius:9px}
+#options [aria-selected=true]:after{content:"✓"}
+#options .focused{background:#414142}
+@media(prefers-reduced-motion:no-preference){
+ #options:not([hidden]),details[open] p{animation:enter .2s ease-out}
+ @keyframes enter{from{opacity:0;transform:translateY(4px)}}
+}
 .total output{display:flex;letter-spacing:0;line-height:1.12;font-family:"Helvetica Neue",Arial,sans-serif;font-weight:300;font-size:clamp(62px,7vw,104px);font-variant-numeric:tabular-nums}
 .digit{display:block;position:relative;overflow:hidden;height:1.12em;width:.56em}
 .digit i{position:absolute;inset:0;font-style:normal}
-@media(prefers-reduced-motion:no-preference){
- dialog[open],details[open] p{animation:enter .28s ease-out}
- @keyframes enter{from{opacity:0;transform:translateY(8px)}}
-}
+
 .total{margin-bottom:28px;align-items:end}
 .total>span{margin-bottom:8px}
 small{display:block;font-size:13px}
 figure small{margin-top:10px}
 .end{position:relative;overflow:hidden;text-align:center;padding-top:clamp(80px,10vw,160px)}
-.end img{display:block;width:100%;margin-top:-16vw;mask-image:linear-gradient(transparent,#000 54%,#000 77%,transparent)}
+.end video{display:block;width:100%;margin-top:-16vw;mask-image:linear-gradient(transparent,#000 54%,#000 77%,transparent)}
+.end .logo{margin:0 auto 24px;filter:brightness(0) invert(1);width:clamp(126px,13vw,192px)}
 .end .wrap{position:relative;z-index:1}
 footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
 @media(max-width:780px){
  h1{font-size:min(10vw,55px)}.pill{padding:7px 16px}header{height:62px;padding:0 5%}.logo{width:100px}
  .split{grid-template-columns:100%;gap:36px}.wrap{width:87%}summary{grid-template-columns:30% 1fr auto}.courses details p{margin-left:0}
- .end img{width:160%;margin-left:-30%;margin-top:-15vw}
+ .end video{width:160%;margin-left:-30%;margin-top:-15vw}
 }
 @media(prefers-reduced-motion:no-preference){
  .reveal{transition:opacity .75s,transform .95s cubic-bezier(.2,.7,.24,1)}
  .pending{opacity:0;transform:translateY(36px)}
  .pending circle{stroke-dasharray:0 100}
 
- .end img.pending{transform:translateY(16%)}
+ .end video.pending{transform:translateY(16%)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:after{transition:none!important}}
 </style>
@@ -137,8 +140,7 @@ still.addEventListener('change',updateFilm)
 </section>
 <section class="wrap split courses">
 <div><span class="eyebrow">01　课程导览</span><h2>下一门金融课，<br>先修什么？</h2>
-<p>试着点开金融学课程，查看先修条件。学完基础金融 I，就可以继续读基础金融 II，也可以先了解金融机构与市场。</p>
-<p>在课程导览里，用课号或中英文课名跨校区检索美方课程，核对先修、同修条件和开课学期，再安排学期计划。中方课程可在独立导览中查询。</p></div>
+<p>用课名或课号查找课程，核对先修条件与开课学期。展开一门金融课，看看选课前需要做哪些准备。</p></div>
 <figure aria-label="温肯金融学先修示例">
 <details name="finance"><summary><span>FIN 3310</span>基础金融 I</summary><p>3 学分 · 需先完成经济学原理 I、II、ACCT 2200，以及 MATH 1044 或 MATH 1054。</p></details>
 <details name="finance" open><summary><span>FIN 3311</span>基础金融 II</summary><p>3 学分 · 先修 FIN 3310。完成本课后，可继续修读投资学。</p></details>
@@ -147,8 +149,7 @@ still.addEventListener('change',updateFilm)
 </figure></section>
 <section class="wrap split">
 <div><span class="eyebrow">02　辅修要求</span><h2>金融学辅修，<br>学分怎么分配？</h2>
-<p>温肯金融学（国际金融方向）要求完成 6 门必修课和 1 门 FIN 专业选修课，最低成绩为 C。通识先修课不计入这 21 学分。</p>
-<p>对照温肯或美肯的辅修要求，逐门确认修读状态。添加注册课程时，点开「待选择」，就能在符合科目和级别的课程中搜索。</p></div>
+<p>温肯金融学辅修需要 6 门必修课和 1 门专业选修课。对照修读记录，就能看出还差哪些课。</p></div>
 <figure aria-label="金融学辅修学分构成"><div class="ring">
 <svg viewBox="0 0 300 300" aria-hidden="true" fill="none" stroke-width="18">
 <circle cx="150" cy="150" r="138" pathLength="100" stroke="#242625" stroke-dasharray="85 15"/>
@@ -159,16 +160,15 @@ still.addEventListener('change',updateFilm)
 <div class="dark">
 <section class="wrap split">
 <div><span class="eyebrow">03　成绩试算</span><h2>一门课的变化，<br>对绩点影响多大？</h2>
-<p>把基础金融 II 从 B 调到 A，看看这学期的绩点会升多少。每门课的绩点乘以学分，求和后再除以计入的总学分，就是学期绩点。</p>
-<p>按学期记录美方课程成绩后，可以在首页查看累计绩点、已获学分、在修学分和剩余学分。中方课程在「课程记录」中单独管理。</p></div>
+<p>试着把基础金融 II 从 B 改成 A，看看这学期的绩点会升多少。</p></div>
 <figure><div class="total"><span>示例学期 GPA</span><output class="number" aria-label="3.67">3.67</output></div>
-<button type="button" class="grade" aria-haspopup="dialog" data-grade="3"><span>基础金融 II · 3 学分</span><b>B</b></button>
-<button type="button" class="grade" aria-haspopup="dialog" data-grade="0"><span>金融机构与市场 · 3 学分</span><b>A</b></button>
-<button type="button" class="grade" aria-haspopup="dialog" data-grade="0"><span>心理学通识 · 3 学分</span><b>A</b></button>
-<small>点击成绩试算，不会写入个人记录。</small></figure></section>
-<dialog aria-labelledby="choose"><h3 id="choose">选择成绩</h3><div id="options"></div><button class="cancel">取消</button></dialog>
-<section class="end"><div class="wrap"><h2>从这一学期开始。</h2><a class="pill" href="/app">开始使用</a></div>
-<img src="/assets/astrolabe.webp" width="1920" style="height:auto" height="1080" loading="lazy" alt=""></section>
+<div class="grade"><span>基础金融 II · 3 学分</span><button type="button" aria-label="基础金融 II · 3 学分，成绩 B" aria-expanded="false" aria-haspopup="listbox" aria-controls="options" data-grade="3"><b>B</b></button></div>
+<div class="grade"><span>金融机构与市场 · 3 学分</span><button type="button" aria-label="金融机构与市场 · 3 学分，成绩 A" aria-expanded="false" aria-haspopup="listbox" aria-controls="options" data-grade="0"><b>A</b></button></div>
+<div class="grade"><span>心理学通识 · 3 学分</span><button type="button" aria-label="心理学通识 · 3 学分，成绩 A" aria-expanded="false" aria-haspopup="listbox" aria-controls="options" data-grade="0"><b>A</b></button></div>
+<small>试算不会写入个人记录。</small></figure></section>
+<div id="options" role="listbox" tabindex="-1" aria-label="选择成绩" hidden></div>
+<section class="end"><div class="wrap"><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><h2>从现在开始。</h2><a class="pill" href="/app">开始使用</a></div>
+<video poster="/assets/astrolabe.webp" width="1600" height="900" style="height:auto" muted loop playsinline disablepictureinpicture aria-hidden="true"></video></section>
 </div></main>
 <footer><span>© GPAway</span><nav><a href="/legal/terms">服务条款</a><a href="/legal/privacy">隐私政策</a></nav></footer>
 <script>
@@ -187,9 +187,23 @@ if(!still.matches && 'IntersectionObserver' in window){
  })
 }
 const scale=[['A',4],['A-',3.7],['B+',3.3],['B',3],['B-',2.7],['C+',2.3],['C',2],['D',1],['F',0]]
-const rows=[...document.querySelectorAll('.grade')]
+const rows=[...document.querySelectorAll('.grade button')]
 const score=document.querySelector('output')
-const dialog=document.querySelector('dialog')
+const dial=document.querySelector('.end video')
+function playDial(visible){
+ if(still.matches || !visible){dial.pause();return}
+ if(!dial.hasAttribute('src'))dial.src='/assets/dial-ambient.mp4'
+ dial.muted=true
+ dial.play().catch(()=>{})
+}
+let near=false
+if('IntersectionObserver' in window){
+ new IntersectionObserver(([entry])=>{
+  near=entry.isIntersecting
+  playDial(near)
+ },{rootMargin:'350px'}).observe(dial)
+}else playDial(near=true)
+still.addEventListener('change',()=>playDial(near))
 const options=document.querySelector('#options')
 let active
 function calculate(){
@@ -216,25 +230,75 @@ function calculate(){
   return slot
  }))
 }
+let cursor=0
+function closeList(restore=false){
+ if(!active)return
+ options.hidden=true
+ active.setAttribute('aria-expanded','false')
+ if(restore)active.focus({preventScroll:true})
+ active=null
+}
+function positionList(){
+ if(!active)return
+ const box=active.getBoundingClientRect()
+ const above=box.top-14,below=innerHeight-box.bottom-14
+ const up=below<300 && above>below
+ options.style.maxHeight=Math.min(370,up?above:below)+'px'
+ options.style.left=Math.max(8,box.right-options.offsetWidth)+'px'
+ options.style.top=(up?box.top-options.offsetHeight-6:box.bottom+6)+'px'
+}
+function highlight(index,scroll=true){
+ cursor=index
+ const item=options.children[index]
+ for(const child of options.children)child.classList.toggle('focused',child===item)
+ options.setAttribute('aria-activedescendant',item.id)
+ if(scroll)item.scrollIntoView({block:'nearest',behavior:'instant'})
+}
+function choose(index){
+ active.dataset.grade=index
+ active.querySelector('b').textContent=scale[index][0]
+ active.setAttribute('aria-label',active.previousElementSibling.textContent+'，成绩 '+scale[index][0])
+ closeList(true)
+ calculate()
+}
 scale.forEach(([name],index)=>{
- const option=document.createElement('button')
+ const option=document.createElement('div')
+ option.setAttribute('role','option')
+ option.id='grade-'+index
  option.textContent=name
- option.onclick=()=>{
-  active.dataset.grade=index
-  active.querySelector('b').textContent=name
-  dialog.close()
-  calculate()
- }
+ option.onpointermove=()=>highlight(index,false)
+ option.onclick=()=>choose(index)
  options.append(option)
 })
-rows.forEach(row=>row.onclick=()=>{
- active=row
- dialog.querySelector('h3').textContent=row.firstElementChild.textContent.split(' ·')[0]+' · 选择成绩'
- Array.from(options.children).forEach((option,i)=>option.setAttribute('aria-pressed',String(i===Number(row.dataset.grade))))
- dialog.showModal()
- options.children[row.dataset.grade].focus()
+rows.forEach(row=>{
+ function toggle(){
+  if(active===row)return closeList(true)
+  closeList()
+  active=row
+  row.setAttribute('aria-expanded','true')
+  Array.from(options.children).forEach((item,i)=>item.setAttribute('aria-selected',String(i===Number(row.dataset.grade))))
+  options.hidden=false
+  positionList()
+  options.focus({preventScroll:true})
+  highlight(Number(row.dataset.grade))
+ }
+ row.onclick=toggle
+ row.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();toggle()}}
 })
-dialog.querySelector('.cancel').onclick=()=>dialog.close()
-dialog.onclick=e=>{if(e.target===dialog && !dialog.matches(':hover'))dialog.close()}
+options.onkeydown=e=>{
+ if(e.key==='Tab')return closeList(true)
+ e.preventDefault()
+ if(e.key==='Escape')closeList(true)
+ if(e.key==='Enter'||e.key===' ')choose(cursor)
+ if(e.key==='ArrowDown')highlight(Math.min(scale.length-1,cursor+1))
+ if(e.key==='ArrowUp')highlight(Math.max(0,cursor-1))
+ if(e.key==='Home')highlight(0)
+ if(e.key==='End')highlight(scale.length-1)
+}
+document.addEventListener('pointerdown',e=>{
+ if(active&&!active.contains(e.target)&&!options.contains(e.target))closeList()
+})
+window.addEventListener('scroll',()=>closeList(),{passive:true})
+window.addEventListener('resize',positionList)
 calculate()
 </script></body></html>
