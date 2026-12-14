@@ -744,20 +744,26 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
   z-index: 50;
 }
 
-/* 固定课程导览与辅修每个小框的 3D 合成层基准，杜绝动画结束瞬间 GPU 退层导致的 1px 轻微移位 */
+/* 固定课程导览、辅修小框与课程卡片的 3D 合成层基准，杜绝动画结束瞬间 GPU 退层导致的 1px 轻微移位 */
 .cg .cg-results .ge-group > h3,
 .cg .cg-results .ge-grid > li,
 .minor-campuses > .cg > h3,
-.minor-campuses .ge-grid > .cg-tile {
+.minor-campuses .ge-grid > .cg-tile,
+#course-list > .registration-panel,
+#course-list .registration-list > *,
+.settings-subpage > .settings-sub-bar,
+.settings-subpage > .settings-sub-stack > * {
   transform: translate3d(0, 0, 0);
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
 /* 避免容器级 Web Animations translate 与内部逐行动画叠加引发结束回弹移位 */
-#course-list:has(> .cg, > .minor-campuses),
+#course-list,
 .cg > .cg-results,
 .cg > .cg-search,
-.cg > .cg-panel {
+.cg > .cg-panel,
+.cg > .cg-bar,
+.settings-subpage {
   translate: none !important;
 }
 
@@ -810,20 +816,59 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
   #app-shell:not([hidden]):not(.is-exiting) > .masthead {
     animation: gp-app-rise-in 0.38s cubic-bezier(0.23, 1, 0.32, 1) 0ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):not(:has(> .cg, > .minor-campuses)):nth-child(1) {
+  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#course-list):not(#settings-root-view):not(.settings-subpage):nth-child(1) {
     animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):not(:has(> .cg, > .minor-campuses)):nth-child(2) {
+  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#course-list):not(#settings-root-view):not(.settings-subpage):nth-child(2) {
     animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):not(:has(> .cg, > .minor-campuses)):nth-child(3) {
+  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#course-list):not(#settings-root-view):not(.settings-subpage):nth-child(3) {
     animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):not(:has(> .cg, > .minor-campuses)):nth-child(4) {
+  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#course-list):not(#settings-root-view):not(.settings-subpage):nth-child(4) {
     animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):not(:has(> .cg, > .minor-campuses)):nth-child(n+5) {
+  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#course-list):not(#settings-root-view):not(.settings-subpage):nth-child(n+5) {
     animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 225ms backwards;
+  }
+
+  /* 课程列表（注册课程 / 计划课程 / 中方课程记录）：子视图切换时严格自上而下 45ms 等距上浮 */
+  #app-shell:not([hidden]):not(.is-exiting) #course-list > :not([hidden]):not(.cg):not(.minor-campuses):not(.minor-credit-heading):not(#minor-requirements):not(#kean-requirements):nth-child(1) {
+    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #course-list > :not([hidden]):not(.cg):not(.minor-campuses):not(.minor-credit-heading):not(#minor-requirements):not(#kean-requirements):nth-child(2) {
+    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #course-list > :not([hidden]):not(.cg):not(.minor-campuses):not(.minor-credit-heading):not(#minor-requirements):not(#kean-requirements):nth-child(3) {
+    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #course-list > :not([hidden]):not(.cg):not(.minor-campuses):not(.minor-credit-heading):not(#minor-requirements):not(#kean-requirements):nth-child(4) {
+    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #course-list > :not([hidden]):not(.cg):not(.minor-campuses):not(.minor-credit-heading):not(#minor-requirements):not(#kean-requirements):nth-child(5) {
+    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 225ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #course-list > :not([hidden]):not(.cg):not(.minor-campuses):not(.minor-credit-heading):not(#minor-requirements):not(#kean-requirements):nth-child(n+6) {
+    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 270ms backwards;
+  }
+  /* 注册课程面板内各门已注册课程逐条自上而下轻柔上浮 */
+  #app-shell:not([hidden]):not(.is-exiting) #course-list .registration-list > :nth-child(1) {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #course-list .registration-list > :nth-child(2) {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #course-list .registration-list > :nth-child(3) {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #course-list .registration-list > :nth-child(4) {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 225ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #course-list .registration-list > :nth-child(5) {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 270ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #course-list .registration-list > :nth-child(n+6) {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 315ms backwards;
   }
 
   /* 首页概览网格：桌面双列同一水平行同时上浮（零左右先后），窄屏单列逐行向下推进 */
@@ -861,22 +906,53 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
     animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 315ms backwards;
   }
 
+  /* 设置子页面（用户信息 / 课程同步 / 学期设置 / 绩点规则 / 数据备份）：返回栏与下方卡片 45ms 自上而下推进 */
+  #app-shell:not([hidden]):not(.is-exiting) .settings-subpage:not([hidden]) > .settings-sub-bar {
+    animation: gp-app-rise-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 0ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .settings-subpage:not([hidden]) > .settings-sub-stack > :not([hidden]):nth-child(1) {
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .settings-subpage:not([hidden]) > .settings-sub-stack > :not([hidden]):nth-child(2) {
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .settings-subpage:not([hidden]) > .settings-sub-stack > :not([hidden]):nth-child(3) {
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .settings-subpage:not([hidden]) > .settings-sub-stack > :not([hidden]):nth-child(4) {
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .settings-subpage:not([hidden]) > .settings-sub-stack > :not([hidden]):nth-child(n+5) {
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 225ms backwards;
+  }
+
   /* 移动端底部悬浮导航 */
   #app-shell:not([hidden]):not(.is-exiting) > .mobile-dock {
     animation: gp-app-dock-in 0.38s cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
   }
 
-  /* ---- 课程导览与辅修：与全站一致的克制纵向动效，按【整行】自上而下 45ms 等距推进（同行所有框同步上浮，绝无左右扫动，无缩放零移位） ---- */
+  /* ---- 课程导览与辅修：严格自上而下 45ms 等距推进（搜索框 -> 筛选面板 -> 工具条 -> 各分组按顺序逐行上浮，绝无乱序、绝无左右扫动、零移位） ---- */
   #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-search {
-    animation: gp-app-rise-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
+    animation: gp-app-rise-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 0ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-panel {
-    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
+    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-bar {
-    animation: gp-app-rise-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
+    animation: gp-app-rise-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group > h3,
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(1) > h3 {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(2) > h3 {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 225ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(3) > h3 {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 315ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(n+4) > h3 {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 405ms backwards;
+  }
   #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg:nth-child(1) > h3 {
     animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
   }
@@ -888,6 +964,10 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
   #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile {
     animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) calc(var(--row-base, 90ms) + var(--row-idx, 0) * 45ms) backwards;
   }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(1) .ge-grid > li { --row-base: 180ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(2) .ge-grid > li { --row-base: 270ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(3) .ge-grid > li { --row-base: 360ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(n+4) .ge-grid > li { --row-base: 450ms; }
   /* 辅修第二分区（美国肯恩大学辅修）紧接第一分区（温州肯恩大学辅修）之后自上而下继续推进 */
   #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg:nth-child(2) .ge-grid > .cg-tile {
     --row-base: 315ms;
