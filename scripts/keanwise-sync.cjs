@@ -209,7 +209,7 @@ if (submitRe.test(lga)) {
   ].join(nl));
 }
 
-const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v3.1.2) */';
+const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v3.1.3) */';
 if (!lga.includes(autoSyncBridgeMarker)) {
   const anchor = `    /* Browser-aware single-file plugin download (.crx for Chrome/Edge, .xpi for Firefox) */`;
   const bridgeCode = [
@@ -291,10 +291,15 @@ if (!lga.includes(autoSyncBridgeMarker)) {
     `          const cohort = Number(payload.cohort) || window.__gpawayGetEnrollmentYear?.() || null;`,
     `          const currentTerm = payload.currentTerm || null;`,
     `          const rawCourses = Array.isArray(payload.courses) ? payload.courses : [];`,
+    `          const existing = window.__gpawayGetExistingSummary?.() || { us: {}, china: {} };`,
     `          const matched = [];`,
     `          const skipped = [];`,
     `          const seen = new Set();`,
     `          const usedIds = new Set();`,
+    `          /* Never overwrite already-occupied manual PE/Art slots */`,
+    `          for (const slot of ['pe1', 'pe2', 'pe3', 'pe4', 'art1', 'art2']) {`,
+    `            if (existing.china && existing.china[slot]) usedIds.add(slot);`,
+    `          }`,
     `          for (const item of rawCourses) {`,
     `            if (!item || !item.code) continue;`,
     `            if (mode === 'CHINA') {`,
@@ -444,11 +449,17 @@ core = replaceIfPresent(
   `  }${cnl}` +
   `  window.__gpawaySyncKeanwise = (items, cohortYear = null, detectedCurrentTerm = null) => {`
 );
-// Use valid status 0 (未修/计划中/未开课) instead of invalid status 3
+// Non-destructive sync: NEVER overwrite/downgrade manually added courses or existing grades!
 core = replaceIfPresent(
   core,
-  `      } else {${cnl}        rec.status = 1${cnl}      }`,
-  `      } else {${cnl}        rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 0 : 1${cnl}      }`
+  `      const rec = Core.getRecord(data, hit.system, hit.id)${cnl}      rec.confirmed = true${cnl}      const cleanGrade = String(item.grade || '').trim()${cnl}      const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')${cnl}      if (hasFinal) {${cnl}        delete rec.unlinkedGrade${cnl}        delete rec.standaloneGrade${cnl}        rec.grade = hit.system === 'US' ? cleanGrade.toUpperCase() : cleanGrade${cnl}        rec.letterGrade = rec.grade${cnl}        rec.status = 2${cnl}      } else {${cnl}        rec.status = 1${cnl}      }`,
+  `      const existingRec = data[hit.system]?.records?.[hit.id]${cnl}      const hasManualData = Boolean(existingRec && (existingRec.grade || existingRec.status > 0 || existingRec.confirmed))${cnl}      const rec = Core.getRecord(data, hit.system, hit.id)${cnl}      rec.confirmed = true${cnl}      const cleanGrade = String(item.grade || '').trim()${cnl}      const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')${cnl}      if (hasFinal) {${cnl}        if (!existingRec?.grade) {${cnl}          delete rec.unlinkedGrade${cnl}          delete rec.standaloneGrade${cnl}          rec.grade = hit.system === 'US' ? cleanGrade.toUpperCase() : cleanGrade${cnl}          rec.letterGrade = rec.grade${cnl}          rec.status = 2${cnl}        }${cnl}      } else if (!hasManualData) {${cnl}        rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 0 : 1${cnl}      }`
+);
+// Do not remove manually registered courses from other terms if already present in registrations
+core = replaceIfPresent(
+  core,
+  `        /* Remove this course from any other semester first so it never appears duplicated across terms */${cnl}        for (const k of Object.keys(data.registrations)) {${cnl}          if (k !== targetKey && Array.isArray(data.registrations[k])) {${cnl}            data.registrations[k] = data.registrations[k].filter(id => id !== hit.id)${cnl}          }${cnl}        }${cnl}        if (!Array.isArray(data.registrations[targetKey])) data.registrations[targetKey] = []${cnl}        if (!data.registrations[targetKey].includes(hit.id)) data.registrations[targetKey].push(hit.id)`,
+  `        const alreadyInReg = Object.values(data.registrations).some(arr => Array.isArray(arr) && arr.includes(hit.id))${cnl}        if (!alreadyInReg) {${cnl}          if (!Array.isArray(data.registrations[targetKey])) data.registrations[targetKey] = []${cnl}          data.registrations[targetKey].push(hit.id)${cnl}        }`
 );
 core = replaceIfPresent(
   core,
@@ -623,4 +634,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built v3.1.0 ZIP (' + zipBuf.length + 'B) with unadded-course diff filter & readFailed overwrite guard.');
+console.log('[keanwise-sync] Built v3.1.0 ZIP (' + zipBuf.length + 'B) with strictly non-destructive manual-course preservation.');
