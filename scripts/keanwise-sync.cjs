@@ -70,7 +70,7 @@ function buildZip(entries) {
     ch.writeUInt16LE(0, 32);
     ch.writeUInt16LE(0, 34);
     ch.writeUInt16LE(0, 36);
-    ch.writeUInt32LE(0, 38);
+    ch.writeUInt16LE(0, 38);
     ch.writeUInt32LE(offset, 42);
     centralParts.push(ch, nameBuf);
 
@@ -124,7 +124,30 @@ lga = replaceIfPresent(
 lga = replaceIfPresent(
   lga,
   `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }`,
-  `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }${nl}      if (mode === 'register' && cohortSelect) {${nl}        const cy = parseInt(cohortSelect.value, 10);${nl}        if (!cy || cy < 2018 || cy > 2035) {${nl}          showError('请选择你是多少级（入学年份）。');${nl}          cohortSelect.focus();${nl}          return;${nl}        }${nl}        try { localStorage.setItem('gpaway.pendingCohortYear', String(cy)); } catch {}${nl}      }`
+  `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }${nl}      if (mode === 'register' && cohortSelect) {${nl}        const cy = parseInt(cohortSelect.value, 10);${nl}        if (!cy || cy < 2018 || cy > 2035) {${nl}          showError('请选择你是多少级（入学年份）。');${nl}          cohortSelect.focus();${nl}          return;${nl}        }${nl}        try {${nl}          localStorage.setItem('gpaway.pendingCohortYear', String(cy));${nl}          sessionStorage.setItem('gpaway.justRegistered', '1');${nl}        } catch {}${nl}      }`
+);
+
+// Only trigger onboarding-dialog ("设置学业计划") for newly registered accounts (never re-pop on old accounts)
+// and include required 入学级数 selection inside onboarding-dialog
+lga = replaceIfPresent(
+  lga,
+  `        if (window.__gpawayGetCurrentTerm?.()) return;`,
+  `        let justReg = false;${nl}        try { justReg = sessionStorage.getItem('gpaway.justRegistered') === '1'; } catch {}${nl}        if (!justReg) return;${nl}        if (window.__gpawayGetCurrentTerm?.() && window.__gpawayGetEnrollmentYear?.()) {${nl}          try { sessionStorage.removeItem('gpaway.justRegistered'); } catch {}${nl}          return;${nl}        }`
+);
+lga = replaceIfPresent(
+  lga,
+  `        document.getElementById('onboarding-error').hidden = true;`,
+  `        const obCohort = document.getElementById('onboarding-cohort');${nl}        if (obCohort) {${nl}          let preset = window.__gpawayGetEnrollmentYear?.() || null;${nl}          if (!preset) {${nl}            try { preset = parseInt(localStorage.getItem('gpaway.pendingCohortYear') || '', 10) || null; } catch {}${nl}          }${nl}          obCohort.value = (preset && preset >= 2018 && preset <= 2035) ? String(preset) : '';${nl}        }${nl}        document.getElementById('onboarding-error').hidden = true;`
+);
+lga = replaceIfPresent(
+  lga,
+  `      const termKey = yr + '-' + sn;${nl}      const major = window.__gpawayNeedsMajor()${nl}        ? document.getElementById('onboarding-major').value : window.__gpawayGetMajor();${nl}      try {${nl}        window.__gpawayCompleteSetup(termKey, major);`,
+  `      const termKey = yr + '-' + sn;${nl}      const obCohortEl = document.getElementById('onboarding-cohort');${nl}      const obCohortYear = obCohortEl ? parseInt(obCohortEl.value, 10) : null;${nl}      if (obCohortEl && (!obCohortYear || obCohortYear < 2018 || obCohortYear > 2035)) {${nl}        const feedback = document.getElementById('onboarding-error');${nl}        feedback.textContent = '请选择你的入学级数（如 2026 级）。';${nl}        feedback.hidden = false;${nl}        obCohortEl.focus();${nl}        return;${nl}      }${nl}      const major = window.__gpawayNeedsMajor()${nl}        ? document.getElementById('onboarding-major').value : window.__gpawayGetMajor();${nl}      try {${nl}        if (obCohortYear) window.__gpawaySetEnrollmentYear?.(obCohortYear);${nl}        window.__gpawayCompleteSetup(termKey, major);${nl}        try {${nl}          localStorage.removeItem('gpaway.pendingCohortYear');${nl}          sessionStorage.removeItem('gpaway.justRegistered');${nl}        } catch {}`
+);
+lga = replaceIfPresent(
+  lga,
+  `        agreeDialog.addEventListener('close', () => resolve(agreementConfirmed), { once: true });`,
+  `        agreeDialog.addEventListener('close', () => {${nl}          if (agreementConfirmed) { try { sessionStorage.setItem('gpaway.justRegistered', '1'); } catch {} }${nl}          resolve(agreementConfirmed);${nl}        }, { once: true });`
 );
 
 lga = replaceIfPresent(
@@ -380,6 +403,37 @@ if (!idx.includes('id="auth-cohort-reveal"')) {
   );
 }
 
+if (!idx.includes('id="onboarding-cohort"')) {
+  idx = replaceIfPresent(
+    idx,
+    `<p class="field-hint" style="margin-bottom:14px">选择当前年级、学期和专业，即可查看对应的四年计划。</p>`,
+    `<p class="field-hint" style="margin-bottom:14px">选择专业、入学级数与当前学期，即可查看对应的四年计划。</p>`
+  );
+  idx = replaceIfPresent(
+    idx,
+    `          <label>当前年级`,
+    [
+      `          <label>入学级数`,
+      `            <select id="onboarding-cohort" required>`,
+      `              <option value="">请选择入学级数（如 2026 级）</option>`,
+      `              <option value="2020">2020 级</option>`,
+      `              <option value="2021">2021 级</option>`,
+      `              <option value="2022">2022 级</option>`,
+      `              <option value="2023">2023 级</option>`,
+      `              <option value="2024">2024 级</option>`,
+      `              <option value="2025">2025 级</option>`,
+      `              <option value="2026">2026 级</option>`,
+      `              <option value="2027">2027 级</option>`,
+      `              <option value="2028">2028 级</option>`,
+      `              <option value="2029">2029 级</option>`,
+      `              <option value="2030">2030 级</option>`,
+      `            </select>`,
+      `          </label>`,
+      `          <label style="margin-top:12px">当前年级`
+    ].join(inl)
+  );
+}
+
 if (!idx.includes('id="enrollment-year-select"')) {
   idx = replaceIfPresent(
     idx,
@@ -447,4 +501,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built live-updating v3.0.0 ZIP (' + zipBuf.length + 'B) with step-1 registration cohort.');
+console.log('[keanwise-sync] Built live-updating v3.0.0 ZIP (' + zipBuf.length + 'B) with registration-only onboarding & cohort.');
