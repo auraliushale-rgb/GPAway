@@ -659,3 +659,94 @@ body {
 body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock) {
   filter: var(--glass-dialog-page-filter);
 }
+
+/* ==================== 正式登录页 Apple Keynote 阶梯入场动效 ==================== */
+@keyframes gp-auth-top-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes gp-auth-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes gp-auth-stage-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.976);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes gp-auth-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.982);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes gp-auth-soft-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #auth-page:not([hidden]):not(.is-exiting) .auth-topbar {
+    animation: gp-auth-top-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-intro h1 {
+    animation: gp-auth-rise-in 0.78s cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-intro .auth-subheadline {
+    animation: gp-auth-rise-in 0.74s cubic-bezier(0.16, 1, 0.3, 1) 130ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-scenes {
+    animation: gp-auth-stage-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 190ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-card {
+    animation: gp-auth-card-in 0.84s cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-card-head {
+    animation: gp-auth-soft-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-tabs {
+    animation: gp-auth-soft-in 0.66s cubic-bezier(0.16, 1, 0.3, 1) 270ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-fields {
+    animation: gp-auth-soft-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 320ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-provider-section {
+    animation: gp-auth-soft-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 380ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-footnote-reveal {
+    animation: gp-auth-soft-in 0.66s cubic-bezier(0.16, 1, 0.3, 1) 430ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .mobile-auth-cta {
+    animation: gp-auth-rise-in 0.78s cubic-bezier(0.16, 1, 0.3, 1) 210ms both;
+  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-bottom-disclaimer {
+    animation: gp-auth-soft-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) 450ms both;
+  }
+}
