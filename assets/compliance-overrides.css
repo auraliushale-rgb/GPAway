@@ -664,11 +664,11 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
   filter: var(--glass-dialog-page-filter);
 }
 
-/* ==================== 正式登录页与主应用：严格自上而下 Apple Keynote 阶梯入场动效 ==================== */
+/* ==================== 正式登录页与主应用：纯纵向自上而下、零横向、零缩放移位入场动效 ==================== */
 @keyframes gp-auth-top-in {
   from {
     opacity: 0;
-    transform: translate3d(0, -10px, 0);
+    transform: translate3d(0, -8px, 0);
   }
   to {
     opacity: 1;
@@ -678,47 +678,27 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
 @keyframes gp-auth-rise-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
-  }
-}
-@keyframes gp-auth-stage-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 20px, 0) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-@keyframes gp-auth-card-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 22px, 0) scale(0.986);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 @keyframes gp-auth-soft-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 9px, 0);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
 }
-@keyframes gp-app-sidebar-in {
+@keyframes gp-app-rise-in {
   from {
     opacity: 0;
-    transform: translate3d(-14px, 0, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
@@ -728,21 +708,21 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
 @keyframes gp-app-dock-in {
   from {
     opacity: 0;
-    transform: translate3d(-50%, 16px, 0);
+    transform: translate3d(-50%, 12px, 0);
   }
   to {
     opacity: 1;
     transform: translate3d(-50%, 0, 0);
   }
 }
-@keyframes gp-tile-in {
+@keyframes gp-tile-row-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.975);
+    transform: translate3d(0, 7px, 0);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -754,196 +734,215 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
   z-index: 50;
 }
 
+/* 固定课程导览与辅修每个小框的 3D 合成层基准，杜绝动画结束瞬间 GPU 退层导致的 1px 轻微移位 */
+.cg .cg-results .ge-group > h3,
+.cg .cg-results .ge-grid > li,
+.minor-campuses > .cg > h3,
+.minor-campuses .ge-grid > .cg-tile {
+  transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+/* 避免容器级 Web Animations translate 与内部逐行动画叠加引发结束回弹移位 */
+#course-list:has(> .cg, > .minor-campuses),
+.cg > .cg-results,
+.cg > .cg-search,
+.cg > .cg-panel {
+  translate: none !important;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  /* ---- 登录页 (#auth-page)：统一 65ms 等距节奏，严格自上而下，无跳序、无遗漏 ---- */
+  /* ---- 登录页 (#auth-page)：纯纵向按视觉高度自上而下同步推进（桌面左右两栏同高度同拍，移动端上下串联），零左右扫动、零缩放移位 ---- */
   #auth-page:not([hidden]):not(.is-exiting) .auth-topbar {
-    animation: gp-auth-top-in 0.56s cubic-bezier(0.16, 1, 0.3, 1) 0ms backwards;
+    animation: gp-auth-top-in 0.48s cubic-bezier(0.23, 1, 0.32, 1) 0ms backwards;
   }
-  #auth-page:not([hidden]):not(.is-exiting) .auth-intro h1 {
-    animation: gp-auth-rise-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 65ms backwards;
-  }
-  #auth-page:not([hidden]):not(.is-exiting) .auth-intro .auth-subheadline {
-    animation: gp-auth-rise-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 130ms backwards;
-  }
-  #auth-page:not([hidden]):not(.is-exiting) .auth-scenes {
-    animation: gp-auth-stage-in 0.76s cubic-bezier(0.16, 1, 0.3, 1) 195ms backwards;
-  }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-intro h1,
   #auth-page:not([hidden]):not(.is-exiting) .auth-card {
-    animation: gp-auth-card-in 0.74s cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+    animation: gp-auth-rise-in 0.56s cubic-bezier(0.23, 1, 0.32, 1) 55ms backwards;
   }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-intro .auth-subheadline,
   #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-card-head {
-    animation: gp-auth-soft-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 325ms backwards;
+    animation: gp-auth-soft-in 0.52s cubic-bezier(0.23, 1, 0.32, 1) 110ms backwards;
   }
+  #auth-page:not([hidden]):not(.is-exiting) .auth-scenes,
   #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-tabs {
-    animation: gp-auth-soft-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 390ms backwards;
+    animation: gp-auth-soft-in 0.54s cubic-bezier(0.23, 1, 0.32, 1) 165ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-fields {
-    animation: gp-auth-soft-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 455ms backwards;
+    animation: gp-auth-soft-in 0.52s cubic-bezier(0.23, 1, 0.32, 1) 220ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-provider-section {
-    animation: gp-auth-soft-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 520ms backwards;
+    animation: gp-auth-soft-in 0.52s cubic-bezier(0.23, 1, 0.32, 1) 275ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-footnote-reveal {
-    animation: gp-auth-soft-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 585ms backwards;
-  }
-  #auth-page:not([hidden]):not(.is-exiting) .mobile-auth-cta {
-    animation: gp-auth-rise-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+    animation: gp-auth-soft-in 0.52s cubic-bezier(0.23, 1, 0.32, 1) 330ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-bottom-disclaimer {
-    animation: gp-auth-soft-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 650ms backwards;
+    animation: gp-auth-soft-in 0.52s cubic-bezier(0.23, 1, 0.32, 1) 385ms backwards;
+  }
+  @media (max-width: 900px) {
+    #auth-page:not([hidden]):not(.is-exiting) .auth-card,
+    #auth-page:not([hidden]):not(.is-exiting) .mobile-auth-cta {
+      animation: gp-auth-rise-in 0.54s cubic-bezier(0.23, 1, 0.32, 1) 220ms backwards;
+    }
+    #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-card-head { animation-delay: 275ms; }
+    #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-tabs { animation-delay: 330ms; }
+    #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-fields { animation-delay: 385ms; }
+    #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-provider-section { animation-delay: 440ms; }
+    #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-footnote-reveal { animation-delay: 495ms; }
+    #auth-page:not([hidden]):not(.is-exiting) .auth-bottom-disclaimer { animation-delay: 550ms; }
   }
 
-  /* ---- 主应用 (#app-shell)：统一 65ms 等距节奏，按 DOM 从上到下全覆盖依次显现 ---- */
+  /* ---- 主应用 (#app-shell)：统一采用全站原生 --ease-out 与克制 8px 纯纵向滑入（45ms 等距步进），杜绝任何横向位移与缩放跳变 ---- */
   #app-shell.is-entering main.wrap {
     animation: none !important;
   }
   #app-shell:not([hidden]):not(.is-exiting) > .masthead {
-    animation: gp-app-sidebar-in 0.56s cubic-bezier(0.16, 1, 0.3, 1) 0ms backwards;
+    animation: gp-app-rise-in 0.38s cubic-bezier(0.23, 1, 0.32, 1) 0ms backwards;
   }
-  /* 每个可见主页面的所有直接子区块，严格按自上而下 65ms 等距依次浮现 */
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):nth-child(1) {
-    animation: gp-auth-rise-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 65ms backwards;
+  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):not(:has(> .cg, > .minor-campuses)):nth-child(1) {
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):nth-child(2) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 130ms backwards;
+  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):not(:has(> .cg, > .minor-campuses)):nth-child(2) {
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):nth-child(3) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 195ms backwards;
+  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):not(:has(> .cg, > .minor-campuses)):nth-child(3) {
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):nth-child(4) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):not(:has(> .cg, > .minor-campuses)):nth-child(4) {
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):nth-child(5) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 325ms backwards;
+  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):not(:has(> .cg, > .minor-campuses)):nth-child(n+5) {
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 225ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) main.wrap > section:not([hidden]) > :not([hidden]):not(#overview):not(#settings-root-view):nth-child(n+6) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 390ms backwards;
-  }
-  /* 首页概览网格内的每张卡片紧随标题区自上而下 65ms 等距浮现 */
-  #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(1) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 130ms backwards;
-  }
+
+  /* 首页概览网格：桌面双列同一水平行同时上浮（零左右先后），窄屏单列逐行向下推进 */
+  #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(1),
   #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(2) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 195ms backwards;
+    animation: gp-app-rise-in 0.38s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(3) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+  #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(n+3) {
+    animation: gp-app-rise-in 0.38s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(n+4) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 325ms backwards;
+  @media (max-width: 960px) {
+    #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(1) { animation-delay: 90ms; }
+    #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(2) { animation-delay: 135ms; }
+    #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(3) { animation-delay: 180ms; }
+    #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(n+4) { animation-delay: 225ms; }
   }
-  /* 设置页根视图内的所有子区块紧随页头自上而下 65ms 等距浮现 */
+
+  /* 设置页根视图：紧随页头自上而下 45ms 等距逐行上浮 */
   #app-shell:not([hidden]):not(.is-exiting) #settings-root-view > :not([hidden]):nth-child(1) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 130ms backwards;
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #settings-root-view > :not([hidden]):nth-child(2) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 195ms backwards;
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #settings-root-view > :not([hidden]):nth-child(3) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #settings-root-view > :not([hidden]):nth-child(4) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 325ms backwards;
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 225ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #settings-root-view > :not([hidden]):nth-child(5) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 390ms backwards;
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 270ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #settings-root-view > :not([hidden]):nth-child(n+6) {
-    animation: gp-auth-card-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 455ms backwards;
-  }
-  /* 移动端底部悬浮导航最后从底部平滑升起 */
-  #app-shell:not([hidden]):not(.is-exiting) > .mobile-dock {
-    animation: gp-app-dock-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 325ms backwards;
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 315ms backwards;
   }
 
-  /* ---- 课程导览与辅修：每一个课程框 / 辅修框按自上而下等距 30ms 依次浮现 ---- */
+  /* 移动端底部悬浮导航 */
+  #app-shell:not([hidden]):not(.is-exiting) > .mobile-dock {
+    animation: gp-app-dock-in 0.38s cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
+  }
+
+  /* ---- 课程导览与辅修：与全站一致的克制纵向动效，按【整行】自上而下 45ms 等距推进（同行所有框同步上浮，绝无左右扫动，无缩放零移位） ---- */
   #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-search {
-    animation: gp-auth-rise-in 0.56s cubic-bezier(0.16, 1, 0.3, 1) 65ms backwards;
+    animation: gp-app-rise-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-panel {
-    animation: gp-auth-card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 130ms backwards;
+    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-bar {
-    animation: gp-auth-soft-in 0.52s cubic-bezier(0.16, 1, 0.3, 1) 195ms backwards;
+    animation: gp-app-rise-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group > h3,
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg > h3 {
-    animation: gp-auth-soft-in 0.52s cubic-bezier(0.16, 1, 0.3, 1) 65ms backwards;
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg:nth-child(1) > h3 {
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg:nth-child(2) > h3 {
-    animation-delay: 260ms;
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 270ms backwards;
   }
+
   #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li,
   #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile {
-    animation: gp-tile-in 0.52s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) calc(var(--row-base, 90ms) + var(--row-idx, 0) * 45ms) backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(1),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(1) { animation-delay: 90ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(2),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(2) { animation-delay: 120ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(3),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(3) { animation-delay: 150ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(4),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(4) { animation-delay: 180ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(5),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(5) { animation-delay: 210ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(6),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(6) { animation-delay: 240ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(7),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(7) { animation-delay: 270ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(8),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(8) { animation-delay: 300ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(9),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(9) { animation-delay: 330ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(10),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(10) { animation-delay: 360ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(11),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(11) { animation-delay: 390ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(12),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(12) { animation-delay: 420ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(13),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(13) { animation-delay: 450ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(14),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(14) { animation-delay: 480ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(15),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(15) { animation-delay: 510ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(16),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(16) { animation-delay: 540ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(17),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(17) { animation-delay: 570ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(18),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(18) { animation-delay: 600ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(19),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(19) { animation-delay: 630ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(20),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(20) { animation-delay: 660ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(21),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(21) { animation-delay: 690ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(22),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(22) { animation-delay: 720ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(23),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(23) { animation-delay: 750ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(n+24),
-  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(n+24) { animation-delay: 780ms; }
+  /* 辅修第二分区（美国肯恩大学辅修）紧接第一分区（温州肯恩大学辅修）之后自上而下继续推进 */
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg:nth-child(2) .ge-grid > .cg-tile {
+    --row-base: 315ms;
+  }
 
-  /* 辅修详情页中的标题与每一门辅修课程行也按自上而下依次浮现 */
+  /* 默认 6 列网格：按每 6 个为一行设定行号 --row-idx（同行同拍，纯上下推进） */
+  .cg .ge-grid > :nth-child(-n+6) { --row-idx: 0; }
+  .cg .ge-grid > :nth-child(n+7):nth-child(-n+12) { --row-idx: 1; }
+  .cg .ge-grid > :nth-child(n+13):nth-child(-n+18) { --row-idx: 2; }
+  .cg .ge-grid > :nth-child(n+19):nth-child(-n+24) { --row-idx: 3; }
+  .cg .ge-grid > :nth-child(n+25):nth-child(-n+30) { --row-idx: 4; }
+  .cg .ge-grid > :nth-child(n+31) { --row-idx: 5; }
+
+  /* 响应式容器列数同步换行：4 列 / 3 列 / 2 列 / 1 列下均严格保持整行同步上下推进 */
+  @container (max-width: 819px) {
+    .cg .ge-grid > :nth-child(-n+4) { --row-idx: 0; }
+    .cg .ge-grid > :nth-child(n+5):nth-child(-n+8) { --row-idx: 1; }
+    .cg .ge-grid > :nth-child(n+9):nth-child(-n+12) { --row-idx: 2; }
+    .cg .ge-grid > :nth-child(n+13):nth-child(-n+16) { --row-idx: 3; }
+    .cg .ge-grid > :nth-child(n+17):nth-child(-n+20) { --row-idx: 4; }
+    .cg .ge-grid > :nth-child(n+21) { --row-idx: 5; }
+  }
+  @container (max-width: 589px) {
+    .cg .ge-grid > :nth-child(-n+3) { --row-idx: 0; }
+    .cg .ge-grid > :nth-child(n+4):nth-child(-n+6) { --row-idx: 1; }
+    .cg .ge-grid > :nth-child(n+7):nth-child(-n+9) { --row-idx: 2; }
+    .cg .ge-grid > :nth-child(n+10):nth-child(-n+12) { --row-idx: 3; }
+    .cg .ge-grid > :nth-child(n+13):nth-child(-n+15) { --row-idx: 4; }
+    .cg .ge-grid > :nth-child(n+16) { --row-idx: 5; }
+  }
+  @container (max-width: 439px) {
+    .cg .ge-grid > :nth-child(-n+2) { --row-idx: 0; }
+    .cg .ge-grid > :nth-child(n+3):nth-child(-n+4) { --row-idx: 1; }
+    .cg .ge-grid > :nth-child(n+5):nth-child(-n+6) { --row-idx: 2; }
+    .cg .ge-grid > :nth-child(n+7):nth-child(-n+8) { --row-idx: 3; }
+    .cg .ge-grid > :nth-child(n+9):nth-child(-n+10) { --row-idx: 4; }
+    .cg .ge-grid > :nth-child(n+11) { --row-idx: 5; }
+  }
+  @container (max-width: 289px) {
+    .cg .ge-grid > :nth-child(1) { --row-idx: 0; }
+    .cg .ge-grid > :nth-child(2) { --row-idx: 1; }
+    .cg .ge-grid > :nth-child(3) { --row-idx: 2; }
+    .cg .ge-grid > :nth-child(4) { --row-idx: 3; }
+    .cg .ge-grid > :nth-child(5) { --row-idx: 4; }
+    .cg .ge-grid > :nth-child(n+6) { --row-idx: 5; }
+  }
+
+  /* 辅修详情页中的标题与要求区块同样保持 45ms 纯纵向推进 */
   #app-shell:not([hidden]):not(.is-exiting) .minor-credit-heading:not([hidden]) {
-    animation: gp-auth-rise-in 0.54s cubic-bezier(0.16, 1, 0.3, 1) 65ms backwards;
+    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #minor-requirements:not([hidden]) > :nth-child(1),
   #app-shell:not([hidden]):not(.is-exiting) #kean-requirements:not([hidden]) > :nth-child(1) {
-    animation: gp-auth-card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 130ms backwards;
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #minor-requirements:not([hidden]) > :nth-child(2),
   #app-shell:not([hidden]):not(.is-exiting) #kean-requirements:not([hidden]) > :nth-child(2) {
-    animation: gp-auth-card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 195ms backwards;
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #minor-requirements:not([hidden]) > :nth-child(3),
   #app-shell:not([hidden]):not(.is-exiting) #kean-requirements:not([hidden]) > :nth-child(3) {
-    animation: gp-auth-card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #minor-requirements:not([hidden]) > :nth-child(n+4),
   #app-shell:not([hidden]):not(.is-exiting) #kean-requirements:not([hidden]) > :nth-child(n+4) {
-    animation: gp-auth-card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 325ms backwards;
+    animation: gp-app-rise-in 0.36s cubic-bezier(0.23, 1, 0.32, 1) 225ms backwards;
   }
 }
