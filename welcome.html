@@ -665,6 +665,7 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
 @media(max-width:900px){
   .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
   .metric+.metric:before{display:none}
+  .metric small{font-size:11.5px;text-wrap:balance}
   .split,.split--reverse{grid-template-columns:100%;gap:36px}
   .split--reverse .copy-col{order:-1}
   .trust-grid{grid-template-columns:1fr}
@@ -939,7 +940,7 @@ still.addEventListener('change',updateFilm);
 </section>
 
 <section class="intro wrap" id="features">
-  <h1 class="kn"><img class="intro-calligraphy" src="/assets/see-beyond-cn.svg" width="700" height="146" alt="看见成绩之外"></h1>
+  <h1 class="kn"><img class="intro-calligraphy" src="/assets/see-beyond-cn.svg" width="937" height="196" alt="看见成绩之外"></h1>
   <p class="kn" style="--kn-delay:calc(var(--step) * 1)">为温州肯恩大学学生打造的四年学业规划与 GPA 管理工具。把培养方案、两校课程、辅修要求、课程同步与每学期成绩放在一处，从选课到毕业掌握每一学分的去向。</p>
   <div class="metrics-bar lg kn" style="--kn-delay:calc(var(--step) * 2)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
     <div class="lg-body metrics-grid">
@@ -1348,12 +1349,13 @@ PSY*1000*W02   General Psychology                 3.00   A   2026FA</div>
   dock.classList.toggle('is-dark',inDark);
   dock.classList.toggle('lg--dark',inDark);
   if(Date.now()<lockUntil)return;
-  let currentId='';
-  for(const sec of sections){
-   if(sec.getBoundingClientRect().top<=innerHeight*.45)currentId=sec.id;
+  const visibleLinks=links.filter(a=>a.offsetWidth>0);
+  let activeMatch=visibleLinks[0]||null;
+  for(const a of visibleLinks){
+   const sec=document.querySelector(a.getAttribute('href'));
+   if(sec&&sec.getBoundingClientRect().top<=innerHeight*.45)activeMatch=a;
   }
-  const visibleMatch=links.find(a=>a.getAttribute('href')==='#'+currentId&&a.offsetWidth>0)||links.find(a=>a.offsetWidth>0);
-  if(visibleMatch)setActive(visibleMatch,!activeLink);
+  if(activeMatch)setActive(activeMatch,!activeLink);
  }
  addEventListener('scroll',syncDock,{passive:true});
  addEventListener('resize',()=>{

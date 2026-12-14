@@ -96,6 +96,9 @@ body {
 .auth-footnote {
   margin-bottom: 0 !important;
 }
+.auth-footnote a {
+  white-space: nowrap;
+}
 
 /* 移动端适配 */
 @media (max-width: 900px) {
@@ -166,6 +169,13 @@ body {
   #auth-page .auth-bottom-disclaimer {
     margin-top: 0 !important;
     padding: 18px 20px max(26px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  /* 修复移动端「使用电子邮件」按钮白字白底对比度问题 */
+  #m-open-login.auth-password-entry.auth-provider-button {
+    color: #1c1e24 !important;
+    background: rgba(255, 255, 255, 0.86) !important;
+    border: 1px solid rgba(46, 48, 54, 0.14) !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
   }
 }
 
