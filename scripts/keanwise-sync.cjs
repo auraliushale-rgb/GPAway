@@ -126,18 +126,34 @@ lga = replaceIfPresent(
   `      const imported = window.__gpawaySyncKeanwise?.(selected, kwParsedCohort, kwParsedCurrentTerm) || 0;`
 );
 
-// Replace per-browser submit handler with universal HTTPS .zip download
 lga = replaceIfPresent(
   lga,
   `    function selectBrowserOption(name) {${nl}      selectedBrowser = BROWSER_META[name] ? name : 'chrome';${nl}      const meta = BROWSER_META[selectedBrowser];${nl}      browserOptions.forEach(btn => btn.classList.toggle('is-selected', btn.dataset.browser === selectedBrowser));${nl}      browserTip.textContent = meta.tip;${nl}      pluginDlConfirm.textContent = meta.btn;${nl}    }`,
   `    function selectBrowserOption() {${nl}      if (pluginDlConfirm) pluginDlConfirm.textContent = '下载通用插件包 (.zip)';${nl}    }`
 );
 
-lga = replaceIfPresent(
-  lga,
-  `    pluginDlForm?.addEventListener('submit', async (e) => {${nl}      e.preventDefault();${nl}      const target = selectedBrowser === 'safari' ? BROWSER_META.chrome : BROWSER_META[selectedBrowser];${nl}      try {${nl}        const bin = atob(target.b64);${nl}        const bytes = new Uint8Array(bin.length);${nl}        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);${nl}        const blob = new Blob([bytes], { type: target.mime });${nl}        const url = URL.createObjectURL(blob);${nl}        const a = document.createElement('a');${nl}        a.href = url;${nl}        a.download = target.file;${nl}        document.body.appendChild(a);${nl}        a.click();${nl}        a.remove();${nl}        setTimeout(() => URL.revokeObjectURL(url), 4000);${nl}        if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(pluginDlDialog);${nl}        else pluginDlDialog.close();${nl}        window.__gpawayAnnounce?.('已开始下载 ' + target.file);${nl}      } catch {${nl}        window.__gpawayAnnounce?.('插件包下载失败，请检查浏览器下载权限');${nl}      }${nl}    });`,
-  `    pluginDlForm?.addEventListener('submit', async (e) => {${nl}      e.preventDefault();${nl}      try {${nl}        const a = document.createElement('a');${nl}        a.href = '/assets/GPAway-course-sync-plugin.zip?v=2.0.0';${nl}        a.download = 'GPAway-课程同步插件.zip';${nl}        document.body.appendChild(a);${nl}        a.click();${nl}        a.remove();${nl}        if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(pluginDlDialog);${nl}        else pluginDlDialog.close();${nl}        window.__gpawayAnnounce?.('已开始下载 GPAway-课程同步插件.zip');${nl}      } catch {${nl}        window.__gpawayAnnounce?.('插件包下载失败，请检查浏览器下载权限');${nl}      }${nl}    });`
-);
+// Regex-safe replacement handles both raw and window.gpAction(...) wrapped submit listeners
+const submitRe = /pluginDlForm\?\.addEventListener\('submit',\s*(?:window\.gpAction\()?async\s*\(e\)\s*=>\s*\{[\s\S]*?插件包下载失败，请检查浏览器下载权限'\);\s*\}\s*\}\)?\);/;
+if (submitRe.test(lga)) {
+  lga = lga.replace(submitRe, [
+    `pluginDlForm?.addEventListener('submit', async (e) => {`,
+    `      e.preventDefault();`,
+    `      try {`,
+    `        const a = document.createElement('a');`,
+    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=2.0.0';`,
+    `        a.download = 'GPAway-课程同步插件.zip';`,
+    `        document.body.appendChild(a);`,
+    `        a.click();`,
+    `        a.remove();`,
+    `        if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(pluginDlDialog);`,
+    `        else pluginDlDialog.close();`,
+    `        window.__gpawayAnnounce?.('已开始下载 GPAway-课程同步插件.zip');`,
+    `      } catch {`,
+    `        window.__gpawayAnnounce?.('插件包下载失败，请检查浏览器下载权限');`,
+    `      }`,
+    `    });`
+  ].join(nl));
+}
 
 const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v2.0.0) */';
 if (!lga.includes(autoSyncBridgeMarker)) {
@@ -272,7 +288,7 @@ const newDialogHtml = [
   `      </div>`,
   `      <div class="dialog-actions">`,
   `        <button type="button" class="button secondary" data-close>取消</button>`,
-  `        <button type="submit" id="plugin-dl-confirm" class="button primary">下载通用插件包 (.zip)</button>`,
+  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=2.0.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
   `      </div>`,
   `    </form>`,
   `  </dialog>`
