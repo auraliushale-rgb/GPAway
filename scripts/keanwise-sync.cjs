@@ -128,7 +128,7 @@ function replaceIfPresent(str, target, rep) {
   return str.includes(target) ? str.replace(target, rep) : str;
 }
 
-// 1. Patch assets/liquid-glass-auth.js
+// 1. Patch assets/liquid-glass-auth.js (embed v2.0.0 CRX3/XPI + direct auto-sync postMessage bridge)
 const lgaPath = path.join(root, 'assets', 'liquid-glass-auth.js');
 let lga = fs.readFileSync(lgaPath, 'utf8');
 const nl = lga.includes('\r\n') ? '\r\n' : '\n';
@@ -166,6 +166,79 @@ lga = replaceIfPresent(
   `      const imported = window.__gpawaySyncKeanwise?.(selected, kwParsedCohort) || 0;`,
   `      const imported = window.__gpawaySyncKeanwise?.(selected, kwParsedCohort, kwParsedCurrentTerm) || 0;`
 );
+
+const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v2.0.0) */';
+if (!lga.includes(autoSyncBridgeMarker)) {
+  const anchor = `    /* Browser-aware single-file plugin download (.crx for Chrome/Edge, .xpi for Firefox) */`;
+  const bridgeCode = [
+    `    ${autoSyncBridgeMarker}`,
+    `    window.addEventListener('message', (e) => {`,
+    `      if (e.source !== window || !e.data || !e.data.type) return;`,
+    `      if (e.data.type === 'GPAWAY_AUTH_STATUS_REQ') {`,
+    `        const shell = document.getElementById('app-shell');`,
+    `        const boot = document.getElementById('auth-boot-overlay');`,
+    `        const active = window.__gpawayActiveAccount || '';`,
+    `        const loggedIn = Boolean(active && shell && !shell.hidden);`,
+    `        const bootPending = Boolean(boot && !boot.hidden);`,
+    `        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, account: active, bootPending }, '*');`,
+    `        return;`,
+    `      }`,
+    `      if (e.data.type === 'GPAWAY_AUTO_SYNC_REQ') {`,
+    `        const reqId = e.data.reqId;`,
+    `        const shell = document.getElementById('app-shell');`,
+    `        const active = window.__gpawayActiveAccount || '';`,
+    `        if (!active || !shell || shell.hidden) {`,
+    `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: false, error: 'not_logged_in' }, '*');`,
+    `          return;`,
+    `        }`,
+    `        try {`,
+    `          const payload = e.data.payload || {};`,
+    `          const mode = payload.mode === 'CHINA' ? 'CHINA' : 'US';`,
+    `          const cohort = Number(payload.cohort) || null;`,
+    `          const currentTerm = payload.currentTerm || null;`,
+    `          const rawCourses = Array.isArray(payload.courses) ? payload.courses : [];`,
+    `          const matched = [];`,
+    `          const skipped = [];`,
+    `          const seen = new Set();`,
+    `          const usedIds = new Set();`,
+    `          for (const item of rawCourses) {`,
+    `            if (!item || !item.code) continue;`,
+    `            if (mode === 'CHINA') {`,
+    `              const hit = window.__gpawayChinaLookup?.(item.code, usedIds);`,
+    `              if (hit) {`,
+    `                usedIds.add(hit.id);`,
+    `                matched.push({ ...hit, grade: item.grade || '', term: '', state: item.state || '' });`,
+    `              } else {`,
+    `                skipped.push(item.code);`,
+    `              }`,
+    `            } else {`,
+    `              const code = String(item.code).toUpperCase().replace(/\\s+/g, ' ').trim();`,
+    `              const hit = window.__gpawayCatalogLookup?.(code);`,
+    `              const uniq = (item.term || '') + '|' + (hit ? (hit.system + ':' + hit.id) : code);`,
+    `              if (hit && !seen.has(uniq)) {`,
+    `                seen.add(uniq);`,
+    `                matched.push({ ...item, code, ...hit });`,
+    `              } else if (!hit) {`,
+    `                skipped.push(code);`,
+    `              }`,
+    `            }`,
+    `          }`,
+    `          const imported = matched.length ? (window.__gpawaySyncKeanwise?.(matched, cohort, currentTerm) || 0) : 0;`,
+    `          if (imported > 0) {`,
+    `            window.__gpawayAnnounce?.('已通过插件自动同步 ' + imported + ' 门' + (mode === 'CHINA' ? '中方' : '美方') + '课程');`,
+    `          }`,
+    `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: true, imported, matchedCount: matched.length, skippedCount: skipped.length, account: active }, '*');`,
+    `        } catch (err) {`,
+    `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: false, error: String(err?.message || err) }, '*');`,
+    `        }`,
+    `      }`,
+    `    });`,
+    ``,
+    anchor
+  ].join(nl);
+  lga = replaceIfPresent(lga, anchor, bridgeCode);
+}
+
 fs.writeFileSync(lgaPath, lga, 'utf8');
 
 // 2. Patch assets/core-app.js
@@ -195,4 +268,15 @@ core = replaceIfPresent(
 );
 fs.writeFileSync(corePath, core, 'utf8');
 
-console.log('[keanwise-sync] Built v1.8.0 plugin (XPI=' + zipBuf.length + 'B, CRX3=' + crxBuf.length + 'B) and patched sync receiver.');
+// 3. Patch index.html (Settings -> Course Sync US card: direct auto-sync, no text paste)
+const idxPath = path.join(root, 'index.html');
+let idx = fs.readFileSync(idxPath, 'utf8');
+const inl = idx.includes('\r\n') ? '\r\n' : '\n';
+idx = replaceIfPresent(
+  idx,
+  `            <p class="muted" style="font-size:14px">前往 Kean 官网登录 KeanWISE，使用浏览器插件读取已注册课程与最终成绩并粘贴同步。</p>${inl}            <div class="actions">${inl}              <button type="button" id="open-keanwise-sync" class="button primary">粘贴同步文本</button>${inl}              <a href="https://www.kean.edu/" target="_blank" rel="noopener noreferrer" class="button secondary">前往 Kean 官网</a>${inl}            </div>`,
+  `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器插件即可自动校验登录并直接导入课程与成绩，无需粘贴文本。</p>${inl}            <div class="actions">${inl}              <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary">前往 KeanWISE</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
+);
+fs.writeFileSync(idxPath, idx, 'utf8');
+
+console.log('[keanwise-sync] Built v2.0.0 direct auto-sync plugin (XPI=' + zipBuf.length + 'B, CRX3=' + crxBuf.length + 'B) and patched app.');

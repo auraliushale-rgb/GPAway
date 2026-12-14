@@ -1,46 +1,49 @@
 (() => {
   'use strict';
 
-  /* Notify GPAway.html that the KeanWISE extension is installed & active */
   function announceReady() {
-    window.postMessage({ type: 'GPAWAY_EXTENSION_READY', version: '1.8.0' }, '*');
+    window.postMessage({ type: 'GPAWAY_EXTENSION_READY', version: '2.0.0' }, '*');
   }
   announceReady();
   window.addEventListener('message', (e) => {
     if (e.source === window && e.data?.type === 'GPAWAY_EXTENSION_PING') announceReady();
   });
 
-  async function sha256Hex(str) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-    return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+  function requestPage(reqType, resType, extra = {}, timeoutMs = 6000) {
+    return new Promise((resolve) => {
+      const reqId = 'gp_' + Math.random().toString(36).slice(2) + '_' + Date.now();
+      let done = false;
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        window.removeEventListener('message', onMsg);
+        resolve({ ok: false, error: 'timeout' });
+      }, timeoutMs);
+      function onMsg(e) {
+        if (e.source !== window || !e.data || e.data.type !== resType || e.data.reqId !== reqId) return;
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        window.removeEventListener('message', onMsg);
+        resolve(e.data);
+      }
+      window.addEventListener('message', onMsg);
+      window.postMessage({ type: reqType, reqId, ...extra }, '*');
+    });
   }
 
-  /* Relay synced KeanWISE courses & verify live GPAway local accounts */
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-    if (msg && msg.type === 'GPAWAY_PUSH_COURSES' && msg.payload) {
-      window.postMessage({ type: 'GPAWAY_KEANWISE_SYNC', payload: msg.payload }, '*');
-      sendResponse({ ok: true });
+    if (!msg || !msg.type) return;
+    if (msg.type === 'GPAWAY_CHECK_AUTH') {
+      requestPage('GPAWAY_AUTH_STATUS_REQ', 'GPAWAY_AUTH_STATUS_RES', {}, 3500)
+        .then((res) => sendResponse(res))
+        .catch((err) => sendResponse({ ok: false, loggedIn: false, error: String(err?.message || err) }));
       return true;
     }
-    if (msg && msg.type === 'GPAWAY_VERIFY_ACCOUNT') {
-      (async () => {
-        try {
-          const username = String(msg.username || '').trim();
-          const password = String(msg.password || '');
-          const raw = localStorage.getItem('gpaway.accounts.v1');
-          const accounts = raw ? JSON.parse(raw) : {};
-          if (accounts && Object.prototype.hasOwnProperty.call(accounts, username)) {
-            const acct = accounts[username];
-            if (acct.deleted) { sendResponse({ found: true, ok: false }); return; }
-            const h = await sha256Hex(username + ':' + acct.salt + ':' + password);
-            sendResponse({ found: true, ok: h === acct.hash, username: acct.username });
-            return;
-          }
-          sendResponse({ found: false, ok: false });
-        } catch {
-          sendResponse({ found: false, ok: false });
-        }
-      })();
+    if (msg.type === 'GPAWAY_AUTO_SYNC' && msg.payload) {
+      requestPage('GPAWAY_AUTO_SYNC_REQ', 'GPAWAY_AUTO_SYNC_RES', { payload: msg.payload }, 8000)
+        .then((res) => sendResponse(res))
+        .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
       return true;
     }
   });

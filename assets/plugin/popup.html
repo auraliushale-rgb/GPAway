@@ -20,7 +20,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      width: 336px;
+      width: 344px;
       padding: 14px;
       font-family: var(--font-editorial);
       color: var(--ink-strong);
@@ -32,8 +32,8 @@
     }
 
     @keyframes glass-enter {
-      from { opacity: 0; transform: translateY(8px) scale(0.985); }
-      to   { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
     }
 
     .shell {
@@ -44,12 +44,12 @@
       border: 1px solid rgba(255, 255, 255, 0.85);
       box-shadow: var(--rim-card);
       padding: 15px;
-      animation: glass-enter 320ms var(--spring) both;
+      animation: glass-enter 280ms var(--spring) both;
       transition: opacity 200ms ease, transform 200ms var(--spring);
     }
     .shell.is-closing {
       opacity: 0;
-      transform: translateY(6px) scale(0.96);
+      transform: translateY(6px);
     }
 
     .topbar {
@@ -79,10 +79,37 @@
       font-size: 12px;
       cursor: pointer;
       outline: none;
-      transition: background 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--spring);
+      transition: background 160ms var(--ease-out), color 160ms var(--ease-out);
     }
     .pill-btn:hover { background: #fff; color: var(--ink-strong); }
-    .pill-btn:active { transform: scale(0.95); }
+
+    .auth-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(46, 48, 54, 0.08);
+      margin-bottom: 11px;
+      font-size: 12.5px;
+      color: var(--ink-strong);
+    }
+    .auth-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: 0 0 8px;
+      background: #9ca3af;
+    }
+    .auth-dot.online { background: #2E7D54; }
+    .auth-dot.offline { background: #B84A4A; }
+    .auth-dot.checking { background: #94a3b8; }
+    #auth-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     .cohort-row {
       display: flex;
@@ -110,7 +137,6 @@
       cursor: pointer;
       box-shadow: var(--rim-control);
     }
-    .cohort-select:focus { border-color: rgba(46, 48, 54, 0.36); }
 
     .status {
       font-size: 13px;
@@ -126,7 +152,7 @@
       display: grid;
       grid-template-rows: 1fr;
       opacity: 1;
-      transition: grid-template-rows 280ms var(--spring), opacity 220ms ease, margin 280ms var(--spring);
+      transition: grid-template-rows 260ms var(--spring), opacity 200ms ease, margin 260ms var(--spring);
       margin-bottom: 11px;
     }
     .reveal.is-collapsed {
@@ -137,20 +163,37 @@
     }
     .reveal-inner { overflow: hidden; }
 
-    .sync-box {
-      width: 100%;
-      min-height: 112px;
-      max-height: 196px;
-      padding: 10px 12px;
+    .summary-list {
       border-radius: 14px;
-      border: 1px solid rgba(46, 48, 54, 0.11);
-      background: rgba(255, 255, 255, 0.90);
-      font-family: var(--font-editorial);
-      font-size: 13px;
-      line-height: 1.6;
-      color: var(--ink-strong);
-      resize: none;
-      outline: none;
+      border: 1px solid rgba(46, 48, 54, 0.09);
+      background: rgba(255, 255, 255, 0.84);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 184px;
+      overflow-y: auto;
+    }
+    .summary-meta {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--separator);
+    }
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .summary-row strong { color: var(--ink-strong); font-weight: 600; }
+    .summary-row span { color: var(--ink-secondary); font-size: 12px; }
+    .summary-more {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      text-align: center;
+      padding-top: 3px;
     }
 
     .actions {
@@ -168,7 +211,7 @@
       outline: none;
       transition: transform 160ms var(--spring), background 180ms var(--ease-out), opacity 160ms ease;
     }
-    .btn:active:not(:disabled) { transform: scale(0.975); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .btn.primary {
       background: var(--glass-primary);
@@ -176,18 +219,13 @@
       font-weight: 700;
       box-shadow: var(--rim-primary);
     }
-    .btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
     .btn.secondary {
       background: var(--glass-control);
       color: var(--ink-strong);
       border: 1px solid rgba(46, 48, 54, 0.11);
       box-shadow: var(--rim-control);
     }
-    .btn.secondary:hover:not(:disabled) { background: #fff; }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }
-    }
+    .btn[hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -196,6 +234,11 @@
       <div class="brand"><span class="brand-text">GPAway</span></div>
       <button type="button" id="btn-close" class="pill-btn">隐藏</button>
     </header>
+
+    <div class="auth-bar" id="auth-bar">
+      <span class="auth-dot checking" id="auth-dot"></span>
+      <span id="auth-text">正在验证 GPAway 登录状态…</span>
+    </div>
 
     <div class="cohort-row">
       <label for="cohort-year">你是哪一级</label>
@@ -211,17 +254,17 @@
       </select>
     </div>
 
-    <p id="status" class="status">选择年级后点击下方按钮读取已注册课程。</p>
+    <p id="status" class="status">将先验证当前浏览器中的 GPAway 登录状态，已登录即自动同步。</p>
 
-    <div id="output-reveal" class="reveal is-collapsed">
+    <div id="summary-reveal" class="reveal is-collapsed">
       <div class="reveal-inner">
-        <textarea id="sync-output" class="sync-box" readonly spellcheck="false"></textarea>
+        <div id="summary-list" class="summary-list"></div>
       </div>
     </div>
 
     <div class="actions">
-      <button type="button" id="btn-read" class="btn primary">读取已注册课程</button>
-      <button type="button" id="btn-copy" class="btn secondary" disabled>一键复制</button>
+      <button type="button" id="btn-sync" class="btn primary" disabled>一键自动同步到 GPAway</button>
+      <button type="button" id="btn-open-gpaway" class="btn secondary" hidden>打开 GPAway 查看</button>
     </div>
   </main>
   <script src="popup.js"></script>

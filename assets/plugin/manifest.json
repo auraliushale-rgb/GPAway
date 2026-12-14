@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "GPAway · 课程同步助手（美方 / 中方）",
-  "version": "1.8.0",
-  "description": "使用同一个插件自动读取美方 KeanWISE（精确区分在读、已注册未开课、已完成与候补/计划）与中方 WKU Campus 课程及最终成绩，生成同步文本供 GPAway 导入。",
+  "version": "2.0.0",
+  "description": "先验证当前浏览器中的 GPAway 登录状态，已登录即在 KeanWISE 页面自动读取并直接同步在读、已注册未开课与已完成课程，无需手动复制粘贴文本。",
   "permissions": [
     "activeTab",
     "scripting",
