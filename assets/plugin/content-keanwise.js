@@ -222,7 +222,7 @@
     return { tables: tables.length, rows, currentTerm };
   }
 
-  /* ---------- Timeline tab (reads all terms: complete, in-progress, not-started, planned & waitlisted) ---------- */
+  /* ---------- Timeline tab (distinguishes registered ✓ vs waitlisted/planned accurately) ---------- */
   function readTimeline(found, now = new Date()) {
     const terms = document.querySelectorAll('li.dp-termouter');
     let count = 0;
@@ -230,20 +230,39 @@
     terms.forEach(li => {
       const anchor = li.querySelector('a[id]');
       const term = termFromCode(anchor ? anchor.id : '') || termFromText(li.querySelector('.dp-termheader')?.textContent);
-      li.querySelectorAll('.dp-coursebubble-complete, .dp-coursebubble-planned').forEach(bubble => {
-        const code = codeFromTitle(bubble.querySelector('.dp-planneditemlink, a[id^="timeline-schedule-listitem-header-"]')?.textContent);
+      li.querySelectorAll('.dp-coursebubble-complete, .dp-coursebubble-planned, [class*="dp-coursebubble"]').forEach(bubble => {
+        const link = bubble.querySelector('.dp-planneditemlink, a[id^="timeline-schedule-listitem-header-"]');
+        const code = codeFromTitle(link ? link.textContent : '');
         if (!code) return;
-        const isPlannedOrWaitlist = bubble.classList.contains('dp-coursebubble-planned') || /waitlist|planned/i.test(clean(bubble.textContent));
-        if (isPlannedOrWaitlist) {
+
+        const gradeDisplay = clean(bubble.querySelector('.dp-gradedisplay, span[id^="display-grade-"]')?.textContent);
+        const gradeUpper = gradeDisplay.toUpperCase();
+        const warningTxt = clean(bubble.querySelector('.dp-warning-bubble, [class*="warning"]')?.textContent);
+        const isWaitlisted = /waitlist/i.test(warningTxt) || /\bwaitlisted\b/i.test(clean(bubble.textContent));
+
+        // 1. Final grade posted -> COMPLETED
+        if (FINAL_GRADE_RE.test(gradeUpper) && gradeUpper !== 'IP' && gradeUpper !== 'I') {
+          addCourse(found, code, term, gradeUpper, 'COMPLETED', true);
+          count++;
+          return;
+        }
+        // 2. Waitlisted -> PLANNED
+        if (isWaitlisted) {
           addCourse(found, code, term, '', 'PLANNED', true);
           count++;
           return;
         }
-        const g = clean(bubble.querySelector('.dp-gradedisplay')?.textContent).toUpperCase();
-        const grade = FINAL_GRADE_RE.test(g) && g !== 'IP' && g !== 'I' ? g : '';
-        const state = grade ? 'COMPLETED' : (isFutureTerm(term, now) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS');
-        addCourse(found, code, term, grade, state, true);
-        if (state === 'IN_PROGRESS' && term && !currentTerm) currentTerm = term;
+        // 3. Registered (Timeline shows checkmark "✓" or .dp-coursebubble-complete)
+        const hasCheckmark = /[✓✔]/.test(gradeDisplay) || bubble.classList.contains('dp-coursebubble-complete');
+        if (hasCheckmark) {
+          const state = isFutureTerm(term, now) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
+          addCourse(found, code, term, '', state, true);
+          if (state === 'IN_PROGRESS' && term && !currentTerm) currentTerm = term;
+          count++;
+          return;
+        }
+        // 4. Planned only -> PLANNED
+        addCourse(found, code, term, '', 'PLANNED', true);
         count++;
       });
     });
@@ -274,7 +293,6 @@
     };
   }
 
-  /* ---------- China (WKU Campus) — pending real-structure inspection ---------- */
   function extractChinaCourses() {
     return { mode: 'CHINA', recognized: false, currentTerm: '', counts: {}, stats: {}, courses: [] };
   }

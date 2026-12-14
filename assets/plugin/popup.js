@@ -52,7 +52,7 @@
 
   function closeSmoothly() {
     shell.classList.add('is-closing');
-    setTimeout(() => window.close(), 180);
+    setTimeout(() => window.close(), 160);
   }
 
   function waitForTabComplete(tabId, timeoutMs = 8000) {
@@ -144,11 +144,18 @@
     return false;
   }
 
-  function stateLabel(item) {
-    if (item.grade) return `成绩 ${item.grade}`;
-    if (item.state === 'REGISTERED_NOT_STARTED') return '已注册未开课';
-    if (item.state === 'PLANNED') return '计划中';
-    return '在读';
+  function stateMeta(item) {
+    if (item.grade) return { text: `成绩 ${item.grade}`, cls: 'completed' };
+    if (item.state === 'REGISTERED_NOT_STARTED') return { text: '已注册未开课', cls: 'not-started' };
+    if (item.state === 'PLANNED') return { text: '计划中', cls: 'planned' };
+    return { text: '在读', cls: 'in-progress' };
+  }
+
+  function termOrder(termStr) {
+    const m = String(termStr || '').match(/\b(20\d{2})\s*(Winter|Spring|Summer|Fall)\b/i);
+    if (!m) return 999999;
+    const rank = { winter: 1, spring: 2, summer: 3, fall: 4 }[m[2].toLowerCase()] || 0;
+    return Number(m[1]) * 10 + rank;
   }
 
   function updateSelectionUI() {
@@ -162,7 +169,8 @@
 
   function renderChecklist(data) {
     extractedData = data;
-    extractedCourses = Array.isArray(data?.courses) ? data.courses : [];
+    extractedCourses = Array.isArray(data?.courses) ? [...data.courses] : [];
+    extractedCourses.sort((a, b) => termOrder(a.term) - termOrder(b.term) || a.code.localeCompare(b.code));
     checklistEl.innerHTML = '';
     resultBanner.hidden = true;
     btnOpenGpaway.hidden = true;
@@ -176,34 +184,50 @@
     const c = data.counts || {};
     const parts = [];
     if (c.inProgress) parts.push(`${c.inProgress} 门在读`);
-    if (c.notStarted) parts.push(`${c.notStarted} 门已注册未开课`);
+    if (c.notStarted) parts.push(`${c.notStarted} 门未开课`);
     if (c.planned) parts.push(`${c.planned} 门计划中`);
-    if (c.completed) parts.push(`${c.completed} 门已出成绩`);
-    const summaryTxt = parts.length ? `（${parts.join(' · ')}）` : '';
-    setStatus(`已识别 ${extractedCourses.length} 门课程${summaryTxt}，可按需勾选：`, 'ok');
+    if (c.completed) parts.push(`${c.completed} 门已完成`);
+    setStatus(parts.length ? `已识别 ${extractedCourses.length} 门：${parts.join(' · ')}` : `已识别 ${extractedCourses.length} 门课程`);
 
+    // 按学期分组展示，清爽不重复
+    const groups = new Map();
     extractedCourses.forEach((item, idx) => {
-      const row = document.createElement('label');
-      row.className = 'course-check-row';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.checked = true;
-      cb.dataset.idx = String(idx);
-      cb.addEventListener('change', updateSelectionUI);
-
-      const info = document.createElement('span');
-      info.className = 'course-check-info';
-      const codeEl = document.createElement('strong');
-      codeEl.textContent = item.code;
-      const metaEl = document.createElement('span');
-      metaEl.textContent = `${stateLabel(item)}${item.term ? ' · ' + item.term : ''}`;
-      info.appendChild(codeEl);
-      info.appendChild(metaEl);
-
-      row.appendChild(cb);
-      row.appendChild(info);
-      checklistEl.appendChild(row);
+      const t = item.term || '其他学期';
+      if (!groups.has(t)) groups.set(t, []);
+      groups.get(t).push({ item, idx });
     });
+
+    for (const [termName, entries] of groups.entries()) {
+      const head = document.createElement('div');
+      head.className = 'term-group-head';
+      head.innerHTML = `<span>${termName}</span><span>${entries.length} 门</span>`;
+      checklistEl.appendChild(head);
+
+      for (const { item, idx } of entries) {
+        const row = document.createElement('label');
+        row.className = 'course-check-row';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = true;
+        cb.dataset.idx = String(idx);
+        cb.addEventListener('change', updateSelectionUI);
+
+        const info = document.createElement('span');
+        info.className = 'course-check-info';
+        const codeEl = document.createElement('strong');
+        codeEl.textContent = item.code;
+        const meta = stateMeta(item);
+        const pill = document.createElement('span');
+        pill.className = 'state-pill ' + meta.cls;
+        pill.textContent = meta.text;
+        info.appendChild(codeEl);
+        info.appendChild(pill);
+
+        row.appendChild(cb);
+        row.appendChild(info);
+        checklistEl.appendChild(row);
+      }
+    }
 
     listWrap.hidden = false;
     btnConfirm.hidden = false;
@@ -266,7 +290,7 @@
     importing = true;
     btnConfirm.disabled = true;
     btnConfirm.textContent = '正在实时同步至服务器…';
-    setStatus(`正在将所选 ${selected.length} 门课程实时提交至 GPAway 云端服务器…`);
+    setStatus(`正在将所选 ${selected.length} 门课程实时提交至云端服务器…`);
 
     try {
       const syncRes = await sendToGpawayTab(gpawayTabId, {
@@ -307,7 +331,7 @@
         return;
       }
 
-      resultTitle.textContent = `导入完成：已实时同步 ${syncRes.imported} 门课程至云端服务器`;
+      resultTitle.textContent = `导入完成 · 已实时同步 ${syncRes.imported} 门课程至云端`;
       resultDesc.textContent = detail.join(' · ') || '多端数据与学业进度已实时更新。';
       resultBanner.hidden = false;
       btnOpenGpaway.hidden = false;

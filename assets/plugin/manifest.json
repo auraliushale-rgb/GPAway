@@ -1,8 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "GPAway · 课程同步助手（美方 / 中方）",
-  "version": "2.3.0",
+  "name": "GPAway · 课程同步助手",
+  "version": "2.4.0",
   "description": "自动校验当前浏览器中的 GPAway 登录状态与入学级数，在 KeanWISE 页面识别课程后支持勾选确认并实时同步至 GPAway 云端服务器。",
+  "icons": {
+    "32": "icon-32.png",
+    "128": "icon-128.png"
+  },
   "permissions": [
     "activeTab",
     "scripting",
@@ -21,6 +25,10 @@
   ],
   "action": {
     "default_title": "GPAway · 课程同步助手",
+    "default_icon": {
+      "32": "icon-32.png",
+      "128": "icon-128.png"
+    },
     "default_popup": "popup.html"
   },
   "content_scripts": [

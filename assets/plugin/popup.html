@@ -21,9 +21,8 @@
     :root {
       --font-editorial: "Times New Roman", "Noto Serif SC", "GPAway Noto Serif SC", "Source Han Serif SC", serif;
       --ink-strong: #1e2026;
-      --ink-secondary: rgba(46, 48, 54, 0.62);
-      --separator: rgba(46, 48, 54, 0.08);
-      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ink-muted: rgba(46, 48, 54, 0.58);
+      --line: rgba(46, 48, 54, 0.085);
       --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     }
     *, *::before, *::after {
@@ -32,146 +31,136 @@
       padding: 0;
       font-family: var(--font-editorial) !important;
     }
+    [hidden] { display: none !important; }
+
     body {
-      width: 356px;
-      padding: 14px;
+      width: 368px;
       color: var(--ink-strong);
       background:
-        radial-gradient(120% 80% at 10% 0%, rgba(255, 255, 255, 0.92) 0%, rgba(238, 242, 248, 0.72) 48%, rgba(226, 232, 242, 0.86) 100%),
-        linear-gradient(150deg, #eff2f7 0%, #f7f9fc 50%, #e9edf5 100%);
-      font-size: 14px;
-      line-height: 1.55;
+        radial-gradient(110% 70% at 15% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(244, 246, 250, 0.85) 55%, rgba(235, 239, 246, 0.92) 100%);
+      font-size: 13.5px;
+      line-height: 1.5;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
-    [hidden] { display: none !important; }
 
-    @keyframes glass-enter {
-      from { opacity: 0; transform: translate3d(0, 6px, 0); }
+    @keyframes pop-in {
+      from { opacity: 0; transform: translate3d(0, 5px, 0); }
       to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
     .shell {
-      position: relative;
-      background: linear-gradient(165deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.62) 100%);
-      backdrop-filter: blur(28px) saturate(180%) brightness(1.04);
-      -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.04);
-      border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.88);
-      box-shadow:
-        inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
-        inset 0 -1px 0 rgba(15, 23, 42, 0.05),
-        0 18px 40px rgba(15, 23, 42, 0.09),
-        0 2px 6px rgba(15, 23, 42, 0.04);
-      padding: 16px;
-      animation: glass-enter 280ms var(--ease-out) both;
-      transition: opacity 180ms ease, transform 180ms var(--ease-out);
+      padding: 18px 18px 16px;
+      animation: pop-in 240ms var(--ease-out) both;
+      transition: opacity 160ms ease;
     }
-    .shell.is-closing {
-      opacity: 0;
-      transform: translate3d(0, 5px, 0);
-    }
+    .shell.is-closing { opacity: 0; }
 
-    /* 未登录状态：仅正中间显示 Logo 与「请先完成平台端登录」 */
+    /* 未登录极简居中视图：仅 Logo + 请先完成平台端登录 */
     .view-unauth {
-      min-height: 196px;
+      min-height: 210px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      gap: 12px;
-      padding: 24px 12px;
-      animation: glass-enter 260ms var(--ease-out) both;
+      gap: 16px;
+      padding: 20px 12px;
+      animation: pop-in 240ms var(--ease-out) both;
     }
     .unauth-logo {
-      font-size: 30px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--ink-strong);
-      line-height: 1.1;
+      height: 30px;
+      width: auto;
+      display: block;
+      object-fit: contain;
     }
     .unauth-msg {
       font-size: 14px;
-      color: var(--ink-secondary);
+      color: var(--ink-muted);
       letter-spacing: 0.02em;
     }
 
-    /* 已登录主视图 */
+    /* 已登录顶部栏 */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 11px;
-      border-bottom: 1px solid var(--separator);
-      margin-bottom: 11px;
+      gap: 10px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 12px;
     }
     .brand-group {
       display: flex;
       flex-direction: column;
+      gap: 3px;
       min-width: 0;
     }
-    .brand-text {
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-      color: var(--ink-strong);
-      line-height: 1.2;
+    .brand-logo {
+      height: 20px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+      object-position: left center;
     }
     .auth-sub {
       font-size: 11.5px;
-      color: var(--ink-secondary);
+      color: var(--ink-muted);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      margin-top: 2px;
     }
-
-    .pill-btn {
-      height: 27px;
-      padding: 0 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      background: rgba(255, 255, 255, 0.66);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
-      color: var(--ink-secondary);
-      font-size: 12px;
+    .close-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.68);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 4px rgba(15, 23, 42, 0.05);
+      color: var(--ink-muted);
+      font-size: 16px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
-      outline: none;
-      flex: 0 0 auto;
-      transition: background 160ms var(--ease-out), color 160ms var(--ease-out);
+      flex: 0 0 28px;
+      transition: background 150ms ease, color 150ms ease;
     }
-    .pill-btn:hover { background: rgba(255, 255, 255, 0.94); color: var(--ink-strong); }
+    .close-btn:hover { background: #fff; color: var(--ink-strong); }
 
+    /* 简洁提示语 */
     .status {
-      font-size: 13px;
-      color: var(--ink-secondary);
-      margin-bottom: 10px;
-      min-height: 20px;
-      transition: color 180ms ease;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-bottom: 11px;
+      line-height: 1.55;
+      text-wrap: balance;
     }
-    .status.ok { color: #246844; }
-    .status.warn { color: #A23D3D; }
+    .status.ok { color: #266444; }
+    .status.warn { color: #a33e3e; }
 
-    /* 可勾选课程列表 */
+    /* 玻璃列表容器 */
     .list-wrap {
       border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.88);
-      background: rgba(255, 255, 255, 0.66);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 3px 12px rgba(15, 23, 42, 0.035);
-      margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 4px 16px rgba(15, 23, 42, 0.045);
+      margin-bottom: 14px;
       overflow: hidden;
-      animation: glass-enter 260ms var(--ease-out) both;
+      animation: pop-in 240ms var(--ease-out) both;
     }
     .list-toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--separator);
+      padding: 9px 13px;
+      border-bottom: 1px solid var(--line);
       font-size: 12px;
-      color: var(--ink-secondary);
+      color: var(--ink-muted);
+      background: rgba(255, 255, 255, 0.45);
     }
     .text-btn {
       background: none;
@@ -179,40 +168,81 @@
       color: var(--ink-strong);
       font-size: 12px;
       cursor: pointer;
-      padding: 2px 4px;
+      padding: 2px 6px;
       border-radius: 6px;
+      transition: background 140ms ease;
     }
     .text-btn:hover { background: rgba(46, 48, 54, 0.06); }
 
     .course-checklist {
-      max-height: 210px;
+      max-height: 248px;
       overflow-y: auto;
-      padding: 6px;
+      padding: 8px 8px 10px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
-    .course-checklist::-webkit-scrollbar { width: 5px; }
+    .course-checklist::-webkit-scrollbar { width: 4px; }
     .course-checklist::-webkit-scrollbar-track { background: transparent; }
-    .course-checklist::-webkit-scrollbar-thumb { background: rgba(46, 48, 54, 0.18); border-radius: 999px; }
+    .course-checklist::-webkit-scrollbar-thumb { background: rgba(46, 48, 54, 0.16); border-radius: 999px; }
+
+    .term-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 8px 4px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      letter-spacing: 0.01em;
+    }
+    .term-group-head:not(:first-child) {
+      margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
 
     .course-check-row {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
       padding: 7px 8px;
-      border-radius: 11px;
+      border-radius: 10px;
       cursor: pointer;
       transition: background 140ms ease;
+      user-select: none;
     }
-    .course-check-row:hover { background: rgba(255, 255, 255, 0.72); }
+    .course-check-row:hover { background: rgba(255, 255, 255, 0.82); }
+
+    /* 自定义 Apple 风格复选框，替代粗糙的系统黑框 */
     .course-check-row input[type="checkbox"] {
-      width: 15px;
-      height: 15px;
-      accent-color: #2e3036;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 5px;
+      border: 1.25px solid rgba(46, 48, 54, 0.28);
+      background: rgba(255, 255, 255, 0.9);
       cursor: pointer;
-      flex: 0 0 15px;
+      flex: 0 0 16px;
+      position: relative;
+      transition: background 150ms var(--ease-out), border-color 150ms var(--ease-out);
     }
+    .course-check-row input[type="checkbox"]:checked {
+      background: #2c2f36;
+      border-color: #2c2f36;
+    }
+    .course-check-row input[type="checkbox"]:checked::after {
+      content: "";
+      position: absolute;
+      left: 4.5px;
+      top: 1.8px;
+      width: 4.5px;
+      height: 8.5px;
+      border: solid #ffffff;
+      border-width: 0 1.6px 1.6px 0;
+      transform: rotate(42deg);
+    }
+
     .course-check-info {
       display: flex;
       align-items: center;
@@ -222,27 +252,40 @@
       min-width: 0;
     }
     .course-check-info strong {
-      font-size: 13px;
+      font-size: 13.5px;
       font-weight: 700;
       color: var(--ink-strong);
+      letter-spacing: 0.01em;
+    }
+    .state-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(46, 48, 54, 0.055);
+      color: var(--ink-muted);
       white-space: nowrap;
     }
-    .course-check-info span {
-      font-size: 12px;
-      color: var(--ink-secondary);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .state-pill.in-progress {
+      background: rgba(38, 100, 68, 0.10);
+      color: #225c3e;
+    }
+    .state-pill.not-started {
+      background: rgba(52, 92, 142, 0.10);
+      color: #2f5482;
+    }
+    .state-pill.completed {
+      background: rgba(46, 48, 54, 0.10);
+      color: #1e2026;
     }
 
     /* 导入完成提示卡片 */
     .import-result {
-      border-radius: 15px;
-      padding: 10px 12px;
-      margin-bottom: 11px;
-      background: rgba(46, 125, 84, 0.10);
-      border: 1px solid rgba(46, 125, 84, 0.22);
-      animation: glass-enter 260ms var(--ease-out) both;
+      border-radius: 14px;
+      padding: 11px 13px;
+      margin-bottom: 12px;
+      background: rgba(38, 100, 68, 0.085);
+      border: 1px solid rgba(38, 100, 68, 0.18);
+      animation: pop-in 240ms var(--ease-out) both;
     }
     .import-result-title {
       font-size: 13px;
@@ -267,42 +310,42 @@
       font-size: 14px;
       cursor: pointer;
       outline: none;
-      transition: transform 160ms var(--spring), background 180ms var(--ease-out), opacity 160ms ease, filter 160ms ease;
+      transition: transform 150ms var(--ease-out), filter 150ms ease, background 150ms ease, opacity 150ms ease;
     }
     .btn:active:not(:disabled) { transform: scale(0.985); }
-    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn.primary {
-      background: linear-gradient(165deg, rgba(66, 70, 78, 0.94) 0%, rgba(44, 47, 54, 0.96) 100%);
-      color: #F9FAFB;
+      background: linear-gradient(180deg, #3c4048 0%, #2a2d34 100%);
+      color: #f9fafb;
       font-weight: 700;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 18px rgba(30, 32, 38, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 16px rgba(30, 32, 38, 0.14);
     }
-    .btn.primary:hover:not(:disabled) { filter: brightness(1.07); }
+    .btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
     .btn.secondary {
-      background: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.78);
       color: var(--ink-strong);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 3px 10px rgba(15, 23, 42, 0.05);
+      border: 1px solid rgba(46, 48, 54, 0.1);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 2px 8px rgba(15, 23, 42, 0.04);
     }
-    .btn.secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.92); }
+    .btn.secondary:hover:not(:disabled) { background: #fff; }
   </style>
 </head>
 <body>
   <main class="shell" id="shell">
     <!-- 未登录极简居中视图 -->
     <section id="view-unauth" class="view-unauth">
-      <div class="unauth-logo">GPAway</div>
+      <img src="gpaway-logo.svg" alt="GPAway" class="unauth-logo">
       <p id="unauth-msg" class="unauth-msg">正在验证平台端登录状态…</p>
     </section>
 
-    <!-- 已登录课程勾选与导入视图 -->
+    <!-- 已登录课程勾选与实时同步视图 -->
     <section id="view-main" hidden>
       <header class="topbar">
         <div class="brand-group">
-          <span class="brand-text">GPAway</span>
+          <img src="gpaway-logo.svg" alt="GPAway" class="brand-logo">
           <span id="auth-info" class="auth-sub"></span>
         </div>
-        <button type="button" id="btn-close" class="pill-btn">隐藏</button>
+        <button type="button" id="btn-close" class="close-btn" aria-label="关闭">×</button>
       </header>
 
       <p id="status" class="status">正在识别当前页面的课程信息…</p>

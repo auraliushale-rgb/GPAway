@@ -4,7 +4,18 @@ const zlib = require('zlib');
 
 const root = path.resolve(__dirname, '..');
 const pluginDir = path.join(root, 'assets', 'plugin');
-const files = ['content-gpaway.js', 'content-keanwise.js', 'manifest.json', 'popup.html', 'popup.js'];
+
+// Bundle real GPAway logo & icons directly into the plugin zip
+const zipEntries = [
+  { name: 'content-gpaway.js', src: path.join(pluginDir, 'content-gpaway.js') },
+  { name: 'content-keanwise.js', src: path.join(pluginDir, 'content-keanwise.js') },
+  { name: 'manifest.json', src: path.join(pluginDir, 'manifest.json') },
+  { name: 'popup.html', src: path.join(pluginDir, 'popup.html') },
+  { name: 'popup.js', src: path.join(pluginDir, 'popup.js') },
+  { name: 'gpaway-logo.svg', src: path.join(root, 'assets', 'gpaway-logo.svg') },
+  { name: 'icon-32.png', src: path.join(root, 'favicon.png') },
+  { name: 'icon-128.png', src: path.join(root, 'apple-touch-icon.png') }
+];
 
 JSON.parse(fs.readFileSync(path.join(pluginDir, 'manifest.json'), 'utf8'));
 
@@ -20,12 +31,12 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function buildZip(fileNames) {
+function buildZip(entries) {
   const localParts = [];
   const centralParts = [];
   let offset = 0;
-  for (const name of fileNames) {
-    const raw = fs.readFileSync(path.join(pluginDir, name));
+  for (const { name, src } of entries) {
+    const raw = fs.readFileSync(src);
     const comp = zlib.deflateRawSync(raw, { level: 9 });
     const nameBuf = Buffer.from(name, 'utf8');
     const crc = crc32(raw);
@@ -71,15 +82,15 @@ function buildZip(fileNames) {
   eocd.writeUInt32LE(0x06054b50, 0);
   eocd.writeUInt16LE(0, 4);
   eocd.writeUInt16LE(0, 6);
-  eocd.writeUInt16LE(fileNames.length, 8);
-  eocd.writeUInt16LE(fileNames.length, 10);
+  eocd.writeUInt16LE(entries.length, 8);
+  eocd.writeUInt16LE(entries.length, 10);
   eocd.writeUInt32LE(cd.length, 12);
   eocd.writeUInt32LE(offset, 16);
   eocd.writeUInt16LE(0, 20);
   return Buffer.concat([...localParts, cd, eocd]);
 }
 
-const zipBuf = buildZip(files);
+const zipBuf = buildZip(zipEntries);
 const zipOutPath = path.join(root, 'assets', 'GPAway-course-sync-plugin.zip');
 fs.writeFileSync(zipOutPath, zipBuf);
 
@@ -95,7 +106,6 @@ const nl = lga.includes('\r\n') ? '\r\n' : '\n';
 lga = lga.replace(/const PLUGIN_CRX_B64 = '[^']+';/, `const PLUGIN_CRX_B64 = '';`);
 lga = lga.replace(/const PLUGIN_XPI_B64 = '[^']+';/, `const PLUGIN_XPI_B64 = '';`);
 
-// Registration cohort field reveal + validation
 lga = replaceIfPresent(
   lga,
   `    const confirmReveal = document.getElementById('auth-confirm-reveal');`,
@@ -161,7 +171,7 @@ if (submitRe.test(lga)) {
     `      e.preventDefault();`,
     `      try {`,
     `        const a = document.createElement('a');`,
-    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=2.3.0';`,
+    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=2.4.0';`,
     `        a.download = 'GPAway-课程同步插件.zip';`,
     `        document.body.appendChild(a);`,
     `        a.click();`,
@@ -176,7 +186,7 @@ if (submitRe.test(lga)) {
   ].join(nl));
 }
 
-const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v2.3.0) */';
+const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v2.4.0) */';
 if (!lga.includes(autoSyncBridgeMarker)) {
   const anchor = `    /* Browser-aware single-file plugin download (.crx for Chrome/Edge, .xpi for Firefox) */`;
   const bridgeCode = [
@@ -410,7 +420,7 @@ const newDialogHtml = [
   `<dialog id="plugin-download-dialog" aria-labelledby="plugin-dl-title">`,
   `    <form id="plugin-download-form" novalidate>`,
   `      <header class="dialog-head">`,
-  `        <div><p class="kicker">课程同步插件 · v2.3.0</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
+  `        <div><p class="kicker">课程同步插件 · v2.4.0</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
   `        <button type="button" class="close" data-close aria-label="关闭插件下载">×</button>`,
   `      </header>`,
   `      <div class="dialog-body">`,
@@ -426,7 +436,7 @@ const newDialogHtml = [
   `      </div>`,
   `      <div class="dialog-actions">`,
   `        <button type="button" class="button secondary" data-close>取消</button>`,
-  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=2.3.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
+  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=2.4.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
   `      </div>`,
   `    </form>`,
   `  </dialog>`
@@ -437,4 +447,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built universal v2.3.0 ZIP (' + zipBuf.length + 'B) with real-time cloud flush.');
+console.log('[keanwise-sync] Built universal v2.4.0 ZIP (' + zipBuf.length + 'B) with official GPAway logo/icons and refined UI.');
