@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  const shellEl = document.getElementById('shell');
   const viewUnauth = document.getElementById('view-unauth');
   const unauthMsg = document.getElementById('unauth-msg');
   const viewMain = document.getElementById('view-main');
@@ -8,16 +9,12 @@
   const authInfo = document.getElementById('auth-info');
   const statusEl = document.getElementById('status');
   const listWrap = document.getElementById('list-wrap');
+  const scrollBox = document.getElementById('course-scroll-box');
   const selectAllBtn = document.getElementById('btn-select-all');
   const selectedCountEl = document.getElementById('selected-count');
   const checklistEl = document.getElementById('course-checklist');
   const resultBanner = document.getElementById('import-result');
-  const resultTitle = document.getElementById('import-result-title');
-  const resultDesc = document.getElementById('import-result-desc');
-
   const btnConfirm = document.getElementById('btn-confirm');
-  const btnOpenGpaway = document.getElementById('btn-open-gpaway');
-  const btnClose = document.getElementById('btn-close');
 
   let gpawayCohort = null;
   let extractedData = null;
@@ -25,8 +22,16 @@
   let importing = false;
 
   function notifyHeight() {
-    const h = Math.max(240, Math.min(580, document.body.scrollHeight));
-    window.parent.postMessage({ type: 'GP_BRIDGE_RESIZE', height: h }, '*');
+    requestAnimationFrame(() => {
+      const h = Math.max(240, Math.min(560, Math.ceil(shellEl.offsetHeight)));
+      window.parent.postMessage({ type: 'GP_BRIDGE_RESIZE', height: h }, '*');
+    });
+  }
+
+  function updateScrollFade() {
+    if (!scrollBox || !checklistEl) return;
+    const atBottom = checklistEl.scrollHeight - checklistEl.scrollTop - checklistEl.clientHeight <= 6;
+    scrollBox.classList.toggle('at-bottom', atBottom);
   }
 
   function rpc(action, payload = {}, timeoutMs = 18000) {
@@ -66,9 +71,17 @@
   }
 
   function setStatus(msg, state = '') {
-    statusEl.textContent = msg;
+    statusEl.hidden = !msg;
+    statusEl.textContent = msg || '';
     statusEl.classList.toggle('ok', state === 'ok');
     statusEl.classList.toggle('warn', state === 'warn');
+    notifyHeight();
+  }
+
+  function showResult(text, isWarn = false) {
+    resultBanner.textContent = text;
+    resultBanner.classList.toggle('warn', Boolean(isWarn));
+    resultBanner.hidden = !text;
     notifyHeight();
   }
 
@@ -100,8 +113,7 @@
     extractedCourses = Array.isArray(data?.courses) ? [...data.courses] : [];
     extractedCourses.sort((a, b) => termOrder(a.term) - termOrder(b.term) || a.code.localeCompare(b.code));
     checklistEl.innerHTML = '';
-    resultBanner.hidden = true;
-    btnOpenGpaway.hidden = true;
+    showResult('');
 
     if (!extractedCourses.length) {
       listWrap.hidden = true;
@@ -110,13 +122,7 @@
       return;
     }
 
-    const c = data.counts || {};
-    const parts = [];
-    if (c.inProgress) parts.push(`${c.inProgress} 门在读`);
-    if (c.notStarted) parts.push(`${c.notStarted} 门未开课`);
-    if (c.planned) parts.push(`${c.planned} 门计划中`);
-    if (c.completed) parts.push(`${c.completed} 门已完成`);
-    setStatus(parts.length ? `已识别 ${extractedCourses.length} 门：${parts.join(' · ')}` : `已识别 ${extractedCourses.length} 门课程`);
+    setStatus('');
 
     const groups = new Map();
     extractedCourses.forEach((item, idx) => {
@@ -128,7 +134,7 @@
     for (const [termName, entries] of groups.entries()) {
       const head = document.createElement('div');
       head.className = 'term-group-head';
-      head.innerHTML = `<span>${termName}</span><span>${entries.length} 门</span>`;
+      head.textContent = termName;
       checklistEl.appendChild(head);
 
       for (const { item, idx } of entries) {
@@ -138,7 +144,10 @@
         cb.type = 'checkbox';
         cb.checked = true;
         cb.dataset.idx = String(idx);
-        cb.addEventListener('change', updateSelectionUI);
+        cb.addEventListener('change', () => {
+          showResult('');
+          updateSelectionUI();
+        });
 
         const info = document.createElement('span');
         info.className = 'course-check-info';
@@ -160,14 +169,17 @@
     listWrap.hidden = false;
     btnConfirm.hidden = false;
     updateSelectionUI();
-    notifyHeight();
+    requestAnimationFrame(() => {
+      updateScrollFade();
+      notifyHeight();
+    });
   }
 
   async function scanCurrentPage() {
-    setStatus('正在识别当前页面的课程信息…');
+    setStatus('正在识别课程…');
     listWrap.hidden = true;
     btnConfirm.hidden = true;
-    resultBanner.hidden = true;
+    showResult('');
 
     let rules = null;
     try {
@@ -201,8 +213,8 @@
 
     importing = true;
     btnConfirm.disabled = true;
-    btnConfirm.textContent = '正在实时同步至服务器…';
-    setStatus(`正在将所选 ${selected.length} 门课程实时提交至云端服务器…`);
+    btnConfirm.textContent = '正在同步至云端…';
+    showResult('');
 
     try {
       const syncRes = await rpc('SYNC_TO_GPAWAY', {
@@ -220,35 +232,14 @@
         throw new Error(syncRes?.error || '服务器同步失败');
       }
 
-      const inP = selected.filter((x) => x.state === 'IN_PROGRESS').length;
-      const notS = selected.filter((x) => x.state === 'REGISTERED_NOT_STARTED').length;
-      const pln = selected.filter((x) => x.state === 'PLANNED').length;
-      const cmp = selected.filter((x) => x.state === 'COMPLETED').length;
-      const detail = [];
-      if (inP) detail.push(`在读 ${inP} 门`);
-      if (notS) detail.push(`已注册未开课 ${notS} 门`);
-      if (pln) detail.push(`计划中 ${pln} 门`);
-      if (cmp) detail.push(`已出成绩 ${cmp} 门`);
-      if (syncRes.skippedCount) detail.push(`目录外跳过 ${syncRes.skippedCount} 门`);
-
       if (syncRes.serverSynced === false) {
-        resultTitle.textContent = `已写入本机 ${syncRes.imported} 门，但云端服务器未确认`;
-        resultDesc.textContent = '请检查网络连接或在 GPAway 页面刷新确认。';
-        resultBanner.hidden = false;
-        btnOpenGpaway.hidden = false;
-        setStatus('云端服务器同步未完成，请检查网络后重试。', 'warn');
-        notifyHeight();
+        showResult(`已写入本机 ${syncRes.imported} 门，云端待确认`, true);
         return;
       }
 
-      resultTitle.textContent = `导入完成 · 已实时同步 ${syncRes.imported} 门课程至云端`;
-      resultDesc.textContent = detail.join(' · ') || '多端数据与学业进度已实时更新。';
-      resultBanner.hidden = false;
-      btnOpenGpaway.hidden = false;
-      setStatus('云端服务器已确认写入，多端实时生效。', 'ok');
-      notifyHeight();
+      showResult(`导入完成 · 已实时同步 ${syncRes.imported} 门课程至云端`);
     } catch (err) {
-      setStatus('实时同步失败：' + String(err?.message || '请重试'), 'warn');
+      showResult('同步失败：' + String(err?.message || '请重试'), true);
     } finally {
       importing = false;
       updateSelectionUI();
@@ -259,14 +250,14 @@
     const boxes = Array.from(checklistEl.querySelectorAll('input[type="checkbox"]'));
     const allChecked = boxes.every((b) => b.checked);
     boxes.forEach((b) => { b.checked = !allChecked; });
+    showResult('');
     updateSelectionUI();
   });
 
+  checklistEl.addEventListener('scroll', updateScrollFade, { passive: true });
   btnConfirm.addEventListener('click', () => confirmImport());
-  btnClose.addEventListener('click', () => rpc('CLOSE_POPUP'));
-  btnOpenGpaway.addEventListener('click', () => rpc('OPEN_GPAWAY'));
 
-  new ResizeObserver(notifyHeight).observe(document.body);
+  new ResizeObserver(notifyHeight).observe(shellEl);
 
   (async () => {
     showUnauth('正在验证平台端登录状态…');
