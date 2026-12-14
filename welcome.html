@@ -716,6 +716,120 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
     transform:translateZ(0);
     will-change:auto;
   }
+
+  /* Staggered child choreography: text blocks & panel rows cascade smoothly instead of moving as one block */
+  .copy-col.kn,
+  .end .wrap.kn{
+    opacity:1;
+    transform:none;
+    will-change:auto;
+  }
+  .copy-col.kn>.eyebrow,
+  .copy-col.kn>h2,
+  .copy-col.kn>p,
+  .copy-col.kn>.feature-list li,
+  .end .wrap.kn>.logo,
+  .end .wrap.kn>h2,
+  .end .wrap.kn>.pill,
+  .metrics-bar.kn .metric,
+  .courses .glass-panel.kn details,
+  .glass-panel--sync.kn .sync-bar,
+  .glass-panel--sync.kn .sync-row,
+  .glass-panel--sync.kn .sync-foot,
+  .glass-panel--dark.kn .total,
+  .glass-panel--dark.kn .grade,
+  .glass-panel--dark.kn .calc-foot{
+    will-change:transform,opacity;
+    transition:
+      opacity .56s var(--ease-keynote-out),
+      transform .66s var(--ease-keynote-out);
+  }
+  .copy-col.kn.kn-below>.eyebrow,
+  .copy-col.kn.kn-below>h2,
+  .copy-col.kn.kn-below>p,
+  .copy-col.kn.kn-below>.feature-list li,
+  .end .wrap.kn.kn-below>.logo,
+  .end .wrap.kn.kn-below>h2,
+  .end .wrap.kn.kn-below>.pill,
+  .metrics-bar.kn.kn-below .metric,
+  .courses .glass-panel.kn.kn-below details,
+  .glass-panel--sync.kn.kn-below .sync-bar,
+  .glass-panel--sync.kn.kn-below .sync-row,
+  .glass-panel--sync.kn.kn-below .sync-foot,
+  .glass-panel--dark.kn.kn-below .total,
+  .glass-panel--dark.kn.kn-below .grade,
+  .glass-panel--dark.kn.kn-below .calc-foot{
+    opacity:0;
+    transform:translate3d(0,26px,0);
+  }
+  .copy-col.kn.kn-above>.eyebrow,
+  .copy-col.kn.kn-above>h2,
+  .copy-col.kn.kn-above>p,
+  .copy-col.kn.kn-above>.feature-list li,
+  .end .wrap.kn.kn-above>.logo,
+  .end .wrap.kn.kn-above>h2,
+  .end .wrap.kn.kn-above>.pill,
+  .metrics-bar.kn.kn-above .metric,
+  .courses .glass-panel.kn.kn-above details,
+  .glass-panel--sync.kn.kn-above .sync-bar,
+  .glass-panel--sync.kn.kn-above .sync-row,
+  .glass-panel--sync.kn.kn-above .sync-foot,
+  .glass-panel--dark.kn.kn-above .total,
+  .glass-panel--dark.kn.kn-above .grade,
+  .glass-panel--dark.kn.kn-above .calc-foot{
+    opacity:0;
+    transform:translate3d(0,-20px,0);
+  }
+  .copy-col.kn.kn-in>.eyebrow,
+  .copy-col.kn.kn-in>h2,
+  .copy-col.kn.kn-in>p,
+  .copy-col.kn.kn-in>.feature-list li,
+  .end .wrap.kn.kn-in>.logo,
+  .end .wrap.kn.kn-in>h2,
+  .end .wrap.kn.kn-in>.pill,
+  .metrics-bar.kn.kn-in .metric,
+  .courses .glass-panel.kn.kn-in details,
+  .glass-panel--sync.kn.kn-in .sync-bar,
+  .glass-panel--sync.kn.kn-in .sync-row,
+  .glass-panel--sync.kn.kn-in .sync-foot,
+  .glass-panel--dark.kn.kn-in .total,
+  .glass-panel--dark.kn.kn-in .grade,
+  .glass-panel--dark.kn.kn-in .calc-foot{
+    opacity:1;
+    transform:translate3d(0,0,0);
+    will-change:auto;
+    transition:
+      opacity .82s var(--ease-keynote-in) var(--stagger,0ms),
+      transform .96s var(--ease-keynote-in) var(--stagger,0ms);
+  }
+  /* Per-zone stagger timings */
+  .copy-col.kn>.eyebrow{--stagger:0ms}
+  .copy-col.kn>h2{--stagger:75ms}
+  .copy-col.kn>p{--stagger:150ms}
+  .copy-col.kn>.feature-list li:nth-child(1){--stagger:225ms}
+  .copy-col.kn>.feature-list li:nth-child(2){--stagger:300ms}
+  .end .wrap.kn>.logo{--stagger:0ms}
+  .end .wrap.kn>h2{--stagger:95ms}
+  .end .wrap.kn>.pill{--stagger:190ms}
+  .metrics-bar.kn .metric:nth-child(1){--stagger:160ms}
+  .metrics-bar.kn .metric:nth-child(2){--stagger:230ms}
+  .metrics-bar.kn .metric:nth-child(3){--stagger:300ms}
+  .metrics-bar.kn .metric:nth-child(4){--stagger:370ms}
+  .courses .glass-panel.kn details:nth-child(1){--stagger:150ms}
+  .courses .glass-panel.kn details:nth-child(2){--stagger:215ms}
+  .courses .glass-panel.kn details:nth-child(3){--stagger:280ms}
+  .courses .glass-panel.kn details:nth-child(4){--stagger:345ms}
+  .glass-panel--sync.kn .sync-bar{--stagger:140ms}
+  .glass-panel--sync.kn .sync-row:nth-child(1){--stagger:205ms}
+  .glass-panel--sync.kn .sync-row:nth-child(2){--stagger:265ms}
+  .glass-panel--sync.kn .sync-row:nth-child(3){--stagger:325ms}
+  .glass-panel--sync.kn .sync-foot{--stagger:380ms}
+  .glass-panel--dark.kn .total{--stagger:140ms}
+  .glass-panel--dark.kn .grade:nth-of-type(2){--stagger:210ms}
+  .glass-panel--dark.kn .grade:nth-of-type(3){--stagger:275ms}
+  .glass-panel--dark.kn .grade:nth-of-type(4){--stagger:340ms}
+  .glass-panel--dark.kn .calc-foot{--stagger:400ms}
+
   .ring-pending circle.ring-arc{stroke-dasharray:0 100}
   .end video.kn-below{transform:translate3d(0,14%,0)}
   .end video.kn-above{transform:translate3d(0,-8%,0)}
@@ -925,19 +1039,19 @@ PSY*1000*W02   General Psychology                 3.00   A   2026FA</div>
       <p>从账号认证到数据留存，GPAway 以最大限度保护用户隐私为基本准则：最小化收集信息、严格隔离权限，并将查阅、导出与永久删除的主动权完整交还给每一位学生。</p>
     </div>
     <div class="trust-grid">
-      <article class="trust-card lg lg--dark kn" style="--kn-delay:40ms" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
+      <article class="trust-card lg lg--dark kn" style="--kn-delay:60ms" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
           <h3>云端同步与 JSON 备份</h3>
           <p>登录账号后，课表、成绩与学期设置在电脑、平板与手机间自动同步，同时支持随时导出标准 JSON 学业备份，便于离线留底与跨设备迁移。</p>
         </div>
       </article>
-      <article class="trust-card lg lg--dark kn" style="--kn-delay:110ms" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
+      <article class="trust-card lg lg--dark kn" style="--kn-delay:160ms" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
           <h3>多方式登录与 TOTP 二步验证</h3>
           <p>支持邮箱、Google 与 Microsoft 账号登录，内置标准 TOTP 动态口令二步验证，全面兼容 Okta Verify、Google Authenticator 与 Microsoft Authenticator。</p>
         </div>
       </article>
-      <article class="trust-card lg lg--dark kn" style="--kn-delay:180ms" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
+      <article class="trust-card lg lg--dark kn" style="--kn-delay:260ms" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
           <h3>独立隐私门户</h3>
           <p>前往<a href="https://privacy.gpaway.cn/">隐私门户</a>即可自主申请云端数据导出、追踪导出历史、核对每条近期登录日志，或按验证流程永久彻底删除云账号。</p>
