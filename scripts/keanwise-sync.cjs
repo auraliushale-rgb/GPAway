@@ -105,6 +105,7 @@ const nl = lga.includes('\r\n') ? '\r\n' : '\n';
 lga = lga.replace(/const PLUGIN_CRX_B64 = '[^']+';/, `const PLUGIN_CRX_B64 = '';`);
 lga = lga.replace(/const PLUGIN_XPI_B64 = '[^']+';/, `const PLUGIN_XPI_B64 = '';`);
 
+// Show "你是多少级" immediately in 创建账号 tab & enforce before continuing/registering
 lga = replaceIfPresent(
   lga,
   `    const confirmReveal = document.getElementById('auth-confirm-reveal');`,
@@ -113,17 +114,17 @@ lga = replaceIfPresent(
 lga = replaceIfPresent(
   lga,
   `      setAuthReveal(confirmReveal, mode === 'register');`,
-  `      setAuthReveal(confirmReveal, mode === 'register');${nl}      if (cohortReveal) setAuthReveal(cohortReveal, mode === 'register');`
+  `      if (mode === 'register' && cohortSelect && !cohortSelect.value) {${nl}        showError('请选择你是多少级（入学年份）。');${nl}        cohortSelect.focus();${nl}        return;${nl}      }${nl}      setAuthReveal(confirmReveal, mode === 'register');${nl}      if (cohortReveal) setAuthReveal(cohortReveal, mode === 'register');`
 );
 lga = replaceIfPresent(
   lga,
   `      setAuthReveal(confirmReveal, false);`,
-  `      setAuthReveal(confirmReveal, false);${nl}      if (cohortReveal) setAuthReveal(cohortReveal, false);${nl}      if (cohortSelect) cohortSelect.value = '';`
+  `      setAuthReveal(confirmReveal, false);${nl}      if (cohortReveal) setAuthReveal(cohortReveal, registering);${nl}      if (cohortSelect && !registering) cohortSelect.value = '';`
 );
 lga = replaceIfPresent(
   lga,
   `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }`,
-  `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }${nl}      if (mode === 'register' && cohortSelect) {${nl}        const cy = parseInt(cohortSelect.value, 10);${nl}        if (!cy || cy < 2018 || cy > 2035) {${nl}          showError('请选择你的入学级数（年份）。');${nl}          cohortSelect.focus();${nl}          return;${nl}        }${nl}        try { localStorage.setItem('gpaway.pendingCohortYear', String(cy)); } catch {}${nl}      }`
+  `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }${nl}      if (mode === 'register' && cohortSelect) {${nl}        const cy = parseInt(cohortSelect.value, 10);${nl}        if (!cy || cy < 2018 || cy > 2035) {${nl}          showError('请选择你是多少级（入学年份）。');${nl}          cohortSelect.focus();${nl}          return;${nl}        }${nl}        try { localStorage.setItem('gpaway.pendingCohortYear', String(cy)); } catch {}${nl}      }`
 );
 
 lga = replaceIfPresent(
@@ -350,14 +351,14 @@ const inl = idx.includes('\r\n') ? '\r\n' : '\n';
 if (!idx.includes('id="auth-cohort-reveal"')) {
   idx = replaceIfPresent(
     idx,
-    `          <div id="auth-agree-reveal" class="auth-reveal is-collapsed" inert>`,
+    `          <div id="auth-pass-reveal" class="auth-reveal is-collapsed" inert>`,
     [
       `          <div id="auth-cohort-reveal" class="auth-reveal is-collapsed" inert>`,
       `            <div class="auth-reveal-inner">`,
       `              <label class="auth-field">`,
-      `                <span>入学级数</span>`,
+      `                <span>你是多少级</span>`,
       `                <select id="auth-cohort" style="width:100%;height:44px;border-radius:14px;padding:0 14px;border:1px solid rgba(46,48,54,0.14);background:rgba(255,255,255,0.85);font-size:0.95rem;color:var(--ink-strong,#1e2026);">`,
-      `                  <option value="">请选择你的入学级数（年份）</option>`,
+      `                  <option value="">请选择你的入学年份（如 2026 级）</option>`,
       `                  <option value="2020">2020 级</option>`,
       `                  <option value="2021">2021 级</option>`,
       `                  <option value="2022">2022 级</option>`,
@@ -374,7 +375,7 @@ if (!idx.includes('id="auth-cohort-reveal"')) {
       `            </div>`,
       `          </div>`,
       ``,
-      `          <div id="auth-agree-reveal" class="auth-reveal is-collapsed" inert>`
+      `          <div id="auth-pass-reveal" class="auth-reveal is-collapsed" inert>`
     ].join(inl)
   );
 }
@@ -446,4 +447,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built live-updating v3.0.0 ZIP (' + zipBuf.length + 'B).');
+console.log('[keanwise-sync] Built live-updating v3.0.0 ZIP (' + zipBuf.length + 'B) with step-1 registration cohort.');
