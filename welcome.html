@@ -732,6 +732,8 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .end .wrap.kn>h2,
   .end .wrap.kn>.pill,
   .metrics-bar.kn .metric,
+  .glass-panel--ring.kn .ring,
+  .glass-panel--ring.kn .legend,
   .courses .glass-panel.kn details,
   .glass-panel--sync.kn .sync-bar,
   .glass-panel--sync.kn .sync-row,
@@ -752,6 +754,8 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .end .wrap.kn.kn-below>h2,
   .end .wrap.kn.kn-below>.pill,
   .metrics-bar.kn.kn-below .metric,
+  .glass-panel--ring.kn.kn-below .ring,
+  .glass-panel--ring.kn.kn-below .legend,
   .courses .glass-panel.kn.kn-below details,
   .glass-panel--sync.kn.kn-below .sync-bar,
   .glass-panel--sync.kn.kn-below .sync-row,
@@ -770,6 +774,8 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .end .wrap.kn.kn-above>h2,
   .end .wrap.kn.kn-above>.pill,
   .metrics-bar.kn.kn-above .metric,
+  .glass-panel--ring.kn.kn-above .ring,
+  .glass-panel--ring.kn.kn-above .legend,
   .courses .glass-panel.kn.kn-above details,
   .glass-panel--sync.kn.kn-above .sync-bar,
   .glass-panel--sync.kn.kn-above .sync-row,
@@ -788,6 +794,8 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .end .wrap.kn.kn-in>h2,
   .end .wrap.kn.kn-in>.pill,
   .metrics-bar.kn.kn-in .metric,
+  .glass-panel--ring.kn.kn-in .ring,
+  .glass-panel--ring.kn.kn-in .legend,
   .courses .glass-panel.kn.kn-in details,
   .glass-panel--sync.kn.kn-in .sync-bar,
   .glass-panel--sync.kn.kn-in .sync-row,
@@ -815,6 +823,8 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .metrics-bar.kn .metric:nth-child(2){--stagger:230ms}
   .metrics-bar.kn .metric:nth-child(3){--stagger:300ms}
   .metrics-bar.kn .metric:nth-child(4){--stagger:370ms}
+  .glass-panel--ring.kn .ring{--stagger:180ms}
+  .glass-panel--ring.kn .legend{--stagger:275ms}
   .courses .glass-panel.kn details:nth-child(1){--stagger:150ms}
   .courses .glass-panel.kn details:nth-child(2){--stagger:215ms}
   .courses .glass-panel.kn details:nth-child(3){--stagger:280ms}
@@ -932,7 +942,7 @@ still.addEventListener('change',updateFilm);
 </section>
 
 <section class="wrap split split--reverse" id="minor">
-  <figure class="glass-panel glass-panel--ring lg kn" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05" aria-label="数学辅修学分构成">
+  <figure class="glass-panel glass-panel--ring lg kn" style="--kn-delay:140ms" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05" aria-label="数学辅修学分构成">
     <div class="lg-body">
       <div class="ring" id="minor-ring">
         <svg viewBox="0 0 300 300" aria-hidden="true" fill="none" stroke-width="18">
@@ -948,7 +958,7 @@ still.addEventListener('change',updateFilm);
       </figcaption>
     </div>
   </figure>
-  <div class="copy-col kn" style="--kn-delay:110ms">
+  <div class="copy-col kn">
     <span class="eyebrow">02　培养方案与辅修</span>
     <h2>数学辅修，<br>学分怎么分配？</h2>
     <p>温肯数学辅修共需 20 学分，包含 2 门微积分必修课（8 学分）与 12 学分专业选修课（MATH 2000 级及以上，其中至少 6 学分为 3000 级及以上）。在主站中打开任意本科专业或辅修方案，对照修读记录，就能看出已完成多少学分、还差哪些课。</p>
@@ -1349,7 +1359,7 @@ PSY*1000*W02   General Psychology                 3.00   A   2026FA</div>
     }
    }
   }
- },{threshold:.08,rootMargin:'-2% 0px -4% 0px'});
+ },{threshold:.01,rootMargin:'0px 0px -2% 0px'});
  items.forEach(el=>io.observe(el));
 
  if(ringEl){
