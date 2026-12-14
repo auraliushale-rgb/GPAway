@@ -9,7 +9,7 @@ const { parseCookies, supabaseRest } = require('./supabase');
 const ADMIN_APPROVER_EMAIL = process.env.GPAWAY_ADMIN_APPROVER_EMAIL?.trim();
 if (!ADMIN_APPROVER_EMAIL) throw new Error('GPAWAY_ADMIN_APPROVER_EMAIL is required');
 const SESSION_COOKIE = 'gpaway_admin_session';
-const SESSION_TTL_SECONDS = 60 * 60 * 8;
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 365;
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 
@@ -42,12 +42,12 @@ function generateNumericCode() {
 }
 
 /**
- * 下发管理员 HttpOnly + Secure + SameSite=Strict 会话 Cookie。
+ * 下发管理员持久化 HttpOnly + Secure + SameSite=Strict 会话 Cookie（除非主动退出登录否则保持登录）。
  * @param {object} response HTTP 响应对象
  * @param {string} token 会话令牌原文
  */
 function setAdminSessionCookie(response, token) {
-  const cookie = `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict`;
+  const cookie = `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_TTL_SECONDS}`;
   response.setHeader('Set-Cookie', cookie);
 }
 
@@ -60,7 +60,7 @@ function clearAdminSessionCookie(response) {
 }
 
 /**
- * 创建新的管理员数据库会话（有效期 8 小时），数据库仅存令牌 SHA-256 哈希。
+ * 创建新的管理员数据库持久会话（有效期 365 天，主动登出即刻销毁），数据库仅存令牌 SHA-256 哈希。
  * @param {object} env Supabase 环境配置
  * @param {{id: string, username: string}} admin 管理员记录
  * @returns {Promise<string>} 返回给 Cookie 的原始随机令牌

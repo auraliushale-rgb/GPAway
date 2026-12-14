@@ -32,10 +32,11 @@ function readCookie(name) {
 }
 
 /** 设置主域与子域共享的登录态 Cookie。 */
-function setSharedCookie(name, value) {
+function setSharedCookie(name, value, maxAgeSeconds = 31536000) {
   const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
   const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/${domainAttr}${secureAttr}; SameSite=Lax`;
+  const maxAgeAttr = Number.isFinite(maxAgeSeconds) ? `; Max-Age=${maxAgeSeconds}` : '';
+  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/${domainAttr}${secureAttr}; SameSite=Lax${maxAgeAttr}`;
 }
 
 /** 清除主域与子域共享的指定 Cookie。 */
@@ -391,10 +392,20 @@ async function initialize() {
   }
   const config = await configResponse.json();
   const authOrigin = new URL(config.url).origin;
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k && /^sb-.*-auth-token$/.test(k)) {
+        const v = sessionStorage.getItem(k);
+        if (v && !localStorage.getItem(k)) localStorage.setItem(k, v);
+        sessionStorage.removeItem(k);
+      }
+    }
+  } catch {}
   client = createClient(config.url, config.key, {
     auth: {
       flowType: 'pkce',
-      storage: window.sessionStorage,
+      storage: window.localStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true
@@ -419,11 +430,17 @@ async function initialize() {
 
   client.auth.onAuthStateChange((event, session) => {
     if (sessionStorage.getItem(pending2faKey) === '1') return;
-    if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
-      syncSessionCookie(session);
+    if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
+      if (session?.access_token) syncSessionCookie(session);
     } else if (event === 'SIGNED_OUT') {
       clearSharedCookie('gpaway_at');
     }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !active || sessionStorage.getItem(pending2faKey) === '1') return;
+    client.auth.getSession().then(({ data }) => {
+      if (data?.session?.access_token) syncSessionCookie(data.session);
+    }).catch(() => {});
   });
 
   /** 调用 /api/major-change 发送换专业验证码或提交经验证的专业变更。 */
@@ -724,7 +741,17 @@ async function initialize() {
       }
       const { data: refreshed, error: refreshErr } = await client.auth.refreshSession();
       if (!refreshErr && refreshed?.session?.user) {
+        syncSessionCookie(refreshed.session);
         await attach(refreshed.session.user, refreshed.session);
+        return;
+      }
+      const authRevoked = (err) => {
+        const st = Number(err?.status || 0);
+        const code = String(err?.code || '').toLowerCase();
+        return st === 401 || st === 403 || code.includes('refresh_token') || code.includes('invalid_grant') || code.includes('user_not_found');
+      };
+      if (sessionData.session.user && !authRevoked(userErr) && !authRevoked(refreshErr)) {
+        await attach(sessionData.session.user, sessionData.session);
         return;
       }
       clearSharedCookie('gpaway_at');
