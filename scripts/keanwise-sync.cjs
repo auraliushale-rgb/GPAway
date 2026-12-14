@@ -485,7 +485,7 @@ idx = replaceIfPresent(
 
 idx = replaceIfPresent(
   idx,
-  `            <p class="muted" style="font-size:14px">前往温州肯恩大学官网登录教务系统，使用浏览器插件读取中方课程与成绩并粘贴同步。</p>${inl}            <div class="actions">${inl}              <button type="button" id="open-china-sync" class="button primary">粘贴同步文本</button>${inl}              <a href="https://wku.edu.cn/" target="_blank" rel="noopener noreferrer" class="button secondary">前往温肯官网</a>${inl}            </div>`,
+  `            <p class="muted" style="font-size:14px">前往温州肯恩大学官网后请先进入 My WKU → WKU Campus，使用同一插件读取同步。</p>${inl}            <div class="actions">${inl}              <button type="button" id="open-china-sync" class="button primary">粘贴同步文本</button>${inl}              <a href="https://www.wku.edu.cn/" target="_blank" rel="noopener noreferrer" class="button secondary">前往 WKU 官网</a>${inl}            </div>`,
   `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往温肯中方教务系统打开「My Class Schedule（我的课表）」或「View Advisement Report of CCC」，点击浏览器插件即可勾选国情、体育与艺术课程并实时同步至云端。</p>${inl}            <div class="actions">${inl}              <a href="http://ps.wku.edu.cn:7777/psp/ps/EMPLOYEE/HRMS/h/" target="_blank" rel="noopener noreferrer" class="button primary">前往中方教务系统</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
 );
 
