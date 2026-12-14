@@ -1,0 +1,298 @@
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+     KeanWISE (Ellucian Colleague Self-Service) — live-verified read-only reader
+     Verified against https://kean-ss.colleague.elluciancloud.com/Student:
+       Plan & Schedule (/Student/Planning/DegreePlans):
+         - Active term: span#schedule-activeterm-text (e.g. "Fall 2026 Wenzhou")
+         - Course card: li.esg-card.schedule-listitem
+         - Title: a.schedule-listitem-header-title ("ENG*1300*W21: Composition for Ell I")
+         - Status banner text: div[data-bind="css: courseBannerStyle"] span.esg-icon__label
+           or span[id^="status-banner-"]
+           * "Registered"                   -> IN_PROGRESS (current semester)
+           * "Registered, but not started"  -> REGISTERED_NOT_STARTED (future registered)
+           * "Waitlisted"                   -> waitlisted (excluded)
+           * "Planned"                      -> planned (excluded)
+       Grades (/Student/Student/Grades):
+         - Term container: li[id^="Print_"] -> button .esg-collapsible-group__title-text span
+           e.g. "Fall 2026 Wenzhou (8/31/2026-12/17/2026)"
+         - Table: table.student-grade-table (Course Section | Title | Credits | Final Grade)
+         - Future registered terms also appear in Grades with empty Final Grade;
+           distinguished accurately via date range (startDate > today => REGISTERED_NOT_STARTED).
+       Timeline (/Student/Planning/DegreePlans Timeline tab):
+         - li.dp-termouter > a[id] ; .dp-coursebubble-complete (excluding planned/waitlisted)
+     ========================================================================== */
+
+  const FINAL_GRADE_RE = /^(A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|P|S|U|W|AU|CR|NC|IP|I)$/;
+  const SEASON_NAME = { FA: 'Fall', WI: 'Winter', SP: 'Spring', SU: 'Summer' };
+  const STATE_PRIORITY = { COMPLETED: 3, IN_PROGRESS: 2, REGISTERED_NOT_STARTED: 1 };
+
+  const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+
+  function termFromCode(s) {
+    const m = String(s || '').match(/(20\d{2})(FA|WI|SP|SU)/i);
+    return m ? m[1] + ' ' + SEASON_NAME[m[2].toUpperCase()] : '';
+  }
+
+  function termFromText(text) {
+    const t = clean(text);
+    let m = t.match(/\b(Fall|Spring|Summer|Winter)\s*(20\d{2})\b/i);
+    if (m) return m[2] + ' ' + m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
+    m = t.match(/\b(20\d{2})\s*(Fall|Spring|Summer|Winter)\b/i);
+    if (m) return m[1] + ' ' + m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
+    return '';
+  }
+
+  function codeFromTitle(text) {
+    const m = clean(text).toUpperCase().match(/\b([A-Z]{2,5})[\s*-]?(\d{4}[A-Z]?)\b/);
+    return m ? m[1] + ' ' + m[2] : '';
+  }
+
+  function parseDateRange(text) {
+    const m = clean(text).match(/(\d{1,2})\/(\d{1,2})\/(20\d{2})\s*(?:-|to|–|—)\s*(\d{1,2})\/(\d{1,2})\/(20\d{2})/i);
+    if (!m) return null;
+    const start = new Date(Number(m[3]), Number(m[1]) - 1, Number(m[2]), 0, 0, 0, 0);
+    const end = new Date(Number(m[6]), Number(m[4]) - 1, Number(m[5]), 23, 59, 59, 999);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
+    return { start, end };
+  }
+
+  function classifyByDateRange(range, now = new Date()) {
+    if (!range) return '';
+    if (now < range.start) return 'REGISTERED_NOT_STARTED';
+    if (now >= range.start && now <= range.end) return 'IN_PROGRESS';
+    return 'IN_PROGRESS';
+  }
+
+  function addCourse(found, code, term, grade, state) {
+    if (!code) return;
+    const normState = grade ? 'COMPLETED' : (state || 'IN_PROGRESS');
+    const key = (term || '') + '|' + code;
+    const prev = found.get(key);
+    if (!prev) {
+      found.set(key, { code, term: term || '', grade: grade || '', state: normState });
+      return;
+    }
+    if (!prev.grade && grade) {
+      prev.grade = grade;
+      prev.state = 'COMPLETED';
+    } else if (!prev.grade && normState) {
+      const prevPri = STATE_PRIORITY[prev.state] || 0;
+      const nextPri = STATE_PRIORITY[normState] || 0;
+      if (nextPri > prevPri) prev.state = normState;
+    }
+  }
+
+  /* ---------- Plan & Schedule tab ---------- */
+  function readBannerLabel(card) {
+    const direct = card.querySelector('span[id^="status-banner-"]');
+    if (direct && clean(direct.textContent)) return clean(direct.textContent);
+    const banner = card.querySelector('div[data-bind*="courseBannerStyle"] span.esg-icon__label, [class*="sectionbanner"] span.esg-icon__label');
+    if (banner && clean(banner.textContent)) return clean(banner.textContent);
+    return '';
+  }
+
+  function cardStatus(card, now = new Date()) {
+    const classes = [];
+    card.querySelectorAll('[class*="schedule-listitem-"]').forEach(el => {
+      String(el.className || '').split(/\s+/).forEach(c => {
+        const m = c.match(/^schedule-listitem-([a-z]+?)section(banner)?$/i);
+        if (m) classes.push(m[1].toLowerCase());
+      });
+    });
+    const label = readBannerLabel(card);
+
+    if (/^waitlist/i.test(label) || classes.some(c => /waitlist/.test(c))) return 'waitlisted';
+    if (/^(planned|not registered|dropped|withdrawn|cancel)/i.test(label) || classes.some(c => /planned|drop|withdraw|notregistered|cancel/.test(c))) {
+      return 'planned';
+    }
+    if (card.querySelector('input[id^="register-section-"], [id^="removecourse-"]')) return 'planned';
+
+    if (/registered\s*,\s*but\s*not\s*started/i.test(label) || /not\s*started/i.test(label)) {
+      return 'REGISTERED_NOT_STARTED';
+    }
+    if (/^completed/i.test(label) || classes.some(c => /completed/.test(c))) {
+      return 'COMPLETED';
+    }
+    if (/^(registered|enrolled|in progress)/i.test(label) || classes.some(c => /registered|enrolled|taken|inprogress/.test(c))) {
+      const range = parseDateRange(card.textContent);
+      if (range && now < range.start) return 'REGISTERED_NOT_STARTED';
+      return 'IN_PROGRESS';
+    }
+    return 'unknown';
+  }
+
+  function scheduleTermFor(card) {
+    const holder = card.closest('[id^="plan-list"]');
+    const t = holder ? termFromCode(holder.id) : '';
+    if (t) return t;
+    const creditSpan = document.querySelector('span[id$="-enrolled-credits-ceus"], span[id$="-planned-credits-ceus"]');
+    if (creditSpan) {
+      const ct = termFromCode(creditSpan.id);
+      if (ct) return ct;
+    }
+    const label = document.querySelector('#schedule-activeterm-text, [id*="activeterm" i], .schedule-term-title');
+    return label ? termFromText(label.textContent) : '';
+  }
+
+  function readSchedule(found, now = new Date()) {
+    const cards = document.querySelectorAll('li.schedule-listitem');
+    let inProgress = 0;
+    let notStarted = 0;
+    let planned = 0;
+    let waitlisted = 0;
+    let currentTerm = '';
+    cards.forEach(card => {
+      const status = cardStatus(card, now);
+      if (status === 'planned') { planned++; return; }
+      if (status === 'waitlisted') { waitlisted++; return; }
+      if (status !== 'IN_PROGRESS' && status !== 'REGISTERED_NOT_STARTED' && status !== 'COMPLETED') return;
+      const title = card.querySelector('.schedule-listitem-header-title');
+      const code = codeFromTitle(title ? title.textContent : '');
+      if (!code) return;
+      const term = scheduleTermFor(card);
+      addCourse(found, code, term, '', status);
+      if (status === 'REGISTERED_NOT_STARTED') {
+        notStarted++;
+      } else {
+        inProgress++;
+        if (term && !currentTerm) currentTerm = term;
+      }
+    });
+    return { cards: cards.length, registered: inProgress + notStarted, inProgress, notStarted, planned, waitlisted, currentTerm };
+  }
+
+  /* ---------- Grades page ---------- */
+  function gradeTableHeaderText(table) {
+    const labelledBy = table.getAttribute('aria-labelledby');
+    if (labelledBy) {
+      const txt = clean(document.getElementById(labelledBy)?.textContent);
+      if (txt) return txt;
+    }
+    const li = table.closest('li[id^="Print_"]');
+    if (li) {
+      const titleSpan = li.querySelector('.esg-collapsible-group__title-text span, button.esg-collapsible-group__toggle');
+      if (titleSpan && clean(titleSpan.textContent)) return clean(titleSpan.textContent);
+      return clean(li.id.replace(/^Print_/, ''));
+    }
+    const cap = table.querySelector('caption');
+    if (cap && clean(cap.textContent)) return clean(cap.textContent);
+    let cur = table;
+    for (let depth = 0; cur && depth < 8; depth++, cur = cur.parentElement) {
+      let prev = cur.previousElementSibling;
+      for (let s = 0; prev && s < 3; s++, prev = prev.previousElementSibling) {
+        const txt = clean(prev.textContent);
+        if (txt && txt.length <= 160 && termFromText(txt)) return txt;
+      }
+      const head = cur.querySelector(':scope > button, :scope > h2, :scope > h3, :scope > h4, :scope > summary, :scope > [class*="header" i]');
+      if (head && !head.contains(table) && termFromText(head.textContent)) return clean(head.textContent);
+    }
+    return '';
+  }
+
+  function readGrades(found, now = new Date()) {
+    const tables = document.querySelectorAll('table.student-grade-table, table[id^="student-grade-table"]');
+    let rows = 0;
+    let inProgress = 0;
+    let notStarted = 0;
+    let completed = 0;
+    let currentTerm = '';
+    tables.forEach(table => {
+      const headers = Array.from(table.querySelectorAll('thead th')).map(th => clean(th.textContent));
+      const fgIdx = headers.findIndex(h => /final\s*grade/i.test(h));
+      const headerTxt = gradeTableHeaderText(table);
+      const term = termFromText(headerTxt);
+      const termRange = parseDateRange(headerTxt);
+      table.querySelectorAll('tbody tr').forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        if (!tds.length) return;
+        const nameCell = tr.querySelector('td.student-grades-course-name') || tds[0];
+        const code = codeFromTitle(nameCell.querySelector('p')?.textContent || nameCell.textContent);
+        if (!code) return;
+        const fgCell = tr.querySelector('td[class*="final" i], td[headers^="FinalGrade" i], td[headers^="CourseFinalGrade" i]') || (fgIdx >= 0 ? tds[fgIdx] : null);
+        const g = clean(fgCell?.textContent).toUpperCase();
+        const grade = FINAL_GRADE_RE.test(g) && g !== 'IP' && g !== 'I' ? g : '';
+        const rowRange = parseDateRange(nameCell.textContent) || termRange;
+        const state = grade ? 'COMPLETED' : (classifyByDateRange(rowRange, now) || 'IN_PROGRESS');
+        addCourse(found, code, term, grade, state);
+        rows++;
+        if (state === 'COMPLETED') completed++;
+        else if (state === 'REGISTERED_NOT_STARTED') notStarted++;
+        else {
+          inProgress++;
+          if (term && rowRange && now >= rowRange.start && now <= rowRange.end) currentTerm = term;
+        }
+      });
+    });
+    return { tables: tables.length, rows, completed, inProgress, notStarted, currentTerm };
+  }
+
+  /* ---------- Timeline tab (only complete / registered bubbles, never planned or waitlisted) ---------- */
+  function readTimeline(found) {
+    const terms = document.querySelectorAll('li.dp-termouter');
+    let count = 0;
+    terms.forEach(li => {
+      const anchor = li.querySelector('a[id]');
+      const term = termFromCode(anchor ? anchor.id : '') || termFromText(li.querySelector('.dp-termheader')?.textContent);
+      li.querySelectorAll('.dp-coursebubble-complete').forEach(bubble => {
+        if (bubble.classList.contains('dp-coursebubble-planned')) return;
+        if (/waitlist/i.test(clean(bubble.textContent))) return;
+        const code = codeFromTitle(bubble.querySelector('.dp-planneditemlink, a[id^="timeline-schedule-listitem-header-"]')?.textContent);
+        if (!code) return;
+        const g = clean(bubble.querySelector('.dp-gradedisplay')?.textContent).toUpperCase();
+        const grade = FINAL_GRADE_RE.test(g) && g !== 'IP' && g !== 'I' ? g : '';
+        addCourse(found, code, term, grade, grade ? 'COMPLETED' : 'IN_PROGRESS');
+        count++;
+      });
+    });
+    return { terms: terms.length, count };
+  }
+
+  function extractUSRegisteredCourses(now = new Date()) {
+    const found = new Map();
+    const schedule = readSchedule(found, now);
+    const grades = readGrades(found, now);
+    const timeline = readTimeline(found);
+    const recognized = schedule.cards > 0 || grades.tables > 0 || timeline.terms > 0;
+    const courses = Array.from(found.values());
+    const currentTerm = schedule.currentTerm || grades.currentTerm || '';
+    const counts = {
+      completed: courses.filter(c => c.state === 'COMPLETED').length,
+      inProgress: courses.filter(c => c.state === 'IN_PROGRESS').length,
+      notStarted: courses.filter(c => c.state === 'REGISTERED_NOT_STARTED').length,
+      planned: schedule.planned,
+      waitlisted: schedule.waitlisted
+    };
+    return {
+      mode: 'US',
+      recognized,
+      currentTerm,
+      counts,
+      stats: { schedule, grades, timeline },
+      courses
+    };
+  }
+
+  /* ---------- China (WKU Campus) — pending real-structure inspection ---------- */
+  function extractChinaCourses() {
+    return { mode: 'CHINA', recognized: false, currentTerm: '', counts: {}, stats: {}, courses: [] };
+  }
+
+  if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      if (msg && msg.type === 'KEANWISE_EXTRACT') {
+        try {
+          const isWkuChina = /wku\.edu\.cn/i.test(location.hostname);
+          sendResponse({ ok: true, data: isWkuChina ? extractChinaCourses() : extractUSRegisteredCourses() });
+        } catch (err) {
+          sendResponse({ ok: false, error: String(err?.message || err) });
+        }
+        return true;
+      }
+    });
+  }
+
+  /* Expose for offline testing */
+  if (typeof window !== 'undefined') window.__gpawayExtractUS = extractUSRegisteredCourses;
+})();

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>GPAway · 课程同步助手</title>
+  <style>
+    :root {
+      --font-editorial: "Times New Roman", "Noto Serif SC", "STSong", "Songti SC", "SimSun", "宋体", serif;
+      --ink-strong: #22242A;
+      --ink-secondary: rgba(46, 48, 54, 0.64);
+      --separator: rgba(46, 48, 54, 0.085);
+      --glass-card: rgba(255, 255, 255, 0.78);
+      --glass-control: rgba(255, 255, 255, 0.88);
+      --glass-primary: linear-gradient(160deg, #545860 0%, #40444C 100%);
+      --rim-card: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --rim-control: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --rim-primary: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 16px rgba(34, 36, 42, 0.16);
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 336px;
+      padding: 14px;
+      font-family: var(--font-editorial);
+      color: var(--ink-strong);
+      background: linear-gradient(155deg, #F4F6FA 0%, #FAFBFC 52%, #EEF1F6 100%);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    @keyframes glass-enter {
+      from { opacity: 0; transform: translateY(8px) scale(0.985); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .shell {
+      background: var(--glass-card);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border-radius: 22px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: var(--rim-card);
+      padding: 15px;
+      animation: glass-enter 320ms var(--spring) both;
+      transition: opacity 200ms ease, transform 200ms var(--spring);
+    }
+    .shell.is-closing {
+      opacity: 0;
+      transform: translateY(6px) scale(0.96);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 11px;
+      border-bottom: 1px solid var(--separator);
+      margin-bottom: 11px;
+    }
+    .brand-text {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink-strong);
+    }
+
+    .pill-btn {
+      font-family: var(--font-editorial);
+      height: 26px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(46, 48, 54, 0.11);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+      transition: background 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--spring);
+    }
+    .pill-btn:hover { background: #fff; color: var(--ink-strong); }
+    .pill-btn:active { transform: scale(0.95); }
+
+    .cohort-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 11px;
+    }
+    .cohort-row label {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+    .cohort-select {
+      flex: 1;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(46, 48, 54, 0.12);
+      background: rgba(255, 255, 255, 0.90);
+      font-family: var(--font-editorial);
+      font-size: 13.5px;
+      color: var(--ink-strong);
+      outline: none;
+      cursor: pointer;
+      box-shadow: var(--rim-control);
+    }
+    .cohort-select:focus { border-color: rgba(46, 48, 54, 0.36); }
+
+    .status {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin-bottom: 11px;
+      min-height: 20px;
+      transition: color 180ms ease;
+    }
+    .status.ok { color: #2E7D54; }
+    .status.warn { color: #A23D3D; }
+
+    .reveal {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition: grid-template-rows 280ms var(--spring), opacity 220ms ease, margin 280ms var(--spring);
+      margin-bottom: 11px;
+    }
+    .reveal.is-collapsed {
+      grid-template-rows: 0fr;
+      opacity: 0;
+      margin-bottom: 0;
+      pointer-events: none;
+    }
+    .reveal-inner { overflow: hidden; }
+
+    .sync-box {
+      width: 100%;
+      min-height: 112px;
+      max-height: 196px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(46, 48, 54, 0.11);
+      background: rgba(255, 255, 255, 0.90);
+      font-family: var(--font-editorial);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-strong);
+      resize: none;
+      outline: none;
+    }
+
+    .actions {
+      display: grid;
+      gap: 8px;
+    }
+    .btn {
+      font-family: var(--font-editorial);
+      width: 100%;
+      height: 39px;
+      border-radius: 999px;
+      border: 0;
+      font-size: 14px;
+      cursor: pointer;
+      outline: none;
+      transition: transform 160ms var(--spring), background 180ms var(--ease-out), opacity 160ms ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.975); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn.primary {
+      background: var(--glass-primary);
+      color: #F9FAFB;
+      font-weight: 700;
+      box-shadow: var(--rim-primary);
+    }
+    .btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn.secondary {
+      background: var(--glass-control);
+      color: var(--ink-strong);
+      border: 1px solid rgba(46, 48, 54, 0.11);
+      box-shadow: var(--rim-control);
+    }
+    .btn.secondary:hover:not(:disabled) { background: #fff; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition-duration: 1ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell" id="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-text">GPAway</span></div>
+      <button type="button" id="btn-close" class="pill-btn">隐藏</button>
+    </header>
+
+    <div class="cohort-row">
+      <label for="cohort-year">你是哪一级</label>
+      <select id="cohort-year" class="cohort-select">
+        <option value="">请选择入学年份</option>
+        <option value="2022">2022 级</option>
+        <option value="2023">2023 级</option>
+        <option value="2024">2024 级</option>
+        <option value="2025">2025 级</option>
+        <option value="2026">2026 级</option>
+        <option value="2027">2027 级</option>
+        <option value="2028">2028 级</option>
+      </select>
+    </div>
+
+    <p id="status" class="status">选择年级后点击下方按钮读取已注册课程。</p>
+
+    <div id="output-reveal" class="reveal is-collapsed">
+      <div class="reveal-inner">
+        <textarea id="sync-output" class="sync-box" readonly spellcheck="false"></textarea>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button type="button" id="btn-read" class="btn primary">读取已注册课程</button>
+      <button type="button" id="btn-copy" class="btn secondary" disabled>一键复制</button>
+    </div>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

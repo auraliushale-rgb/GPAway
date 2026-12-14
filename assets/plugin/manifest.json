@@ -1,0 +1,58 @@
+{
+  "manifest_version": 3,
+  "name": "GPAway · 课程同步助手（美方 / 中方）",
+  "version": "1.8.0",
+  "description": "使用同一个插件自动读取美方 KeanWISE（精确区分在读、已注册未开课、已完成与候补/计划）与中方 WKU Campus 课程及最终成绩，生成同步文本供 GPAway 导入。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "tabs",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.kean.edu/*",
+    "https://*.elluciancloud.com/*",
+    "https://*.wku.edu.cn/*",
+    "https://gpaway.cn/*",
+    "https://*.gpaway.cn/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "file:///*"
+  ],
+  "action": {
+    "default_title": "GPAway · 课程同步助手",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.kean.edu/*",
+        "https://*.elluciancloud.com/*",
+        "https://*.wku.edu.cn/*"
+      ],
+      "js": [
+        "content-keanwise.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://gpaway.cn/*",
+        "https://*.gpaway.cn/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*",
+        "file:///*"
+      ],
+      "js": [
+        "content-gpaway.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "gpaway-sync@wku.edu.cn",
+      "strict_min_version": "109.0"
+    }
+  }
+}
