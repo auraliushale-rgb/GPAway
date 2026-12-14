@@ -265,8 +265,8 @@
 
     importing = true;
     btnConfirm.disabled = true;
-    btnConfirm.textContent = '正在导入…';
-    setStatus(`正在将所选 ${selected.length} 门课程导入至 GPAway…`);
+    btnConfirm.textContent = '正在实时同步至服务器…';
+    setStatus(`正在将所选 ${selected.length} 门课程实时提交至 GPAway 云端服务器…`);
 
     try {
       const syncRes = await sendToGpawayTab(gpawayTabId, {
@@ -284,7 +284,7 @@
           showUnauth('请先完成平台端登录');
           return;
         }
-        throw new Error(syncRes?.error || '导入失败');
+        throw new Error(syncRes?.error || '服务器同步失败');
       }
 
       const inP = selected.filter((x) => x.state === 'IN_PROGRESS').length;
@@ -298,13 +298,22 @@
       if (cmp) detail.push(`已出成绩 ${cmp} 门`);
       if (syncRes.skippedCount) detail.push(`目录外跳过 ${syncRes.skippedCount} 门`);
 
-      resultTitle.textContent = `导入完成：已成功同步 ${syncRes.imported} 门课程至 GPAway`;
-      resultDesc.textContent = detail.join(' · ') || '课表与学业进度已更新。';
+      if (syncRes.serverSynced === false) {
+        resultTitle.textContent = `已写入本机 ${syncRes.imported} 门，但云端服务器未确认`;
+        resultDesc.textContent = '请检查网络连接或在 GPAway 页面刷新确认。';
+        resultBanner.hidden = false;
+        btnOpenGpaway.hidden = false;
+        setStatus('云端服务器同步未完成，请检查网络后重试。', 'warn');
+        return;
+      }
+
+      resultTitle.textContent = `导入完成：已实时同步 ${syncRes.imported} 门课程至云端服务器`;
+      resultDesc.textContent = detail.join(' · ') || '多端数据与学业进度已实时更新。';
       resultBanner.hidden = false;
       btnOpenGpaway.hidden = false;
-      setStatus('已写入 GPAway 并触发云端同步。', 'ok');
+      setStatus('云端服务器已确认写入，多端实时生效。', 'ok');
     } catch (err) {
-      setStatus('导入失败：' + String(err?.message || '请重试'), 'warn');
+      setStatus('实时同步失败：' + String(err?.message || '请重试'), 'warn');
     } finally {
       importing = false;
       updateSelectionUI();

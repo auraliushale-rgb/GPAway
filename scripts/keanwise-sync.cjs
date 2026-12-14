@@ -161,7 +161,7 @@ if (submitRe.test(lga)) {
     `      e.preventDefault();`,
     `      try {`,
     `        const a = document.createElement('a');`,
-    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=2.1.0';`,
+    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=2.3.0';`,
     `        a.download = 'GPAway-课程同步插件.zip';`,
     `        document.body.appendChild(a);`,
     `        a.click();`,
@@ -176,7 +176,7 @@ if (submitRe.test(lga)) {
   ].join(nl));
 }
 
-const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v2.1.0) */';
+const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v2.3.0) */';
 if (!lga.includes(autoSyncBridgeMarker)) {
   const anchor = `    /* Browser-aware single-file plugin download (.crx for Chrome/Edge, .xpi for Firefox) */`;
   const bridgeCode = [
@@ -189,7 +189,7 @@ if (!lga.includes(autoSyncBridgeMarker)) {
     `      }`,
     `      return '';`,
     `    }`,
-    `    window.addEventListener('message', (e) => {`,
+    `    window.addEventListener('message', async (e) => {`,
     `      if (e.source !== window || !e.data || !e.data.type) return;`,
     `      if (e.data.type === 'GPAWAY_AUTH_STATUS_REQ') {`,
     `        const shell = document.getElementById('app-shell');`,
@@ -242,10 +242,17 @@ if (!lga.includes(autoSyncBridgeMarker)) {
     `            }`,
     `          }`,
     `          const imported = matched.length ? (window.__gpawaySyncKeanwise?.(matched, cohort, currentTerm) || 0) : 0;`,
-    `          if (imported > 0) {`,
-    `            window.__gpawayAnnounce?.('已通过插件自动同步 ' + imported + ' 门' + (mode === 'CHINA' ? '中方' : '美方') + '课程');`,
+    `          let serverSynced = true;`,
+    `          let revision = null;`,
+    `          if (imported > 0 && window.__gpawayActiveAccount?.cloud && typeof window.__gpawayCloud?.flushNow === 'function') {`,
+    `            const cloudRes = await window.__gpawayCloud.flushNow();`,
+    `            serverSynced = Boolean(cloudRes && cloudRes.synced);`,
+    `            revision = cloudRes ? cloudRes.revision : null;`,
     `          }`,
-    `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: true, imported, matchedCount: matched.length, skippedCount: skipped.length, account: activeLabel }, '*');`,
+    `          if (imported > 0) {`,
+    `            window.__gpawayAnnounce?.('已实时同步 ' + imported + ' 门' + (mode === 'CHINA' ? '中方' : '美方') + '课程至云端');`,
+    `          }`,
+    `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: true, imported, serverSynced, revision, matchedCount: matched.length, skippedCount: skipped.length, account: activeLabel }, '*');`,
     `        } catch (err) {`,
     `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: false, error: String(err?.message || err) }, '*');`,
     `        }`,
@@ -259,7 +266,7 @@ if (!lga.includes(autoSyncBridgeMarker)) {
 
 fs.writeFileSync(lgaPath, lga, 'utf8');
 
-// 2. Patch assets/core-app.js (enrollmentYear getter/setter, pendingCohortYear, Term Settings UI binding, PLANNED/REGISTERED_NOT_STARTED handling)
+// 2. Patch assets/core-app.js
 const corePath = path.join(root, 'assets', 'core-app.js');
 let core = fs.readFileSync(corePath, 'utf8');
 const cnl = core.includes('\r\n') ? '\r\n' : '\n';
@@ -326,12 +333,11 @@ core = replaceIfPresent(
 );
 fs.writeFileSync(corePath, core, 'utf8');
 
-// 3. Patch index.html (Registration Cohort field + Term Settings Enrollment Year card + US Sync Card + Universal .zip Dialog)
+// 3. Patch index.html
 const idxPath = path.join(root, 'index.html');
 let idx = fs.readFileSync(idxPath, 'utf8');
 const inl = idx.includes('\r\n') ? '\r\n' : '\n';
 
-// 3a. Add 入学级数 select to registration form right after #auth-confirm-reveal
 if (!idx.includes('id="auth-cohort-reveal"')) {
   idx = replaceIfPresent(
     idx,
@@ -364,7 +370,6 @@ if (!idx.includes('id="auth-cohort-reveal"')) {
   );
 }
 
-// 3b. Add 入学级数 card to Settings -> 学期设置 (#settings-sub-term)
 if (!idx.includes('id="enrollment-year-select"')) {
   idx = replaceIfPresent(
     idx,
@@ -394,20 +399,18 @@ if (!idx.includes('id="enrollment-year-select"')) {
   );
 }
 
-// 3c. Update US Sync Card
 idx = replaceIfPresent(
   idx,
   `            <p class="muted" style="font-size:14px">前往 Kean 官网登录 KeanWISE，使用浏览器插件读取已注册课程与最终成绩并粘贴同步。</p>${inl}            <div class="actions">${inl}              <button type="button" id="open-keanwise-sync" class="button primary">粘贴同步文本</button>${inl}              <a href="https://www.kean.edu/" target="_blank" rel="noopener noreferrer" class="button secondary">前往 Kean 官网</a>${inl}            </div>`,
-  `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器插件即可自动校验登录与级数并直接导入课程，无需粘贴文本。</p>${inl}            <div class="actions">${inl}              <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary">前往 KeanWISE</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
+  `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器插件即可勾选课程并实时同步至云端服务器，无需粘贴文本。</p>${inl}            <div class="actions">${inl}              <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary">前往 KeanWISE</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
 );
 
-// 3d. Replace Plugin Download Dialog with Universal .zip Dialog
 const oldDialogRe = /<dialog id="plugin-download-dialog"[\s\S]*?<\/dialog>/;
 const newDialogHtml = [
   `<dialog id="plugin-download-dialog" aria-labelledby="plugin-dl-title">`,
   `    <form id="plugin-download-form" novalidate>`,
   `      <header class="dialog-head">`,
-  `        <div><p class="kicker">课程同步插件 · v2.1.0</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
+  `        <div><p class="kicker">课程同步插件 · v2.3.0</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
   `        <button type="button" class="close" data-close aria-label="关闭插件下载">×</button>`,
   `      </header>`,
   `      <div class="dialog-body">`,
@@ -418,12 +421,12 @@ const newDialogHtml = [
   `            <li style="margin-bottom:5px;">打开扩展程序管理页（Chrome 地址栏输入 <code>chrome://extensions</code>，Edge 输入 <code>edge://extensions</code>），开启<strong>「开发者模式」</strong>；</li>`,
   `            <li style="margin-bottom:5px;">点击<strong>「加载已解压的扩展程序」</strong>并选择刚才解压的文件夹即可完成安装（Firefox 可在 <code>about:debugging#/runtime/this-firefox</code> 载入其中的 <code>manifest.json</code>）。</li>`,
   `          </ol>`,
-  `          <p style="margin:0;color:var(--ink-secondary);"><strong>使用方式</strong>：先在当前浏览器登录 GPAway（可在「设置 → 学期设置」中调整入学级数），随后前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器右上角 GPAway 插件图标即可自动同步。Safari 暂不支持本地扩展，建议使用 Chrome 或 Edge 完成同步。</p>`,
+  `          <p style="margin:0;color:var(--ink-secondary);"><strong>使用方式</strong>：先在当前浏览器登录 GPAway（可在「设置 → 学期设置」中调整入学级数），随后前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器右上角 GPAway 插件图标即可勾选并实时同步至云端服务器。Safari 暂不支持本地扩展，建议使用 Chrome 或 Edge 完成同步。</p>`,
   `        </div>`,
   `      </div>`,
   `      <div class="dialog-actions">`,
   `        <button type="button" class="button secondary" data-close>取消</button>`,
-  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=2.1.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
+  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=2.3.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
   `      </div>`,
   `    </form>`,
   `  </dialog>`
@@ -434,4 +437,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built universal v2.1.0 ZIP (' + zipBuf.length + 'B) and patched cohort + KeanWISE sync.');
+console.log('[keanwise-sync] Built universal v2.3.0 ZIP (' + zipBuf.length + 'B) with real-time cloud flush.');

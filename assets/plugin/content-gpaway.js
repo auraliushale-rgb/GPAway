@@ -2,14 +2,14 @@
   'use strict';
 
   function announceReady() {
-    window.postMessage({ type: 'GPAWAY_EXTENSION_READY', version: '2.0.0' }, '*');
+    window.postMessage({ type: 'GPAWAY_EXTENSION_READY', version: '2.3.0' }, '*');
   }
   announceReady();
   window.addEventListener('message', (e) => {
     if (e.source === window && e.data?.type === 'GPAWAY_EXTENSION_PING') announceReady();
   });
 
-  function requestPage(reqType, resType, extra = {}, timeoutMs = 6000) {
+  function requestPage(reqType, resType, extra = {}, timeoutMs = 15000) {
     return new Promise((resolve) => {
       const reqId = 'gp_' + Math.random().toString(36).slice(2) + '_' + Date.now();
       let done = false;
@@ -35,13 +35,13 @@
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || !msg.type) return;
     if (msg.type === 'GPAWAY_CHECK_AUTH') {
-      requestPage('GPAWAY_AUTH_STATUS_REQ', 'GPAWAY_AUTH_STATUS_RES', {}, 3500)
+      requestPage('GPAWAY_AUTH_STATUS_REQ', 'GPAWAY_AUTH_STATUS_RES', {}, 4000)
         .then((res) => sendResponse(res))
         .catch((err) => sendResponse({ ok: false, loggedIn: false, error: String(err?.message || err) }));
       return true;
     }
     if (msg.type === 'GPAWAY_AUTO_SYNC' && msg.payload) {
-      requestPage('GPAWAY_AUTO_SYNC_REQ', 'GPAWAY_AUTO_SYNC_RES', { payload: msg.payload }, 8000)
+      requestPage('GPAWAY_AUTO_SYNC_REQ', 'GPAWAY_AUTO_SYNC_RES', { payload: msg.payload }, 15000)
         .then((res) => sendResponse(res))
         .catch((err) => sendResponse({ ok: false, error: String(err?.message || err) }));
       return true;
