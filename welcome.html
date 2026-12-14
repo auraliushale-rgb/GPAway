@@ -4,7 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script>
-if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) location.replace('/app'+location.search+location.hash)
+(function(){
+  if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) {
+    location.replace('/app'+location.search+location.hash);
+    return;
+  }
+  try {
+    if (localStorage.getItem('gpaway.pending-email-verification') || sessionStorage.getItem('gpaway.pending-2fa') === '1') return;
+    var hasSession = false;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && /^sb-.*-auth-token$/.test(k)) {
+        var parsed = JSON.parse(localStorage.getItem(k) || 'null');
+        if (parsed && (parsed.access_token || parsed.refresh_token)) { hasSession = true; break; }
+      }
+    }
+    if (!hasSession && localStorage.getItem('gpaway.session.v1')) hasSession = true;
+    if (!hasSession && /(?:^|;\s*)gpaway_at=[^;\s]+/.test(document.cookie)) hasSession = true;
+    if (hasSession) location.replace('/app');
+  } catch (e) {}
+})();
 </script>
 <title>GPAway</title>
 <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
