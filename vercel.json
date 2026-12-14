@@ -1,6 +1,7 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": ".",
+  "regions": ["hnd1"],
   "routes": [
     {
       "src": "/assets/fonts/(.*)",

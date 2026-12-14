@@ -22,6 +22,7 @@ module.exports = function cloudConfig(request, response) {
   const googleClientId = process.env.GPAWAY_GOOGLE_WEB_CLIENT_ID;
   const googleRedirectUri = googleClientId && process.env.GPAWAY_GOOGLE_WEB_CLIENT_SECRET
     ? 'https://gpaway.cn/' : undefined;
+  response.setHeader('Cache-Control', 'public, max-age=600, s-maxage=3600, stale-while-revalidate=86400');
   return response.json({
     url,
     key,

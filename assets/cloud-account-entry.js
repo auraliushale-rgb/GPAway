@@ -13,6 +13,7 @@ const agreementVersion = 'v2.0';
 const privacyVersion = 'v2.0';
 const googleRequestKey = 'gpaway.google-login';
 const googleStatePrefix = 'gpaway-google-';
+const cloudConfigCacheKey = 'gpaway.cloud-config.v1';
 
 /** 判断当前域名是否属于 gpaway.cn（用于跨子域 Cookie Domain 设置）。 */
 function isGpawayDomain() {
@@ -186,8 +187,8 @@ async function enforceTotpIfEnabled(user, session) {
   return true;
 }
 
-/** 完成登录后核验暂停状态与协议版本，并加载云端个人资料、学业数据与动态验证器状态。 */
-async function attach(user, session) {
+/** 完成登录后核验暂停状态与协议版本，并并行加载云端个人资料与学业数据（TOTP 状态后台静默预热，不阻塞首屏）。 */
+async function attach(user, session, options = {}) {
   if (!user || active?.id === user.id) return;
   let activeSession = session;
   if (activeSession) syncSessionCookie(activeSession);
@@ -199,23 +200,21 @@ async function attach(user, session) {
 
   recordLoginEvent(user);
 
-  const totpPrefetch = activeSession?.access_token
-    ? fetch('/api/user-totp?action=status', {
-        method: 'GET',
-        credentials: 'include',
-        headers: { Authorization: 'Bearer ' + activeSession.access_token }
-      }).then(r => (r.ok ? r.json() : null)).catch(() => null)
-    : Promise.resolve(null);
-
+  const meta = user.user_metadata || {};
+  const needsAgreement = meta.gpaway_agreement !== agreementVersion || meta.gpaway_privacy_version !== privacyVersion;
+  const statePromise = needsAgreement ? null : readState();
   const { data: suspended, error: suspensionError } = await client.rpc('gpaway_is_suspended');
-  if (suspensionError) throw suspensionError;
+  if (suspensionError) {
+    statePromise?.catch(() => {});
+    throw suspensionError;
+  }
   if (suspended) {
+    statePromise?.catch(() => {});
     redirectToSuspended();
     return;
   }
 
-  const meta = user.user_metadata || {};
-  if (meta.gpaway_agreement !== agreementVersion || meta.gpaway_privacy_version !== privacyVersion) {
+  if (needsAgreement) {
     window.__gpawaySetAuthBootLoading?.(false);
     if (!await window.__gpawayReadCloudAgreement()) {
       await client.auth.signOut({ scope: 'local' });
@@ -243,10 +242,7 @@ async function attach(user, session) {
   const syncKey = 'gpaway.synced.v1:' + keyId;
   const local = localStorage.getItem(storageKey);
   const synced = localStorage.getItem(syncKey);
-  const [cloud, prefetchedTotp] = await Promise.all([readState(), totpPrefetch]);
-  if (prefetchedTotp?.ok) {
-    window.__gpawayHydrateUserTotp?.(prefetchedTotp);
-  }
+  const cloud = await (statePromise || readState());
   const remote = cloud ? JSON.stringify(cloud.state) : null;
   const dirty = local !== null && local !== synced;
   const equivalent = remote && synced && sameState(JSON.parse(remote), JSON.parse(synced));
@@ -268,8 +264,15 @@ async function attach(user, session) {
   window.__gpawayFinishTotpPanel?.();
   window.__gpawaySyncThirdPartyEmailUI?.(active.isThirdParty);
   window.__gpawaySetAuthBootLoading?.(false);
-  if (!prefetchedTotp?.ok) {
-    window.__gpawayRefreshUserTotp?.();
+  if (!options.totpChecked && activeSession?.access_token) {
+    fetch('/api/user-totp?action=status', {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Authorization: 'Bearer ' + activeSession.access_token }
+    }).then(r => (r.ok ? r.json() : null)).then(info => {
+      if (info?.ok) window.__gpawayHydrateUserTotp?.(info);
+      else window.__gpawayRefreshUserTotp?.();
+    }).catch(() => {});
   }
   if (!('gpaway_display_name' in metadata || 'gpaway_avatar' in metadata)) {
     const profile = JSON.parse(localStorage.getItem(profileKey) || '{}');
@@ -373,7 +376,7 @@ async function finishGoogleLogin(callback) {
     location.replace(callback.returnTo + sep + '_from_auth=1');
     return;
   }
-  await attach(data.user, data.session);
+  await attach(data.user, data.session, { totpChecked: true });
 }
 
 /** 初始化主站云端账号模块、恢复会话并绑定登录/注册/登出与数据同步钩子。 */
@@ -384,13 +387,30 @@ async function initialize() {
     window.__gpawaySetAuthBootLoading?.(true, '正在完成 Google 登录验证…');
   }
 
-  const configResponse = await fetch('/api/cloud-config');
-  if (!configResponse.ok) {
-    window.__gpawaySetAuthBootLoading?.(false);
-    window.__gpawayRevealAuthPage?.();
-    return;
+  let config = null;
+  try {
+    const cached = JSON.parse(localStorage.getItem(cloudConfigCacheKey) || 'null');
+    if (cached?.url && cached?.key) config = cached;
+  } catch {}
+  const fetchFreshConfig = () => fetch('/api/cloud-config').then(async (res) => {
+    if (!res.ok) return null;
+    const fresh = await res.json();
+    if (fresh?.url && fresh?.key) {
+      try { localStorage.setItem(cloudConfigCacheKey, JSON.stringify({ ...fresh, _ts: Date.now() })); } catch {}
+      return fresh;
+    }
+    return null;
+  }).catch(() => null);
+  if (config) {
+    if (!config._ts || Date.now() - config._ts > 300_000) void fetchFreshConfig();
+  } else {
+    config = await fetchFreshConfig();
+    if (!config) {
+      window.__gpawaySetAuthBootLoading?.(false);
+      window.__gpawayRevealAuthPage?.();
+      return;
+    }
   }
-  const config = await configResponse.json();
   const authOrigin = new URL(config.url).origin;
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
@@ -528,7 +548,7 @@ async function initialize() {
       const passed = await enforceTotpIfEnabled(data.user, data.session);
       if (!passed) return;
       try {
-        await attach(data.user, data.session);
+        await attach(data.user, data.session, { totpChecked: true });
       } finally {
         window.__gpawayFinishTotpPanel?.();
       }
@@ -733,11 +753,14 @@ async function initialize() {
     if (!sessionData?.session) clearSharedCookie('gpaway_at');
     if (sessionData?.session) {
       window.__gpawaySetAuthBootLoading?.(true, '正在恢复登录状态…');
-      syncSessionCookie(sessionData.session);
-      const { data: userData, error: userErr } = await client.auth.getUser();
-      if (!userErr && userData?.user) {
-        await attach(userData.user, sessionData.session);
-        return;
+      const expiresAtMs = Number(sessionData.session.expires_at || 0) * 1000;
+      const isFresh = expiresAtMs > Date.now() + 30_000;
+      if (isFresh && sessionData.session.user) {
+        syncSessionCookie(sessionData.session);
+        try {
+          await attach(sessionData.session.user, sessionData.session);
+          return;
+        } catch {}
       }
       const { data: refreshed, error: refreshErr } = await client.auth.refreshSession();
       if (!refreshErr && refreshed?.session?.user) {
@@ -750,7 +773,8 @@ async function initialize() {
         const code = String(err?.code || '').toLowerCase();
         return st === 401 || st === 403 || code.includes('refresh_token') || code.includes('invalid_grant') || code.includes('user_not_found');
       };
-      if (sessionData.session.user && !authRevoked(userErr) && !authRevoked(refreshErr)) {
+      if (sessionData.session.user && !authRevoked(refreshErr)) {
+        syncSessionCookie(sessionData.session);
         await attach(sessionData.session.user, sessionData.session);
         return;
       }

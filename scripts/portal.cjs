@@ -36,6 +36,8 @@ edit('privacy.html',s=>{
  "      const sessionRequest = url => fetch(url, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000) });"
  ].join('\n'))
  s=s.replace(/fetch\(('\/api\/(?:user-totp\?action=privacy-status|account-status)'), \{ credentials: 'include' \}\)/g,'sessionRequest($1)')
+ s=swap(s,"const verification = await sessionRequest('/api/user-totp?action=privacy-status');","const accountReq = sessionRequest('/api/account-status'); accountReq.catch(() => {});\n        const verification = await sessionRequest('/api/user-totp?action=privacy-status');")
+ s=swap(s,"const res = await sessionRequest('/api/account-status');","const res = status.required ? await sessionRequest('/api/account-status') : await accountReq;")
  s=swap(s,"if (status.required) {","if (typeof status.required !== 'boolean') throw new Error('无法确认动态验证状态，请重试。');\n        if (status.required) {")
  s=swap(s,'return data.user?.id ? data.user : null;',[
  "if (data.user?.id) return data.user;",
