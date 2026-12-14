@@ -1,7 +1,6 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const crypto = require('crypto');
 
 const root = path.resolve(__dirname, '..');
 const pluginDir = path.join(root, 'assets', 'plugin');
@@ -80,61 +79,21 @@ function buildZip(fileNames) {
   return Buffer.concat([...localParts, cd, eocd]);
 }
 
-function pbVarint(n) {
-  const out = [];
-  let v = n >>> 0;
-  while (v >= 0x80) { out.push((v & 0x7f) | 0x80); v >>>= 7; }
-  out.push(v);
-  return Buffer.from(out);
-}
-function pbBytes(fieldNum, buf) {
-  return Buffer.concat([pbVarint((fieldNum << 3) | 2), pbVarint(buf.length), buf]);
-}
-
-function buildCrx3(zipBuf) {
-  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
-    modulusLength: 2048,
-    publicKeyEncoding: { type: 'spki', format: 'der' },
-    privateKeyEncoding: { type: 'pkcs8', format: 'pem' }
-  });
-  const crxId = crypto.createHash('sha256').update(publicKey).digest().subarray(0, 16);
-  const signedData = pbBytes(1, crxId);
-  const prefix = Buffer.from('CRX3 SignedData\x00', 'ascii');
-  const lenBuf = Buffer.alloc(4);
-  lenBuf.writeUInt32LE(signedData.length, 0);
-
-  const signer = crypto.createSign('RSA-SHA256');
-  signer.update(prefix);
-  signer.update(lenBuf);
-  signer.update(signedData);
-  signer.update(zipBuf);
-  const sig = signer.sign(privateKey);
-
-  const proof = Buffer.concat([pbBytes(1, publicKey), pbBytes(2, sig)]);
-  const header = Buffer.concat([pbBytes(2, proof), pbBytes(10000, signedData)]);
-
-  const magic = Buffer.from('Cr24', 'ascii');
-  const ver = Buffer.alloc(4); ver.writeUInt32LE(3, 0);
-  const hlen = Buffer.alloc(4); hlen.writeUInt32LE(header.length, 0);
-  return Buffer.concat([magic, ver, hlen, header, zipBuf]);
-}
-
 const zipBuf = buildZip(files);
-const crxBuf = buildCrx3(zipBuf);
-const xpiB64 = zipBuf.toString('base64');
-const crxB64 = crxBuf.toString('base64');
+const zipOutPath = path.join(root, 'assets', 'GPAway-course-sync-plugin.zip');
+fs.writeFileSync(zipOutPath, zipBuf);
 
 function replaceIfPresent(str, target, rep) {
   return str.includes(target) ? str.replace(target, rep) : str;
 }
 
-// 1. Patch assets/liquid-glass-auth.js (embed v2.0.0 CRX3/XPI + direct auto-sync postMessage bridge)
+// 1. Patch assets/liquid-glass-auth.js (universal .zip download + direct auto-sync bridge)
 const lgaPath = path.join(root, 'assets', 'liquid-glass-auth.js');
 let lga = fs.readFileSync(lgaPath, 'utf8');
 const nl = lga.includes('\r\n') ? '\r\n' : '\n';
 
-lga = lga.replace(/const PLUGIN_CRX_B64 = '[^']+';/, `const PLUGIN_CRX_B64 = '${crxB64}';`);
-lga = lga.replace(/const PLUGIN_XPI_B64 = '[^']+';/, `const PLUGIN_XPI_B64 = '${xpiB64}';`);
+lga = lga.replace(/const PLUGIN_CRX_B64 = '[^']+';/, `const PLUGIN_CRX_B64 = '';`);
+lga = lga.replace(/const PLUGIN_XPI_B64 = '[^']+';/, `const PLUGIN_XPI_B64 = '';`);
 
 lga = replaceIfPresent(
   lga,
@@ -165,6 +124,19 @@ lga = replaceIfPresent(
   lga,
   `      const imported = window.__gpawaySyncKeanwise?.(selected, kwParsedCohort) || 0;`,
   `      const imported = window.__gpawaySyncKeanwise?.(selected, kwParsedCohort, kwParsedCurrentTerm) || 0;`
+);
+
+// Replace per-browser submit handler with universal HTTPS .zip download
+lga = replaceIfPresent(
+  lga,
+  `    function selectBrowserOption(name) {${nl}      selectedBrowser = BROWSER_META[name] ? name : 'chrome';${nl}      const meta = BROWSER_META[selectedBrowser];${nl}      browserOptions.forEach(btn => btn.classList.toggle('is-selected', btn.dataset.browser === selectedBrowser));${nl}      browserTip.textContent = meta.tip;${nl}      pluginDlConfirm.textContent = meta.btn;${nl}    }`,
+  `    function selectBrowserOption() {${nl}      if (pluginDlConfirm) pluginDlConfirm.textContent = '下载通用插件包 (.zip)';${nl}    }`
+);
+
+lga = replaceIfPresent(
+  lga,
+  `    pluginDlForm?.addEventListener('submit', async (e) => {${nl}      e.preventDefault();${nl}      const target = selectedBrowser === 'safari' ? BROWSER_META.chrome : BROWSER_META[selectedBrowser];${nl}      try {${nl}        const bin = atob(target.b64);${nl}        const bytes = new Uint8Array(bin.length);${nl}        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);${nl}        const blob = new Blob([bytes], { type: target.mime });${nl}        const url = URL.createObjectURL(blob);${nl}        const a = document.createElement('a');${nl}        a.href = url;${nl}        a.download = target.file;${nl}        document.body.appendChild(a);${nl}        a.click();${nl}        a.remove();${nl}        setTimeout(() => URL.revokeObjectURL(url), 4000);${nl}        if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(pluginDlDialog);${nl}        else pluginDlDialog.close();${nl}        window.__gpawayAnnounce?.('已开始下载 ' + target.file);${nl}      } catch {${nl}        window.__gpawayAnnounce?.('插件包下载失败，请检查浏览器下载权限');${nl}      }${nl}    });`,
+  `    pluginDlForm?.addEventListener('submit', async (e) => {${nl}      e.preventDefault();${nl}      try {${nl}        const a = document.createElement('a');${nl}        a.href = '/assets/GPAway-course-sync-plugin.zip?v=2.0.0';${nl}        a.download = 'GPAway-课程同步插件.zip';${nl}        document.body.appendChild(a);${nl}        a.click();${nl}        a.remove();${nl}        if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(pluginDlDialog);${nl}        else pluginDlDialog.close();${nl}        window.__gpawayAnnounce?.('已开始下载 GPAway-课程同步插件.zip');${nl}      } catch {${nl}        window.__gpawayAnnounce?.('插件包下载失败，请检查浏览器下载权限');${nl}      }${nl}    });`
 );
 
 const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v2.0.0) */';
@@ -268,15 +240,47 @@ core = replaceIfPresent(
 );
 fs.writeFileSync(corePath, core, 'utf8');
 
-// 3. Patch index.html (Settings -> Course Sync US card: direct auto-sync, no text paste)
+// 3. Patch index.html (Settings -> Course Sync US card + Universal .zip Plugin Download Dialog)
 const idxPath = path.join(root, 'index.html');
 let idx = fs.readFileSync(idxPath, 'utf8');
 const inl = idx.includes('\r\n') ? '\r\n' : '\n';
+
 idx = replaceIfPresent(
   idx,
   `            <p class="muted" style="font-size:14px">前往 Kean 官网登录 KeanWISE，使用浏览器插件读取已注册课程与最终成绩并粘贴同步。</p>${inl}            <div class="actions">${inl}              <button type="button" id="open-keanwise-sync" class="button primary">粘贴同步文本</button>${inl}              <a href="https://www.kean.edu/" target="_blank" rel="noopener noreferrer" class="button secondary">前往 Kean 官网</a>${inl}            </div>`,
   `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器插件即可自动校验登录并直接导入课程与成绩，无需粘贴文本。</p>${inl}            <div class="actions">${inl}              <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary">前往 KeanWISE</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
 );
+
+const oldDialogRe = /<dialog id="plugin-download-dialog"[\s\S]*?<\/dialog>/;
+const newDialogHtml = [
+  `<dialog id="plugin-download-dialog" aria-labelledby="plugin-dl-title">`,
+  `    <form id="plugin-download-form" novalidate>`,
+  `      <header class="dialog-head">`,
+  `        <div><p class="kicker">课程同步插件 · v2.0.0</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
+  `        <button type="button" class="close" data-close aria-label="关闭插件下载">×</button>`,
+  `      </header>`,
+  `      <div class="dialog-body">`,
+  `        <div id="browser-install-tip" class="browser-install-tip" style="margin-top:0;line-height:1.75;font-size:13.5px;">`,
+  `          <p style="margin:0 0 10px;"><strong>通用压缩包（.zip）</strong>：适用于 Chrome、Edge、Brave、Arc、Firefox 等主流桌面浏览器；采用标准压缩包分发，避免非应用商店单文件被浏览器拦截。</p>`,
+  `          <ol style="margin:0 0 10px;padding-left:1.3em;">`,
+  `            <li style="margin-bottom:5px;">点击下方按钮下载 <code>GPAway-课程同步插件.zip</code>，并将其<strong>解压为文件夹</strong>；</li>`,
+  `            <li style="margin-bottom:5px;">打开扩展程序管理页（Chrome 地址栏输入 <code>chrome://extensions</code>，Edge 输入 <code>edge://extensions</code>），开启<strong>「开发者模式」</strong>；</li>`,
+  `            <li style="margin-bottom:5px;">点击<strong>「加载已解压的扩展程序」</strong>并选择刚才解压的文件夹即可完成安装（Firefox 可在 <code>about:debugging#/runtime/this-firefox</code> 载入其中的 <code>manifest.json</code>）。</li>`,
+  `          </ol>`,
+  `          <p style="margin:0;color:var(--ink-secondary);"><strong>使用方式</strong>：先在当前浏览器登录 GPAway，随后前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器右上角 GPAway 插件图标，系统将自动校验登录状态并直接导入课程与成绩。Safari 暂不支持本地扩展，建议使用 Chrome 或 Edge 完成同步。</p>`,
+  `        </div>`,
+  `      </div>`,
+  `      <div class="dialog-actions">`,
+  `        <button type="button" class="button secondary" data-close>取消</button>`,
+  `        <button type="submit" id="plugin-dl-confirm" class="button primary">下载通用插件包 (.zip)</button>`,
+  `      </div>`,
+  `    </form>`,
+  `  </dialog>`
+].join(inl);
+
+if (oldDialogRe.test(idx)) {
+  idx = idx.replace(oldDialogRe, newDialogHtml);
+}
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built v2.0.0 direct auto-sync plugin (XPI=' + zipBuf.length + 'B, CRX3=' + crxBuf.length + 'B) and patched app.');
+console.log('[keanwise-sync] Built universal v2.0.0 ZIP (' + zipBuf.length + 'B) at assets/GPAway-course-sync-plugin.zip and updated app.');
