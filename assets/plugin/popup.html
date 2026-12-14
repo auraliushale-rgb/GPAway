@@ -4,27 +4,41 @@
   <meta charset="utf-8">
   <title>GPAway · 课程同步助手</title>
   <style>
-    :root {
-      --font-editorial: "Times New Roman", "Noto Serif SC", "STSong", "Songti SC", "SimSun", "宋体", serif;
-      --ink-strong: #22242A;
-      --ink-secondary: rgba(46, 48, 54, 0.64);
-      --separator: rgba(46, 48, 54, 0.085);
-      --glass-card: rgba(255, 255, 255, 0.78);
-      --glass-control: rgba(255, 255, 255, 0.88);
-      --glass-primary: linear-gradient(160deg, #545860 0%, #40444C 100%);
-      --rim-card: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
-      --rim-control: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
-      --rim-primary: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 16px rgba(34, 36, 42, 0.16);
-      --spring: cubic-bezier(0.22, 1, 0.36, 1);
-      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    @font-face {
+      font-family: "GPAway Noto Serif SC";
+      src: url("https://gpaway.cn/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared") format("woff2");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    @font-face {
+      font-family: "GPAway Noto Serif SC";
+      src: url("https://gpaway.cn/assets/fonts/noto-serif-sc-Bold.woff2?v=20261203-shared") format("woff2");
+      font-style: normal;
+      font-weight: 600 700;
+      font-display: swap;
+    }
+    :root {
+      --font-editorial: "Times New Roman", "Noto Serif SC", "GPAway Noto Serif SC", "Source Han Serif SC", serif;
+      --ink-strong: #1e2026;
+      --ink-secondary: rgba(46, 48, 54, 0.62);
+      --separator: rgba(46, 48, 54, 0.08);
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-editorial) !important;
+    }
     body {
-      width: 344px;
+      width: 352px;
       padding: 14px;
-      font-family: var(--font-editorial);
       color: var(--ink-strong);
-      background: linear-gradient(155deg, #F4F6FA 0%, #FAFBFC 52%, #EEF1F6 100%);
+      background:
+        radial-gradient(120% 80% at 10% 0%, rgba(255, 255, 255, 0.92) 0%, rgba(238, 242, 248, 0.72) 48%, rgba(226, 232, 242, 0.86) 100%),
+        linear-gradient(150deg, #eff2f7 0%, #f7f9fc 50%, #e9edf5 100%);
       font-size: 14px;
       line-height: 1.55;
       -webkit-font-smoothing: antialiased;
@@ -32,24 +46,29 @@
     }
 
     @keyframes glass-enter {
-      from { opacity: 0; transform: translateY(8px); }
-      to   { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; transform: translate3d(0, 7px, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
     .shell {
-      background: var(--glass-card);
-      backdrop-filter: blur(24px) saturate(160%);
-      -webkit-backdrop-filter: blur(24px) saturate(160%);
-      border-radius: 22px;
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow: var(--rim-card);
-      padding: 15px;
-      animation: glass-enter 280ms var(--spring) both;
-      transition: opacity 200ms ease, transform 200ms var(--spring);
+      position: relative;
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.62) 100%);
+      backdrop-filter: blur(28px) saturate(180%) brightness(1.04);
+      -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.04);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+        inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+        0 18px 40px rgba(15, 23, 42, 0.09),
+        0 2px 6px rgba(15, 23, 42, 0.04);
+      padding: 16px;
+      animation: glass-enter 280ms var(--ease-out) both;
+      transition: opacity 180ms ease, transform 180ms var(--ease-out);
     }
     .shell.is-closing {
       opacity: 0;
-      transform: translateY(6px);
+      transform: translate3d(0, 5px, 0);
     }
 
     .topbar {
@@ -57,41 +76,42 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding-bottom: 11px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--separator);
-      margin-bottom: 11px;
+      margin-bottom: 12px;
     }
     .brand-text {
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
       letter-spacing: -0.01em;
       color: var(--ink-strong);
     }
 
     .pill-btn {
-      font-family: var(--font-editorial);
-      height: 26px;
-      padding: 0 11px;
+      height: 27px;
+      padding: 0 12px;
       border-radius: 999px;
-      border: 1px solid rgba(46, 48, 54, 0.11);
-      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.64);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
       color: var(--ink-secondary);
       font-size: 12px;
       cursor: pointer;
       outline: none;
       transition: background 160ms var(--ease-out), color 160ms var(--ease-out);
     }
-    .pill-btn:hover { background: #fff; color: var(--ink-strong); }
+    .pill-btn:hover { background: rgba(255, 255, 255, 0.92); color: var(--ink-strong); }
 
     .auth-bar {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 11px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.72);
-      border: 1px solid rgba(46, 48, 54, 0.08);
-      margin-bottom: 11px;
+      gap: 9px;
+      padding: 9px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.64);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 8px rgba(15, 23, 42, 0.035);
+      margin-bottom: 12px;
       font-size: 12.5px;
       color: var(--ink-strong);
     }
@@ -102,8 +122,8 @@
       flex: 0 0 8px;
       background: #9ca3af;
     }
-    .auth-dot.online { background: #2E7D54; }
-    .auth-dot.offline { background: #B84A4A; }
+    .auth-dot.online { background: #2E7D54; box-shadow: 0 0 0 3px rgba(46, 125, 84, 0.14); }
+    .auth-dot.offline { background: #B84A4A; box-shadow: 0 0 0 3px rgba(184, 74, 74, 0.14); }
     .auth-dot.checking { background: #94a3b8; }
     #auth-text {
       overflow: hidden;
@@ -111,41 +131,14 @@
       white-space: nowrap;
     }
 
-    .cohort-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 11px;
-    }
-    .cohort-row label {
-      font-size: 13px;
-      color: var(--ink-secondary);
-      white-space: nowrap;
-    }
-    .cohort-select {
-      flex: 1;
-      height: 34px;
-      padding: 0 12px;
-      border-radius: 12px;
-      border: 1px solid rgba(46, 48, 54, 0.12);
-      background: rgba(255, 255, 255, 0.90);
-      font-family: var(--font-editorial);
-      font-size: 13.5px;
-      color: var(--ink-strong);
-      outline: none;
-      cursor: pointer;
-      box-shadow: var(--rim-control);
-    }
-
     .status {
       font-size: 13px;
       color: var(--ink-secondary);
-      margin-bottom: 11px;
+      margin-bottom: 12px;
       min-height: 20px;
       transition: color 180ms ease;
     }
-    .status.ok { color: #2E7D54; }
+    .status.ok { color: #246844; }
     .status.warn { color: #A23D3D; }
 
     .reveal {
@@ -153,7 +146,7 @@
       grid-template-rows: 1fr;
       opacity: 1;
       transition: grid-template-rows 260ms var(--spring), opacity 200ms ease, margin 260ms var(--spring);
-      margin-bottom: 11px;
+      margin-bottom: 12px;
     }
     .reveal.is-collapsed {
       grid-template-rows: 0fr;
@@ -164,20 +157,25 @@
     .reveal-inner { overflow: hidden; }
 
     .summary-list {
-      border-radius: 14px;
-      border: 1px solid rgba(46, 48, 54, 0.09);
-      background: rgba(255, 255, 255, 0.84);
-      padding: 9px 11px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.66);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 3px 12px rgba(15, 23, 42, 0.035);
+      padding: 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      max-height: 184px;
+      gap: 6px;
+      max-height: 196px;
       overflow-y: auto;
     }
+    .summary-list::-webkit-scrollbar { width: 5px; }
+    .summary-list::-webkit-scrollbar-track { background: transparent; }
+    .summary-list::-webkit-scrollbar-thumb { background: rgba(46, 48, 54, 0.18); border-radius: 999px; }
+
     .summary-meta {
       font-size: 12px;
       color: var(--ink-secondary);
-      padding-bottom: 5px;
+      padding-bottom: 6px;
       border-bottom: 1px solid var(--separator);
     }
     .summary-row {
@@ -185,15 +183,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 12.5px;
+      font-size: 13px;
     }
-    .summary-row strong { color: var(--ink-strong); font-weight: 600; }
+    .summary-row strong { color: var(--ink-strong); font-weight: 700; }
     .summary-row span { color: var(--ink-secondary); font-size: 12px; }
     .summary-more {
       font-size: 11.5px;
       color: var(--ink-secondary);
       text-align: center;
-      padding-top: 3px;
+      padding-top: 4px;
     }
 
     .actions {
@@ -201,30 +199,31 @@
       gap: 8px;
     }
     .btn {
-      font-family: var(--font-editorial);
       width: 100%;
-      height: 39px;
+      height: 40px;
       border-radius: 999px;
       border: 0;
       font-size: 14px;
       cursor: pointer;
       outline: none;
-      transition: transform 160ms var(--spring), background 180ms var(--ease-out), opacity 160ms ease;
+      transition: transform 160ms var(--spring), background 180ms var(--ease-out), opacity 160ms ease, filter 160ms ease;
     }
-    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:active:not(:disabled) { transform: scale(0.985); }
     .btn:disabled { opacity: 0.42; cursor: not-allowed; }
     .btn.primary {
-      background: var(--glass-primary);
+      background: linear-gradient(165deg, rgba(66, 70, 78, 0.94) 0%, rgba(44, 47, 54, 0.96) 100%);
       color: #F9FAFB;
       font-weight: 700;
-      box-shadow: var(--rim-primary);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 18px rgba(30, 32, 38, 0.16);
     }
+    .btn.primary:hover:not(:disabled) { filter: brightness(1.07); }
     .btn.secondary {
-      background: var(--glass-control);
+      background: rgba(255, 255, 255, 0.72);
       color: var(--ink-strong);
-      border: 1px solid rgba(46, 48, 54, 0.11);
-      box-shadow: var(--rim-control);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 3px 10px rgba(15, 23, 42, 0.05);
     }
+    .btn.secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.92); }
     .btn[hidden] { display: none !important; }
   </style>
 </head>
@@ -240,21 +239,7 @@
       <span id="auth-text">正在验证 GPAway 登录状态…</span>
     </div>
 
-    <div class="cohort-row">
-      <label for="cohort-year">你是哪一级</label>
-      <select id="cohort-year" class="cohort-select">
-        <option value="">请选择入学年份</option>
-        <option value="2022">2022 级</option>
-        <option value="2023">2023 级</option>
-        <option value="2024">2024 级</option>
-        <option value="2025">2025 级</option>
-        <option value="2026">2026 级</option>
-        <option value="2027">2027 级</option>
-        <option value="2028">2028 级</option>
-      </select>
-    </div>
-
-    <p id="status" class="status">将先验证当前浏览器中的 GPAway 登录状态，已登录即自动同步。</p>
+    <p id="status" class="status">将自动验证当前浏览器的 GPAway 登录状态并同步课程。</p>
 
     <div id="summary-reveal" class="reveal is-collapsed">
       <div class="reveal-inner">

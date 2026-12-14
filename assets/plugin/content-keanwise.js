@@ -3,30 +3,16 @@
 
   /* ==========================================================================
      KeanWISE (Ellucian Colleague Self-Service) — live-verified read-only reader
-     Verified against https://kean-ss.colleague.elluciancloud.com/Student:
-       Plan & Schedule (/Student/Planning/DegreePlans):
-         - Active term: span#schedule-activeterm-text (e.g. "Fall 2026 Wenzhou")
-         - Course card: li.esg-card.schedule-listitem
-         - Title: a.schedule-listitem-header-title ("ENG*1300*W21: Composition for Ell I")
-         - Status banner text: div[data-bind="css: courseBannerStyle"] span.esg-icon__label
-           or span[id^="status-banner-"]
-           * "Registered"                   -> IN_PROGRESS (current semester)
-           * "Registered, but not started"  -> REGISTERED_NOT_STARTED (future registered)
-           * "Waitlisted"                   -> waitlisted (excluded)
-           * "Planned"                      -> planned (excluded)
-       Grades (/Student/Student/Grades):
-         - Term container: li[id^="Print_"] -> button .esg-collapsible-group__title-text span
-           e.g. "Fall 2026 Wenzhou (8/31/2026-12/17/2026)"
-         - Table: table.student-grade-table (Course Section | Title | Credits | Final Grade)
-         - Future registered terms also appear in Grades with empty Final Grade;
-           distinguished accurately via date range (startDate > today => REGISTERED_NOT_STARTED).
-       Timeline (/Student/Planning/DegreePlans Timeline tab):
-         - li.dp-termouter > a[id] ; .dp-coursebubble-complete (excluding planned/waitlisted)
+     Distinguishes 4 states accurately across Plan & Schedule, Grades, Timeline:
+       - COMPLETED              (final grade posted)
+       - IN_PROGRESS            ("Registered" in current active term)
+       - REGISTERED_NOT_STARTED ("Registered, but not started" / future registered)
+       - PLANNED                ("Planned" or "Waitlisted" -> GPAway 计划中)
      ========================================================================== */
 
   const FINAL_GRADE_RE = /^(A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|P|S|U|W|AU|CR|NC|IP|I)$/;
   const SEASON_NAME = { FA: 'Fall', WI: 'Winter', SP: 'Spring', SU: 'Summer' };
-  const STATE_PRIORITY = { COMPLETED: 3, IN_PROGRESS: 2, REGISTERED_NOT_STARTED: 1 };
+  const STATE_PRIORITY = { COMPLETED: 4, IN_PROGRESS: 3, REGISTERED_NOT_STARTED: 2, PLANNED: 1 };
 
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 
@@ -58,14 +44,31 @@
     return { start, end };
   }
 
-  function classifyByDateRange(range, now = new Date()) {
-    if (!range) return '';
-    if (now < range.start) return 'REGISTERED_NOT_STARTED';
-    if (now >= range.start && now <= range.end) return 'IN_PROGRESS';
-    return 'IN_PROGRESS';
+  function isFutureTerm(termStr, now = new Date()) {
+    const m = String(termStr || '').match(/\b(20\d{2})\s*(Fall|Spring|Summer|Winter)\b/i);
+    if (!m) return false;
+    const yr = Number(m[1]);
+    const s = m[2].toLowerCase();
+    const approxStart = s === 'winter'
+      ? new Date(yr, 0, 1)
+      : s === 'spring'
+        ? new Date(yr, 1, 1)
+        : s === 'summer'
+          ? new Date(yr, 5, 1)
+          : new Date(yr, 7, 15);
+    return now < approxStart;
   }
 
-  function addCourse(found, code, term, grade, state) {
+  function classifyByDateRange(range, termStr, now = new Date()) {
+    if (range) {
+      if (now < range.start) return 'REGISTERED_NOT_STARTED';
+      if (now >= range.start && now <= range.end) return 'IN_PROGRESS';
+      return 'IN_PROGRESS';
+    }
+    return isFutureTerm(termStr, now) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
+  }
+
+  function addCourse(found, code, term, grade, state, fromTimeline = false) {
     if (!code) return;
     const normState = grade ? 'COMPLETED' : (state || 'IN_PROGRESS');
     const key = (term || '') + '|' + code;
@@ -77,7 +80,10 @@
     if (!prev.grade && grade) {
       prev.grade = grade;
       prev.state = 'COMPLETED';
-    } else if (!prev.grade && normState) {
+      return;
+    }
+    if (fromTimeline) return;
+    if (!prev.grade && normState) {
       const prevPri = STATE_PRIORITY[prev.state] || 0;
       const nextPri = STATE_PRIORITY[normState] || 0;
       if (nextPri > prevPri) prev.state = normState;
@@ -93,7 +99,7 @@
     return '';
   }
 
-  function cardStatus(card, now = new Date()) {
+  function cardStatus(card, termStr, now = new Date()) {
     const classes = [];
     card.querySelectorAll('[class*="schedule-listitem-"]').forEach(el => {
       String(el.className || '').split(/\s+/).forEach(c => {
@@ -103,12 +109,18 @@
     });
     const label = readBannerLabel(card);
 
-    if (/^waitlist/i.test(label) || classes.some(c => /waitlist/.test(c))) return 'waitlisted';
-    if (/^(planned|not registered|dropped|withdrawn|cancel)/i.test(label) || classes.some(c => /planned|drop|withdraw|notregistered|cancel/.test(c))) {
-      return 'planned';
+    if (/^(dropped|withdrawn|cancel)/i.test(label) || classes.some(c => /drop|withdraw|cancel/.test(c))) {
+      return 'dropped';
     }
-    if (card.querySelector('input[id^="register-section-"], [id^="removecourse-"]')) return 'planned';
-
+    if (/^waitlist/i.test(label) || classes.some(c => /waitlist/.test(c))) {
+      return 'PLANNED';
+    }
+    if (/^(planned|not registered)/i.test(label) || classes.some(c => /planned|notregistered/.test(c))) {
+      return 'PLANNED';
+    }
+    if (card.querySelector('input[id^="register-section-"], [id^="removecourse-"]')) {
+      return 'PLANNED';
+    }
     if (/registered\s*,\s*but\s*not\s*started/i.test(label) || /not\s*started/i.test(label)) {
       return 'REGISTERED_NOT_STARTED';
     }
@@ -117,8 +129,7 @@
     }
     if (/^(registered|enrolled|in progress)/i.test(label) || classes.some(c => /registered|enrolled|taken|inprogress/.test(c))) {
       const range = parseDateRange(card.textContent);
-      if (range && now < range.start) return 'REGISTERED_NOT_STARTED';
-      return 'IN_PROGRESS';
+      return classifyByDateRange(range, termStr, now);
     }
     return 'unknown';
   }
@@ -138,29 +149,18 @@
 
   function readSchedule(found, now = new Date()) {
     const cards = document.querySelectorAll('li.schedule-listitem');
-    let inProgress = 0;
-    let notStarted = 0;
-    let planned = 0;
-    let waitlisted = 0;
     let currentTerm = '';
     cards.forEach(card => {
-      const status = cardStatus(card, now);
-      if (status === 'planned') { planned++; return; }
-      if (status === 'waitlisted') { waitlisted++; return; }
-      if (status !== 'IN_PROGRESS' && status !== 'REGISTERED_NOT_STARTED' && status !== 'COMPLETED') return;
+      const term = scheduleTermFor(card);
+      const status = cardStatus(card, term, now);
+      if (status !== 'IN_PROGRESS' && status !== 'REGISTERED_NOT_STARTED' && status !== 'PLANNED' && status !== 'COMPLETED') return;
       const title = card.querySelector('.schedule-listitem-header-title');
       const code = codeFromTitle(title ? title.textContent : '');
       if (!code) return;
-      const term = scheduleTermFor(card);
-      addCourse(found, code, term, '', status);
-      if (status === 'REGISTERED_NOT_STARTED') {
-        notStarted++;
-      } else {
-        inProgress++;
-        if (term && !currentTerm) currentTerm = term;
-      }
+      addCourse(found, code, term, '', status, false);
+      if (status === 'IN_PROGRESS' && term && !currentTerm) currentTerm = term;
     });
-    return { cards: cards.length, registered: inProgress + notStarted, inProgress, notStarted, planned, waitlisted, currentTerm };
+    return { cards: cards.length, currentTerm };
   }
 
   /* ---------- Grades page ---------- */
@@ -194,9 +194,6 @@
   function readGrades(found, now = new Date()) {
     const tables = document.querySelectorAll('table.student-grade-table, table[id^="student-grade-table"]');
     let rows = 0;
-    let inProgress = 0;
-    let notStarted = 0;
-    let completed = 0;
     let currentTerm = '';
     tables.forEach(table => {
       const headers = Array.from(table.querySelectorAll('thead th')).map(th => clean(th.textContent));
@@ -214,55 +211,58 @@
         const g = clean(fgCell?.textContent).toUpperCase();
         const grade = FINAL_GRADE_RE.test(g) && g !== 'IP' && g !== 'I' ? g : '';
         const rowRange = parseDateRange(nameCell.textContent) || termRange;
-        const state = grade ? 'COMPLETED' : (classifyByDateRange(rowRange, now) || 'IN_PROGRESS');
-        addCourse(found, code, term, grade, state);
+        const state = grade ? 'COMPLETED' : classifyByDateRange(rowRange, term, now);
+        addCourse(found, code, term, grade, state, false);
         rows++;
-        if (state === 'COMPLETED') completed++;
-        else if (state === 'REGISTERED_NOT_STARTED') notStarted++;
-        else {
-          inProgress++;
-          if (term && rowRange && now >= rowRange.start && now <= rowRange.end) currentTerm = term;
+        if (state === 'IN_PROGRESS' && term && rowRange && now >= rowRange.start && now <= rowRange.end) {
+          currentTerm = term;
         }
       });
     });
-    return { tables: tables.length, rows, completed, inProgress, notStarted, currentTerm };
+    return { tables: tables.length, rows, currentTerm };
   }
 
-  /* ---------- Timeline tab (only complete / registered bubbles, never planned or waitlisted) ---------- */
-  function readTimeline(found) {
+  /* ---------- Timeline tab (reads all terms: complete, in-progress, not-started, planned & waitlisted) ---------- */
+  function readTimeline(found, now = new Date()) {
     const terms = document.querySelectorAll('li.dp-termouter');
     let count = 0;
+    let currentTerm = '';
     terms.forEach(li => {
       const anchor = li.querySelector('a[id]');
       const term = termFromCode(anchor ? anchor.id : '') || termFromText(li.querySelector('.dp-termheader')?.textContent);
-      li.querySelectorAll('.dp-coursebubble-complete').forEach(bubble => {
-        if (bubble.classList.contains('dp-coursebubble-planned')) return;
-        if (/waitlist/i.test(clean(bubble.textContent))) return;
+      li.querySelectorAll('.dp-coursebubble-complete, .dp-coursebubble-planned').forEach(bubble => {
         const code = codeFromTitle(bubble.querySelector('.dp-planneditemlink, a[id^="timeline-schedule-listitem-header-"]')?.textContent);
         if (!code) return;
+        const isPlannedOrWaitlist = bubble.classList.contains('dp-coursebubble-planned') || /waitlist|planned/i.test(clean(bubble.textContent));
+        if (isPlannedOrWaitlist) {
+          addCourse(found, code, term, '', 'PLANNED', true);
+          count++;
+          return;
+        }
         const g = clean(bubble.querySelector('.dp-gradedisplay')?.textContent).toUpperCase();
         const grade = FINAL_GRADE_RE.test(g) && g !== 'IP' && g !== 'I' ? g : '';
-        addCourse(found, code, term, grade, grade ? 'COMPLETED' : 'IN_PROGRESS');
+        const state = grade ? 'COMPLETED' : (isFutureTerm(term, now) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS');
+        addCourse(found, code, term, grade, state, true);
+        if (state === 'IN_PROGRESS' && term && !currentTerm) currentTerm = term;
         count++;
       });
     });
-    return { terms: terms.length, count };
+    return { terms: terms.length, count, currentTerm };
   }
 
   function extractUSRegisteredCourses(now = new Date()) {
     const found = new Map();
     const schedule = readSchedule(found, now);
     const grades = readGrades(found, now);
-    const timeline = readTimeline(found);
+    const timeline = readTimeline(found, now);
     const recognized = schedule.cards > 0 || grades.tables > 0 || timeline.terms > 0;
     const courses = Array.from(found.values());
-    const currentTerm = schedule.currentTerm || grades.currentTerm || '';
+    const currentTerm = schedule.currentTerm || grades.currentTerm || timeline.currentTerm || '';
     const counts = {
       completed: courses.filter(c => c.state === 'COMPLETED').length,
       inProgress: courses.filter(c => c.state === 'IN_PROGRESS').length,
       notStarted: courses.filter(c => c.state === 'REGISTERED_NOT_STARTED').length,
-      planned: schedule.planned,
-      waitlisted: schedule.waitlisted
+      planned: courses.filter(c => c.state === 'PLANNED').length
     };
     return {
       mode: 'US',
@@ -293,6 +293,5 @@
     });
   }
 
-  /* Expose for offline testing */
   if (typeof window !== 'undefined') window.__gpawayExtractUS = extractUSRegisteredCourses;
 })();

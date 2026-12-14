@@ -87,13 +87,35 @@ function replaceIfPresent(str, target, rep) {
   return str.includes(target) ? str.replace(target, rep) : str;
 }
 
-// 1. Patch assets/liquid-glass-auth.js (universal .zip download + direct auto-sync bridge)
+// 1. Patch assets/liquid-glass-auth.js
 const lgaPath = path.join(root, 'assets', 'liquid-glass-auth.js');
 let lga = fs.readFileSync(lgaPath, 'utf8');
 const nl = lga.includes('\r\n') ? '\r\n' : '\n';
 
 lga = lga.replace(/const PLUGIN_CRX_B64 = '[^']+';/, `const PLUGIN_CRX_B64 = '';`);
 lga = lga.replace(/const PLUGIN_XPI_B64 = '[^']+';/, `const PLUGIN_XPI_B64 = '';`);
+
+// Registration cohort field reveal + validation
+lga = replaceIfPresent(
+  lga,
+  `    const confirmReveal = document.getElementById('auth-confirm-reveal');`,
+  `    const confirmReveal = document.getElementById('auth-confirm-reveal');${nl}    const cohortReveal = document.getElementById('auth-cohort-reveal');${nl}    const cohortSelect = document.getElementById('auth-cohort');`
+);
+lga = replaceIfPresent(
+  lga,
+  `      setAuthReveal(confirmReveal, mode === 'register');`,
+  `      setAuthReveal(confirmReveal, mode === 'register');${nl}      if (cohortReveal) setAuthReveal(cohortReveal, mode === 'register');`
+);
+lga = replaceIfPresent(
+  lga,
+  `      setAuthReveal(confirmReveal, false);`,
+  `      setAuthReveal(confirmReveal, false);${nl}      if (cohortReveal) setAuthReveal(cohortReveal, false);${nl}      if (cohortSelect) cohortSelect.value = '';`
+);
+lga = replaceIfPresent(
+  lga,
+  `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }`,
+  `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }${nl}      if (mode === 'register' && cohortSelect) {${nl}        const cy = parseInt(cohortSelect.value, 10);${nl}        if (!cy || cy < 2018 || cy > 2035) {${nl}          showError('请选择你的入学级数（年份）。');${nl}          cohortSelect.focus();${nl}          return;${nl}        }${nl}        try { localStorage.setItem('gpaway.pendingCohortYear', String(cy)); } catch {}${nl}      }`
+);
 
 lga = replaceIfPresent(
   lga,
@@ -118,7 +140,7 @@ lga = replaceIfPresent(
 lga = replaceIfPresent(
   lga,
   `        const gradeTag = c.grade ? ('最终成绩 ' + c.grade) : '在修（暂无最终成绩）';`,
-  `        const gradeTag = c.grade ? ('最终成绩 ' + c.grade) : (c.state === 'REGISTERED_NOT_STARTED' ? '已注册（未开课）' : '在读（当前学期）');`
+  `        const gradeTag = c.grade ? ('最终成绩 ' + c.grade) : (c.state === 'REGISTERED_NOT_STARTED' ? '已注册（未开课）' : (c.state === 'PLANNED' ? '计划中' : '在读（当前学期）'));`
 );
 lga = replaceIfPresent(
   lga,
@@ -132,7 +154,6 @@ lga = replaceIfPresent(
   `    function selectBrowserOption() {${nl}      if (pluginDlConfirm) pluginDlConfirm.textContent = '下载通用插件包 (.zip)';${nl}    }`
 );
 
-// Regex-safe replacement handles both raw and window.gpAction(...) wrapped submit listeners
 const submitRe = /pluginDlForm\?\.addEventListener\('submit',\s*(?:window\.gpAction\()?async\s*\(e\)\s*=>\s*\{[\s\S]*?插件包下载失败，请检查浏览器下载权限'\);\s*\}\s*\}\)?\);/;
 if (submitRe.test(lga)) {
   lga = lga.replace(submitRe, [
@@ -140,7 +161,7 @@ if (submitRe.test(lga)) {
     `      e.preventDefault();`,
     `      try {`,
     `        const a = document.createElement('a');`,
-    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=2.0.0';`,
+    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=2.1.0';`,
     `        a.download = 'GPAway-课程同步插件.zip';`,
     `        document.body.appendChild(a);`,
     `        a.click();`,
@@ -155,34 +176,43 @@ if (submitRe.test(lga)) {
   ].join(nl));
 }
 
-const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v2.0.0) */';
+const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v2.1.0) */';
 if (!lga.includes(autoSyncBridgeMarker)) {
   const anchor = `    /* Browser-aware single-file plugin download (.crx for Chrome/Edge, .xpi for Firefox) */`;
   const bridgeCode = [
     `    ${autoSyncBridgeMarker}`,
+    `    function resolveActiveAccountLabel() {`,
+    `      const raw = window.__gpawayActiveAccount;`,
+    `      if (typeof raw === 'string') return raw;`,
+    `      if (raw && typeof raw === 'object') {`,
+    `        return String(raw.email || raw.displayName || raw.username || raw.name || '');`,
+    `      }`,
+    `      return '';`,
+    `    }`,
     `    window.addEventListener('message', (e) => {`,
     `      if (e.source !== window || !e.data || !e.data.type) return;`,
     `      if (e.data.type === 'GPAWAY_AUTH_STATUS_REQ') {`,
     `        const shell = document.getElementById('app-shell');`,
     `        const boot = document.getElementById('auth-boot-overlay');`,
-    `        const active = window.__gpawayActiveAccount || '';`,
-    `        const loggedIn = Boolean(active && shell && !shell.hidden);`,
+    `        const activeLabel = resolveActiveAccountLabel();`,
+    `        const loggedIn = Boolean(window.__gpawayActiveAccount && shell && !shell.hidden);`,
     `        const bootPending = Boolean(boot && !boot.hidden);`,
-    `        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, account: active, bootPending }, '*');`,
+    `        const enrollmentYear = window.__gpawayGetEnrollmentYear?.() || null;`,
+    `        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, account: activeLabel, enrollmentYear, bootPending }, '*');`,
     `        return;`,
     `      }`,
     `      if (e.data.type === 'GPAWAY_AUTO_SYNC_REQ') {`,
     `        const reqId = e.data.reqId;`,
     `        const shell = document.getElementById('app-shell');`,
-    `        const active = window.__gpawayActiveAccount || '';`,
-    `        if (!active || !shell || shell.hidden) {`,
+    `        const activeLabel = resolveActiveAccountLabel();`,
+    `        if (!window.__gpawayActiveAccount || !shell || shell.hidden) {`,
     `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: false, error: 'not_logged_in' }, '*');`,
     `          return;`,
     `        }`,
     `        try {`,
     `          const payload = e.data.payload || {};`,
     `          const mode = payload.mode === 'CHINA' ? 'CHINA' : 'US';`,
-    `          const cohort = Number(payload.cohort) || null;`,
+    `          const cohort = Number(payload.cohort) || window.__gpawayGetEnrollmentYear?.() || null;`,
     `          const currentTerm = payload.currentTerm || null;`,
     `          const rawCourses = Array.isArray(payload.courses) ? payload.courses : [];`,
     `          const matched = [];`,
@@ -215,7 +245,7 @@ if (!lga.includes(autoSyncBridgeMarker)) {
     `          if (imported > 0) {`,
     `            window.__gpawayAnnounce?.('已通过插件自动同步 ' + imported + ' 门' + (mode === 'CHINA' ? '中方' : '美方') + '课程');`,
     `          }`,
-    `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: true, imported, matchedCount: matched.length, skippedCount: skipped.length, account: active }, '*');`,
+    `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: true, imported, matchedCount: matched.length, skippedCount: skipped.length, account: activeLabel }, '*');`,
     `        } catch (err) {`,
     `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: false, error: String(err?.message || err) }, '*');`,
     `        }`,
@@ -229,7 +259,7 @@ if (!lga.includes(autoSyncBridgeMarker)) {
 
 fs.writeFileSync(lgaPath, lga, 'utf8');
 
-// 2. Patch assets/core-app.js
+// 2. Patch assets/core-app.js (enrollmentYear getter/setter, pendingCohortYear, Term Settings UI binding, PLANNED/REGISTERED_NOT_STARTED handling)
 const corePath = path.join(root, 'assets', 'core-app.js');
 let core = fs.readFileSync(corePath, 'utf8');
 const cnl = core.includes('\r\n') ? '\r\n' : '\n';
@@ -237,42 +267,147 @@ const cnl = core.includes('\r\n') ? '\r\n' : '\n';
 core = replaceIfPresent(
   core,
   `  window.__gpawaySyncKeanwise = (items, cohortYear = null) => {`,
+  `  window.__gpawayGetEnrollmentYear = () => (typeof data.enrollmentYear === 'number' && Number.isFinite(data.enrollmentYear)) ? data.enrollmentYear : null${cnl}` +
+  `  window.__gpawaySetEnrollmentYear = yr => {${cnl}` +
+  `    const n = parseInt(yr, 10)${cnl}` +
+  `    if (!Number.isFinite(n) || n < 2018 || n > 2035) return false${cnl}` +
+  `    data.enrollmentYear = n${cnl}` +
+  `    saveData(data)${cnl}` +
+  `    render()${cnl}` +
+  `    return true${cnl}` +
+  `  }${cnl}` +
+  `  const syncEnrollmentYearControl = () => {${cnl}` +
+  `    try {${cnl}` +
+  `      const pending = parseInt(localStorage.getItem('gpaway.pendingCohortYear') || '', 10)${cnl}` +
+  `      if (Number.isFinite(pending) && pending >= 2018 && pending <= 2035 && !data.enrollmentYear) {${cnl}` +
+  `        data.enrollmentYear = pending${cnl}` +
+  `        saveData(data)${cnl}` +
+  `        localStorage.removeItem('gpaway.pendingCohortYear')${cnl}` +
+  `      }${cnl}` +
+  `    } catch {}${cnl}` +
+  `    const sel = document.getElementById('enrollment-year-select')${cnl}` +
+  `    if (sel) {${cnl}` +
+  `      sel.value = data.enrollmentYear ? String(data.enrollmentYear) : ''${cnl}` +
+  `      if (!sel.dataset.boundCohort) {${cnl}` +
+  `        sel.dataset.boundCohort = '1'${cnl}` +
+  `        sel.addEventListener('change', () => {${cnl}` +
+  `          const v = parseInt(sel.value, 10)${cnl}` +
+  `          if (Number.isFinite(v) && v >= 2018 && v <= 2035) {${cnl}` +
+  `            data.enrollmentYear = v${cnl}` +
+  `            saveData(data)${cnl}` +
+  `            render()${cnl}` +
+  `            window.__gpawayAnnounce?.('已将入学级数设为 ' + v + ' 级')${cnl}` +
+  `          }${cnl}` +
+  `        })${cnl}` +
+  `      }${cnl}` +
+  `    }${cnl}` +
+  `  }${cnl}` +
   `  window.__gpawaySyncKeanwise = (items, cohortYear = null, detectedCurrentTerm = null) => {`
 );
 core = replaceIfPresent(
   core,
   `      } else {${cnl}        rec.status = 1${cnl}      }`,
-  `      } else {${cnl}        rec.status = item.state === 'REGISTERED_NOT_STARTED' ? 3 : 1${cnl}      }`
+  `      } else {${cnl}        rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 3 : 1${cnl}      }`
 );
 core = replaceIfPresent(
   core,
   `        if (!hasFinal && ord >= latestInProgressOrd) {${cnl}          latestInProgressOrd = ord${cnl}          latestInProgressKey = targetKey${cnl}        }`,
-  `        if (!hasFinal && item.state !== 'REGISTERED_NOT_STARTED' && ord >= latestInProgressOrd) {${cnl}          latestInProgressOrd = ord${cnl}          latestInProgressKey = targetKey${cnl}        }`
+  `        if (!hasFinal && item.state !== 'REGISTERED_NOT_STARTED' && item.state !== 'PLANNED' && ord >= latestInProgressOrd) {${cnl}          latestInProgressOrd = ord${cnl}          latestInProgressKey = targetKey${cnl}        }`
 );
 core = replaceIfPresent(
   core,
   `    if (latestTermKey) {${cnl}      if (!data.currentTerm && latestInProgressKey) data.currentTerm = latestInProgressKey${cnl}      else if (!data.currentTerm) data.currentTerm = latestTermKey${cnl}      registrationTerm = latestTermKey${cnl}    }`,
   `    let explicitCurrentKey = null${cnl}    if (detectedCurrentTerm && typeof data.enrollmentYear === 'number') {${cnl}      const cpt = parseKeanwiseTerm(detectedCurrentTerm)${cnl}      if (cpt) explicitCurrentKey = Math.max(0, Math.min(3, cpt.acadYear - data.enrollmentYear)) + '-' + cpt.season${cnl}    }${cnl}    if (explicitCurrentKey) {${cnl}      data.currentTerm = explicitCurrentKey${cnl}      registrationTerm = explicitCurrentKey${cnl}    } else if (latestInProgressKey) {${cnl}      if (!data.currentTerm) data.currentTerm = latestInProgressKey${cnl}      registrationTerm = latestInProgressKey${cnl}    } else if (latestTermKey) {${cnl}      if (!data.currentTerm) data.currentTerm = latestTermKey${cnl}      registrationTerm = latestTermKey${cnl}    }`
 );
+core = replaceIfPresent(
+  core,
+  `  render()${cnl}  if (window.__gpawayActiveAccount) {`,
+  `  render()${cnl}  syncEnrollmentYearControl()${cnl}  if (window.__gpawayActiveAccount) {`
+);
 fs.writeFileSync(corePath, core, 'utf8');
 
-// 3. Patch index.html (Settings -> Course Sync US card + Universal .zip Plugin Download Dialog)
+// 3. Patch index.html (Registration Cohort field + Term Settings Enrollment Year card + US Sync Card + Universal .zip Dialog)
 const idxPath = path.join(root, 'index.html');
 let idx = fs.readFileSync(idxPath, 'utf8');
 const inl = idx.includes('\r\n') ? '\r\n' : '\n';
 
+// 3a. Add 入学级数 select to registration form right after #auth-confirm-reveal
+if (!idx.includes('id="auth-cohort-reveal"')) {
+  idx = replaceIfPresent(
+    idx,
+    `          <div id="auth-agree-reveal" class="auth-reveal is-collapsed" inert>`,
+    [
+      `          <div id="auth-cohort-reveal" class="auth-reveal is-collapsed" inert>`,
+      `            <div class="auth-reveal-inner">`,
+      `              <label class="auth-field">`,
+      `                <span>入学级数</span>`,
+      `                <select id="auth-cohort" style="width:100%;height:44px;border-radius:14px;padding:0 14px;border:1px solid rgba(46,48,54,0.14);background:rgba(255,255,255,0.85);font-size:0.95rem;color:var(--ink-strong,#1e2026);">`,
+      `                  <option value="">请选择你的入学级数（年份）</option>`,
+      `                  <option value="2020">2020 级</option>`,
+      `                  <option value="2021">2021 级</option>`,
+      `                  <option value="2022">2022 级</option>`,
+      `                  <option value="2023">2023 级</option>`,
+      `                  <option value="2024">2024 级</option>`,
+      `                  <option value="2025">2025 级</option>`,
+      `                  <option value="2026">2026 级</option>`,
+      `                  <option value="2027">2027 级</option>`,
+      `                  <option value="2028">2028 级</option>`,
+      `                  <option value="2029">2029 级</option>`,
+      `                  <option value="2030">2030 级</option>`,
+      `                </select>`,
+      `              </label>`,
+      `            </div>`,
+      `          </div>`,
+      ``,
+      `          <div id="auth-agree-reveal" class="auth-reveal is-collapsed" inert>`
+    ].join(inl)
+  );
+}
+
+// 3b. Add 入学级数 card to Settings -> 学期设置 (#settings-sub-term)
+if (!idx.includes('id="enrollment-year-select"')) {
+  idx = replaceIfPresent(
+    idx,
+    `          <section class="card settings-card">${inl}            <h3>美方当前学期</h3>`,
+    [
+      `          <section class="card settings-card">`,
+      `            <h3>入学级数</h3>`,
+      `            <p class="muted" style="font-size:13.5px;margin:4px 0 10px">用于将 KeanWISE 学期自动对应为大一至大四，浏览器同步插件将直接读取此级数。</p>`,
+      `            <select id="enrollment-year-select" aria-label="入学级数" style="width:100%;max-width:260px;height:42px;border-radius:12px;padding:0 12px;">`,
+      `              <option value="">请选择入学级数</option>`,
+      `              <option value="2020">2020 级</option>`,
+      `              <option value="2021">2021 级</option>`,
+      `              <option value="2022">2022 级</option>`,
+      `              <option value="2023">2023 级</option>`,
+      `              <option value="2024">2024 级</option>`,
+      `              <option value="2025">2025 级</option>`,
+      `              <option value="2026">2026 级</option>`,
+      `              <option value="2027">2027 级</option>`,
+      `              <option value="2028">2028 级</option>`,
+      `              <option value="2029">2029 级</option>`,
+      `              <option value="2030">2030 级</option>`,
+      `            </select>`,
+      `          </section>`,
+      `          <section class="card settings-card">`,
+      `            <h3>美方当前学期</h3>`
+    ].join(inl)
+  );
+}
+
+// 3c. Update US Sync Card
 idx = replaceIfPresent(
   idx,
   `            <p class="muted" style="font-size:14px">前往 Kean 官网登录 KeanWISE，使用浏览器插件读取已注册课程与最终成绩并粘贴同步。</p>${inl}            <div class="actions">${inl}              <button type="button" id="open-keanwise-sync" class="button primary">粘贴同步文本</button>${inl}              <a href="https://www.kean.edu/" target="_blank" rel="noopener noreferrer" class="button secondary">前往 Kean 官网</a>${inl}            </div>`,
-  `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器插件即可自动校验登录并直接导入课程与成绩，无需粘贴文本。</p>${inl}            <div class="actions">${inl}              <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary">前往 KeanWISE</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
+  `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器插件即可自动校验登录与级数并直接导入课程，无需粘贴文本。</p>${inl}            <div class="actions">${inl}              <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary">前往 KeanWISE</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
 );
 
+// 3d. Replace Plugin Download Dialog with Universal .zip Dialog
 const oldDialogRe = /<dialog id="plugin-download-dialog"[\s\S]*?<\/dialog>/;
 const newDialogHtml = [
   `<dialog id="plugin-download-dialog" aria-labelledby="plugin-dl-title">`,
   `    <form id="plugin-download-form" novalidate>`,
   `      <header class="dialog-head">`,
-  `        <div><p class="kicker">课程同步插件 · v2.0.0</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
+  `        <div><p class="kicker">课程同步插件 · v2.1.0</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
   `        <button type="button" class="close" data-close aria-label="关闭插件下载">×</button>`,
   `      </header>`,
   `      <div class="dialog-body">`,
@@ -283,12 +418,12 @@ const newDialogHtml = [
   `            <li style="margin-bottom:5px;">打开扩展程序管理页（Chrome 地址栏输入 <code>chrome://extensions</code>，Edge 输入 <code>edge://extensions</code>），开启<strong>「开发者模式」</strong>；</li>`,
   `            <li style="margin-bottom:5px;">点击<strong>「加载已解压的扩展程序」</strong>并选择刚才解压的文件夹即可完成安装（Firefox 可在 <code>about:debugging#/runtime/this-firefox</code> 载入其中的 <code>manifest.json</code>）。</li>`,
   `          </ol>`,
-  `          <p style="margin:0;color:var(--ink-secondary);"><strong>使用方式</strong>：先在当前浏览器登录 GPAway，随后前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器右上角 GPAway 插件图标，系统将自动校验登录状态并直接导入课程与成绩。Safari 暂不支持本地扩展，建议使用 Chrome 或 Edge 完成同步。</p>`,
+  `          <p style="margin:0;color:var(--ink-secondary);"><strong>使用方式</strong>：先在当前浏览器登录 GPAway（可在「设置 → 学期设置」中调整入学级数），随后前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器右上角 GPAway 插件图标即可自动同步。Safari 暂不支持本地扩展，建议使用 Chrome 或 Edge 完成同步。</p>`,
   `        </div>`,
   `      </div>`,
   `      <div class="dialog-actions">`,
   `        <button type="button" class="button secondary" data-close>取消</button>`,
-  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=2.0.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
+  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=2.1.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
   `      </div>`,
   `    </form>`,
   `  </dialog>`
@@ -299,4 +434,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built universal v2.0.0 ZIP (' + zipBuf.length + 'B) at assets/GPAway-course-sync-plugin.zip and updated app.');
+console.log('[keanwise-sync] Built universal v2.1.0 ZIP (' + zipBuf.length + 'B) and patched cohort + KeanWISE sync.');
