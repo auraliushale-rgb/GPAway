@@ -105,7 +105,12 @@
     selectedCountEl.textContent = `已选 ${checked.length} / ${boxes.length} 门`;
     selectAllBtn.textContent = checked.length === boxes.length ? '取消全选' : '全选';
     btnConfirm.disabled = importing || checked.length === 0;
-    btnConfirm.textContent = checked.length ? `确认导入（${checked.length} 门）` : '确认导入';
+    btnConfirm.classList.toggle('is-loading', importing);
+    if (importing) {
+      btnConfirm.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>';
+    } else {
+      btnConfirm.textContent = '确认导入';
+    }
   }
 
   function renderChecklist(data) {
@@ -212,9 +217,8 @@
     if (!selected.length) return;
 
     importing = true;
-    btnConfirm.disabled = true;
-    btnConfirm.textContent = '正在同步至云端…';
     showResult('');
+    updateSelectionUI();
 
     try {
       const syncRes = await rpc('SYNC_TO_GPAWAY', {
