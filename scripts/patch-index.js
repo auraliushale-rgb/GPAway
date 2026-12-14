@@ -183,10 +183,14 @@ html = html.replace(
     var hasOAuth = /[?&]state=gpaway-google-|access_token=/.test(location.search + location.hash);
     var hasSbSession = false;
     try {
-      for (var i = 0; i < sessionStorage.length; i++) {
-        var k = sessionStorage.key(i);
-        if (k && /^sb-.*-auth-token$/.test(k) && sessionStorage.getItem(k)) { hasSbSession = true; break; }
+      var stores = [localStorage, sessionStorage];
+      for (var s = 0; s < stores.length && !hasSbSession; s++) {
+        for (var i = 0; i < stores[s].length; i++) {
+          var k = stores[s].key(i);
+          if (k && /^sb-.*-auth-token$/.test(k) && stores[s].getItem(k)) { hasSbSession = true; break; }
+        }
       }
+      if (!hasSbSession && localStorage.getItem('gpaway.session.v1')) hasSbSession = true;
     } catch (e) {}
     if (hasOAuth || hasSbSession) {
       var overlay = document.getElementById('auth-boot-overlay');

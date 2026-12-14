@@ -775,6 +775,7 @@ async function initialize() {
         await attach(sessionData.session.user, sessionData.session);
         return;
       }
+      await client.auth.signOut({ scope: 'local' }).catch(() => {});
       clearSharedCookie('gpaway_at');
     }
 
