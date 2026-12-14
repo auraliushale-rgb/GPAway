@@ -35,8 +35,9 @@
     'CNCC 2407': '国家安全教育'
   };
 
-  function resolveChinaId(code, title) {
-    const t = (String(code || '') + ' ' + String(title || '')).trim();
+  function resolveChinaId(code, title, cnMap) {
+    const normCode = String(code || '').toUpperCase().replace(/\s+/g, ' ').trim();
+    const t = (normCode + ' ' + String(title || '')).trim();
     if (/CNCC\s*2401|Arguing\s+and\s+Thinking|辨与思|马克思主义基本原理/i.test(t)) return 'critical';
     if (/CNCC\s*2402|Social\s+Concerns|我与社会|思想道德/i.test(t)) return 'society';
     if (/CNCC\s*2403|Approaching\s+History|古与今|中国近现代史/i.test(t)) return 'history';
@@ -44,51 +45,63 @@
     if (/CNCC\s*2405|Xi\s+Jinping|习近平新时代|习思想/i.test(t)) return 'thought';
     if (/CNCC\s*2406|Situation\s+and\s+Polic|形势与政策/i.test(t)) return 'policy';
     if (/CNCC\s*2[45]07|National\s+Security|国家安全/i.test(t)) return 'security';
+
+    // Match existing PE/Art slot by courseCode or notes first
+    if (cnMap && normCode) {
+      const slots = /^PE\s*\d/i.test(normCode) ? ['pe1', 'pe2', 'pe3', 'pe4']
+        : /^AE\s*\d/i.test(normCode) ? ['art1', 'art2'] : [];
+      for (const s of slots) {
+        const rec = cnMap[s];
+        if (!rec) continue;
+        const rc = String(rec.courseCode || '').toUpperCase().replace(/\s+/g, ' ').trim();
+        const rn = String(rec.notes || '').toUpperCase().replace(/\s+/g, ' ');
+        if (rc === normCode || rn.includes(normCode)) return s;
+      }
+    }
     return null;
   }
 
-  function filterUnaddedCourses(courses, mode, existing) {
+  function targetStatusForItem(item) {
+    if (item.grade || item.state === 'COMPLETED') return 2;
+    if (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') return 0;
+    return 1;
+  }
+
+  function computeSyncDiff(courses, mode, existing) {
     if (!Array.isArray(courses) || !courses.length) return [];
     const usMap = existing?.us || {};
     const cnMap = existing?.china || {};
-    const existingPeCount = ['pe1', 'pe2', 'pe3', 'pe4'].filter((id) => Boolean(cnMap[id])).length;
-    const existingArtCount = ['art1', 'art2'].filter((id) => Boolean(cnMap[id])).length;
-    let seenPe = 0;
-    let seenArt = 0;
+    const result = [];
 
-    return courses.filter((item) => {
-      if (!item || !item.code) return false;
+    for (const item of courses) {
+      if (!item || !item.code) continue;
       const normCode = String(item.code).toUpperCase().replace(/\s+/g, ' ').trim();
-      const itemGrade = String(item.grade || '').toUpperCase().trim();
+      const targetGrade = String(item.grade || '').toUpperCase().trim();
+      const targetStatus = targetStatusForItem(item);
 
+      let prev = null;
       if (mode === 'CHINA') {
-        const cnId = resolveChinaId(normCode, item.title);
-        if (cnId) {
-          const prev = cnMap[cnId];
-          if (!prev) return true;
-          return Boolean(itemGrade && itemGrade !== String(prev.grade || '').toUpperCase().trim());
-        }
-        if (/^PE\s*\d{4}\b|Physical\s+Education|体育/i.test(normCode + ' ' + (item.title || ''))) {
-          seenPe++;
-          if (seenPe > existingPeCount) return true;
-          const prev = cnMap['pe' + seenPe];
-          return Boolean(itemGrade && prev && itemGrade !== String(prev.grade || '').toUpperCase().trim());
-        }
-        if (/^AE\s*\d{4}\b|Art\s+Courses|艺术/i.test(normCode + ' ' + (item.title || ''))) {
-          seenArt++;
-          if (seenArt > existingArtCount) return true;
-          const prev = cnMap['art' + seenArt];
-          return Boolean(itemGrade && prev && itemGrade !== String(prev.grade || '').toUpperCase().trim());
-        }
-        return true;
+        const cnId = resolveChinaId(normCode, item.title, cnMap);
+        if (cnId && cnMap[cnId]) prev = cnMap[cnId];
+      } else {
+        prev = usMap[normCode] || null;
       }
 
-      // US mode: show if NOT in GPAway yet, or if a new/updated final grade arrived
-      const prev = usMap[normCode];
-      if (!prev) return true;
-      if (itemGrade && itemGrade !== String(prev.grade || '').toUpperCase().trim()) return true;
-      return false;
-    });
+      if (!prev) {
+        result.push({ ...item, isUpdate: false });
+        continue;
+      }
+
+      const prevGrade = String(prev.grade || '').toUpperCase().trim();
+      const prevStatus = Number(prev.status || 0);
+      const gradeChanged = Boolean(targetGrade && targetGrade !== prevGrade);
+      const statusChanged = targetStatus !== prevStatus && !(prevStatus === 2 && prevGrade && !targetGrade);
+
+      if (gradeChanged || statusChanged) {
+        result.push({ ...item, isUpdate: true });
+      }
+    }
+    return result;
   }
 
   function termOrder(termStr) {
@@ -210,10 +223,11 @@
   }
 
   function stateMeta(item) {
-    if (item.grade) return { text: `成绩 ${item.grade}`, cls: 'completed' };
-    if (item.state === 'REGISTERED_NOT_STARTED') return { text: '已注册未开课', cls: 'not-started' };
-    if (item.state === 'PLANNED') return { text: '计划中', cls: 'planned' };
-    return { text: '在读', cls: 'in-progress' };
+    const prefix = item.isUpdate ? '更新 · ' : '';
+    if (item.grade) return { text: `${prefix}成绩 ${item.grade}`, cls: 'completed' };
+    if (item.state === 'REGISTERED_NOT_STARTED') return { text: `${prefix}已注册未开课`, cls: 'not-started' };
+    if (item.state === 'PLANNED') return { text: `${prefix}计划中`, cls: 'planned' };
+    return { text: `${prefix}在读`, cls: 'in-progress' };
   }
 
   function updateSelectionUI() {
@@ -234,7 +248,7 @@
     extractedData = data;
     const rawCourses = Array.isArray(data?.courses) ? [...data.courses] : [];
     const calibrated = applyCalibration(rawCourses, calibratedTerm);
-    extractedCourses = filterUnaddedCourses(calibrated, data.mode || 'US', existingSummary);
+    extractedCourses = computeSyncDiff(calibrated, data.mode || 'US', existingSummary);
     extractedCourses.sort((a, b) => (termOrder(a.term) || 999999) - (termOrder(b.term) || 999999) || a.code.localeCompare(b.code));
     checklistEl.innerHTML = '';
     showResult('');
@@ -242,7 +256,7 @@
     if (!extractedCourses.length) {
       listWrap.hidden = true;
       btnConfirm.hidden = true;
-      setStatus(`当前页面的 ${rawCourses.length} 门课程均已同步至 GPAway，暂无未添加课程。`, 'ok');
+      setStatus(`当前页面的 ${rawCourses.length} 门课程均已是最新状态，暂无新增或变更。`, 'ok');
       notifyHeight();
       return;
     }
@@ -301,7 +315,7 @@
   }
 
   async function scanCurrentPage() {
-    setStatus('正在识别未同步的课程…');
+    setStatus('正在识别新增与状态变更的课程…');
     listWrap.hidden = true;
     btnConfirm.hidden = true;
     showResult('');
@@ -369,7 +383,6 @@
         return;
       }
 
-      // Refresh existing summary and re-render remaining unadded courses
       const refreshedAuth = await rpc('CHECK_AUTH');
       if (refreshedAuth && refreshedAuth.existingCourses) {
         existingSummary = refreshedAuth.existingCourses;
