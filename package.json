@@ -2,7 +2,7 @@
   "name": "gpaway-wku",
   "private": true,
   "scripts": {
-    "build": "node scripts/apply-privacy-approval.js && node scripts/patch-index.js && node scripts/keanwise-cloud-patch.cjs && npm run build:cloud && node scripts/update-admin.cjs && node scripts/site-ux.cjs && node scripts/inbox.cjs && node scripts/portal.cjs && node scripts/portal4.cjs && node scripts/settings-ui.cjs && node scripts/course-guide.cjs && node scripts/keanwise-sync.cjs",
+    "build": "node scripts/apply-privacy-approval.js && node scripts/sync-legal-static.cjs && node scripts/patch-index.js && node scripts/keanwise-cloud-patch.cjs && npm run build:cloud && node scripts/update-admin.cjs && node scripts/site-ux.cjs && node scripts/inbox.cjs && node scripts/portal.cjs && node scripts/portal4.cjs && node scripts/settings-ui.cjs && node scripts/course-guide.cjs && node scripts/keanwise-sync.cjs",
     "build:glisse": "esbuild assets/glisse-ui.jsx --bundle --minify --format=iife --define:process.env.NODE_ENV=\\\"production\\\" --outfile=assets/glisse-ui.js",
     "build:cloud": "esbuild assets/cloud-account-entry.js --bundle --minify --format=iife --outfile=assets/cloud-account.js"
   },

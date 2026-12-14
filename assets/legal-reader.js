@@ -1,22 +1,27 @@
 (() => {
   const formatDate = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZone: 'Asia/Shanghai' });
 
-  /** 将同一份发布正文应用到公开页面和主站协议弹窗，保留章节锚点。 */
+  /** 将同一份发布正文应用到公开页面和主站协议弹窗，保留章节锚点；若内容已一致则跳过重复渲染，避免闪烁。 */
   function render(root, document, updateLabel) {
     if (!root || !document?.revision) return;
     for (const [id, html] of Object.entries(document.blocks)) {
       const node = id === 'intro' ? root.querySelector('.terms-callout') :
         root.querySelector('[data-legal-block="' + CSS.escape(id) + '"], #' + CSS.escape(id));
       if (!node) continue;
-      node.innerHTML = html;
+      if (node.innerHTML.trim() !== html.trim()) {
+        node.innerHTML = html;
+      }
       const heading = node.querySelector('h2');
       if (heading) {
         for (const link of window.document.querySelectorAll('.terms-toc a[href="#' + CSS.escape(id) + '"]')) {
-          link.textContent = heading.textContent;
+          if (link.textContent !== heading.textContent) link.textContent = heading.textContent;
         }
       }
     }
-    if (updateLabel) updateLabel.textContent = '最后更新：' + formatDate.format(new Date(document.updated_at));
+    if (updateLabel) {
+      const nextLabel = '最后更新：' + formatDate.format(new Date(document.updated_at));
+      if (updateLabel.textContent !== nextLabel) updateLabel.textContent = nextLabel;
+    }
   }
 
   window.GPAwayLegalReady = (async () => {
@@ -35,7 +40,11 @@
       render(sections[1], documents.privacy);
       const newest = [documents.terms, documents.privacy].filter(item => item.revision)
         .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0];
-      if (newest) modal.querySelector('.kicker').textContent = '最后更新：' + formatDate.format(new Date(newest.updated_at));
+      if (newest) {
+        const nextKicker = '最后更新：' + formatDate.format(new Date(newest.updated_at));
+        const kicker = modal.querySelector('.kicker');
+        if (kicker && kicker.textContent !== nextKicker) kicker.textContent = nextKicker;
+      }
     }
   })().catch(() => {});
 })();
