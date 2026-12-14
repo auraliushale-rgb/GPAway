@@ -1,15 +1,6 @@
 (() => {
   'use strict';
 
-  /* ==========================================================================
-     KeanWISE (Ellucian Colleague Self-Service) — live-verified read-only reader
-     Distinguishes 4 states accurately across Plan & Schedule, Grades, Timeline:
-       - COMPLETED              (final grade posted)
-       - IN_PROGRESS            ("Registered" in current active term)
-       - REGISTERED_NOT_STARTED ("Registered, but not started" / future registered)
-       - PLANNED                ("Planned" or "Waitlisted" -> GPAway 计划中)
-     ========================================================================== */
-
   const FINAL_GRADE_RE = /^(A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|P|S|U|W|AU|CR|NC|IP|I)$/;
   const SEASON_NAME = { FA: 'Fall', WI: 'Winter', SP: 'Spring', SU: 'Summer' };
   const STATE_PRIORITY = { COMPLETED: 4, IN_PROGRESS: 3, REGISTERED_NOT_STARTED: 2, PLANNED: 1 };
@@ -62,7 +53,6 @@
   function classifyByDateRange(range, termStr, now = new Date()) {
     if (range) {
       if (now < range.start) return 'REGISTERED_NOT_STARTED';
-      if (now >= range.start && now <= range.end) return 'IN_PROGRESS';
       return 'IN_PROGRESS';
     }
     return isFutureTerm(termStr, now) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
@@ -90,7 +80,7 @@
     }
   }
 
-  /* ---------- Plan & Schedule tab ---------- */
+  /* ---------- Plan & Schedule tab (banner text checked FIRST!) ---------- */
   function readBannerLabel(card) {
     const direct = card.querySelector('span[id^="status-banner-"]');
     if (direct && clean(direct.textContent)) return clean(direct.textContent);
@@ -100,6 +90,18 @@
   }
 
   function cardStatus(card, termStr, now = new Date()) {
+    const label = readBannerLabel(card);
+    if (/^(dropped|withdrawn|cancel)/i.test(label)) return 'dropped';
+    if (/registered\s*,\s*but\s*not\s*started/i.test(label) || /not\s*started/i.test(label)) {
+      return 'REGISTERED_NOT_STARTED';
+    }
+    if (/^completed/i.test(label)) return 'COMPLETED';
+    if (/^(registered|enrolled|in progress)/i.test(label)) {
+      const range = parseDateRange(card.textContent);
+      return classifyByDateRange(range, termStr, now);
+    }
+    if (/^(waitlist|planned|not registered)/i.test(label)) return 'PLANNED';
+
     const classes = [];
     card.querySelectorAll('[class*="schedule-listitem-"]').forEach(el => {
       String(el.className || '').split(/\s+/).forEach(c => {
@@ -107,30 +109,12 @@
         if (m) classes.push(m[1].toLowerCase());
       });
     });
-    const label = readBannerLabel(card);
-
-    if (/^(dropped|withdrawn|cancel)/i.test(label) || classes.some(c => /drop|withdraw|cancel/.test(c))) {
-      return 'dropped';
-    }
-    if (/^waitlist/i.test(label) || classes.some(c => /waitlist/.test(c))) {
-      return 'PLANNED';
-    }
-    if (/^(planned|not registered)/i.test(label) || classes.some(c => /planned|notregistered/.test(c))) {
-      return 'PLANNED';
-    }
-    if (card.querySelector('input[id^="register-section-"], [id^="removecourse-"]')) {
-      return 'PLANNED';
-    }
-    if (/registered\s*,\s*but\s*not\s*started/i.test(label) || /not\s*started/i.test(label)) {
-      return 'REGISTERED_NOT_STARTED';
-    }
-    if (/^completed/i.test(label) || classes.some(c => /completed/.test(c))) {
-      return 'COMPLETED';
-    }
-    if (/^(registered|enrolled|in progress)/i.test(label) || classes.some(c => /registered|enrolled|taken|inprogress/.test(c))) {
+    if (classes.some(c => /drop|withdraw|cancel/.test(c))) return 'dropped';
+    if (classes.some(c => /registered|enrolled|taken|inprogress/.test(c))) {
       const range = parseDateRange(card.textContent);
       return classifyByDateRange(range, termStr, now);
     }
+    if (classes.some(c => /waitlist|planned|notregistered/.test(c))) return 'PLANNED';
     return 'unknown';
   }
 
@@ -147,8 +131,8 @@
     return label ? termFromText(label.textContent) : '';
   }
 
-  function readSchedule(found, now = new Date()) {
-    const cards = document.querySelectorAll('li.schedule-listitem');
+  function readSchedule(found, now = new Date(), rules = null) {
+    const cards = document.querySelectorAll(rules?.scheduleCardSelector || 'li.schedule-listitem');
     let currentTerm = '';
     cards.forEach(card => {
       const term = scheduleTermFor(card);
@@ -178,21 +162,11 @@
     }
     const cap = table.querySelector('caption');
     if (cap && clean(cap.textContent)) return clean(cap.textContent);
-    let cur = table;
-    for (let depth = 0; cur && depth < 8; depth++, cur = cur.parentElement) {
-      let prev = cur.previousElementSibling;
-      for (let s = 0; prev && s < 3; s++, prev = prev.previousElementSibling) {
-        const txt = clean(prev.textContent);
-        if (txt && txt.length <= 160 && termFromText(txt)) return txt;
-      }
-      const head = cur.querySelector(':scope > button, :scope > h2, :scope > h3, :scope > h4, :scope > summary, :scope > [class*="header" i]');
-      if (head && !head.contains(table) && termFromText(head.textContent)) return clean(head.textContent);
-    }
     return '';
   }
 
-  function readGrades(found, now = new Date()) {
-    const tables = document.querySelectorAll('table.student-grade-table, table[id^="student-grade-table"]');
+  function readGrades(found, now = new Date(), rules = null) {
+    const tables = document.querySelectorAll(rules?.gradeTableSelector || 'table.student-grade-table, table[id^="student-grade-table"]');
     let rows = 0;
     let currentTerm = '';
     tables.forEach(table => {
@@ -222,46 +196,42 @@
     return { tables: tables.length, rows, currentTerm };
   }
 
-  /* ---------- Timeline tab (distinguishes registered ✓ vs waitlisted/planned accurately) ---------- */
-  function readTimeline(found, now = new Date()) {
-    const terms = document.querySelectorAll('li.dp-termouter');
+  /* ---------- Timeline tab (exact div.dp-coursebubble matching!) ---------- */
+  function readTimeline(found, now = new Date(), rules = null) {
+    const terms = document.querySelectorAll(rules?.timelineTermSelector || 'li.dp-termouter');
     let count = 0;
     let currentTerm = '';
     terms.forEach(li => {
       const anchor = li.querySelector('a[id]');
       const term = termFromCode(anchor ? anchor.id : '') || termFromText(li.querySelector('.dp-termheader')?.textContent);
-      li.querySelectorAll('.dp-coursebubble-complete, .dp-coursebubble-planned, [class*="dp-coursebubble"]').forEach(bubble => {
+      li.querySelectorAll(rules?.timelineBubbleSelector || 'div.dp-coursebubble').forEach(bubble => {
         const link = bubble.querySelector('.dp-planneditemlink, a[id^="timeline-schedule-listitem-header-"]');
         const code = codeFromTitle(link ? link.textContent : '');
         if (!code) return;
 
         const gradeDisplay = clean(bubble.querySelector('.dp-gradedisplay, span[id^="display-grade-"]')?.textContent);
         const gradeUpper = gradeDisplay.toUpperCase();
-        const warningTxt = clean(bubble.querySelector('.dp-warning-bubble, [class*="warning"]')?.textContent);
-        const isWaitlisted = /waitlist/i.test(warningTxt) || /\bwaitlisted\b/i.test(clean(bubble.textContent));
+        const warningTxt = clean(bubble.querySelector('.dp-warning-bubble')?.textContent);
+        const isWaitlisted = /waitlist/i.test(warningTxt);
 
-        // 1. Final grade posted -> COMPLETED
         if (FINAL_GRADE_RE.test(gradeUpper) && gradeUpper !== 'IP' && gradeUpper !== 'I') {
           addCourse(found, code, term, gradeUpper, 'COMPLETED', true);
           count++;
           return;
         }
-        // 2. Waitlisted -> PLANNED
         if (isWaitlisted) {
           addCourse(found, code, term, '', 'PLANNED', true);
           count++;
           return;
         }
-        // 3. Registered (Timeline shows checkmark "✓" or .dp-coursebubble-complete)
-        const hasCheckmark = /[✓✔]/.test(gradeDisplay) || bubble.classList.contains('dp-coursebubble-complete');
-        if (hasCheckmark) {
+        const isRegistered = /[✓✔]/.test(gradeDisplay) || bubble.classList.contains('dp-coursebubble-complete') || Boolean(bubble.querySelector('section.dp-completedcoursetable'));
+        if (isRegistered) {
           const state = isFutureTerm(term, now) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
           addCourse(found, code, term, '', state, true);
           if (state === 'IN_PROGRESS' && term && !currentTerm) currentTerm = term;
           count++;
           return;
         }
-        // 4. Planned only -> PLANNED
         addCourse(found, code, term, '', 'PLANNED', true);
         count++;
       });
@@ -269,11 +239,11 @@
     return { terms: terms.length, count, currentTerm };
   }
 
-  function extractUSRegisteredCourses(now = new Date()) {
+  function extractUSRegisteredCourses(now = new Date(), rules = null) {
     const found = new Map();
-    const schedule = readSchedule(found, now);
-    const grades = readGrades(found, now);
-    const timeline = readTimeline(found, now);
+    const schedule = readSchedule(found, now, rules);
+    const grades = readGrades(found, now, rules);
+    const timeline = readTimeline(found, now, rules);
     const recognized = schedule.cards > 0 || grades.tables > 0 || timeline.terms > 0;
     const courses = Array.from(found.values());
     const currentTerm = schedule.currentTerm || grades.currentTerm || timeline.currentTerm || '';
@@ -302,7 +272,7 @@
       if (msg && msg.type === 'KEANWISE_EXTRACT') {
         try {
           const isWkuChina = /wku\.edu\.cn/i.test(location.hostname);
-          sendResponse({ ok: true, data: isWkuChina ? extractChinaCourses() : extractUSRegisteredCourses() });
+          sendResponse({ ok: true, data: isWkuChina ? extractChinaCourses() : extractUSRegisteredCourses(new Date(), msg.rules || null) });
         } catch (err) {
           sendResponse({ ok: false, error: String(err?.message || err) });
         }

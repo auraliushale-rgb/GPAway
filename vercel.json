@@ -11,10 +11,24 @@
       "continue": true
     },
     {
+      "src": "/assets/plugin-ui/(.*)",
+      "headers": {
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Content-Security-Policy": "frame-ancestors chrome-extension://* moz-extension://* https://gpaway.cn"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/(?!assets/plugin-ui/).*",
+      "headers": {
+        "X-Frame-Options": "DENY"
+      },
+      "continue": true
+    },
+    {
       "src": "/(.*)",
       "headers": {
         "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
         "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()"

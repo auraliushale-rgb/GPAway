@@ -5,7 +5,6 @@ const zlib = require('zlib');
 const root = path.resolve(__dirname, '..');
 const pluginDir = path.join(root, 'assets', 'plugin');
 
-// Bundle real GPAway logo & icons directly into the plugin zip
 const zipEntries = [
   { name: 'content-gpaway.js', src: path.join(pluginDir, 'content-gpaway.js') },
   { name: 'content-keanwise.js', src: path.join(pluginDir, 'content-keanwise.js') },
@@ -171,7 +170,7 @@ if (submitRe.test(lga)) {
     `      e.preventDefault();`,
     `      try {`,
     `        const a = document.createElement('a');`,
-    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=2.4.0';`,
+    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=3.0.0';`,
     `        a.download = 'GPAway-课程同步插件.zip';`,
     `        document.body.appendChild(a);`,
     `        a.click();`,
@@ -186,7 +185,7 @@ if (submitRe.test(lga)) {
   ].join(nl));
 }
 
-const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v2.4.0) */';
+const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v3.0.0) */';
 if (!lga.includes(autoSyncBridgeMarker)) {
   const anchor = `    /* Browser-aware single-file plugin download (.crx for Chrome/Edge, .xpi for Firefox) */`;
   const bridgeCode = [
@@ -412,7 +411,7 @@ if (!idx.includes('id="enrollment-year-select"')) {
 idx = replaceIfPresent(
   idx,
   `            <p class="muted" style="font-size:14px">前往 Kean 官网登录 KeanWISE，使用浏览器插件读取已注册课程与最终成绩并粘贴同步。</p>${inl}            <div class="actions">${inl}              <button type="button" id="open-keanwise-sync" class="button primary">粘贴同步文本</button>${inl}              <a href="https://www.kean.edu/" target="_blank" rel="noopener noreferrer" class="button secondary">前往 Kean 官网</a>${inl}            </div>`,
-  `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器插件即可勾选课程并实时同步至云端服务器，无需粘贴文本。</p>${inl}            <div class="actions">${inl}              <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary">前往 KeanWISE</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
+  `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器插件即可勾选课程并实时同步至云端服务器；插件界面与规则支持云端实时热更新，无需反复重新下载。</p>${inl}            <div class="actions">${inl}              <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary">前往 KeanWISE</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
 );
 
 const oldDialogRe = /<dialog id="plugin-download-dialog"[\s\S]*?<\/dialog>/;
@@ -420,12 +419,12 @@ const newDialogHtml = [
   `<dialog id="plugin-download-dialog" aria-labelledby="plugin-dl-title">`,
   `    <form id="plugin-download-form" novalidate>`,
   `      <header class="dialog-head">`,
-  `        <div><p class="kicker">课程同步插件 · v2.4.0</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
+  `        <div><p class="kicker">课程同步插件 · v3.0.0（实时热更新版）</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
   `        <button type="button" class="close" data-close aria-label="关闭插件下载">×</button>`,
   `      </header>`,
   `      <div class="dialog-body">`,
   `        <div id="browser-install-tip" class="browser-install-tip" style="margin-top:0;line-height:1.75;font-size:13.5px;">`,
-  `          <p style="margin:0 0 10px;"><strong>通用压缩包（.zip）</strong>：适用于 Chrome、Edge、Brave、Arc、Firefox 等主流桌面浏览器；采用标准压缩包分发，避免非应用商店单文件被浏览器拦截。</p>`,
+  `          <p style="margin:0 0 10px;"><strong>通用压缩包（.zip）· 一次安装长期自动更新</strong>：适用于 Chrome、Edge、Brave、Arc、Firefox 等主流桌面浏览器；安装 v3.0.0 后，界面与识别规则将自动从服务器实时拉取，无需反复重新下载。</p>`,
   `          <ol style="margin:0 0 10px;padding-left:1.3em;">`,
   `            <li style="margin-bottom:5px;">点击下方按钮下载 <code>GPAway-课程同步插件.zip</code>，并将其<strong>解压为文件夹</strong>；</li>`,
   `            <li style="margin-bottom:5px;">打开扩展程序管理页（Chrome 地址栏输入 <code>chrome://extensions</code>，Edge 输入 <code>edge://extensions</code>），开启<strong>「开发者模式」</strong>；</li>`,
@@ -436,7 +435,7 @@ const newDialogHtml = [
   `      </div>`,
   `      <div class="dialog-actions">`,
   `        <button type="button" class="button secondary" data-close>取消</button>`,
-  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=2.4.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
+  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=3.0.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
   `      </div>`,
   `    </form>`,
   `  </dialog>`
@@ -447,4 +446,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built universal v2.4.0 ZIP (' + zipBuf.length + 'B) with official GPAway logo/icons and refined UI.');
+console.log('[keanwise-sync] Built live-updating v3.0.0 ZIP (' + zipBuf.length + 'B).');

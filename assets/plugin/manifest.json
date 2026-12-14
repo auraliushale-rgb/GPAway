@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "GPAway · 课程同步助手",
-  "version": "2.4.0",
-  "description": "自动校验当前浏览器中的 GPAway 登录状态与入学级数，在 KeanWISE 页面识别课程后支持勾选确认并实时同步至 GPAway 云端服务器。",
+  "version": "3.0.0",
+  "description": "实时热更新版：自动校验当前浏览器中的 GPAway 登录状态与入学级数，在 KeanWISE 页面识别课程后支持勾选确认并实时同步至云端服务器。",
   "icons": {
     "32": "icon-32.png",
     "128": "icon-128.png"
