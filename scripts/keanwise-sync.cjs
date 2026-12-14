@@ -470,7 +470,6 @@ core = replaceIfPresent(
   `      const rec = Core.getRecord(data, hit.system, hit.id)${cnl}      rec.confirmed = true${cnl}      const cleanGrade = String(item.grade || '').trim()${cnl}      const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')${cnl}      if (hasFinal) {${cnl}        delete rec.unlinkedGrade${cnl}        delete rec.standaloneGrade${cnl}        rec.grade = hit.system === 'US' ? cleanGrade.toUpperCase() : cleanGrade${cnl}        rec.letterGrade = rec.grade${cnl}        rec.status = 2${cnl}      } else {${cnl}        rec.status = 1${cnl}      }`,
   `      const rec = Core.getRecord(data, hit.system, hit.id)${cnl}      rec.confirmed = true${cnl}      const cleanGrade = String(item.grade || '').trim()${cnl}      const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')${cnl}      if (hasFinal) {${cnl}        delete rec.unlinkedGrade${cnl}        delete rec.standaloneGrade${cnl}        rec.grade = hit.system === 'US' ? cleanGrade.toUpperCase() : cleanGrade${cnl}        rec.letterGrade = rec.grade${cnl}        rec.status = 2${cnl}      } else if (!(rec.status === 2 && rec.grade)) {${cnl}        rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 0 : 1${cnl}      }`
 );
-// Never move/remove a manually registered US course out of its existing semester
 core = replaceIfPresent(
   core,
   `        /* Remove this course from any other semester first so it never appears duplicated across terms */${cnl}        for (const k of Object.keys(data.registrations)) {${cnl}          if (k !== targetKey && Array.isArray(data.registrations[k])) {${cnl}            data.registrations[k] = data.registrations[k].filter(cid => cid !== hit.id)${cnl}            if (data.registrations[k].length === 0) delete data.registrations[k]${cnl}          }${cnl}        }${cnl}        const list = Array.isArray(data.registrations[targetKey]) ? [...data.registrations[targetKey]] : []${cnl}        if (!list.includes(hit.id)) list.push(hit.id)${cnl}        data.registrations[targetKey] = list`,
@@ -590,6 +589,7 @@ if (!idx.includes('id="enrollment-year-select"')) {
   );
 }
 
+// Single universal plugin download card + responsive 2-column US/China portal cards
 const syncSubRe = /<section id="settings-sub-sync"[\s\S]*?<\/section>\s*(?=\r?\n\s*<!-- Subpage 3:)/;
 const newSyncSubHtml = [
   `<section id="settings-sub-sync" class="settings-subpage" hidden aria-label="课程同步">`,
@@ -600,32 +600,40 @@ const newSyncSubHtml = [
   `        <div class="settings-sub-stack">`,
   `          <section class="card settings-card sync-card">`,
   `            <div class="sync-card-head">`,
-  `              <span class="sync-card-title-wrap"><h3>美方课程同步</h3></span>`,
-  `              <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">`,
-  `                <a href="/assets/GPAway-course-sync-plugin.zip?v=3.1.0" download="GPAway-课程同步插件.zip" class="button secondary plugin-dl-pill">下载插件包</a>`,
-  `                <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary plugin-dl-pill">前往 KeanWISE</a>`,
-  `              </span>`,
+  `              <div style="min-width:0;">`,
+  `                <h3>通用课程同步插件</h3>`,
+  `                <p class="muted" style="font-size:13.5px;margin:4px 0 0;">同一插件包同时支持美方 KeanWISE 与温肯中方教务，安装一次即可双端使用。</p>`,
+  `              </div>`,
+  `              <a href="/assets/GPAway-course-sync-plugin.zip?v=3.1.0" download="GPAway-课程同步插件.zip" class="button primary plugin-dl-pill" style="flex:0 0 auto;">下载插件包</a>`,
   `            </div>`,
-  `            <p class="muted" style="font-size:14px;margin:0;">在 KeanWISE 课表或成绩页点击插件，即可同步美方课程与成绩。</p>`,
-  `          </section>`,
-  `          <section class="card settings-card sync-card">`,
-  `            <div class="sync-card-head">`,
-  `              <span class="sync-card-title-wrap"><h3>中方课程同步</h3></span>`,
-  `              <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">`,
-  `                <a href="/assets/GPAway-course-sync-plugin.zip?v=3.1.0" download="GPAway-课程同步插件.zip" class="button secondary plugin-dl-pill">下载插件包</a>`,
-  `                <a href="http://ps.wku.edu.cn:7777/psp/ps/EMPLOYEE/HRMS/h/" target="_blank" rel="noopener noreferrer" class="button primary plugin-dl-pill">前往中方教务系统</a>`,
-  `              </span>`,
+  `            <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(46,48,54,0.07);">`,
+  `              <ol class="muted" style="margin:0;padding-left:1.35em;font-size:14px;line-height:1.85;">`,
+  `                <li>点击右上角<strong>「下载插件包」</strong>，下载完成后将压缩包解压为文件夹。</li>`,
+  `                <li>打开浏览器扩展页（Chrome 输入 <code>chrome://extensions</code>，Edge 输入 <code>edge://extensions</code>），开启右上角<strong>「开发者模式」</strong>，点击<strong>「加载已解压的扩展程序」</strong>并选择解压后的文件夹。</li>`,
+  `                <li>保持当前浏览器已登录 GPAway，进入下方任一教务课程页，点击浏览器右上角 GPAway 图标即可勾选并同步课程。</li>`,
+  `              </ol>`,
   `            </div>`,
-  `            <p class="muted" style="font-size:14px;margin:0;">在温肯中方教务「My Class Schedule」页面点击插件，即可同步国情、体育与艺术课程。</p>`,
   `          </section>`,
-  `          <section class="card settings-card">`,
-  `            <h3 style="margin-bottom:10px;">安装与使用步骤</h3>`,
-  `            <ol class="muted" style="margin:0;padding-left:1.35em;font-size:14px;line-height:1.85;">`,
-  `              <li>点击上方<strong>「下载插件包」</strong>，下载完成后将压缩包解压为文件夹。</li>`,
-  `              <li>打开浏览器扩展管理页（Chrome 地址栏输入 <code>chrome://extensions</code>，Edge 输入 <code>edge://extensions</code>），打开右上角<strong>「开发者模式」</strong>，点击<strong>「加载已解压的扩展程序」</strong>并选择刚解压的文件夹。</li>`,
-  `              <li>保持当前浏览器已登录 GPAway，打开 KeanWISE 或温肯中方教务课程页，点击浏览器右上角 GPAway 图标即可勾选并同步课程。</li>`,
-  `            </ol>`,
-  `          </section>`,
+  `          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">`,
+  `            <section class="card settings-card sync-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">`,
+  `              <div>`,
+  `                <h3 style="margin-bottom:6px;">美方课程同步</h3>`,
+  `                <p class="muted" style="font-size:14px;margin:0;">打开 KeanWISE 课表或成绩页，点击插件同步美方课程与成绩。</p>`,
+  `              </div>`,
+  `              <div>`,
+  `                <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button secondary plugin-dl-pill">前往 KeanWISE</a>`,
+  `              </div>`,
+  `            </section>`,
+  `            <section class="card settings-card sync-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">`,
+  `              <div>`,
+  `                <h3 style="margin-bottom:6px;">中方课程同步</h3>`,
+  `                <p class="muted" style="font-size:14px;margin:0;">打开温肯中方教务「My Class Schedule」，点击插件同步国情、体育与艺术课。</p>`,
+  `              </div>`,
+  `              <div>`,
+  `                <a href="http://ps.wku.edu.cn:7777/psp/ps/EMPLOYEE/HRMS/h/" target="_blank" rel="noopener noreferrer" class="button secondary plugin-dl-pill">前往中方教务系统</a>`,
+  `              </div>`,
+  `            </section>`,
+  `          </div>`,
   `        </div>`,
   `      </section>`
 ].join(inl);
@@ -752,4 +760,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built ZIP (' + zipBuf.length + 'B) with manual-term preservation.');
+console.log('[keanwise-sync] Built ZIP (' + zipBuf.length + 'B) with single unified download card + responsive 2-column portals.');
