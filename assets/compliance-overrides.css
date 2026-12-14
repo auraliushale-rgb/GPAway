@@ -323,12 +323,10 @@ body {
 .agreement-modal-check-label input { margin-top: 3px; width: 16px; height: 16px; }
 
 /* ==================== 用户端动态验证器（TOTP 2FA）极简设置卡片、弹簧弹窗与登录面板 ==================== */
-.gp-totp-no-anim,
-.gp-totp-no-anim *,
-.gp-totp-no-anim *::before,
-.gp-totp-no-anim *::after {
+/* 仅抑制开关滑块在首帧水合时的滑动，不再禁用整个卡片自身的入场动效（避免卡片突兀闪现/重播） */
+.gp-totp-no-anim .gp-totp-slider,
+.gp-totp-no-anim .gp-totp-slider::before {
   transition: none !important;
-  animation: none !important;
 }
 .settings-totp-card {
   padding: 16px 22px;
@@ -595,8 +593,14 @@ body {
   color: var(--ink);
 }
 
-#gp-login-totp-panel[open] { display: flex; }
-#gp-login-totp-panel::backdrop { background: #fff; }
+#gp-login-totp-panel[open] {
+  display: flex;
+  animation: gp-totp-dialog-in 0.36s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+#gp-login-totp-panel::backdrop {
+  background: #fff;
+  animation: gp-totp-backdrop-in 0.28s ease backwards;
+}
 
 .gp-login-totp-panel {
   display: flex;
@@ -731,6 +735,16 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
     transform: translate3d(-50%, 0, 0);
   }
 }
+@keyframes gp-tile-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
 
 /* 确保主应用侧边栏、移动端悬浮栏与主内容区层级清晰，避免卡片遮挡导航或弹窗 */
 #app-shell > .masthead {
@@ -840,5 +854,96 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
   /* 移动端底部悬浮导航最后从底部平滑升起 */
   #app-shell:not([hidden]):not(.is-exiting) > .mobile-dock {
     animation: gp-app-dock-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 325ms backwards;
+  }
+
+  /* ---- 课程导览与辅修：每一个课程框 / 辅修框按自上而下等距 30ms 依次浮现 ---- */
+  #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-search {
+    animation: gp-auth-rise-in 0.56s cubic-bezier(0.16, 1, 0.3, 1) 65ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-panel {
+    animation: gp-auth-card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 130ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-bar {
+    animation: gp-auth-soft-in 0.52s cubic-bezier(0.16, 1, 0.3, 1) 195ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group > h3,
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg > h3 {
+    animation: gp-auth-soft-in 0.52s cubic-bezier(0.16, 1, 0.3, 1) 65ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg:nth-child(2) > h3 {
+    animation-delay: 260ms;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li,
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile {
+    animation: gp-tile-in 0.52s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(1),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(1) { animation-delay: 90ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(2),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(2) { animation-delay: 120ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(3),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(3) { animation-delay: 150ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(4),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(4) { animation-delay: 180ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(5),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(5) { animation-delay: 210ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(6),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(6) { animation-delay: 240ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(7),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(7) { animation-delay: 270ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(8),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(8) { animation-delay: 300ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(9),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(9) { animation-delay: 330ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(10),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(10) { animation-delay: 360ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(11),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(11) { animation-delay: 390ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(12),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(12) { animation-delay: 420ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(13),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(13) { animation-delay: 450ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(14),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(14) { animation-delay: 480ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(15),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(15) { animation-delay: 510ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(16),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(16) { animation-delay: 540ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(17),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(17) { animation-delay: 570ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(18),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(18) { animation-delay: 600ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(19),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(19) { animation-delay: 630ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(20),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(20) { animation-delay: 660ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(21),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(21) { animation-delay: 690ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(22),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(22) { animation-delay: 720ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(23),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(23) { animation-delay: 750ms; }
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li:nth-child(n+24),
+  #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile:nth-child(n+24) { animation-delay: 780ms; }
+
+  /* 辅修详情页中的标题与每一门辅修课程行也按自上而下依次浮现 */
+  #app-shell:not([hidden]):not(.is-exiting) .minor-credit-heading:not([hidden]) {
+    animation: gp-auth-rise-in 0.54s cubic-bezier(0.16, 1, 0.3, 1) 65ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #minor-requirements:not([hidden]) > :nth-child(1),
+  #app-shell:not([hidden]):not(.is-exiting) #kean-requirements:not([hidden]) > :nth-child(1) {
+    animation: gp-auth-card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 130ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #minor-requirements:not([hidden]) > :nth-child(2),
+  #app-shell:not([hidden]):not(.is-exiting) #kean-requirements:not([hidden]) > :nth-child(2) {
+    animation: gp-auth-card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 195ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #minor-requirements:not([hidden]) > :nth-child(3),
+  #app-shell:not([hidden]):not(.is-exiting) #kean-requirements:not([hidden]) > :nth-child(3) {
+    animation: gp-auth-card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 260ms backwards;
+  }
+  #app-shell:not([hidden]):not(.is-exiting) #minor-requirements:not([hidden]) > :nth-child(n+4),
+  #app-shell:not([hidden]):not(.is-exiting) #kean-requirements:not([hidden]) > :nth-child(n+4) {
+    animation: gp-auth-card-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 325ms backwards;
   }
 }
