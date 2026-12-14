@@ -209,7 +209,7 @@ if (submitRe.test(lga)) {
   ].join(nl));
 }
 
-const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v3.1.0) */';
+const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v3.1.1) */';
 if (!lga.includes(autoSyncBridgeMarker)) {
   const anchor = `    /* Browser-aware single-file plugin download (.crx for Chrome/Edge, .xpi for Firefox) */`;
   const bridgeCode = [
@@ -221,6 +221,47 @@ if (!lga.includes(autoSyncBridgeMarker)) {
     `        return String(raw.email || raw.displayName || raw.username || raw.name || '');`,
     `      }`,
     `      return '';`,
+    `    }`,
+    `    function showSyncCompleteDialog(syncedItems, mode) {`,
+    `      const dlg = document.getElementById('sync-complete-dialog');`,
+    `      const titleEl = document.getElementById('sync-complete-title');`,
+    `      const listEl = document.getElementById('sync-complete-list');`,
+    `      if (!dlg || !listEl || !Array.isArray(syncedItems) || !syncedItems.length) return;`,
+    `      if (titleEl) titleEl.textContent = '已完成同步（' + syncedItems.length + ' 门' + (mode === 'CHINA' ? '中方' : '美方') + '课程）';`,
+    `      listEl.innerHTML = '';`,
+    `      for (const item of syncedItems) {`,
+    `        const row = document.createElement('div');`,
+    `        row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.72);border:1px solid rgba(46,48,54,0.07);';`,
+    `        const left = document.createElement('div');`,
+    `        left.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;';`,
+    `        const primary = document.createElement('strong');`,
+    `        primary.style.cssText = 'font-size:14px;font-weight:700;color:#1e2026;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';`,
+    `        primary.textContent = mode === 'CHINA' ? (item.name || item.code) : (item.code || item.id);`,
+    `        left.appendChild(primary);`,
+    `        const subParts = [];`,
+    `        if (item.term) subParts.push(item.term);`,
+    `        if (item.state === 'REGISTERED_NOT_STARTED') subParts.push('已注册未开课');`,
+    `        else if (item.state === 'PLANNED') subParts.push('计划中');`,
+    `        else if (item.state === 'COMPLETED' || item.grade) subParts.push('已完成');`,
+    `        else subParts.push('在读');`,
+    `        if (subParts.length) {`,
+    `          const sub = document.createElement('span');`,
+    `          sub.style.cssText = 'font-size:12px;color:rgba(46,48,54,0.56);';`,
+    `          sub.textContent = subParts.join(' · ');`,
+    `          left.appendChild(sub);`,
+    `        }`,
+    `        row.appendChild(left);`,
+    `        if (item.grade) {`,
+    `          const badge = document.createElement('span');`,
+    `          badge.style.cssText = 'font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(38,100,68,0.10);color:#225c3e;white-space:nowrap;flex:0 0 auto;';`,
+    `          badge.textContent = '成绩 ' + item.grade;`,
+    `          row.appendChild(badge);`,
+    `        }`,
+    `        listEl.appendChild(row);`,
+    `      }`,
+    `      if (dlg.open) return;`,
+    `      if (window.__gpawayOpenDialog) window.__gpawayOpenDialog(dlg);`,
+    `      else dlg.showModal();`,
     `    }`,
     `    window.addEventListener('message', async (e) => {`,
     `      if (e.source !== window || !e.data || !e.data.type) return;`,
@@ -286,6 +327,7 @@ if (!lga.includes(autoSyncBridgeMarker)) {
     `          }`,
     `          if (imported > 0) {`,
     `            window.__gpawayAnnounce?.('已实时同步 ' + imported + ' 门' + (mode === 'CHINA' ? '中方' : '美方') + '课程至云端');`,
+    `            showSyncCompleteDialog(matched, mode);`,
     `          }`,
     `          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: true, imported, serverSynced, revision, matchedCount: matched.length, skippedCount: skipped.length, account: activeLabel }, '*');`,
     `        } catch (err) {`,
@@ -305,6 +347,20 @@ fs.writeFileSync(lgaPath, lga, 'utf8');
 const corePath = path.join(root, 'assets', 'core-app.js');
 let core = fs.readFileSync(corePath, 'utf8');
 const cnl = core.includes('\r\n') ? '\r\n' : '\n';
+
+// Auto-repair any legacy status === 3 records in decode() so cloud/local data recovers 100% intact
+core = replaceIfPresent(
+  core,
+  `      const record = entry.records[id]${cnl}      const course = findCourse(system, id, majorId)${cnl}      if (!course || !recordValid(record)) {`,
+  `      const record = entry.records[id]${cnl}      if (record && record.status === 3) { record.status = 0; repaired = true }${cnl}      const course = findCourse(system, id, majorId)${cnl}      if (!course || !recordValid(record)) {`
+);
+
+// Suppress top storage-warning banner
+core = replaceIfPresent(
+  core,
+  `  function reportStorageState() {${cnl}    if (Core.storage.repairSaveFailed) message('storage-warning', '历史成绩已在本次打开时修复，但浏览器未能保存更改。请检查存储空间。')${cnl}    else if (Core.storage.readFailed) message('storage-warning', '无法读取浏览器中的学业记录。可以在设置中导入备份。')${cnl}    else message('storage-warning', '')${cnl}  }`,
+  `  function reportStorageState() {${cnl}    message('storage-warning', '')${cnl}  }`
+);
 
 // Upgrade __gpawayChinaLookup to match official WKU PeopleSoft codes (CNCC 2401..2507, PE xxxx, AE xxxx) & English/Chinese titles
 core = replaceIfPresent(
@@ -358,10 +414,11 @@ core = replaceIfPresent(
   `  }${cnl}` +
   `  window.__gpawaySyncKeanwise = (items, cohortYear = null, detectedCurrentTerm = null) => {`
 );
+// Use valid status 0 (未修/计划中/未开课) instead of invalid status 3
 core = replaceIfPresent(
   core,
   `      } else {${cnl}        rec.status = 1${cnl}      }`,
-  `      } else {${cnl}        rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 3 : 1${cnl}      }`
+  `      } else {${cnl}        rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 0 : 1${cnl}      }`
 );
 core = replaceIfPresent(
   core,
@@ -513,6 +570,21 @@ const newDialogHtml = [
   `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=3.1.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
   `      </div>`,
   `    </form>`,
+  `  </dialog>`,
+  ``,
+  `  <dialog id="sync-complete-dialog" aria-labelledby="sync-complete-title">`,
+  `    <form method="dialog" novalidate>`,
+  `      <header class="dialog-head">`,
+  `        <div><p class="kicker">课程同步</p><h2 id="sync-complete-title">已完成同步</h2></div>`,
+  `        <button type="button" class="close" data-close aria-label="关闭同步结果">×</button>`,
+  `      </header>`,
+  `      <div class="dialog-body">`,
+  `        <div id="sync-complete-list" style="display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;padding-right:2px;"></div>`,
+  `      </div>`,
+  `      <div class="dialog-actions">`,
+  `        <button type="button" class="button primary" data-close>知道了</button>`,
+  `      </div>`,
+  `    </form>`,
   `  </dialog>`
 ].join(inl);
 
@@ -521,4 +593,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built v3.1.0 ZIP (' + zipBuf.length + 'B) with user-term calibration & WKU PeopleSoft China sync.');
+console.log('[keanwise-sync] Built v3.1.0 ZIP (' + zipBuf.length + 'B) with status-3 recovery, silent storage banner, and sync-complete modal.');
