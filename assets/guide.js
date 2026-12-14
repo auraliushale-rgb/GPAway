@@ -222,6 +222,7 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
   options(subject,'全部科目',codes.filter(c=>!state.area||group[c]===state.area).map(c=>[c,c]),state.subject)
   draw()
  }
+ let firstDraw=true
  function draw(animate=true){
   const term=norm(state.q),matches=[]
   panel.hidden=!!term
@@ -241,19 +242,28 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
   stats.textContent=(term?'找到 ':(china?'中方课程':names[state.campus])+' · ')+matches.length.toLocaleString('zh-CN')+' 门课程'
   bar.querySelector('select')?.remove()
   results.replaceChildren();pager.replaceChildren();pager.hidden=true
+  results.classList.toggle('cg-no-anim',!animate)
+  const w=root.clientWidth||730,cols=w<=289?1:w<=439?2:w<=589?3:w<=819?4:6
+  const base=firstDraw?95:0;firstDraw=false
   if(animate)window.__gpawayRevealPanel(results,6)
   if(!matches.length){add(results,'p','没有匹配的课程，请更换关键词或重置筛选。','cg-note');return}
-  let grid,last
+  let grid,last,vRow=0,inGroup=0
   for(const [x,cs] of matches.slice(state.page*size,(state.page+1)*size)){
    const level=Math.floor(x.number/1000)*1000
    const field=china?x.subject:nonCredit(x)?'ESL 不计入学分':x.subject==='ESL'?'ESL':level?level+'级':'基础级'
    if(last!==field){
+    if(inGroup){vRow+=Math.ceil(inGroup/cols);inGroup=0}
     const section=add(results,'section','','ge-group')
-    add(section,'h3',field)
+    const h3=add(section,'h3',field)
+    h3.style.setProperty('--cg-delay',(base+Math.min(vRow,8)*22)+'ms')
+    vRow+=1
     grid=add(section,'ul','','ge-grid')
     last=field
    }
-   const r=x[cs[0]],card=btn(add(grid,'li'),'',()=>openCourse(x,cs,china))
+   const li=add(grid,'li')
+   li.style.setProperty('--cg-delay',(base+Math.min(vRow+Math.floor(inGroup/cols),9)*22)+'ms')
+   inGroup++
+   const r=x[cs[0]],card=btn(li,'',()=>openCourse(x,cs,china))
    card.className='ge-entry cg-tile'
    card.setAttribute('aria-haspopup','dialog')
    add(card,'strong',r.cn||r.en)

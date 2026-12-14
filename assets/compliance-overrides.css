@@ -728,7 +728,7 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
 @keyframes gp-tile-row-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 7px, 0);
+    transform: translate3d(0, 5px, 0);
   }
   to {
     opacity: 1;
@@ -931,46 +931,36 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
     animation: gp-app-dock-in 0.38s cubic-bezier(0.23, 1, 0.32, 1) 180ms backwards;
   }
 
-  /* ---- 课程导览与辅修：严格自上而下 45ms 等距推进（搜索框 -> 筛选面板 -> 工具条 -> 各分组按顺序逐行上浮，绝无乱序、绝无左右扫动、零移位） ---- */
+  /* ---- 课程导览与辅修：丝滑紧凑的整行涟漪（22ms 轻柔波浪、5px 极克制纵向位移、按真实视觉行序跨分组无缝衔接，实时搜索零闪烁） ---- */
   #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-search {
-    animation: gp-app-rise-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 0ms backwards;
+    animation: gp-app-rise-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-panel {
-    animation: gp-app-rise-in 0.34s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
+    animation: gp-app-rise-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) 35ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .cg > .cg-bar {
-    animation: gp-app-rise-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 90ms backwards;
+    animation: gp-app-rise-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) 70ms backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(1) > h3 {
-    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 135ms backwards;
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results:not(.cg-no-anim) .ge-group > h3,
+  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results:not(.cg-no-anim) .ge-grid > li {
+    animation: gp-tile-row-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) var(--cg-delay, 0ms) backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(2) > h3 {
-    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 225ms backwards;
-  }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(3) > h3 {
-    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 315ms backwards;
-  }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(n+4) > h3 {
-    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 405ms backwards;
+  .cg .cg-results.cg-no-anim .ge-group > h3,
+  .cg .cg-results.cg-no-anim .ge-grid > li {
+    animation: none !important;
   }
   #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg:nth-child(1) > h3 {
-    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 45ms backwards;
+    animation: gp-tile-row-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) 25ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg:nth-child(2) > h3 {
-    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) 270ms backwards;
+    animation: gp-tile-row-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) 170ms backwards;
   }
-
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-grid > li,
   #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) .ge-grid > .cg-tile {
-    animation: gp-tile-row-in 0.32s cubic-bezier(0.23, 1, 0.32, 1) calc(var(--row-base, 90ms) + var(--row-idx, 0) * 45ms) backwards;
+    animation: gp-tile-row-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--row-base, 50ms) + var(--row-idx, 0) * 24ms) backwards;
   }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(1) .ge-grid > li { --row-base: 180ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(2) .ge-grid > li { --row-base: 270ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(3) .ge-grid > li { --row-base: 360ms; }
-  #app-shell:not([hidden]):not(.is-exiting) .cg .cg-results .ge-group:nth-child(n+4) .ge-grid > li { --row-base: 450ms; }
-  /* 辅修第二分区（美国肯恩大学辅修）紧接第一分区（温州肯恩大学辅修）之后自上而下继续推进 */
+  /* 辅修第二分区（美国肯恩大学辅修）紧接第一分区（温州肯恩大学辅修）之后自上而下无缝衔接 */
   #app-shell:not([hidden]):not(.is-exiting) .minor-campuses:not([hidden]) > .cg:nth-child(2) .ge-grid > .cg-tile {
-    --row-base: 315ms;
+    --row-base: 195ms;
   }
 
   /* 默认 6 列网格：按每 6 个为一行设定行号 --row-idx（同行同拍，纯上下推进） */
