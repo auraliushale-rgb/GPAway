@@ -18,6 +18,7 @@
 
   let gpawayCohort = null;
   let gpawayCurrentTerm = null;
+  let existingSummary = { us: {}, china: {} };
   let calibratedTerm = null;
   let extractedData = null;
   let extractedCourses = [];
@@ -33,6 +34,62 @@
     'CNCC 2507': '国家安全教育',
     'CNCC 2407': '国家安全教育'
   };
+
+  function resolveChinaId(code, title) {
+    const t = (String(code || '') + ' ' + String(title || '')).trim();
+    if (/CNCC\s*2401|Arguing\s+and\s+Thinking|辨与思|马克思主义基本原理/i.test(t)) return 'critical';
+    if (/CNCC\s*2402|Social\s+Concerns|我与社会|思想道德/i.test(t)) return 'society';
+    if (/CNCC\s*2403|Approaching\s+History|古与今|中国近现代史/i.test(t)) return 'history';
+    if (/CNCC\s*2404|Inheritance|Cultural\s+Heritage|文化传承|毛泽东思想/i.test(t)) return 'culture';
+    if (/CNCC\s*2405|Xi\s+Jinping|习近平新时代|习思想/i.test(t)) return 'thought';
+    if (/CNCC\s*2406|Situation\s+and\s+Polic|形势与政策/i.test(t)) return 'policy';
+    if (/CNCC\s*2[45]07|National\s+Security|国家安全/i.test(t)) return 'security';
+    return null;
+  }
+
+  function filterUnaddedCourses(courses, mode, existing) {
+    if (!Array.isArray(courses) || !courses.length) return [];
+    const usMap = existing?.us || {};
+    const cnMap = existing?.china || {};
+    const existingPeCount = ['pe1', 'pe2', 'pe3', 'pe4'].filter((id) => Boolean(cnMap[id])).length;
+    const existingArtCount = ['art1', 'art2'].filter((id) => Boolean(cnMap[id])).length;
+    let seenPe = 0;
+    let seenArt = 0;
+
+    return courses.filter((item) => {
+      if (!item || !item.code) return false;
+      const normCode = String(item.code).toUpperCase().replace(/\s+/g, ' ').trim();
+      const itemGrade = String(item.grade || '').toUpperCase().trim();
+
+      if (mode === 'CHINA') {
+        const cnId = resolveChinaId(normCode, item.title);
+        if (cnId) {
+          const prev = cnMap[cnId];
+          if (!prev) return true;
+          return Boolean(itemGrade && itemGrade !== String(prev.grade || '').toUpperCase().trim());
+        }
+        if (/^PE\s*\d{4}\b|Physical\s+Education|体育/i.test(normCode + ' ' + (item.title || ''))) {
+          seenPe++;
+          if (seenPe > existingPeCount) return true;
+          const prev = cnMap['pe' + seenPe];
+          return Boolean(itemGrade && prev && itemGrade !== String(prev.grade || '').toUpperCase().trim());
+        }
+        if (/^AE\s*\d{4}\b|Art\s+Courses|艺术/i.test(normCode + ' ' + (item.title || ''))) {
+          seenArt++;
+          if (seenArt > existingArtCount) return true;
+          const prev = cnMap['art' + seenArt];
+          return Boolean(itemGrade && prev && itemGrade !== String(prev.grade || '').toUpperCase().trim());
+        }
+        return true;
+      }
+
+      // US mode: show if NOT in GPAway yet, or if a new/updated final grade arrived
+      const prev = usMap[normCode];
+      if (!prev) return true;
+      if (itemGrade && itemGrade !== String(prev.grade || '').toUpperCase().trim()) return true;
+      return false;
+    });
+  }
 
   function termOrder(termStr) {
     const m = String(termStr || '').match(/\b(20\d{2})\s*(Winter|Spring|Summer|Fall)\b/i);
@@ -176,7 +233,8 @@
   function renderChecklist(data) {
     extractedData = data;
     const rawCourses = Array.isArray(data?.courses) ? [...data.courses] : [];
-    extractedCourses = applyCalibration(rawCourses, calibratedTerm);
+    const calibrated = applyCalibration(rawCourses, calibratedTerm);
+    extractedCourses = filterUnaddedCourses(calibrated, data.mode || 'US', existingSummary);
     extractedCourses.sort((a, b) => (termOrder(a.term) || 999999) - (termOrder(b.term) || 999999) || a.code.localeCompare(b.code));
     checklistEl.innerHTML = '';
     showResult('');
@@ -184,6 +242,7 @@
     if (!extractedCourses.length) {
       listWrap.hidden = true;
       btnConfirm.hidden = true;
+      setStatus(`当前页面的 ${rawCourses.length} 门课程均已同步至 GPAway，暂无未添加课程。`, 'ok');
       notifyHeight();
       return;
     }
@@ -242,7 +301,7 @@
   }
 
   async function scanCurrentPage() {
-    setStatus('正在识别课程…');
+    setStatus('正在识别未同步的课程…');
     listWrap.hidden = true;
     btnConfirm.hidden = true;
     showResult('');
@@ -310,6 +369,12 @@
         return;
       }
 
+      // Refresh existing summary and re-render remaining unadded courses
+      const refreshedAuth = await rpc('CHECK_AUTH');
+      if (refreshedAuth && refreshedAuth.existingCourses) {
+        existingSummary = refreshedAuth.existingCourses;
+      }
+      renderChecklist(extractedData);
       showResult(`导入完成 · 已实时同步 ${syncRes.imported} 门课程至云端`);
     } catch (err) {
       showResult('同步失败：' + String(err?.message || '请重试'), true);
@@ -341,6 +406,7 @@
     }
     gpawayCohort = Number(auth.enrollmentYear) || null;
     gpawayCurrentTerm = auth.currentTerm || null;
+    existingSummary = auth.existingCourses || { us: {}, china: {} };
     calibratedTerm = computeCalibratedTerm(gpawayCohort, gpawayCurrentTerm);
     const cohortTag = gpawayCohort ? ` · ${gpawayCohort} 级` : '';
     authInfo.textContent = `${auth.account || '已登录'}${cohortTag}`;

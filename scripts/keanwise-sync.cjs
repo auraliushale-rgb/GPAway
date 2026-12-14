@@ -209,7 +209,7 @@ if (submitRe.test(lga)) {
   ].join(nl));
 }
 
-const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v3.1.1) */';
+const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v3.1.2) */';
 if (!lga.includes(autoSyncBridgeMarker)) {
   const anchor = `    /* Browser-aware single-file plugin download (.crx for Chrome/Edge, .xpi for Firefox) */`;
   const bridgeCode = [
@@ -273,7 +273,8 @@ if (!lga.includes(autoSyncBridgeMarker)) {
     `        const bootPending = Boolean(boot && !boot.hidden);`,
     `        const enrollmentYear = window.__gpawayGetEnrollmentYear?.() || null;`,
     `        const currentTerm = window.__gpawayGetCurrentTerm?.() || null;`,
-    `        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, account: activeLabel, enrollmentYear, currentTerm, bootPending }, '*');`,
+    `        const existingCourses = window.__gpawayGetExistingSummary?.() || { us: {}, china: {} };`,
+    `        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, account: activeLabel, enrollmentYear, currentTerm, existingCourses, bootPending }, '*');`,
     `        return;`,
     `      }`,
     `      if (e.data.type === 'GPAWAY_AUTO_SYNC_REQ') {`,
@@ -348,6 +349,13 @@ const corePath = path.join(root, 'assets', 'core-app.js');
 let core = fs.readFileSync(corePath, 'utf8');
 const cnl = core.includes('\r\n') ? '\r\n' : '\n';
 
+// Hard safety guard: never overwrite localStorage / cloud if storage.readFailed is true
+core = replaceIfPresent(
+  core,
+  `    setStorageSync(key, data, expectedMajorChange) {${cnl}      const targetKey = scopedStorageKey(key)`,
+  `    setStorageSync(key, data, expectedMajorChange) {${cnl}      if (this.readFailed) return${cnl}      const targetKey = scopedStorageKey(key)`
+);
+
 // Auto-repair any legacy status === 3 records in decode() so cloud/local data recovers 100% intact
 core = replaceIfPresent(
   core,
@@ -377,6 +385,28 @@ core = replaceIfPresent(
 core = replaceIfPresent(
   core,
   `  window.__gpawaySyncKeanwise = (items, cohortYear = null) => {`,
+  `  window.__gpawayGetExistingSummary = () => {${cnl}` +
+  `    const us = {}${cnl}` +
+  `    const china = {}${cnl}` +
+  `    for (const [id, rec] of Object.entries(data.US?.records || {})) {${cnl}` +
+  `      if (rec && (rec.status > 0 || rec.grade || rec.confirmed)) {${cnl}` +
+  `        us[String(id).toUpperCase().replace(/\\s+/g, ' ').trim()] = { status: rec.status || 0, grade: rec.grade || '' }${cnl}` +
+  `      }${cnl}` +
+  `    }${cnl}` +
+  `    for (const ids of Object.values(data.registrations || {})) {${cnl}` +
+  `      if (!Array.isArray(ids)) continue${cnl}` +
+  `      for (const id of ids) {${cnl}` +
+  `        const k = String(id).toUpperCase().replace(/\\s+/g, ' ').trim()${cnl}` +
+  `        if (!us[k]) us[k] = { status: 0, grade: '' }${cnl}` +
+  `      }${cnl}` +
+  `    }${cnl}` +
+  `    for (const [id, rec] of Object.entries(data.China?.records || {})) {${cnl}` +
+  `      if (rec && (rec.status > 0 || rec.grade || rec.confirmed)) {${cnl}` +
+  `        china[id] = { status: rec.status || 0, grade: rec.grade || '' }${cnl}` +
+  `      }${cnl}` +
+  `    }${cnl}` +
+  `    return { us, china }${cnl}` +
+  `  }${cnl}` +
   `  window.__gpawayGetEnrollmentYear = () => (typeof data.enrollmentYear === 'number' && Number.isFinite(data.enrollmentYear)) ? data.enrollmentYear : null${cnl}` +
   `  window.__gpawaySetEnrollmentYear = yr => {${cnl}` +
   `    const n = parseInt(yr, 10)${cnl}` +
@@ -593,4 +623,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built v3.1.0 ZIP (' + zipBuf.length + 'B) with status-3 recovery, silent storage banner, and sync-complete modal.');
+console.log('[keanwise-sync] Built v3.1.0 ZIP (' + zipBuf.length + 'B) with unadded-course diff filter & readFailed overwrite guard.');
