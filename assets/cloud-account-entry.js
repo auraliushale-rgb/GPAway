@@ -6,7 +6,6 @@ let active;
 let pushTimer;
 let saveInFlight;
 let pendingUser;
-let totpCheckedToken = '';
 let profileWrites = Promise.resolve();
 const pendingKey = 'gpaway.pending-email-verification';
 const pending2faKey = 'gpaway.pending-2fa';
@@ -166,7 +165,7 @@ async function enforceTotpIfEnabled(user, session) {
     });
     if (res.ok) {
       const info = await res.json();
-      if (info?.ok) { totpCheckedToken = token; window.__gpawayHydrateUserTotp?.(info); }
+      if (info?.ok) window.__gpawayHydrateUserTotp?.(info);
       needTotp = Boolean(info?.enabled);
     }
   } catch {}
@@ -204,13 +203,10 @@ async function attach(user, session) {
   const meta = user.user_metadata || {};
   const needsAgreement = meta.gpaway_agreement !== agreementVersion || meta.gpaway_privacy_version !== privacyVersion;
   const statePromise = needsAgreement ? null : readState();
+  statePromise?.catch(() => {});
   const { data: suspended, error: suspensionError } = await client.rpc('gpaway_is_suspended');
-  if (suspensionError) {
-    statePromise?.catch(() => {});
-    throw suspensionError;
-  }
+  if (suspensionError) throw suspensionError;
   if (suspended) {
-    statePromise?.catch(() => {});
     redirectToSuspended();
     return;
   }
@@ -265,7 +261,7 @@ async function attach(user, session) {
   window.__gpawayFinishTotpPanel?.();
   window.__gpawaySyncThirdPartyEmailUI?.(active.isThirdParty);
   window.__gpawaySetAuthBootLoading?.(false);
-  if (activeSession?.access_token && totpCheckedToken !== activeSession.access_token) {
+  if (activeSession?.access_token) {
     fetch('/api/user-totp?action=status', {
       method: 'GET',
       credentials: 'include',
