@@ -6,6 +6,7 @@ let active;
 let pushTimer;
 let saveInFlight;
 let pendingUser;
+let totpCheckedToken = '';
 let profileWrites = Promise.resolve();
 const pendingKey = 'gpaway.pending-email-verification';
 const pending2faKey = 'gpaway.pending-2fa';
@@ -165,7 +166,7 @@ async function enforceTotpIfEnabled(user, session) {
     });
     if (res.ok) {
       const info = await res.json();
-      if (info?.ok) window.__gpawayHydrateUserTotp?.(info);
+      if (info?.ok) { totpCheckedToken = token; window.__gpawayHydrateUserTotp?.(info); }
       needTotp = Boolean(info?.enabled);
     }
   } catch {}
@@ -188,7 +189,7 @@ async function enforceTotpIfEnabled(user, session) {
 }
 
 /** 完成登录后核验暂停状态与协议版本，并并行加载云端个人资料与学业数据（TOTP 状态后台静默预热，不阻塞首屏）。 */
-async function attach(user, session, options = {}) {
+async function attach(user, session) {
   if (!user || active?.id === user.id) return;
   let activeSession = session;
   if (activeSession) syncSessionCookie(activeSession);
@@ -264,7 +265,7 @@ async function attach(user, session, options = {}) {
   window.__gpawayFinishTotpPanel?.();
   window.__gpawaySyncThirdPartyEmailUI?.(active.isThirdParty);
   window.__gpawaySetAuthBootLoading?.(false);
-  if (!options.totpChecked && activeSession?.access_token) {
+  if (activeSession?.access_token && totpCheckedToken !== activeSession.access_token) {
     fetch('/api/user-totp?action=status', {
       method: 'GET',
       credentials: 'include',
@@ -376,7 +377,7 @@ async function finishGoogleLogin(callback) {
     location.replace(callback.returnTo + sep + '_from_auth=1');
     return;
   }
-  await attach(data.user, data.session, { totpChecked: true });
+  await attach(data.user, data.session);
 }
 
 /** 初始化主站云端账号模块、恢复会话并绑定登录/注册/登出与数据同步钩子。 */
@@ -548,7 +549,7 @@ async function initialize() {
       const passed = await enforceTotpIfEnabled(data.user, data.session);
       if (!passed) return;
       try {
-        await attach(data.user, data.session, { totpChecked: true });
+        await attach(data.user, data.session);
       } finally {
         window.__gpawayFinishTotpPanel?.();
       }
