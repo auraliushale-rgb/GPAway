@@ -590,7 +590,7 @@ const newSyncSubHtml = [
   `        <div class="settings-sub-stack">`,
   `          <section class="card settings-card sync-card">`,
   `            <div class="sync-card-head">`,
-  `              <span class="sync-card-title-wrap"><h3>美方课程同步</h3><span class="beta-pill">仍在测试</span></span>`,
+  `              <span class="sync-card-title-wrap"><h3>美方课程同步</h3></span>`,
   `              <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">`,
   `                <a href="/assets/GPAway-course-sync-plugin.zip?v=3.1.0" download="GPAway-课程同步插件.zip" class="button secondary plugin-dl-pill">下载插件包</a>`,
   `                <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary plugin-dl-pill">前往 KeanWISE</a>`,
@@ -600,7 +600,7 @@ const newSyncSubHtml = [
   `          </section>`,
   `          <section class="card settings-card sync-card">`,
   `            <div class="sync-card-head">`,
-  `              <span class="sync-card-title-wrap"><h3>中方课程同步</h3><span class="beta-pill">仍在测试</span></span>`,
+  `              <span class="sync-card-title-wrap"><h3>中方课程同步</h3></span>`,
   `              <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;">`,
   `                <a href="/assets/GPAway-course-sync-plugin.zip?v=3.1.0" download="GPAway-课程同步插件.zip" class="button secondary plugin-dl-pill">下载插件包</a>`,
   `                <a href="http://ps.wku.edu.cn:7777/psp/ps/EMPLOYEE/HRMS/h/" target="_blank" rel="noopener noreferrer" class="button primary plugin-dl-pill">前往中方教务系统</a>`,
@@ -667,4 +667,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built ZIP (' + zipBuf.length + 'B) with clean inline Course Sync layout & simple 3-step guide.');
+console.log('[keanwise-sync] Built ZIP (' + zipBuf.length + 'B) without beta pills.');
