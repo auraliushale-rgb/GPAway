@@ -470,6 +470,12 @@ core = replaceIfPresent(
   `      const rec = Core.getRecord(data, hit.system, hit.id)${cnl}      rec.confirmed = true${cnl}      const cleanGrade = String(item.grade || '').trim()${cnl}      const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')${cnl}      if (hasFinal) {${cnl}        delete rec.unlinkedGrade${cnl}        delete rec.standaloneGrade${cnl}        rec.grade = hit.system === 'US' ? cleanGrade.toUpperCase() : cleanGrade${cnl}        rec.letterGrade = rec.grade${cnl}        rec.status = 2${cnl}      } else {${cnl}        rec.status = 1${cnl}      }`,
   `      const rec = Core.getRecord(data, hit.system, hit.id)${cnl}      rec.confirmed = true${cnl}      const cleanGrade = String(item.grade || '').trim()${cnl}      const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')${cnl}      if (hasFinal) {${cnl}        delete rec.unlinkedGrade${cnl}        delete rec.standaloneGrade${cnl}        rec.grade = hit.system === 'US' ? cleanGrade.toUpperCase() : cleanGrade${cnl}        rec.letterGrade = rec.grade${cnl}        rec.status = 2${cnl}      } else if (!(rec.status === 2 && rec.grade)) {${cnl}        rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 0 : 1${cnl}      }`
 );
+// Never move/remove a manually registered US course out of its existing semester
+core = replaceIfPresent(
+  core,
+  `        /* Remove this course from any other semester first so it never appears duplicated across terms */${cnl}        for (const k of Object.keys(data.registrations)) {${cnl}          if (k !== targetKey && Array.isArray(data.registrations[k])) {${cnl}            data.registrations[k] = data.registrations[k].filter(cid => cid !== hit.id)${cnl}            if (data.registrations[k].length === 0) delete data.registrations[k]${cnl}          }${cnl}        }${cnl}        const list = Array.isArray(data.registrations[targetKey]) ? [...data.registrations[targetKey]] : []${cnl}        if (!list.includes(hit.id)) list.push(hit.id)${cnl}        data.registrations[targetKey] = list`,
+  `        const alreadyRegistered = Object.values(data.registrations).some(arr => Array.isArray(arr) && arr.includes(hit.id))${cnl}        if (!alreadyRegistered) {${cnl}          const list = Array.isArray(data.registrations[targetKey]) ? [...data.registrations[targetKey]] : []${cnl}          list.push(hit.id)${cnl}          data.registrations[targetKey] = list${cnl}        }`
+);
 core = replaceIfPresent(
   core,
   `        if (!hasFinal && ord >= latestInProgressOrd) {${cnl}          latestInProgressOrd = ord${cnl}          latestInProgressKey = targetKey${cnl}        }`,
@@ -746,4 +752,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built ZIP (' + zipBuf.length + 'B) with native GPAway-styled sync-complete modal.');
+console.log('[keanwise-sync] Built ZIP (' + zipBuf.length + 'B) with manual-term preservation.');
