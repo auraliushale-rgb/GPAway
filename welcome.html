@@ -665,9 +665,9 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   header{height:62px;padding:0 5%}
   .logo{width:100px}
   .wrap{width:87%}
-  .floating-dock-wrap{width:calc(100% - 24px);max-width:390px}
-  .floating-dock{width:100%}
-  .floating-dock .lg-body{justify-content:space-between}
+  .floating-dock-wrap{width:auto;max-width:calc(100vw - 24px)}
+  .floating-dock{width:auto}
+  .floating-dock .lg-body{width:auto;justify-content:center}
   .floating-dock a{padding:0 10px;font-size:12.5px}
   .floating-dock a[href="#minor"],.floating-dock a[href="#privacy"]{display:none}
   .floating-dock a.dock-cta{padding:0 14px}
@@ -796,7 +796,7 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .glass-panel--dark.kn.kn-in .grade,
   .glass-panel--dark.kn.kn-in .calc-foot{
     opacity:1;
-    transform:translate3d(0,0,0);
+    transform:none;
     will-change:auto;
     transition:
       opacity .82s var(--ease-keynote-in) var(--stagger,0ms),

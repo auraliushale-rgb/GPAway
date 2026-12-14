@@ -660,7 +660,7 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
   filter: var(--glass-dialog-page-filter);
 }
 
-/* ==================== 正式登录页 Apple Keynote 阶梯入场动效 ==================== */
+/* ==================== 正式登录页与主应用 Apple Keynote 阶梯入场动效（无层级残留） ==================== */
 @keyframes gp-auth-top-in {
   from {
     opacity: 0;
@@ -668,140 +668,159 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: translate3d(0, 0, 0);
   }
 }
 @keyframes gp-auth-rise-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 22px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes gp-auth-stage-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 24px, 0) scale(0.976);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes gp-auth-card-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 28px, 0) scale(0.982);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes gp-auth-soft-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes gp-app-dock-in {
   from {
     opacity: 0;
     transform: translate3d(0, 20px, 0);
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes gp-auth-stage-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.978);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes gp-auth-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes gp-auth-soft-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes gp-app-sidebar-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes gp-app-dock-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
+/* 确保主应用侧边栏、移动端悬浮栏与主内容区层级清晰，避免卡片遮挡导航或弹窗 */
+#app-shell > .masthead {
+  z-index: 30;
+}
+#app-shell > .mobile-dock {
+  z-index: 50;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* 使用 backwards 而非 both：延迟阶段保持透明无闪烁，动画结束后彻底释放 transform 与层叠上下文，不干扰 hover / 弹窗 / 下拉菜单 */
   #auth-page:not([hidden]):not(.is-exiting) .auth-topbar {
-    animation: gp-auth-top-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
+    animation: gp-auth-top-in 0.56s cubic-bezier(0.16, 1, 0.3, 1) 0ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-intro h1 {
-    animation: gp-auth-rise-in 0.78s cubic-bezier(0.16, 1, 0.3, 1) 60ms both;
+    animation: gp-auth-rise-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) 50ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-intro .auth-subheadline {
-    animation: gp-auth-rise-in 0.74s cubic-bezier(0.16, 1, 0.3, 1) 130ms both;
+    animation: gp-auth-rise-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 115ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-scenes {
-    animation: gp-auth-stage-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 190ms both;
+    animation: gp-auth-stage-in 0.84s cubic-bezier(0.16, 1, 0.3, 1) 170ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-card {
-    animation: gp-auth-card-in 0.84s cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+    animation: gp-auth-card-in 0.78s cubic-bezier(0.16, 1, 0.3, 1) 120ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-card-head {
-    animation: gp-auth-soft-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
+    animation: gp-auth-soft-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 190ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-tabs {
-    animation: gp-auth-soft-in 0.66s cubic-bezier(0.16, 1, 0.3, 1) 270ms both;
+    animation: gp-auth-soft-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 240ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-fields {
-    animation: gp-auth-soft-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 320ms both;
+    animation: gp-auth-soft-in 0.62s cubic-bezier(0.16, 1, 0.3, 1) 290ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-provider-section {
-    animation: gp-auth-soft-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 380ms both;
+    animation: gp-auth-soft-in 0.64s cubic-bezier(0.16, 1, 0.3, 1) 340ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-card .auth-footnote-reveal {
-    animation: gp-auth-soft-in 0.66s cubic-bezier(0.16, 1, 0.3, 1) 430ms both;
+    animation: gp-auth-soft-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) 390ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .mobile-auth-cta {
-    animation: gp-auth-rise-in 0.78s cubic-bezier(0.16, 1, 0.3, 1) 210ms both;
+    animation: gp-auth-rise-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards;
   }
   #auth-page:not([hidden]):not(.is-exiting) .auth-bottom-disclaimer {
-    animation: gp-auth-soft-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) 450ms both;
+    animation: gp-auth-soft-in 0.66s cubic-bezier(0.16, 1, 0.3, 1) 400ms backwards;
   }
 
-  /* ==================== 登录后进入主应用 (#app-shell) 分区域阶梯入场动效 ==================== */
+  /* 登录后进入主应用 (#app-shell) 分区域阶梯入场 */
   #app-shell.is-entering main.wrap {
     animation: none !important;
   }
   #app-shell:not([hidden]):not(.is-exiting) > .masthead {
-    animation: gp-auth-top-in 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0ms both;
+    animation: gp-app-sidebar-in 0.56s cubic-bezier(0.16, 1, 0.3, 1) 0ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .page-heading h1 {
-    animation: gp-auth-rise-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) 55ms both;
+    animation: gp-auth-rise-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 50ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) .page-heading :is(.lede, p, .courses-heading-actions) {
-    animation: gp-auth-soft-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+    animation: gp-auth-soft-in 0.64s cubic-bezier(0.16, 1, 0.3, 1) 110ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #getting-started,
   #app-shell:not([hidden]):not(.is-exiting) .course-search {
-    animation: gp-auth-card-in 0.76s cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+    animation: gp-auth-card-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(1) {
-    animation: gp-auth-card-in 0.82s cubic-bezier(0.16, 1, 0.3, 1) 165ms both;
+    animation: gp-auth-card-in 0.76s cubic-bezier(0.16, 1, 0.3, 1) 155ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(2) {
-    animation: gp-auth-card-in 0.82s cubic-bezier(0.16, 1, 0.3, 1) 250ms both;
+    animation: gp-auth-card-in 0.76s cubic-bezier(0.16, 1, 0.3, 1) 235ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(3) {
-    animation: gp-auth-card-in 0.82s cubic-bezier(0.16, 1, 0.3, 1) 335ms both;
+    animation: gp-auth-card-in 0.76s cubic-bezier(0.16, 1, 0.3, 1) 315ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #overview > :nth-child(n+4) {
-    animation: gp-auth-card-in 0.82s cubic-bezier(0.16, 1, 0.3, 1) 400ms both;
+    animation: gp-auth-card-in 0.76s cubic-bezier(0.16, 1, 0.3, 1) 380ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #courses-page .card:nth-of-type(1),
   #app-shell:not([hidden]):not(.is-exiting) #settings-page :is(.settings-group, .card):nth-of-type(1) {
-    animation: gp-auth-card-in 0.78s cubic-bezier(0.16, 1, 0.3, 1) 150ms both;
+    animation: gp-auth-card-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) 140ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #courses-page .card:nth-of-type(2),
   #app-shell:not([hidden]):not(.is-exiting) #settings-page :is(.settings-group, .card):nth-of-type(2) {
-    animation: gp-auth-card-in 0.78s cubic-bezier(0.16, 1, 0.3, 1) 225ms both;
+    animation: gp-auth-card-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) 215ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) #courses-page .card:nth-of-type(n+3),
   #app-shell:not([hidden]):not(.is-exiting) #settings-page :is(.settings-group, .card):nth-of-type(n+3) {
-    animation: gp-auth-card-in 0.78s cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
+    animation: gp-auth-card-in 0.72s cubic-bezier(0.16, 1, 0.3, 1) 290ms backwards;
   }
   #app-shell:not([hidden]):not(.is-exiting) > .mobile-dock {
-    animation: gp-app-dock-in 0.68s cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
+    animation: gp-app-dock-in 0.64s cubic-bezier(0.16, 1, 0.3, 1) 180ms backwards;
   }
 }
