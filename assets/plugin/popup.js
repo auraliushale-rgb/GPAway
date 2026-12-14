@@ -5,12 +5,21 @@
   const GPAWAY_PATTERNS = ['https://gpaway.cn/app*', 'https://www.gpaway.cn/app*', 'http://localhost/*', 'http://127.0.0.1/*'];
 
   const shell = document.getElementById('shell');
-  const authDot = document.getElementById('auth-dot');
-  const authText = document.getElementById('auth-text');
+  const viewUnauth = document.getElementById('view-unauth');
+  const unauthMsg = document.getElementById('unauth-msg');
+  const viewMain = document.getElementById('view-main');
+
+  const authInfo = document.getElementById('auth-info');
   const statusEl = document.getElementById('status');
-  const summaryReveal = document.getElementById('summary-reveal');
-  const summaryList = document.getElementById('summary-list');
-  const btnSync = document.getElementById('btn-sync');
+  const listWrap = document.getElementById('list-wrap');
+  const selectAllBtn = document.getElementById('btn-select-all');
+  const selectedCountEl = document.getElementById('selected-count');
+  const checklistEl = document.getElementById('course-checklist');
+  const resultBanner = document.getElementById('import-result');
+  const resultTitle = document.getElementById('import-result-title');
+  const resultDesc = document.getElementById('import-result-desc');
+
+  const btnConfirm = document.getElementById('btn-confirm');
   const btnOpenGpaway = document.getElementById('btn-open-gpaway');
   const btnClose = document.getElementById('btn-close');
 
@@ -18,13 +27,21 @@
   let gpawayLoggedIn = false;
   let gpawayAccount = '';
   let gpawayCohort = null;
-  let syncBusy = false;
+  let extractedData = null;
+  let extractedCourses = [];
+  let importing = false;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  function setAuthUI(state, text) {
-    authDot.className = 'auth-dot ' + state;
-    authText.textContent = text;
+  function showUnauth(text) {
+    viewMain.hidden = true;
+    viewUnauth.hidden = false;
+    unauthMsg.textContent = text;
+  }
+
+  function showMain() {
+    viewUnauth.hidden = true;
+    viewMain.hidden = false;
   }
 
   function setStatus(msg, state = '') {
@@ -82,12 +99,11 @@
     }
   }
 
-  async function verifyGpawayLogin(openIfMissing = true) {
-    setAuthUI('checking', '正在验证当前浏览器中的 GPAway 登录状态…');
+  async function verifyGpawayLogin() {
+    showUnauth('正在验证平台端登录状态…');
     gpawayLoggedIn = false;
     gpawayAccount = '';
     gpawayCohort = null;
-    btnSync.disabled = true;
 
     let tabs = [];
     try {
@@ -95,16 +111,13 @@
     } catch {}
 
     let targetTab = tabs.find((t) => /gpaway\.cn\/app/i.test(t.url || '')) || tabs[0] || null;
-    if (!targetTab && openIfMissing) {
+    if (!targetTab) {
       targetTab = await chrome.tabs.create({ url: GPAWAY_APP_URL, active: false });
       await waitForTabComplete(targetTab.id, 9000);
     }
 
     if (!targetTab || !targetTab.id) {
-      setAuthUI('offline', '未检测到已登录的 GPAway');
-      setStatus('请先在当前浏览器登录 GPAway，再进行自动同步。', 'warn');
-      btnOpenGpaway.hidden = false;
-      btnOpenGpaway.textContent = '前往登录 GPAway';
+      showUnauth('请先完成平台端登录');
       return false;
     }
 
@@ -119,21 +132,15 @@
 
     if (authRes && authRes.loggedIn) {
       gpawayLoggedIn = true;
-      gpawayAccount = typeof authRes.account === 'string' && authRes.account ? authRes.account : '当前账号';
+      gpawayAccount = typeof authRes.account === 'string' && authRes.account ? authRes.account : '已登录';
       gpawayCohort = Number(authRes.enrollmentYear) || null;
       const cohortTag = gpawayCohort ? ` · ${gpawayCohort} 级` : '';
-      setAuthUI('online', `已登录 · ${gpawayAccount}${cohortTag}`);
-      btnSync.disabled = false;
-      btnOpenGpaway.hidden = false;
-      btnOpenGpaway.textContent = '打开 GPAway 查看';
+      authInfo.textContent = `${gpawayAccount}${cohortTag}`;
+      showMain();
       return true;
     }
 
-    setAuthUI('offline', '当前浏览器尚未登录 GPAway');
-    setStatus('请先在当前浏览器完成 GPAway 登录，登录后重新打开插件即可自动导入。', 'warn');
-    btnSync.disabled = true;
-    btnOpenGpaway.hidden = false;
-    btnOpenGpaway.textContent = '前往登录 GPAway';
+    showUnauth('请先完成平台端登录');
     return false;
   }
 
@@ -144,48 +151,70 @@
     return '在读';
   }
 
-  function renderSummary(data, syncRes) {
-    const courses = Array.isArray(data?.courses) ? data.courses : [];
-    const c = data?.counts || {};
-    summaryList.innerHTML = '';
-    const badges = [];
-    if (data?.currentTerm) badges.push(`当前学期 ${data.currentTerm}`);
-    if (c.inProgress) badges.push(`在读 ${c.inProgress} 门`);
-    if (c.notStarted) badges.push(`已注册未开课 ${c.notStarted} 门`);
-    if (c.planned) badges.push(`计划中 ${c.planned} 门`);
-    if (c.completed) badges.push(`已出成绩 ${c.completed} 门`);
-
-    const head = document.createElement('div');
-    head.className = 'summary-meta';
-    head.textContent = badges.join(' · ') || `共同步 ${syncRes?.imported || courses.length} 门课程`;
-    summaryList.appendChild(head);
-
-    const preview = courses.slice(0, 12);
-    for (const item of preview) {
-      const row = document.createElement('div');
-      row.className = 'summary-row';
-      row.innerHTML = `<strong>${item.code}</strong><span>${stateLabel(item)}${item.term ? ' · ' + item.term : ''}</span>`;
-      summaryList.appendChild(row);
-    }
-    if (courses.length > preview.length) {
-      const more = document.createElement('div');
-      more.className = 'summary-more';
-      more.textContent = `其余 ${courses.length - preview.length} 门课程已一并同步`;
-      summaryList.appendChild(more);
-    }
-    summaryReveal.classList.remove('is-collapsed');
+  function updateSelectionUI() {
+    const boxes = Array.from(checklistEl.querySelectorAll('input[type="checkbox"]'));
+    const checked = boxes.filter((b) => b.checked);
+    selectedCountEl.textContent = `已选 ${checked.length} / ${boxes.length} 门`;
+    selectAllBtn.textContent = checked.length === boxes.length ? '取消全选' : '全选';
+    btnConfirm.disabled = importing || checked.length === 0;
+    btnConfirm.textContent = checked.length ? `确认导入（${checked.length} 门）` : '确认导入';
   }
 
-  async function runAutoSync() {
-    if (syncBusy) return;
-    if (!gpawayLoggedIn || !gpawayTabId) {
-      const ok = await verifyGpawayLogin(true);
-      if (!ok) return;
+  function renderChecklist(data) {
+    extractedData = data;
+    extractedCourses = Array.isArray(data?.courses) ? data.courses : [];
+    checklistEl.innerHTML = '';
+    resultBanner.hidden = true;
+    btnOpenGpaway.hidden = true;
+
+    if (!extractedCourses.length) {
+      listWrap.hidden = true;
+      btnConfirm.hidden = true;
+      return;
     }
 
-    syncBusy = true;
-    btnSync.disabled = true;
-    setStatus('正在读取 KeanWISE 课程并自动同步至 GPAway…');
+    const c = data.counts || {};
+    const parts = [];
+    if (c.inProgress) parts.push(`${c.inProgress} 门在读`);
+    if (c.notStarted) parts.push(`${c.notStarted} 门已注册未开课`);
+    if (c.planned) parts.push(`${c.planned} 门计划中`);
+    if (c.completed) parts.push(`${c.completed} 门已出成绩`);
+    const summaryTxt = parts.length ? `（${parts.join(' · ')}）` : '';
+    setStatus(`已识别 ${extractedCourses.length} 门课程${summaryTxt}，可按需勾选：`, 'ok');
+
+    extractedCourses.forEach((item, idx) => {
+      const row = document.createElement('label');
+      row.className = 'course-check-row';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = true;
+      cb.dataset.idx = String(idx);
+      cb.addEventListener('change', updateSelectionUI);
+
+      const info = document.createElement('span');
+      info.className = 'course-check-info';
+      const codeEl = document.createElement('strong');
+      codeEl.textContent = item.code;
+      const metaEl = document.createElement('span');
+      metaEl.textContent = `${stateLabel(item)}${item.term ? ' · ' + item.term : ''}`;
+      info.appendChild(codeEl);
+      info.appendChild(metaEl);
+
+      row.appendChild(cb);
+      row.appendChild(info);
+      checklistEl.appendChild(row);
+    });
+
+    listWrap.hidden = false;
+    btnConfirm.hidden = false;
+    updateSelectionUI();
+  }
+
+  async function scanCurrentPage() {
+    setStatus('正在识别当前页面的课程信息…');
+    listWrap.hidden = true;
+    btnConfirm.hidden = true;
+    resultBanner.hidden = true;
 
     try {
       const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -197,7 +226,7 @@
       const isUS = /(kean\.edu|elluciancloud\.com)/i.test(url);
       const isCN = /wku\.edu\.cn/i.test(url);
       if (!isUS && !isCN) {
-        setStatus('已验证 GPAway 登录，请切换到 KeanWISE 课表或成绩页面后再打开插件。');
+        setStatus('请打开 KeanWISE 课表（Plan & Schedule）或成绩（Grades）页面后再点开插件。');
         return;
       }
 
@@ -212,52 +241,85 @@
 
       if (!res || !res.ok) throw new Error(res?.error || '读取失败');
       const data = res.data || {};
-      const courses = Array.isArray(data.courses) ? data.courses : [];
       if (isUS && data.recognized === false) {
-        summaryReveal.classList.add('is-collapsed');
-        setStatus('请先打开 KeanWISE 的 Plan & Schedule 或 Grades 页面。', 'warn');
+        setStatus('请先进入 KeanWISE 的 Plan & Schedule 或 Grades 页面。', 'warn');
         return;
       }
-      if (!courses.length) {
-        summaryReveal.classList.add('is-collapsed');
-        setStatus(isCN ? '中方课程读取正在适配中，暂不可用。' : '当前页未识别到课程记录。');
+      if (!Array.isArray(data.courses) || !data.courses.length) {
+        setStatus(isCN ? '中方课程读取正在适配中，暂不可用。' : '当前页面未识别到课程记录。');
         return;
       }
 
+      renderChecklist(data);
+    } catch (err) {
+      setStatus('识别失败：' + String(err?.message || '请刷新页面后重试'), 'warn');
+    }
+  }
+
+  async function confirmImport() {
+    if (importing || !gpawayLoggedIn || !gpawayTabId) return;
+    const selected = Array.from(checklistEl.querySelectorAll('input[type="checkbox"]:checked'))
+      .map((cb) => extractedCourses[Number(cb.dataset.idx)])
+      .filter(Boolean);
+    if (!selected.length) return;
+
+    importing = true;
+    btnConfirm.disabled = true;
+    btnConfirm.textContent = '正在导入…';
+    setStatus(`正在将所选 ${selected.length} 门课程导入至 GPAway…`);
+
+    try {
       const syncRes = await sendToGpawayTab(gpawayTabId, {
         type: 'GPAWAY_AUTO_SYNC',
         payload: {
-          mode: data.mode || 'US',
+          mode: extractedData?.mode || 'US',
           cohort: gpawayCohort,
-          currentTerm: data.currentTerm || '',
-          courses
+          currentTerm: extractedData?.currentTerm || '',
+          courses: selected
         }
       });
 
       if (!syncRes || !syncRes.ok) {
         if (syncRes && syncRes.error === 'not_logged_in') {
-          gpawayLoggedIn = false;
-          setAuthUI('offline', 'GPAway 登录状态已失效');
-          setStatus('请重新登录 GPAway 后再试。', 'warn');
+          showUnauth('请先完成平台端登录');
           return;
         }
-        throw new Error(syncRes?.error || '同步写入失败');
+        throw new Error(syncRes?.error || '导入失败');
       }
 
-      renderSummary(data, syncRes);
-      const skipTxt = syncRes.skippedCount ? `（另有 ${syncRes.skippedCount} 门目录外课程已跳过）` : '';
-      setStatus(`已自动导入 ${syncRes.imported} 门课程至 GPAway${skipTxt}`, 'ok');
-      btnSync.textContent = '重新自动同步';
+      const inP = selected.filter((x) => x.state === 'IN_PROGRESS').length;
+      const notS = selected.filter((x) => x.state === 'REGISTERED_NOT_STARTED').length;
+      const pln = selected.filter((x) => x.state === 'PLANNED').length;
+      const cmp = selected.filter((x) => x.state === 'COMPLETED').length;
+      const detail = [];
+      if (inP) detail.push(`在读 ${inP} 门`);
+      if (notS) detail.push(`已注册未开课 ${notS} 门`);
+      if (pln) detail.push(`计划中 ${pln} 门`);
+      if (cmp) detail.push(`已出成绩 ${cmp} 门`);
+      if (syncRes.skippedCount) detail.push(`目录外跳过 ${syncRes.skippedCount} 门`);
+
+      resultTitle.textContent = `导入完成：已成功同步 ${syncRes.imported} 门课程至 GPAway`;
+      resultDesc.textContent = detail.join(' · ') || '课表与学业进度已更新。';
+      resultBanner.hidden = false;
+      btnOpenGpaway.hidden = false;
+      setStatus('已写入 GPAway 并触发云端同步。', 'ok');
     } catch (err) {
-      setStatus('自动同步失败：' + String(err?.message || '请刷新页面后重试'), 'warn');
+      setStatus('导入失败：' + String(err?.message || '请重试'), 'warn');
     } finally {
-      syncBusy = false;
-      if (gpawayLoggedIn) btnSync.disabled = false;
+      importing = false;
+      updateSelectionUI();
     }
   }
 
+  selectAllBtn.addEventListener('click', () => {
+    const boxes = Array.from(checklistEl.querySelectorAll('input[type="checkbox"]'));
+    const allChecked = boxes.every((b) => b.checked);
+    boxes.forEach((b) => { b.checked = !allChecked; });
+    updateSelectionUI();
+  });
+
+  btnConfirm.addEventListener('click', () => confirmImport());
   btnClose.addEventListener('click', closeSmoothly);
-  btnSync.addEventListener('click', () => runAutoSync());
   btnOpenGpaway.addEventListener('click', async () => {
     if (gpawayTabId) {
       try {
@@ -271,15 +333,8 @@
   });
 
   (async () => {
-    const loggedIn = await verifyGpawayLogin(true);
+    const loggedIn = await verifyGpawayLogin();
     if (!loggedIn) return;
-
-    const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const isSchoolPage = /(kean\.edu|elluciancloud\.com|wku\.edu\.cn)/i.test(activeTab?.url || '');
-    if (isSchoolPage) {
-      await runAutoSync();
-    } else {
-      setStatus('已验证 GPAway 登录，打开 KeanWISE 课表或成绩页后将自动同步。');
-    }
+    await scanCurrentPage();
   })();
 })();

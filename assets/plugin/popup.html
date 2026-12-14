@@ -33,7 +33,7 @@
       font-family: var(--font-editorial) !important;
     }
     body {
-      width: 352px;
+      width: 356px;
       padding: 14px;
       color: var(--ink-strong);
       background:
@@ -44,9 +44,10 @@
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
+    [hidden] { display: none !important; }
 
     @keyframes glass-enter {
-      from { opacity: 0; transform: translate3d(0, 7px, 0); }
+      from { opacity: 0; transform: translate3d(0, 6px, 0); }
       to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
@@ -71,20 +72,60 @@
       transform: translate3d(0, 5px, 0);
     }
 
+    /* 未登录状态：仅正中间显示 Logo 与「请先完成平台端登录」 */
+    .view-unauth {
+      min-height: 196px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+      padding: 24px 12px;
+      animation: glass-enter 260ms var(--ease-out) both;
+    }
+    .unauth-logo {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-strong);
+      line-height: 1.1;
+    }
+    .unauth-msg {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      letter-spacing: 0.02em;
+    }
+
+    /* 已登录主视图 */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding-bottom: 12px;
+      gap: 8px;
+      padding-bottom: 11px;
       border-bottom: 1px solid var(--separator);
-      margin-bottom: 12px;
+      margin-bottom: 11px;
+    }
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
     }
     .brand-text {
       font-size: 17px;
       font-weight: 700;
       letter-spacing: -0.01em;
       color: var(--ink-strong);
+      line-height: 1.2;
+    }
+    .auth-sub {
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 2px;
     }
 
     .pill-btn {
@@ -92,106 +133,126 @@
       padding: 0 12px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.85);
-      background: rgba(255, 255, 255, 0.64);
+      background: rgba(255, 255, 255, 0.66);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px rgba(15, 23, 42, 0.04);
       color: var(--ink-secondary);
       font-size: 12px;
       cursor: pointer;
       outline: none;
+      flex: 0 0 auto;
       transition: background 160ms var(--ease-out), color 160ms var(--ease-out);
     }
-    .pill-btn:hover { background: rgba(255, 255, 255, 0.92); color: var(--ink-strong); }
-
-    .auth-bar {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 9px 13px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.64);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 8px rgba(15, 23, 42, 0.035);
-      margin-bottom: 12px;
-      font-size: 12.5px;
-      color: var(--ink-strong);
-    }
-    .auth-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      flex: 0 0 8px;
-      background: #9ca3af;
-    }
-    .auth-dot.online { background: #2E7D54; box-shadow: 0 0 0 3px rgba(46, 125, 84, 0.14); }
-    .auth-dot.offline { background: #B84A4A; box-shadow: 0 0 0 3px rgba(184, 74, 74, 0.14); }
-    .auth-dot.checking { background: #94a3b8; }
-    #auth-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+    .pill-btn:hover { background: rgba(255, 255, 255, 0.94); color: var(--ink-strong); }
 
     .status {
       font-size: 13px;
       color: var(--ink-secondary);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       min-height: 20px;
       transition: color 180ms ease;
     }
     .status.ok { color: #246844; }
     .status.warn { color: #A23D3D; }
 
-    .reveal {
-      display: grid;
-      grid-template-rows: 1fr;
-      opacity: 1;
-      transition: grid-template-rows 260ms var(--spring), opacity 200ms ease, margin 260ms var(--spring);
-      margin-bottom: 12px;
-    }
-    .reveal.is-collapsed {
-      grid-template-rows: 0fr;
-      opacity: 0;
-      margin-bottom: 0;
-      pointer-events: none;
-    }
-    .reveal-inner { overflow: hidden; }
-
-    .summary-list {
+    /* 可勾选课程列表 */
+    .list-wrap {
       border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.88);
       background: rgba(255, 255, 255, 0.66);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), 0 3px 12px rgba(15, 23, 42, 0.035);
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 196px;
-      overflow-y: auto;
+      margin-bottom: 12px;
+      overflow: hidden;
+      animation: glass-enter 260ms var(--ease-out) both;
     }
-    .summary-list::-webkit-scrollbar { width: 5px; }
-    .summary-list::-webkit-scrollbar-track { background: transparent; }
-    .summary-list::-webkit-scrollbar-thumb { background: rgba(46, 48, 54, 0.18); border-radius: 999px; }
-
-    .summary-meta {
+    .list-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--separator);
       font-size: 12px;
       color: var(--ink-secondary);
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--separator);
     }
-    .summary-row {
+    .text-btn {
+      background: none;
+      border: 0;
+      color: var(--ink-strong);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+    .text-btn:hover { background: rgba(46, 48, 54, 0.06); }
+
+    .course-checklist {
+      max-height: 210px;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .course-checklist::-webkit-scrollbar { width: 5px; }
+    .course-checklist::-webkit-scrollbar-track { background: transparent; }
+    .course-checklist::-webkit-scrollbar-thumb { background: rgba(46, 48, 54, 0.18); border-radius: 999px; }
+
+    .course-check-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 8px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background 140ms ease;
+    }
+    .course-check-row:hover { background: rgba(255, 255, 255, 0.72); }
+    .course-check-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #2e3036;
+      cursor: pointer;
+      flex: 0 0 15px;
+    }
+    .course-check-info {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 13px;
+      flex: 1;
+      min-width: 0;
     }
-    .summary-row strong { color: var(--ink-strong); font-weight: 700; }
-    .summary-row span { color: var(--ink-secondary); font-size: 12px; }
-    .summary-more {
-      font-size: 11.5px;
+    .course-check-info strong {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-strong);
+      white-space: nowrap;
+    }
+    .course-check-info span {
+      font-size: 12px;
       color: var(--ink-secondary);
-      text-align: center;
-      padding-top: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 导入完成提示卡片 */
+    .import-result {
+      border-radius: 15px;
+      padding: 10px 12px;
+      margin-bottom: 11px;
+      background: rgba(46, 125, 84, 0.10);
+      border: 1px solid rgba(46, 125, 84, 0.22);
+      animation: glass-enter 260ms var(--ease-out) both;
+    }
+    .import-result-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1f5c3b;
+      margin-bottom: 2px;
+    }
+    .import-result-desc {
+      font-size: 12px;
+      color: rgba(31, 92, 59, 0.82);
     }
 
     .actions {
@@ -224,33 +285,46 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 3px 10px rgba(15, 23, 42, 0.05);
     }
     .btn.secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.92); }
-    .btn[hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <main class="shell" id="shell">
-    <header class="topbar">
-      <div class="brand"><span class="brand-text">GPAway</span></div>
-      <button type="button" id="btn-close" class="pill-btn">隐藏</button>
-    </header>
+    <!-- 未登录极简居中视图 -->
+    <section id="view-unauth" class="view-unauth">
+      <div class="unauth-logo">GPAway</div>
+      <p id="unauth-msg" class="unauth-msg">正在验证平台端登录状态…</p>
+    </section>
 
-    <div class="auth-bar" id="auth-bar">
-      <span class="auth-dot checking" id="auth-dot"></span>
-      <span id="auth-text">正在验证 GPAway 登录状态…</span>
-    </div>
+    <!-- 已登录课程勾选与导入视图 -->
+    <section id="view-main" hidden>
+      <header class="topbar">
+        <div class="brand-group">
+          <span class="brand-text">GPAway</span>
+          <span id="auth-info" class="auth-sub"></span>
+        </div>
+        <button type="button" id="btn-close" class="pill-btn">隐藏</button>
+      </header>
 
-    <p id="status" class="status">将自动验证当前浏览器的 GPAway 登录状态并同步课程。</p>
+      <p id="status" class="status">正在识别当前页面的课程信息…</p>
 
-    <div id="summary-reveal" class="reveal is-collapsed">
-      <div class="reveal-inner">
-        <div id="summary-list" class="summary-list"></div>
+      <div id="list-wrap" class="list-wrap" hidden>
+        <div class="list-toolbar">
+          <span id="selected-count">已选 0 / 0 门</span>
+          <button type="button" id="btn-select-all" class="text-btn">取消全选</button>
+        </div>
+        <div id="course-checklist" class="course-checklist"></div>
       </div>
-    </div>
 
-    <div class="actions">
-      <button type="button" id="btn-sync" class="btn primary" disabled>一键自动同步到 GPAway</button>
-      <button type="button" id="btn-open-gpaway" class="btn secondary" hidden>打开 GPAway 查看</button>
-    </div>
+      <div id="import-result" class="import-result" hidden>
+        <div id="import-result-title" class="import-result-title"></div>
+        <div id="import-result-desc" class="import-result-desc"></div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="btn-confirm" class="btn primary" hidden disabled>确认导入</button>
+        <button type="button" id="btn-open-gpaway" class="btn secondary" hidden>打开 GPAway 查看</button>
+      </div>
+    </section>
   </main>
   <script src="popup.js"></script>
 </body>

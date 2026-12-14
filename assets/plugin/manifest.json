@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "GPAway · 课程同步助手（美方 / 中方）",
-  "version": "2.1.0",
-  "description": "自动校验当前浏览器中的 GPAway 登录状态与入学级数，在 KeanWISE 页面一键同步在读、已注册未开课、计划中（含 Waitlisted/Planned）与已完成课程。",
+  "version": "2.2.0",
+  "description": "自动校验当前浏览器中的 GPAway 登录状态与入学级数，在 KeanWISE 页面识别课程后支持勾选确认导入，并给出完成提示。",
   "permissions": [
     "activeTab",
     "scripting",
