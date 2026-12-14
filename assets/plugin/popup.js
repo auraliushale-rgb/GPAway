@@ -95,11 +95,14 @@
       const isUS = /(kean\.edu|elluciancloud\.com)/i.test(url);
       const isCN = /wku\.edu\.cn/i.test(url);
       if (!isUS && !isCN) {
-        return { ok: false, message: '请打开 KeanWISE 课表（Plan & Schedule）或成绩（Grades）页面后再点开插件。' };
+        return { ok: false, message: '请打开 KeanWISE（美方课表/成绩）或温肯中方教务系统（My Class Schedule）后再点开插件。' };
       }
-      // Always re-inject latest content-keanwise.js if needed and pass live rules
-      const res = await sendWithInject(activeTab.id, 'content-keanwise.js', { type: 'KEANWISE_EXTRACT', rules: payload?.rules || null });
-      if (!res || !res.ok) return { ok: false, message: '读取失败，请刷新 KeanWISE 页面后重试。', warn: true };
+      const res = await sendWithInject(activeTab.id, 'content-keanwise.js', {
+        type: 'KEANWISE_EXTRACT',
+        rules: payload?.rules || null,
+        calibratedTerm: payload?.calibratedTerm || null
+      });
+      if (!res || !res.ok) return { ok: false, message: '读取失败，请刷新当前教务页面后重试。', warn: true };
       return { ok: true, data: res.data };
     }
     if (action === 'SYNC_TO_GPAWAY') {

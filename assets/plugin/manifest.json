@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "GPAway · 课程同步助手",
-  "version": "3.0.0",
-  "description": "实时热更新版：自动校验当前浏览器中的 GPAway 登录状态与入学级数，在 KeanWISE 页面识别课程后支持勾选确认并实时同步至云端服务器。",
+  "version": "3.1.0",
+  "description": "实时热更新版：支持 KeanWISE 美方课表/成绩与温肯 PeopleSoft 中方课表/学业报告识别，结合 GPAway 入学级数与当前学期精准校准状态并实时同步至云端。",
   "icons": {
     "32": "icon-32.png",
     "128": "icon-128.png"
@@ -17,6 +17,7 @@
     "https://*.kean.edu/*",
     "https://*.elluciancloud.com/*",
     "https://*.wku.edu.cn/*",
+    "http://*.wku.edu.cn/*",
     "https://gpaway.cn/*",
     "https://*.gpaway.cn/*",
     "http://localhost/*",
@@ -36,7 +37,8 @@
       "matches": [
         "https://*.kean.edu/*",
         "https://*.elluciancloud.com/*",
-        "https://*.wku.edu.cn/*"
+        "https://*.wku.edu.cn/*",
+        "http://*.wku.edu.cn/*"
       ],
       "js": [
         "content-keanwise.js"

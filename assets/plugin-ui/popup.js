@@ -17,9 +17,76 @@
   const btnConfirm = document.getElementById('btn-confirm');
 
   let gpawayCohort = null;
+  let gpawayCurrentTerm = null;
+  let calibratedTerm = null;
   let extractedData = null;
   let extractedCourses = [];
   let importing = false;
+
+  const CN_CODE_LABELS = {
+    'CNCC 2401': '辨与思',
+    'CNCC 2402': '我与社会',
+    'CNCC 2403': '古与今',
+    'CNCC 2404': '文化传承与国际化',
+    'CNCC 2405': '习思想概论',
+    'CNCC 2406': '形势与政策',
+    'CNCC 2507': '国家安全教育',
+    'CNCC 2407': '国家安全教育'
+  };
+
+  function termOrder(termStr) {
+    const m = String(termStr || '').match(/\b(20\d{2})\s*(Winter|Spring|Summer|Fall)\b/i);
+    if (!m) return 0;
+    const rank = { winter: 1, spring: 2, summer: 3, fall: 4 }[m[2].toLowerCase()] || 0;
+    return Number(m[1]) * 10 + rank;
+  }
+
+  // Calibrate active term directly from user's GPAway (enrollmentYear + currentTerm)
+  function computeCalibratedTerm(cohortYear, termKey) {
+    const yr = Number(cohortYear);
+    if (!yr || yr < 2018 || yr > 2035 || !termKey) return null;
+    const m = String(termKey).match(/^(\d)-(秋季|冬季|春季|夏季)$/);
+    if (!m) return null;
+    const yearIdx = Number(m[1]);
+    const seasonCn = m[2];
+    const map = {
+      '秋季': { season: 'Fall', offset: 0, rank: 4 },
+      '冬季': { season: 'Winter', offset: 1, rank: 1 },
+      '春季': { season: 'Spring', offset: 1, rank: 2 },
+      '夏季': { season: 'Summer', offset: 1, rank: 3 }
+    }[seasonCn];
+    if (!map) return null;
+    const calYear = yr + yearIdx + map.offset;
+    return {
+      calYear,
+      season: map.season,
+      label: `${calYear} ${map.season}`,
+      ord: calYear * 10 + map.rank
+    };
+  }
+
+  function applyCalibration(courses, cal) {
+    if (!cal || !cal.ord || !Array.isArray(courses)) return courses;
+    return courses.map((item) => {
+      if (!item || item.grade || item.state === 'COMPLETED' || item.state === 'PLANNED') return item;
+      const ord = termOrder(item.term);
+      if (!ord) return item;
+      const nextState = ord > cal.ord ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
+      return { ...item, state: nextState };
+    });
+  }
+
+  function displayLabelForCourse(item, mode) {
+    if (mode !== 'CHINA') return item.code;
+    const normCode = String(item.code || '').toUpperCase().replace(/\s+/g, ' ').trim();
+    if (CN_CODE_LABELS[normCode]) return `${normCode} · ${CN_CODE_LABELS[normCode]}`;
+    const t = String(item.title || '');
+    if (/tai\s*chi/i.test(t)) return `${normCode} · 体育：太极拳`;
+    if (/music\s*appreciation/i.test(t)) return `${normCode} · 艺术：音乐鉴赏`;
+    if (/^PE\s+\d/i.test(normCode)) return `${normCode} · 体育课`;
+    if (/^AE\s+\d/i.test(normCode)) return `${normCode} · 艺术课`;
+    return normCode;
+  }
 
   function notifyHeight() {
     requestAnimationFrame(() => {
@@ -92,13 +159,6 @@
     return { text: '在读', cls: 'in-progress' };
   }
 
-  function termOrder(termStr) {
-    const m = String(termStr || '').match(/\b(20\d{2})\s*(Winter|Spring|Summer|Fall)\b/i);
-    if (!m) return 999999;
-    const rank = { winter: 1, spring: 2, summer: 3, fall: 4 }[m[2].toLowerCase()] || 0;
-    return Number(m[1]) * 10 + rank;
-  }
-
   function updateSelectionUI() {
     const boxes = Array.from(checklistEl.querySelectorAll('input[type="checkbox"]'));
     const checked = boxes.filter((b) => b.checked);
@@ -115,8 +175,9 @@
 
   function renderChecklist(data) {
     extractedData = data;
-    extractedCourses = Array.isArray(data?.courses) ? [...data.courses] : [];
-    extractedCourses.sort((a, b) => termOrder(a.term) - termOrder(b.term) || a.code.localeCompare(b.code));
+    const rawCourses = Array.isArray(data?.courses) ? [...data.courses] : [];
+    extractedCourses = applyCalibration(rawCourses, calibratedTerm);
+    extractedCourses.sort((a, b) => (termOrder(a.term) || 999999) - (termOrder(b.term) || 999999) || a.code.localeCompare(b.code));
     checklistEl.innerHTML = '';
     showResult('');
 
@@ -131,7 +192,7 @@
 
     const groups = new Map();
     extractedCourses.forEach((item, idx) => {
-      const t = item.term || '其他学期';
+      const t = item.term || (data.mode === 'CHINA' ? '中方课程' : '其他学期');
       if (!groups.has(t)) groups.set(t, []);
       groups.get(t).push({ item, idx });
     });
@@ -157,7 +218,7 @@
         const info = document.createElement('span');
         info.className = 'course-check-info';
         const codeEl = document.createElement('strong');
-        codeEl.textContent = item.code;
+        codeEl.textContent = displayLabelForCourse(item, data.mode);
         const meta = stateMeta(item);
         const pill = document.createElement('span');
         pill.className = 'state-pill ' + meta.cls;
@@ -192,9 +253,9 @@
       if (r.ok) rules = await r.json();
     } catch {}
 
-    const res = await rpc('SCAN_ACTIVE_TAB', { rules });
+    const res = await rpc('SCAN_ACTIVE_TAB', { rules, calibratedTerm });
     if (!res || !res.ok) {
-      setStatus(res?.message || '请打开 KeanWISE 课表（Plan & Schedule）或成绩（Grades）页面后再点开插件。', res?.warn ? 'warn' : '');
+      setStatus(res?.message || '请打开 KeanWISE（美方课表/成绩）或温肯中方教务系统（My Class Schedule）后再点开插件。', res?.warn ? 'warn' : '');
       return;
     }
     const data = res.data || {};
@@ -202,8 +263,16 @@
       setStatus('请先进入 KeanWISE 的 Plan & Schedule 或 Grades 页面。', 'warn');
       return;
     }
+    if (data.mode === 'CHINA' && data.recognized === false) {
+      setStatus('请先在温肯教务系统进入 My Class Schedule（我的课表）页面。', 'warn');
+      return;
+    }
     if (!Array.isArray(data.courses) || !data.courses.length) {
-      setStatus(data.mode === 'CHINA' ? '中方课程读取正在适配中，暂不可用。' : '当前页面未识别到课程记录。');
+      if (data.mode === 'CHINA' && data.isCccReport) {
+        setStatus('当前 CCC 报告尚无在修/已修记录，请切换至 My Class Schedule（我的课表）页面同步。');
+      } else {
+        setStatus('当前页面未识别到课程记录。');
+      }
       return;
     }
     renderChecklist(data);
@@ -224,7 +293,7 @@
       const syncRes = await rpc('SYNC_TO_GPAWAY', {
         mode: extractedData?.mode || 'US',
         cohort: gpawayCohort,
-        currentTerm: extractedData?.currentTerm || '',
+        currentTerm: (calibratedTerm && calibratedTerm.label) || extractedData?.currentTerm || '',
         courses: selected
       });
 
@@ -271,6 +340,8 @@
       return;
     }
     gpawayCohort = Number(auth.enrollmentYear) || null;
+    gpawayCurrentTerm = auth.currentTerm || null;
+    calibratedTerm = computeCalibratedTerm(gpawayCohort, gpawayCurrentTerm);
     const cohortTag = gpawayCohort ? ` · ${gpawayCohort} 级` : '';
     authInfo.textContent = `${auth.account || '已登录'}${cohortTag}`;
     showMain();

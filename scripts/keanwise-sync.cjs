@@ -194,7 +194,7 @@ if (submitRe.test(lga)) {
     `      e.preventDefault();`,
     `      try {`,
     `        const a = document.createElement('a');`,
-    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=3.0.0';`,
+    `        a.href = '/assets/GPAway-course-sync-plugin.zip?v=3.1.0';`,
     `        a.download = 'GPAway-课程同步插件.zip';`,
     `        document.body.appendChild(a);`,
     `        a.click();`,
@@ -209,7 +209,7 @@ if (submitRe.test(lga)) {
   ].join(nl));
 }
 
-const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v3.0.0) */';
+const autoSyncBridgeMarker = '/* GPAway Extension Direct Auto-Sync Bridge (v3.1.0) */';
 if (!lga.includes(autoSyncBridgeMarker)) {
   const anchor = `    /* Browser-aware single-file plugin download (.crx for Chrome/Edge, .xpi for Firefox) */`;
   const bridgeCode = [
@@ -231,7 +231,8 @@ if (!lga.includes(autoSyncBridgeMarker)) {
     `        const loggedIn = Boolean(window.__gpawayActiveAccount && shell && !shell.hidden);`,
     `        const bootPending = Boolean(boot && !boot.hidden);`,
     `        const enrollmentYear = window.__gpawayGetEnrollmentYear?.() || null;`,
-    `        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, account: activeLabel, enrollmentYear, bootPending }, '*');`,
+    `        const currentTerm = window.__gpawayGetCurrentTerm?.() || null;`,
+    `        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, account: activeLabel, enrollmentYear, currentTerm, bootPending }, '*');`,
     `        return;`,
     `      }`,
     `      if (e.data.type === 'GPAWAY_AUTO_SYNC_REQ') {`,
@@ -255,10 +256,11 @@ if (!lga.includes(autoSyncBridgeMarker)) {
     `          for (const item of rawCourses) {`,
     `            if (!item || !item.code) continue;`,
     `            if (mode === 'CHINA') {`,
-    `              const hit = window.__gpawayChinaLookup?.(item.code, usedIds);`,
+    `              const query = (String(item.code || '') + ' ' + String(item.title || '')).trim();`,
+    `              const hit = window.__gpawayChinaLookup?.(query, usedIds);`,
     `              if (hit) {`,
     `                usedIds.add(hit.id);`,
-    `                matched.push({ ...hit, grade: item.grade || '', term: '', state: item.state || '' });`,
+    `                matched.push({ ...hit, grade: item.grade || '', term: item.term || '', state: item.state || 'IN_PROGRESS' });`,
     `              } else {`,
     `                skipped.push(item.code);`,
     `              }`,
@@ -303,6 +305,18 @@ fs.writeFileSync(lgaPath, lga, 'utf8');
 const corePath = path.join(root, 'assets', 'core-app.js');
 let core = fs.readFileSync(corePath, 'utf8');
 const cnl = core.includes('\r\n') ? '\r\n' : '\n';
+
+// Upgrade __gpawayChinaLookup to match official WKU PeopleSoft codes (CNCC 2401..2507, PE xxxx, AE xxxx) & English/Chinese titles
+core = replaceIfPresent(
+  core,
+  `    const rules = [${cnl}      ['critical', /辨与思|马克思主义基本原理/],${cnl}      ['society', /我与社会|思想道德/],${cnl}      ['history', /古与今|中国近现代史/],${cnl}      ['culture', /文化传承|毛泽东思想/],${cnl}      ['thought', /习近平新时代|习思想/],${cnl}      ['policy', /形势与政策/],${cnl}      ['security', /国家安全/]${cnl}    ]`,
+  `    const rules = [${cnl}      ['critical', /CNCC\\s*2401|Arguing\\s+and\\s+Thinking|辨与思|马克思主义基本原理/i],${cnl}      ['society', /CNCC\\s*2402|Social\\s+Concerns|我与社会|思想道德/i],${cnl}      ['history', /CNCC\\s*2403|Approaching\\s+History|古与今|中国近现代史/i],${cnl}      ['culture', /CNCC\\s*2404|Inheritance|Cultural\\s+Heritage|文化传承|毛泽东思想/i],${cnl}      ['thought', /CNCC\\s*2405|Xi\\s+Jinping|习近平新时代|习思想/i],${cnl}      ['policy', /CNCC\\s*2406|Situation\\s+and\\s+Polic|形势与政策/i],${cnl}      ['security', /CNCC\\s*2[45]07|National\\s+Security|国家安全/i]${cnl}    ]`
+);
+core = replaceIfPresent(
+  core,
+  `    if (/体育|太极拳|羽毛球|篮球|网球|乒乓球|足球|游泳|瑜伽|健美操|排球|健身|体能/.test(t)) {${cnl}      const slot = ['pe1', 'pe2', 'pe3', 'pe4'].find(id => !usedIds.has(id))${cnl}      if (slot) {${cnl}        const cn = plan.China.find(c => c.id === slot)${cnl}        if (cn) return { system: 'China', id: cn.id, code: t, name: t.includes('体育') ? t : ('体育：' + t), credits: cn.credits }${cnl}      }${cnl}    }${cnl}    if (/艺术|音乐|美术|美育|书法|戏剧|影视|舞蹈/.test(t)) {${cnl}      const slot = ['art1', 'art2'].find(id => !usedIds.has(id))${cnl}      if (slot) {${cnl}        const cn = plan.China.find(c => c.id === slot)${cnl}        if (cn) return { system: 'China', id: cn.id, code: t, name: t.includes('艺术') ? t : ('艺术：' + t), credits: cn.credits }${cnl}      }${cnl}    }`,
+  `    if (/^PE\\s*\\d{4}\\b|Physical\\s+Education|Tai\\s*Chi|Basketball|Volleyball|Soccer|Tennis|Badminton|Yoga|Aerobics|Baseball|Swimming|Orienteering|体育|太极拳|羽毛球|篮球|网球|乒乓球|足球|游泳|瑜伽|健美操|排球|健身|体能/i.test(t)) {${cnl}      const slot = ['pe1', 'pe2', 'pe3', 'pe4'].find(id => !usedIds.has(id))${cnl}      if (slot) {${cnl}        const cn = plan.China.find(c => c.id === slot)${cnl}        if (cn) return { system: 'China', id: cn.id, code: t, name: cn.name, credits: cn.credits }${cnl}      }${cnl}    }${cnl}    if (/^AE\\s*\\d{4}\\b|Art\\s+Courses|Music\\s+Appreciation|Painting|Calligraphy|Fine\\s+Arts|Chorus|Guitar|Piano|Drama|Dance|艺术|音乐|美术|美育|书法|戏剧|影视|舞蹈/i.test(t)) {${cnl}      const slot = ['art1', 'art2'].find(id => !usedIds.has(id))${cnl}      if (slot) {${cnl}        const cn = plan.China.find(c => c.id === slot)${cnl}        if (cn) return { system: 'China', id: cn.id, code: t, name: cn.name, credits: cn.credits }${cnl}      }${cnl}    }`
+);
 
 core = replaceIfPresent(
   core,
@@ -357,7 +371,7 @@ core = replaceIfPresent(
 core = replaceIfPresent(
   core,
   `    if (latestTermKey) {${cnl}      if (!data.currentTerm && latestInProgressKey) data.currentTerm = latestInProgressKey${cnl}      else if (!data.currentTerm) data.currentTerm = latestTermKey${cnl}      registrationTerm = latestTermKey${cnl}    }`,
-  `    let explicitCurrentKey = null${cnl}    if (detectedCurrentTerm && typeof data.enrollmentYear === 'number') {${cnl}      const cpt = parseKeanwiseTerm(detectedCurrentTerm)${cnl}      if (cpt) explicitCurrentKey = Math.max(0, Math.min(3, cpt.acadYear - data.enrollmentYear)) + '-' + cpt.season${cnl}    }${cnl}    if (explicitCurrentKey) {${cnl}      data.currentTerm = explicitCurrentKey${cnl}      registrationTerm = explicitCurrentKey${cnl}    } else if (latestInProgressKey) {${cnl}      if (!data.currentTerm) data.currentTerm = latestInProgressKey${cnl}      registrationTerm = latestInProgressKey${cnl}    } else if (latestTermKey) {${cnl}      if (!data.currentTerm) data.currentTerm = latestTermKey${cnl}      registrationTerm = latestTermKey${cnl}    }`
+  `    let explicitCurrentKey = null${cnl}    if (detectedCurrentTerm && typeof data.enrollmentYear === 'number') {${cnl}      const cpt = parseKeanwiseTerm(detectedCurrentTerm)${cnl}      if (cpt) explicitCurrentKey = Math.max(0, Math.min(3, cpt.acadYear - data.enrollmentYear)) + '-' + cpt.season${cnl}    }${cnl}    if (explicitCurrentKey) {${cnl}      if (!data.currentTerm) data.currentTerm = explicitCurrentKey${cnl}      registrationTerm = explicitCurrentKey${cnl}    } else if (latestInProgressKey) {${cnl}      if (!data.currentTerm) data.currentTerm = latestInProgressKey${cnl}      registrationTerm = latestInProgressKey${cnl}    } else if (latestTermKey) {${cnl}      if (!data.currentTerm) data.currentTerm = latestTermKey${cnl}      registrationTerm = latestTermKey${cnl}    }`
 );
 core = replaceIfPresent(
   core,
@@ -441,7 +455,7 @@ if (!idx.includes('id="enrollment-year-select"')) {
     [
       `          <section class="card settings-card">`,
       `            <h3>入学级数</h3>`,
-      `            <p class="muted" style="font-size:13.5px;margin:4px 0 10px">用于将 KeanWISE 学期自动对应为大一至大四，浏览器同步插件将直接读取此级数。</p>`,
+      `            <p class="muted" style="font-size:13.5px;margin:4px 0 10px">用于将 KeanWISE 与温肯中方教务系统的学期自动对应并校准在读/未开课状态，浏览器同步插件将直接读取此级数与当前学期。</p>`,
       `            <select id="enrollment-year-select" aria-label="入学级数" style="width:100%;max-width:260px;height:42px;border-radius:12px;padding:0 12px;">`,
       `              <option value="">请选择入学级数</option>`,
       `              <option value="2020">2020 级</option>`,
@@ -466,7 +480,13 @@ if (!idx.includes('id="enrollment-year-select"')) {
 idx = replaceIfPresent(
   idx,
   `            <p class="muted" style="font-size:14px">前往 Kean 官网登录 KeanWISE，使用浏览器插件读取已注册课程与最终成绩并粘贴同步。</p>${inl}            <div class="actions">${inl}              <button type="button" id="open-keanwise-sync" class="button primary">粘贴同步文本</button>${inl}              <a href="https://www.kean.edu/" target="_blank" rel="noopener noreferrer" class="button secondary">前往 Kean 官网</a>${inl}            </div>`,
-  `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器插件即可勾选课程并实时同步至云端服务器；插件界面与规则支持云端实时热更新，无需反复重新下载。</p>${inl}            <div class="actions">${inl}              <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary">前往 KeanWISE</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
+  `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器插件即可勾选课程并实时同步至云端服务器；插件将依据你在 GPAway 设置的入学级数与当前学期精准校准课程状态。</p>${inl}            <div class="actions">${inl}              <a href="https://kean-ss.colleague.elluciancloud.com/Student" target="_blank" rel="noopener noreferrer" class="button primary">前往 KeanWISE</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
+);
+
+idx = replaceIfPresent(
+  idx,
+  `            <p class="muted" style="font-size:14px">前往温州肯恩大学官网登录教务系统，使用浏览器插件读取中方课程与成绩并粘贴同步。</p>${inl}            <div class="actions">${inl}              <button type="button" id="open-china-sync" class="button primary">粘贴同步文本</button>${inl}              <a href="https://wku.edu.cn/" target="_blank" rel="noopener noreferrer" class="button secondary">前往温肯官网</a>${inl}            </div>`,
+  `            <p class="muted" style="font-size:14px">在当前浏览器登录 GPAway 后，前往温肯中方教务系统打开「My Class Schedule（我的课表）」或「View Advisement Report of CCC」，点击浏览器插件即可勾选国情、体育与艺术课程并实时同步至云端。</p>${inl}            <div class="actions">${inl}              <a href="http://ps.wku.edu.cn:7777/psp/ps/EMPLOYEE/HRMS/h/" target="_blank" rel="noopener noreferrer" class="button primary">前往中方教务系统</a>${inl}              <button type="button" class="button secondary" data-download-plugin>下载 / 更新插件</button>${inl}            </div>`
 );
 
 const oldDialogRe = /<dialog id="plugin-download-dialog"[\s\S]*?<\/dialog>/;
@@ -474,23 +494,23 @@ const newDialogHtml = [
   `<dialog id="plugin-download-dialog" aria-labelledby="plugin-dl-title">`,
   `    <form id="plugin-download-form" novalidate>`,
   `      <header class="dialog-head">`,
-  `        <div><p class="kicker">课程同步插件 · v3.0.0（实时热更新版）</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
+  `        <div><p class="kicker">课程同步插件 · v3.1.0（美方 + 中方实时同步版）</p><h2 id="plugin-dl-title">下载通用浏览器插件包</h2></div>`,
   `        <button type="button" class="close" data-close aria-label="关闭插件下载">×</button>`,
   `      </header>`,
   `      <div class="dialog-body">`,
   `        <div id="browser-install-tip" class="browser-install-tip" style="margin-top:0;line-height:1.75;font-size:13.5px;">`,
-  `          <p style="margin:0 0 10px;"><strong>通用压缩包（.zip）· 一次安装长期自动更新</strong>：适用于 Chrome、Edge、Brave、Arc、Firefox 等主流桌面浏览器；安装 v3.0.0 后，界面与识别规则将自动从服务器实时拉取，无需反复重新下载。</p>`,
+  `          <p style="margin:0 0 10px;"><strong>通用压缩包（.zip）· v3.1.0</strong>：支持 KeanWISE（美方）与温肯 PeopleSoft（中方 <code>ps.wku.edu.cn</code>）双系统识别，自动结合 GPAway 入学级数与当前学期校准状态，并支持界面云端热更新。</p>`,
   `          <ol style="margin:0 0 10px;padding-left:1.3em;">`,
   `            <li style="margin-bottom:5px;">点击下方按钮下载 <code>GPAway-课程同步插件.zip</code>，并将其<strong>解压为文件夹</strong>；</li>`,
   `            <li style="margin-bottom:5px;">打开扩展程序管理页（Chrome 地址栏输入 <code>chrome://extensions</code>，Edge 输入 <code>edge://extensions</code>），开启<strong>「开发者模式」</strong>；</li>`,
-  `            <li style="margin-bottom:5px;">点击<strong>「加载已解压的扩展程序」</strong>并选择刚才解压的文件夹即可完成安装（Firefox 可在 <code>about:debugging#/runtime/this-firefox</code> 载入其中的 <code>manifest.json</code>）。</li>`,
+  `            <li style="margin-bottom:5px;">点击<strong>「加载已解压的扩展程序」</strong>并选择刚才解压的文件夹即可完成安装或覆盖升级（Firefox 可在 <code>about:debugging#/runtime/this-firefox</code> 载入其中的 <code>manifest.json</code>）。</li>`,
   `          </ol>`,
-  `          <p style="margin:0;color:var(--ink-secondary);"><strong>使用方式</strong>：先在当前浏览器登录 GPAway（可在「设置 → 学期设置」中调整入学级数），随后前往 KeanWISE 打开课表（Plan &amp; Schedule）或成绩（Grades）页，点击浏览器右上角 GPAway 插件图标即可勾选并实时同步至云端服务器。Safari 暂不支持本地扩展，建议使用 Chrome 或 Edge 完成同步。</p>`,
+  `          <p style="margin:0;color:var(--ink-secondary);"><strong>使用方式</strong>：先在当前浏览器登录 GPAway（可在「设置 → 学期设置」中调整入学级数与当前学期），随后在 KeanWISE 课表/成绩页或温肯中方教务「My Class Schedule」页面点击浏览器右上角 GPAway 插件图标即可勾选并实时同步至云端服务器。</p>`,
   `        </div>`,
   `      </div>`,
   `      <div class="dialog-actions">`,
   `        <button type="button" class="button secondary" data-close>取消</button>`,
-  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=3.0.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
+  `        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=3.1.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载通用插件包 (.zip)</a>`,
   `      </div>`,
   `    </form>`,
   `  </dialog>`
@@ -501,4 +521,4 @@ if (oldDialogRe.test(idx)) {
 }
 fs.writeFileSync(idxPath, idx, 'utf8');
 
-console.log('[keanwise-sync] Built live-updating v3.0.0 ZIP (' + zipBuf.length + 'B) with registration-only onboarding & cohort.');
+console.log('[keanwise-sync] Built v3.1.0 ZIP (' + zipBuf.length + 'B) with user-term calibration & WKU PeopleSoft China sync.');

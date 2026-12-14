@@ -2,14 +2,29 @@
   'use strict';
 
   const FINAL_GRADE_RE = /^(A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|P|S|U|W|AU|CR|NC|IP|I)$/;
-  const SEASON_NAME = { FA: 'Fall', WI: 'Winter', SP: 'Spring', SU: 'Summer' };
+  const CN_GRADE_RE = /^(A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|P|S|U|W|CR|NC|优|良|中|及格|不及格|通过|不通过|合格|不合格|\d{1,3}(\.\d{1,2})?)$/;
+  const SEASON_NAME = { FA: 'Fall', WI: 'Winter', WB: 'Winter', SP: 'Spring', SU: 'Summer' };
   const STATE_PRIORITY = { COMPLETED: 4, IN_PROGRESS: 3, REGISTERED_NOT_STARTED: 2, PLANNED: 1 };
 
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 
+  function termOrder(termStr) {
+    const m = String(termStr || '').match(/\b(20\d{2})\s*(Winter|Spring|Summer|Fall)\b/i);
+    if (!m) return 0;
+    const rank = { winter: 1, spring: 2, summer: 3, fall: 4 }[m[2].toLowerCase()] || 0;
+    return Number(m[1]) * 10 + rank;
+  }
+
   function termFromCode(s) {
-    const m = String(s || '').match(/(20\d{2})(FA|WI|SP|SU)/i);
+    const m = String(s || '').match(/(20\d{2})(FA|WI|WB|SP|SU)/i);
     return m ? m[1] + ' ' + SEASON_NAME[m[2].toUpperCase()] : '';
+  }
+
+  function termFromPeopleSoft(text) {
+    const t = clean(text);
+    const m = t.match(/\b(\d{2})\/(FA|WI|WB|SP|SU)WZ\b/i);
+    if (m) return '20' + m[1] + ' ' + SEASON_NAME[m[2].toUpperCase()];
+    return termFromText(t);
   }
 
   function termFromText(text) {
@@ -18,6 +33,11 @@
     if (m) return m[2] + ' ' + m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase();
     m = t.match(/\b(20\d{2})\s*(Fall|Spring|Summer|Winter)\b/i);
     if (m) return m[1] + ' ' + m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
+    m = t.match(/(20\d{2})\s*年?\s*(秋季|冬季|春季|夏季)/);
+    if (m) {
+      const map = { '秋季': 'Fall', '冬季': 'Winter', '春季': 'Spring', '夏季': 'Summer' };
+      return m[1] + ' ' + map[m[2]];
+    }
     return '';
   }
 
@@ -27,15 +47,26 @@
   }
 
   function parseDateRange(text) {
-    const m = clean(text).match(/(\d{1,2})\/(\d{1,2})\/(20\d{2})\s*(?:-|to|–|—)\s*(\d{1,2})\/(\d{1,2})\/(20\d{2})/i);
-    if (!m) return null;
-    const start = new Date(Number(m[3]), Number(m[1]) - 1, Number(m[2]), 0, 0, 0, 0);
-    const end = new Date(Number(m[6]), Number(m[4]) - 1, Number(m[5]), 23, 59, 59, 999);
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return null;
-    return { start, end };
+    let m = clean(text).match(/(\d{1,2})\/(\d{1,2})\/(20\d{2})\s*(?:-|to|–|—)\s*(\d{1,2})\/(\d{1,2})\/(20\d{2})/i);
+    if (m) {
+      const start = new Date(Number(m[3]), Number(m[1]) - 1, Number(m[2]), 0, 0, 0, 0);
+      const end = new Date(Number(m[6]), Number(m[4]) - 1, Number(m[5]), 23, 59, 59, 999);
+      if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) return { start, end };
+    }
+    m = clean(text).match(/(20\d{2})\/(\d{1,2})\/(\d{1,2})\s*(?:-|to|–|—)\s*(20\d{2})\/(\d{1,2})\/(\d{1,2})/i);
+    if (m) {
+      const start = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
+      const end = new Date(Number(m[4]), Number(m[5]) - 1, Number(m[6]), 23, 59, 59, 999);
+      if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) return { start, end };
+    }
+    return null;
   }
 
-  function isFutureTerm(termStr, now = new Date()) {
+  function isFutureTerm(termStr, now = new Date(), calibratedTerm = null) {
+    if (calibratedTerm && calibratedTerm.ord) {
+      const ord = termOrder(termStr);
+      if (ord) return ord > calibratedTerm.ord;
+    }
     const m = String(termStr || '').match(/\b(20\d{2})\s*(Fall|Spring|Summer|Winter)\b/i);
     if (!m) return false;
     const yr = Number(m[1]);
@@ -50,23 +81,30 @@
     return now < approxStart;
   }
 
-  function classifyByDateRange(range, termStr, now = new Date()) {
+  function classifyRegistered(range, termStr, now = new Date(), calibratedTerm = null) {
+    if (calibratedTerm && calibratedTerm.ord) {
+      const ord = termOrder(termStr);
+      if (ord) return ord > calibratedTerm.ord ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
+    }
     if (range) {
       if (now < range.start) return 'REGISTERED_NOT_STARTED';
       return 'IN_PROGRESS';
     }
-    return isFutureTerm(termStr, now) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
+    return isFutureTerm(termStr, now, calibratedTerm) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
   }
 
-  function addCourse(found, code, term, grade, state, fromTimeline = false) {
+  function addCourse(found, code, term, grade, state, fromTimeline = false, title = '') {
     if (!code) return;
     const normState = grade ? 'COMPLETED' : (state || 'IN_PROGRESS');
     const key = (term || '') + '|' + code;
     const prev = found.get(key);
     if (!prev) {
-      found.set(key, { code, term: term || '', grade: grade || '', state: normState });
+      const entry = { code, term: term || '', grade: grade || '', state: normState };
+      if (title) entry.title = title;
+      found.set(key, entry);
       return;
     }
+    if (title && !prev.title) prev.title = title;
     if (!prev.grade && grade) {
       prev.grade = grade;
       prev.state = 'COMPLETED';
@@ -80,7 +118,9 @@
     }
   }
 
-  /* ---------- Plan & Schedule tab (banner text checked FIRST!) ---------- */
+  /* ========================================================================
+     1. US KeanWISE (Ellucian Colleague Self-Service)
+     ======================================================================== */
   function readBannerLabel(card) {
     const direct = card.querySelector('span[id^="status-banner-"]');
     if (direct && clean(direct.textContent)) return clean(direct.textContent);
@@ -89,16 +129,18 @@
     return '';
   }
 
-  function cardStatus(card, termStr, now = new Date()) {
+  function cardStatus(card, termStr, now = new Date(), calibratedTerm = null) {
     const label = readBannerLabel(card);
     if (/^(dropped|withdrawn|cancel)/i.test(label)) return 'dropped';
     if (/registered\s*,\s*but\s*not\s*started/i.test(label) || /not\s*started/i.test(label)) {
-      return 'REGISTERED_NOT_STARTED';
+      return classifyRegistered(null, termStr, now, calibratedTerm) === 'IN_PROGRESS' && calibratedTerm?.ord
+        ? 'IN_PROGRESS'
+        : 'REGISTERED_NOT_STARTED';
     }
     if (/^completed/i.test(label)) return 'COMPLETED';
     if (/^(registered|enrolled|in progress)/i.test(label)) {
       const range = parseDateRange(card.textContent);
-      return classifyByDateRange(range, termStr, now);
+      return classifyRegistered(range, termStr, now, calibratedTerm);
     }
     if (/^(waitlist|planned|not registered)/i.test(label)) return 'PLANNED';
 
@@ -112,7 +154,7 @@
     if (classes.some(c => /drop|withdraw|cancel/.test(c))) return 'dropped';
     if (classes.some(c => /registered|enrolled|taken|inprogress/.test(c))) {
       const range = parseDateRange(card.textContent);
-      return classifyByDateRange(range, termStr, now);
+      return classifyRegistered(range, termStr, now, calibratedTerm);
     }
     if (classes.some(c => /waitlist|planned|notregistered/.test(c))) return 'PLANNED';
     return 'unknown';
@@ -131,12 +173,12 @@
     return label ? termFromText(label.textContent) : '';
   }
 
-  function readSchedule(found, now = new Date(), rules = null) {
+  function readSchedule(found, now = new Date(), rules = null, calibratedTerm = null) {
     const cards = document.querySelectorAll(rules?.scheduleCardSelector || 'li.schedule-listitem');
     let currentTerm = '';
     cards.forEach(card => {
       const term = scheduleTermFor(card);
-      const status = cardStatus(card, term, now);
+      const status = cardStatus(card, term, now, calibratedTerm);
       if (status !== 'IN_PROGRESS' && status !== 'REGISTERED_NOT_STARTED' && status !== 'PLANNED' && status !== 'COMPLETED') return;
       const title = card.querySelector('.schedule-listitem-header-title');
       const code = codeFromTitle(title ? title.textContent : '');
@@ -147,7 +189,6 @@
     return { cards: cards.length, currentTerm };
   }
 
-  /* ---------- Grades page ---------- */
   function gradeTableHeaderText(table) {
     const labelledBy = table.getAttribute('aria-labelledby');
     if (labelledBy) {
@@ -165,7 +206,7 @@
     return '';
   }
 
-  function readGrades(found, now = new Date(), rules = null) {
+  function readGrades(found, now = new Date(), rules = null, calibratedTerm = null) {
     const tables = document.querySelectorAll(rules?.gradeTableSelector || 'table.student-grade-table, table[id^="student-grade-table"]');
     let rows = 0;
     let currentTerm = '';
@@ -185,19 +226,16 @@
         const g = clean(fgCell?.textContent).toUpperCase();
         const grade = FINAL_GRADE_RE.test(g) && g !== 'IP' && g !== 'I' ? g : '';
         const rowRange = parseDateRange(nameCell.textContent) || termRange;
-        const state = grade ? 'COMPLETED' : classifyByDateRange(rowRange, term, now);
+        const state = grade ? 'COMPLETED' : classifyRegistered(rowRange, term, now, calibratedTerm);
         addCourse(found, code, term, grade, state, false);
         rows++;
-        if (state === 'IN_PROGRESS' && term && rowRange && now >= rowRange.start && now <= rowRange.end) {
-          currentTerm = term;
-        }
+        if (state === 'IN_PROGRESS' && term && !currentTerm) currentTerm = term;
       });
     });
     return { tables: tables.length, rows, currentTerm };
   }
 
-  /* ---------- Timeline tab (exact div.dp-coursebubble matching!) ---------- */
-  function readTimeline(found, now = new Date(), rules = null) {
+  function readTimeline(found, now = new Date(), rules = null, calibratedTerm = null) {
     const terms = document.querySelectorAll(rules?.timelineTermSelector || 'li.dp-termouter');
     let count = 0;
     let currentTerm = '';
@@ -226,7 +264,7 @@
         }
         const isRegistered = /[✓✔]/.test(gradeDisplay) || bubble.classList.contains('dp-coursebubble-complete') || Boolean(bubble.querySelector('section.dp-completedcoursetable'));
         if (isRegistered) {
-          const state = isFutureTerm(term, now) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
+          const state = isFutureTerm(term, now, calibratedTerm) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
           addCourse(found, code, term, '', state, true);
           if (state === 'IN_PROGRESS' && term && !currentTerm) currentTerm = term;
           count++;
@@ -239,14 +277,14 @@
     return { terms: terms.length, count, currentTerm };
   }
 
-  function extractUSRegisteredCourses(now = new Date(), rules = null) {
+  function extractUSRegisteredCourses(now = new Date(), rules = null, calibratedTerm = null) {
     const found = new Map();
-    const schedule = readSchedule(found, now, rules);
-    const grades = readGrades(found, now, rules);
-    const timeline = readTimeline(found, now, rules);
+    const schedule = readSchedule(found, now, rules, calibratedTerm);
+    const grades = readGrades(found, now, rules, calibratedTerm);
+    const timeline = readTimeline(found, now, rules, calibratedTerm);
     const recognized = schedule.cards > 0 || grades.tables > 0 || timeline.terms > 0;
     const courses = Array.from(found.values());
-    const currentTerm = schedule.currentTerm || grades.currentTerm || timeline.currentTerm || '';
+    const currentTerm = (calibratedTerm && calibratedTerm.label) || schedule.currentTerm || grades.currentTerm || timeline.currentTerm || '';
     const counts = {
       completed: courses.filter(c => c.state === 'COMPLETED').length,
       inProgress: courses.filter(c => c.state === 'IN_PROGRESS').length,
@@ -263,8 +301,165 @@
     };
   }
 
-  function extractChinaCourses() {
-    return { mode: 'CHINA', recognized: false, currentTerm: '', counts: {}, stats: {}, courses: [] };
+  /* ========================================================================
+     2. WKU Chinese Core Curriculum (Oracle PeopleSoft: ps.wku.edu.cn:7777)
+     ======================================================================== */
+  function getPeopleSoftDocs() {
+    const docs = [document];
+    const mainFrame = document.getElementById('ptifrmtgtframe') || document.querySelector('iframe[name="TargetContent"]');
+    if (mainFrame) {
+      try {
+        if (mainFrame.contentDocument) docs.push(mainFrame.contentDocument);
+      } catch {}
+    }
+    document.querySelectorAll('iframe').forEach(fr => {
+      try {
+        if (fr.contentDocument && !docs.includes(fr.contentDocument)) docs.push(fr.contentDocument);
+      } catch {}
+    });
+    return docs;
+  }
+
+  function parsePsCourseHeader(raw) {
+    const txt = clean(raw);
+    const m = txt.match(/^([A-Z]{2,5})\s*(\d{4}[A-Z]?)\s*[-–—:]\s*(.+)$/i);
+    if (m) return { code: m[1].toUpperCase() + ' ' + m[2].toUpperCase(), title: clean(m[3]) };
+    const code = codeFromTitle(txt);
+    return { code, title: txt };
+  }
+
+  function extractChinaCourses(now = new Date(), _rules = null, calibratedTerm = null) {
+    const docs = getPeopleSoftDocs();
+    const found = new Map();
+    let recognized = false;
+    let isCccReport = false;
+    let detectedTerm = '';
+
+    for (const doc of docs) {
+      const bodyText = clean(doc.body?.innerText || '');
+      const pageTerm = termFromPeopleSoft(bodyText);
+      if (pageTerm && !detectedTerm) detectedTerm = pageTerm;
+
+      // Parser A: My Class Schedule (div[id^="win0divDERIVED_REGFRM1_DESCR20$"])
+      const schedCards = doc.querySelectorAll('div[id^="win0divDERIVED_REGFRM1_DESCR20$"]');
+      if (schedCards.length) {
+        recognized = true;
+        schedCards.forEach(card => {
+          const idxMatch = card.id.match(/\$(\d+)$/);
+          const idx = idxMatch ? idxMatch[1] : '';
+          const headerCell = card.querySelector('td.PAGROUPDIVIDER');
+          if (!headerCell) return;
+          const { code, title } = parsePsCourseHeader(headerCell.textContent);
+          if (!code) return;
+
+          const statusEl = idx !== '' ? doc.getElementById('STATUS$' + idx) : card.querySelector('[id^="STATUS$"]');
+          const statusTxt = clean(statusEl?.textContent);
+          if (/drop|withdraw|cancel|退课/i.test(statusTxt)) return;
+
+          let grade = '';
+          const recvTable = idx !== '' ? doc.getElementById('SSR_DUMMY_RECVW$scroll$' + idx) : card.querySelector('table[id^="SSR_DUMMY_RECVW$scroll$"]');
+          if (recvTable) {
+            const cells = recvTable.querySelectorAll('tr[id^="trSSR_DUMMY_RECVW$"] td.PSLEVEL3GRIDROW');
+            if (cells.length >= 4) {
+              const g = clean(cells[3].textContent).toUpperCase();
+              if (g && g !== '-' && CN_GRADE_RE.test(g)) grade = g;
+            }
+          }
+
+          const datesEl = idx !== '' ? doc.getElementById('MTG_DATES$' + idx) : card.querySelector('[id^="MTG_DATES$"]');
+          const range = parseDateRange(datesEl?.textContent || '');
+          const term = pageTerm || detectedTerm;
+
+          let state = 'IN_PROGRESS';
+          if (grade) {
+            state = 'COMPLETED';
+          } else if (/wait|plan|候补|计划/i.test(statusTxt)) {
+            state = 'PLANNED';
+          } else {
+            state = classifyRegistered(range, term, now, calibratedTerm);
+          }
+          addCourse(found, code, term, grade, state, false, title);
+        });
+      }
+
+      // Parser B: View Advisement Report of CCC (tr[id^="trSAA_ACRSE_VW$"])
+      const cccRows = doc.querySelectorAll('tr[id^="trSAA_ACRSE_VW$"]');
+      if (cccRows.length || /Chinese Curriculum Advisement/i.test(bodyText)) {
+        recognized = true;
+        isCccReport = true;
+        cccRows.forEach(tr => {
+          const nameDiv = tr.querySelector('div[id^="win0divCRSE_NAME$"]');
+          const idxMatch = nameDiv?.id.match(/\$(\d+)$/);
+          if (!idxMatch) return;
+          const idx = idxMatch[1];
+
+          const rawCode = clean(nameDiv.textContent);
+          const code = codeFromTitle(rawCode);
+          if (!code) return;
+
+          const title = clean(doc.getElementById('CRSE_DESCR$' + idx)?.textContent || '');
+          const whenTxt = clean(doc.getElementById('CRSE_WHEN$' + idx)?.textContent || '');
+          const term = termFromPeopleSoft(whenTxt);
+          const rawGrade = clean(doc.getElementById('SAA_ACRSE_AVLVW_CRSE_GRADE_OFF$' + idx)?.textContent || '').toUpperCase();
+          const grade = (rawGrade && rawGrade !== '-' && CN_GRADE_RE.test(rawGrade)) ? rawGrade : '';
+
+          const statDiv = doc.getElementById('win0divCRSE_STAT$' + idx);
+          const statImg = statDiv?.querySelector('img');
+          const statHint = ((statImg?.getAttribute('alt') || '') + ' ' + (statImg?.getAttribute('src') || '') + ' ' + clean(statDiv?.textContent)).toLowerCase();
+
+          let state = '';
+          if (grade || /taken|credit_taken/.test(statHint)) {
+            state = 'COMPLETED';
+          } else if (/in\s*progress|course_enrolled/.test(statHint)) {
+            state = classifyRegistered(null, term, now, calibratedTerm);
+          } else if (/planned|course_planned/.test(statHint)) {
+            state = 'PLANNED';
+          }
+          if (!state) return; // Ignore untaken catalog options
+          addCourse(found, code, term, grade, state, false, title);
+        });
+      }
+
+      // Parser C: PeopleSoft View My Grades / Course History (tr[id^="trTERM_CLASSES$"], tr[id^="trCRSE_HIST$"])
+      const histRows = doc.querySelectorAll('tr[id^="trTERM_CLASSES$"], tr[id^="trCRSE_HIST$"]');
+      if (histRows.length) {
+        recognized = true;
+        histRows.forEach(tr => {
+          const cells = Array.from(tr.querySelectorAll('td')).map(td => clean(td.textContent));
+          if (cells.length < 3) return;
+          const codeCell = cells.find(c => codeFromTitle(c));
+          const code = codeFromTitle(codeCell || '');
+          if (!code) return;
+          const title = cells[1] && !codeFromTitle(cells[1]) ? cells[1] : '';
+          const term = termFromPeopleSoft(cells.join(' ')) || pageTerm;
+          const gradeCell = tr.querySelector('[id*="CRSE_GRADE_OFF" i]');
+          const g = clean(gradeCell?.textContent || '').toUpperCase();
+          const grade = (g && g !== '-' && CN_GRADE_RE.test(g)) ? g : '';
+          const statusImg = tr.querySelector('img[alt]');
+          const alt = (statusImg?.getAttribute('alt') || '').toLowerCase();
+          let state = grade ? 'COMPLETED' : (/plan/.test(alt) ? 'PLANNED' : classifyRegistered(null, term, now, calibratedTerm));
+          addCourse(found, code, term, grade, state, false, title);
+        });
+      }
+    }
+
+    const courses = Array.from(found.values());
+    const currentTerm = (calibratedTerm && calibratedTerm.label) || detectedTerm || '';
+    const counts = {
+      completed: courses.filter(c => c.state === 'COMPLETED').length,
+      inProgress: courses.filter(c => c.state === 'IN_PROGRESS').length,
+      notStarted: courses.filter(c => c.state === 'REGISTERED_NOT_STARTED').length,
+      planned: courses.filter(c => c.state === 'PLANNED').length
+    };
+    return {
+      mode: 'CHINA',
+      recognized,
+      isCccReport,
+      currentTerm,
+      counts,
+      stats: { docs: docs.length },
+      courses
+    };
   }
 
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
@@ -272,7 +467,11 @@
       if (msg && msg.type === 'KEANWISE_EXTRACT') {
         try {
           const isWkuChina = /wku\.edu\.cn/i.test(location.hostname);
-          sendResponse({ ok: true, data: isWkuChina ? extractChinaCourses() : extractUSRegisteredCourses(new Date(), msg.rules || null) });
+          const calibratedTerm = msg.calibratedTerm || null;
+          const data = isWkuChina
+            ? extractChinaCourses(new Date(), msg.rules || null, calibratedTerm)
+            : extractUSRegisteredCourses(new Date(), msg.rules || null, calibratedTerm);
+          sendResponse({ ok: true, data });
         } catch (err) {
           sendResponse({ ok: false, error: String(err?.message || err) });
         }
@@ -281,5 +480,8 @@
     });
   }
 
-  if (typeof window !== 'undefined') window.__gpawayExtractUS = extractUSRegisteredCourses;
+  if (typeof window !== 'undefined') {
+    window.__gpawayExtractUS = extractUSRegisteredCourses;
+    window.__gpawayExtractChina = extractChinaCourses;
+  }
 })();
