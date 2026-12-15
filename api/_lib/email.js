@@ -1,4 +1,4 @@
-const { createHash, createHmac, timingSafeEqual } = require('node:crypto');
+const { createHash, createHmac, randomUUID, timingSafeEqual } = require('node:crypto');
 const { supabaseRest } = require('./supabase');
 
 const FROM_NO_REPLY = 'GPAway <no-reply@gpaway.cn>';
@@ -7,6 +7,14 @@ const FROM_PRIVACY = 'GPAway 隐私事务 <privacy@gpaway.cn>';
 
 const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
 const DEFAULT_SECURITY_NOTE = 'GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。';
+
+const ALIYUN_DM_ENDPOINTS = {
+  'cn-hangzhou': 'https://dm.aliyuncs.com/',
+  'ap-southeast-1': 'https://dm.ap-southeast-1.aliyuncs.com/',
+  'ap-southeast-2': 'https://dm.ap-southeast-2.aliyuncs.com/',
+  'us-east-1': 'https://dm.us-east-1.aliyuncs.com/',
+  'eu-central-1': 'https://dm.eu-central-1.aliyuncs.com/'
+};
 
 function getAppealTokenSecret() {
   return process.env.GPAWAY_SUSPENDED_CODE_SECRET || process.env.GPAWAY_ADMIN_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -75,6 +83,100 @@ function escapeHtml(value) {
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
+}
+
+function aliyunPercentEncode(value) {
+  return encodeURIComponent(String(value ?? ''))
+    .replace(/!/g, '%21')
+    .replace(/'/g, '%27')
+    .replace(/\(/g, '%28')
+    .replace(/\)/g, '%29')
+    .replace(/\*/g, '%2A');
+}
+
+function parseFromHeader(fromHeader) {
+  const raw = String(fromHeader || FROM_NO_REPLY).trim();
+  const match = raw.match(/^(.*?)\s*<([^>]+)>$/);
+  if (match) {
+    return {
+      alias: match[1].trim().replace(/^["']|["']$/g, '') || 'GPAway',
+      address: match[2].trim().toLowerCase()
+    };
+  }
+  return { alias: 'GPAway', address: raw.toLowerCase() };
+}
+
+function isNoReplyAddress(fromHeader) {
+  const { address } = parseFromHeader(fromHeader);
+  const configured = String(process.env.GPAWAY_ALIYUN_DM_FROM_ADDRESS || 'no-reply@gpaway.cn').trim().toLowerCase();
+  return address === 'no-reply@gpaway.cn' || address === configured;
+}
+
+/**
+ * 通过阿里云邮件推送（DirectMail SingleSendMail RPC v2015-11-23）发送自动化事务邮件。
+ * 所有自动化邮件统一经由阿里云 no-reply@gpaway.cn 投递，不再经由 Resend 发送。
+ */
+async function sendViaAliyunDirectMail({ to, from = FROM_NO_REPLY, replyTo, subject, html, text }) {
+  const accessKeyId = process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_ID || '';
+  const accessKeySecret = process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_SECRET || '';
+  if (!accessKeyId || !accessKeySecret) {
+    throw new Error('Missing Aliyun DirectMail credentials');
+  }
+  const region = (process.env.GPAWAY_ALIYUN_DM_REGION || 'cn-hangzhou').trim();
+  const endpoint = ALIYUN_DM_ENDPOINTS[region] || ALIYUN_DM_ENDPOINTS['cn-hangzhou'];
+  const parsedFrom = parseFromHeader(from);
+  const accountName = (process.env.GPAWAY_ALIYUN_DM_FROM_ADDRESS || parsedFrom.address || 'no-reply@gpaway.cn').trim().toLowerCase();
+
+  const params = {
+    AccessKeyId: accessKeyId,
+    AccountName: accountName,
+    Action: 'SingleSendMail',
+    AddressType: '1',
+    Format: 'JSON',
+    FromAlias: parsedFrom.alias || 'GPAway',
+    ReplyToAddress: replyTo === false ? 'false' : 'true',
+    SignatureMethod: 'HMAC-SHA1',
+    SignatureNonce: randomUUID().replaceAll('-', ''),
+    SignatureVersion: '1.0',
+    Subject: String(subject || ''),
+    Timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    ToAddress: Array.isArray(to) ? to.join(',') : String(to || ''),
+    Version: '2015-11-23'
+  };
+  if (html) params.HtmlBody = String(html);
+  if (text) params.TextBody = String(text);
+  if (typeof replyTo === 'string' && replyTo.includes('@')) {
+    params.ReplyAddress = replyTo.trim();
+  }
+
+  const canonical = Object.keys(params)
+    .sort()
+    .map(key => `${aliyunPercentEncode(key)}=${aliyunPercentEncode(params[key])}`)
+    .join('&');
+  const stringToSign = `POST&%2F&${aliyunPercentEncode(canonical)}`;
+  const signature = createHmac('sha1', `${accessKeySecret}&`).update(stringToSign).digest('base64');
+  const body = `Signature=${aliyunPercentEncode(signature)}&${canonical}`;
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8' },
+    body,
+    signal: AbortSignal.timeout(10000)
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.Message || data.Code || `Aliyun DirectMail HTTP ${res.status}`);
+    err.status = res.status;
+    err.code = data.Code || null;
+    throw err;
+  }
+  return {
+    id: data.EnvId || data.RequestId || null,
+    envId: data.EnvId || null,
+    requestId: data.RequestId || null,
+    provider: 'aliyun-dm'
+  };
 }
 
 function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
@@ -402,8 +504,9 @@ async function resolveTemplate(env, eventType) {
 }
 
 async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}, replyTo }) {
-  const mailKey = process.env.GPAWAY_RESEND_API_KEY;
-  if (!mailKey || !to) return { sent: false, skipped: false, error: 'Missing email configuration' };
+  if (!process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_ID || !process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_SECRET || !to) {
+    return { sent: false, skipped: false, error: 'Missing Aliyun DirectMail configuration' };
+  }
 
   const recipientHash = createHash('sha256').update(String(to).trim().toLowerCase()).digest('hex');
 
@@ -426,7 +529,7 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
         }
       }
     } catch {
-      // Proceed with Resend Idempotency-Key
+      // Proceed with sending
     }
   }
 
@@ -439,45 +542,40 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
   const subject = renderTemplateString(tpl.subject, mergedVars);
   const html = renderTemplateString(tpl.html_body, mergedVars);
 
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + mailKey,
-      'Content-Type': 'application/json',
-      ...(eventKey ? { 'Idempotency-Key': eventKey.slice(0, 250) } : {})
-    },
-    body: JSON.stringify({
+  try {
+    const data = await sendViaAliyunDirectMail({
+      to,
       from: tpl.from_address || FROM_NO_REPLY,
-      to: [to],
-      ...(replyTo ? { reply_to: replyTo } : {}),
+      replyTo,
       subject,
       html
-    }),
-    signal: AbortSignal.timeout(10000)
-  });
-
-  if (!res.ok) {
+    });
+    if (env && eventKey) {
+      await supabaseRest(env, `/rest/v1/gpaway_email_events?event_key=eq.${encodeURIComponent(eventKey)}`, {
+        method: 'PATCH',
+        body: { status: 'sent', resend_id: data.id || null }
+      }).catch(() => {});
+    }
+    return { sent: true, skipped: false, id: data.id || null, provider: 'aliyun-dm' };
+  } catch (err) {
     if (env && eventKey) {
       await supabaseRest(env, `/rest/v1/gpaway_email_events?event_key=eq.${encodeURIComponent(eventKey)}`, {
         method: 'DELETE'
       }).catch(() => {});
     }
-    return { sent: false, skipped: false, status: res.status };
+    return { sent: false, skipped: false, status: err?.status || 502, error: err?.message || 'Aliyun DirectMail send failed' };
   }
-
-  const data = await res.json().catch(() => ({}));
-  if (env && eventKey) {
-    await supabaseRest(env, `/rest/v1/gpaway_email_events?event_key=eq.${encodeURIComponent(eventKey)}`, {
-      method: 'PATCH',
-      body: { status: 'sent', resend_id: data.id || null }
-    }).catch(() => {});
-  }
-  return { sent: true, skipped: false, id: data.id || null };
 }
 
 async function sendRawTransactionalEmail({ to, from = FROM_NO_REPLY, replyTo, subject, html, text }) {
-  const mailKey = process.env.GPAWAY_RESEND_API_KEY;
-  if (!mailKey) throw new Error('Missing GPAWAY_RESEND_API_KEY');
+  // 全部自动化 no-reply@gpaway.cn 事务邮件统一走阿里云邮件推送，彻底停用 Resend 的 no-reply@gpaway.cn 发送。
+  if (isNoReplyAddress(from)) {
+    return sendViaAliyunDirectMail({ to, from, replyTo, subject, html, text });
+  }
+
+  // 非自动化发信地址（如 support@gpaway.cn / privacy@gpaway.cn 人工回复）仍保留走 Resend 收件箱通道。
+  const mailKey = process.env.GPAWAY_RESEND_INBOX_API_KEY || process.env.GPAWAY_RESEND_API_KEY;
+  if (!mailKey) throw new Error('Missing Resend inbox API key');
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -512,6 +610,7 @@ module.exports = {
   renderDeleteAccountCodeEmail,
   renderAdminAuthorizeCodeEmail,
   renderTemplateString,
+  sendViaAliyunDirectMail,
   sendAutomatedEmail,
   sendRawTransactionalEmail
 };
