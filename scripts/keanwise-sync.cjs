@@ -105,26 +105,10 @@ const nl = lga.includes('\r\n') ? '\r\n' : '\n';
 lga = lga.replace(/const PLUGIN_CRX_B64 = '[^']+';/, `const PLUGIN_CRX_B64 = '';`);
 lga = lga.replace(/const PLUGIN_XPI_B64 = '[^']+';/, `const PLUGIN_XPI_B64 = '';`);
 
-// Show "你是多少级" immediately in 创建账号 tab & enforce before continuing/registering
-lga = replaceIfPresent(
-  lga,
-  `    const confirmReveal = document.getElementById('auth-confirm-reveal');`,
-  `    const confirmReveal = document.getElementById('auth-confirm-reveal');${nl}    const cohortReveal = document.getElementById('auth-cohort-reveal');${nl}    const cohortSelect = document.getElementById('auth-cohort');`
-);
-lga = replaceIfPresent(
-  lga,
-  `      setAuthReveal(confirmReveal, mode === 'register');`,
-  `      if (mode === 'register' && cohortSelect && !cohortSelect.value) {${nl}        showError('请选择你是多少级（入学年份）。');${nl}        cohortSelect.focus();${nl}        return;${nl}      }${nl}      setAuthReveal(confirmReveal, mode === 'register');${nl}      if (cohortReveal) setAuthReveal(cohortReveal, mode === 'register');`
-);
-lga = replaceIfPresent(
-  lga,
-  `      setAuthReveal(confirmReveal, false);`,
-  `      setAuthReveal(confirmReveal, false);${nl}      if (cohortReveal) setAuthReveal(cohortReveal, registering);${nl}      if (cohortSelect && !registering) cohortSelect.value = '';`
-);
 lga = replaceIfPresent(
   lga,
   `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }`,
-  `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }${nl}      if (mode === 'register' && cohortSelect) {${nl}        const cy = parseInt(cohortSelect.value, 10);${nl}        if (!cy || cy < 2018 || cy > 2035) {${nl}          showError('请选择你是多少级（入学年份）。');${nl}          cohortSelect.focus();${nl}          return;${nl}        }${nl}        try {${nl}          localStorage.setItem('gpaway.pendingCohortYear', String(cy));${nl}          sessionStorage.setItem('gpaway.justRegistered', '1');${nl}        } catch {}${nl}      }`
+  `      if (mode === 'register' && (passInput.value.length < 8 || passInput.value !== confirmInput.value)) {${nl}        showError('密码至少需要 8 个字符，且两次输入须一致。');${nl}        return;${nl}      }${nl}      if (mode === 'register') {${nl}        try { sessionStorage.setItem('gpaway.justRegistered', '1'); } catch {}${nl}      }`
 );
 
 // Only trigger onboarding-dialog ("设置学业计划") for newly registered accounts (never re-pop on old accounts)
@@ -137,12 +121,12 @@ lga = replaceIfPresent(
 lga = replaceIfPresent(
   lga,
   `        document.getElementById('onboarding-error').hidden = true;`,
-  `        const obCohort = document.getElementById('onboarding-cohort');${nl}        if (obCohort) {${nl}          let preset = window.__gpawayGetEnrollmentYear?.() || null;${nl}          if (!preset) {${nl}            try { preset = parseInt(localStorage.getItem('gpaway.pendingCohortYear') || '', 10) || null; } catch {}${nl}          }${nl}          obCohort.value = (preset && preset >= 2018 && preset <= 2035) ? String(preset) : '';${nl}        }${nl}        document.getElementById('onboarding-error').hidden = true;`
+  `        const obCohort = document.getElementById('onboarding-cohort');${nl}        if (obCohort) {${nl}          const preset = window.__gpawayGetEnrollmentYear?.();${nl}          obCohort.value = (preset && preset >= 2018 && preset <= 2035) ? String(preset) : '';${nl}        }${nl}        document.getElementById('onboarding-error').hidden = true;`
 );
 lga = replaceIfPresent(
   lga,
   `      const termKey = yr + '-' + sn;${nl}      const major = window.__gpawayNeedsMajor()${nl}        ? document.getElementById('onboarding-major').value : window.__gpawayGetMajor();${nl}      try {${nl}        window.__gpawayCompleteSetup(termKey, major);`,
-  `      const termKey = yr + '-' + sn;${nl}      const obCohortEl = document.getElementById('onboarding-cohort');${nl}      const obCohortYear = obCohortEl ? parseInt(obCohortEl.value, 10) : null;${nl}      if (obCohortEl && (!obCohortYear || obCohortYear < 2018 || obCohortYear > 2035)) {${nl}        const feedback = document.getElementById('onboarding-error');${nl}        feedback.textContent = '请选择你的入学级数（如 2026 级）。';${nl}        feedback.hidden = false;${nl}        obCohortEl.focus();${nl}        return;${nl}      }${nl}      const major = window.__gpawayNeedsMajor()${nl}        ? document.getElementById('onboarding-major').value : window.__gpawayGetMajor();${nl}      try {${nl}        if (obCohortYear) window.__gpawaySetEnrollmentYear?.(obCohortYear);${nl}        window.__gpawayCompleteSetup(termKey, major);${nl}        try {${nl}          localStorage.removeItem('gpaway.pendingCohortYear');${nl}          sessionStorage.removeItem('gpaway.justRegistered');${nl}        } catch {}`
+  `      const termKey = yr + '-' + sn;${nl}      const obCohortEl = document.getElementById('onboarding-cohort');${nl}      const obCohortYear = obCohortEl ? parseInt(obCohortEl.value, 10) : null;${nl}      if (obCohortEl && (!obCohortYear || obCohortYear < 2018 || obCohortYear > 2035)) {${nl}        const feedback = document.getElementById('onboarding-error');${nl}        feedback.textContent = '请选择你的入学级数（如 2026 级）。';${nl}        feedback.hidden = false;${nl}        obCohortEl.focus();${nl}        return;${nl}      }${nl}      const major = window.__gpawayNeedsMajor()${nl}        ? document.getElementById('onboarding-major').value : window.__gpawayGetMajor();${nl}      try {${nl}        if (obCohortYear) window.__gpawaySetEnrollmentYear?.(obCohortYear);${nl}        window.__gpawayCompleteSetup(termKey, major);${nl}        try {${nl}          sessionStorage.removeItem('gpaway.justRegistered');${nl}        } catch {}`
 );
 lga = replaceIfPresent(
   lga,
@@ -437,32 +421,6 @@ core = replaceIfPresent(
   `    render()${cnl}` +
   `    return true${cnl}` +
   `  }${cnl}` +
-  `  const syncEnrollmentYearControl = () => {${cnl}` +
-  `    try {${cnl}` +
-  `      const pending = parseInt(localStorage.getItem('gpaway.pendingCohortYear') || '', 10)${cnl}` +
-  `      if (Number.isFinite(pending) && pending >= 2018 && pending <= 2035 && !data.enrollmentYear) {${cnl}` +
-  `        data.enrollmentYear = pending${cnl}` +
-  `        saveData(data)${cnl}` +
-  `        localStorage.removeItem('gpaway.pendingCohortYear')${cnl}` +
-  `      }${cnl}` +
-  `    } catch {}${cnl}` +
-  `    const sel = document.getElementById('enrollment-year-select')${cnl}` +
-  `    if (sel) {${cnl}` +
-  `      sel.value = data.enrollmentYear ? String(data.enrollmentYear) : ''${cnl}` +
-  `      if (!sel.dataset.boundCohort) {${cnl}` +
-  `        sel.dataset.boundCohort = '1'${cnl}` +
-  `        sel.addEventListener('change', () => {${cnl}` +
-  `          const v = parseInt(sel.value, 10)${cnl}` +
-  `          if (Number.isFinite(v) && v >= 2018 && v <= 2035) {${cnl}` +
-  `            data.enrollmentYear = v${cnl}` +
-  `            saveData(data)${cnl}` +
-  `            render()${cnl}` +
-  `            window.__gpawayAnnounce?.('已将入学级数设为 ' + v + ' 级')${cnl}` +
-  `          }${cnl}` +
-  `        })${cnl}` +
-  `      }${cnl}` +
-  `    }${cnl}` +
-  `  }${cnl}` +
   `  window.__gpawaySyncKeanwise = (items, cohortYear = null, detectedCurrentTerm = null) => {`
 );
 core = replaceIfPresent(
@@ -485,49 +443,12 @@ core = replaceIfPresent(
   `    if (latestTermKey) {${cnl}      if (!data.currentTerm && latestInProgressKey) data.currentTerm = latestInProgressKey${cnl}      else if (!data.currentTerm) data.currentTerm = latestTermKey${cnl}      registrationTerm = latestTermKey${cnl}    }`,
   `    let explicitCurrentKey = null${cnl}    if (detectedCurrentTerm && typeof data.enrollmentYear === 'number') {${cnl}      const cpt = parseKeanwiseTerm(detectedCurrentTerm)${cnl}      if (cpt) explicitCurrentKey = Math.max(0, Math.min(3, cpt.acadYear - data.enrollmentYear)) + '-' + cpt.season${cnl}    }${cnl}    if (explicitCurrentKey) {${cnl}      if (!data.currentTerm) data.currentTerm = explicitCurrentKey${cnl}      registrationTerm = explicitCurrentKey${cnl}    } else if (latestInProgressKey) {${cnl}      if (!data.currentTerm) data.currentTerm = latestInProgressKey${cnl}      registrationTerm = latestInProgressKey${cnl}    } else if (latestTermKey) {${cnl}      if (!data.currentTerm) data.currentTerm = latestTermKey${cnl}      registrationTerm = latestTermKey${cnl}    }`
 );
-core = replaceIfPresent(
-  core,
-  `  render()${cnl}  if (window.__gpawayActiveAccount) {`,
-  `  render()${cnl}  syncEnrollmentYearControl()${cnl}  if (window.__gpawayActiveAccount) {`
-);
 fs.writeFileSync(corePath, core, 'utf8');
 
 // 3. Patch index.html
 const idxPath = path.join(root, 'index.html');
 let idx = fs.readFileSync(idxPath, 'utf8');
 const inl = idx.includes('\r\n') ? '\r\n' : '\n';
-
-if (!idx.includes('id="auth-cohort-reveal"')) {
-  idx = replaceIfPresent(
-    idx,
-    `          <div id="auth-pass-reveal" class="auth-reveal is-collapsed" inert>`,
-    [
-      `          <div id="auth-cohort-reveal" class="auth-reveal is-collapsed" inert>`,
-      `            <div class="auth-reveal-inner">`,
-      `              <label class="auth-field">`,
-      `                <span>你是多少级</span>`,
-      `                <select id="auth-cohort" style="width:100%;height:44px;border-radius:14px;padding:0 14px;border:1px solid rgba(46,48,54,0.14);background:rgba(255,255,255,0.85);font-size:0.95rem;color:var(--ink-strong,#1e2026);">`,
-      `                  <option value="">请选择你的入学年份（如 2026 级）</option>`,
-      `                  <option value="2020">2020 级</option>`,
-      `                  <option value="2021">2021 级</option>`,
-      `                  <option value="2022">2022 级</option>`,
-      `                  <option value="2023">2023 级</option>`,
-      `                  <option value="2024">2024 级</option>`,
-      `                  <option value="2025">2025 级</option>`,
-      `                  <option value="2026">2026 级</option>`,
-      `                  <option value="2027">2027 级</option>`,
-      `                  <option value="2028">2028 级</option>`,
-      `                  <option value="2029">2029 级</option>`,
-      `                  <option value="2030">2030 级</option>`,
-      `                </select>`,
-      `              </label>`,
-      `            </div>`,
-      `          </div>`,
-      ``,
-      `          <div id="auth-pass-reveal" class="auth-reveal is-collapsed" inert>`
-    ].join(inl)
-  );
-}
 
 if (!idx.includes('id="onboarding-cohort"')) {
   idx = replaceIfPresent(
@@ -556,35 +477,6 @@ if (!idx.includes('id="onboarding-cohort"')) {
       `            </select>`,
       `          </label>`,
       `          <label style="margin-top:12px">当前年级`
-    ].join(inl)
-  );
-}
-
-if (!idx.includes('id="enrollment-year-select"')) {
-  idx = replaceIfPresent(
-    idx,
-    `          <section class="card settings-card">${inl}            <h3>美方当前学期</h3>`,
-    [
-      `          <section class="card settings-card">`,
-      `            <h3>入学级数</h3>`,
-      `            <p class="muted" style="font-size:13.5px;margin:4px 0 10px">用于将 KeanWISE 与温肯中方教务系统的学期自动对应并校准在读/未开课状态，浏览器同步插件将直接读取此级数与当前学期。</p>`,
-      `            <select id="enrollment-year-select" aria-label="入学级数" style="width:100%;max-width:260px;height:42px;border-radius:12px;padding:0 12px;">`,
-      `              <option value="">请选择入学级数</option>`,
-      `              <option value="2020">2020 级</option>`,
-      `              <option value="2021">2021 级</option>`,
-      `              <option value="2022">2022 级</option>`,
-      `              <option value="2023">2023 级</option>`,
-      `              <option value="2024">2024 级</option>`,
-      `              <option value="2025">2025 级</option>`,
-      `              <option value="2026">2026 级</option>`,
-      `              <option value="2027">2027 级</option>`,
-      `              <option value="2028">2028 级</option>`,
-      `              <option value="2029">2029 级</option>`,
-      `              <option value="2030">2030 级</option>`,
-      `            </select>`,
-      `          </section>`,
-      `          <section class="card settings-card">`,
-      `            <h3>美方当前学期</h3>`
     ].join(inl)
   );
 }
