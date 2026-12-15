@@ -444,7 +444,7 @@ const legalTables = legalTableSource.replace(/<div class="terms-table-wrap"><tab
 writeFileSync('terms.html', legalTables);
 
 const legalTableCss = `
-.terms-table-wrap[data-columns] {
+.terms-table-wrap {
   container: legal-table / inline-size;
   margin: 1rem 0 1.35rem;
   max-inline-size: 100%;
@@ -453,7 +453,7 @@ const legalTableCss = `
   border-radius: 14px;
   background: rgba(255, 255, 255, .5);
 }
-.terms-table-wrap[data-columns] > .terms-table {
+.terms-table-wrap > .terms-table {
   width: 100%;
   min-width: 0;
   margin: 0;
@@ -462,7 +462,7 @@ const legalTableCss = `
   border-spacing: 0;
   font-size: .94rem;
 }
-.terms-table-wrap[data-columns] > .terms-table :is(th, td) {
+.terms-table-wrap > .terms-table :is(th, td) {
   padding: 13px 16px;
   text-align: start;
   vertical-align: top;
@@ -470,49 +470,56 @@ const legalTableCss = `
   overflow-wrap: anywhere;
   border: 0;
 }
-.terms-table-wrap[data-columns] > .terms-table thead th {
+.terms-table-wrap > .terms-table thead th {
   background: rgba(29, 52, 82, .07);
   border-bottom: 1px solid rgba(35, 44, 60, .17);
   color: #222a36;
   font-weight: 700;
 }
-.terms-table-wrap[data-columns] > .terms-table tbody tr + tr > td {
+.terms-table-wrap > .terms-table tbody tr + tr > td {
   border-top: 1px solid rgba(35, 44, 60, .12);
 }
-.terms-table-wrap[data-columns] > .terms-table tbody td:first-child {
+.terms-table-wrap > .terms-table tbody td:first-child {
   color: #252d39;
   font-weight: 700;
 }
-.terms-table-wrap[data-columns="3"] > .terms-table th:first-child { width: 26%; }
-.terms-table-wrap[data-columns="3"] > .terms-table th:nth-child(2) { width: 46%; }
-.terms-table-wrap[data-columns="2"] > .terms-table th:first-child { width: 34%; }
+.terms-table-wrap > .terms-table th:first-child:nth-last-child(2) { width: 34%; }
+.terms-table-wrap > .terms-table th:first-child:nth-last-child(3) { width: 26%; }
+.terms-table-wrap > .terms-table th:first-child:nth-last-child(3) + th { width: 46%; }
+.terms-table-wrap > .terms-table th:first-child:nth-last-child(4) { width: 18%; }
+.terms-table-wrap > .terms-table th:first-child:nth-last-child(4) + th { width: 32%; }
+@container legal-table (min-width: 591px) {
+  .terms-table-wrap > .terms-table tr > :is(th, td) + :is(th, td) {
+    border-inline-start: 1px solid rgba(35, 44, 60, .15);
+  }
+}
 
 @container legal-table (max-width: 590px) {
-  .terms-table-wrap[data-columns] > .terms-table { display: block; }
-  .terms-table-wrap[data-columns] > .terms-table thead {
+  .terms-table-wrap > .terms-table { display: block; }
+  .terms-table-wrap > .terms-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .terms-table-wrap[data-columns] > .terms-table tbody { display: block; }
-  .terms-table-wrap[data-columns] > .terms-table tbody tr { display: grid; }
-  .terms-table-wrap[data-columns] > .terms-table tbody td,
-  .terms-table-wrap[data-columns] > .terms-table tbody tr + tr > td {
+  .terms-table-wrap > .terms-table tbody { display: block; }
+  .terms-table-wrap > .terms-table tbody tr { display: grid; }
+  .terms-table-wrap > .terms-table tbody td,
+  .terms-table-wrap > .terms-table tbody tr + tr > td {
     padding: 6px 14px;
     border: 0;
   }
-  .terms-table-wrap[data-columns] > .terms-table tbody tr + tr {
+  .terms-table-wrap > .terms-table tbody tr + tr {
     border-top: 1px solid rgba(35, 44, 60, .17);
   }
-  .terms-table-wrap[data-columns] > .terms-table tbody td:first-child {
+  .terms-table-wrap > .terms-table tbody td:first-child {
     padding-block: 11px;
     background: rgba(29, 52, 82, .07);
   }
-  .terms-table-wrap[data-columns] > .terms-table tbody td:nth-child(2) { padding-top: 10px; }
-  .terms-table-wrap[data-columns] > .terms-table tbody td:last-child { padding-bottom: 13px; }
-  .terms-table-wrap[data-columns] > .terms-table tbody td:not(:first-child)::before {
+  .terms-table-wrap > .terms-table tbody td:nth-child(2) { padding-top: 10px; }
+  .terms-table-wrap > .terms-table tbody td:last-child { padding-bottom: 13px; }
+  .terms-table-wrap > .terms-table tbody td:not(:first-child)::before {
     content: attr(data-label);
     display: block;
     margin-bottom: 3px;
@@ -631,7 +638,7 @@ writeFileSync(agreementCss, readFileSync(agreementCss, 'utf8') + `
 
 const agreementBuild = readFileSync(patchIndex, 'utf8');
 writeFileSync(patchIndex, agreementBuild
-  .replaceAll('20261211-legal-tables', '20261211-agreement-surface')
+  .replaceAll('20261211-legal-tables', '20261215-agreement-grid')
   .replaceAll('20261211-suspension-fix', '20261211-agreement-cleanup')
   .replace('最后更新：2026年12月7日</p><h2 id="agreement-title">', '最后更新：2026年12月11日</p><h2 id="agreement-title">')
 );
