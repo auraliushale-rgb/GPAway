@@ -106,6 +106,11 @@ function parseFromHeader(fromHeader) {
   return { alias: 'GPAway', address: raw.toLowerCase() };
 }
 
+function mailConfigured() {
+  return Boolean(process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_ID?.trim() &&
+    process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_SECRET?.trim());
+}
+
 function isNoReplyAddress(fromHeader) {
   const { address } = parseFromHeader(fromHeader);
   const configured = String(process.env.GPAWAY_ALIYUN_DM_FROM_ADDRESS || 'no-reply@gpaway.cn').trim().toLowerCase();
@@ -116,9 +121,9 @@ function isNoReplyAddress(fromHeader) {
  * 通过阿里云邮件推送（DirectMail SingleSendMail RPC v2015-11-23）发送自动化事务邮件。
  * 所有自动化邮件统一经由阿里云 no-reply@gpaway.cn 投递，不再经由 Resend 发送。
  */
-async function sendViaAliyunDirectMail({ to, from = FROM_NO_REPLY, replyTo, subject, html, text }) {
-  const accessKeyId = process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_ID || '';
-  const accessKeySecret = process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_SECRET || '';
+async function submitMail({ to, from = FROM_NO_REPLY, replyTo, subject, html, text }) {
+  const accessKeyId = process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_ID?.trim() || '';
+  const accessKeySecret = process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_SECRET?.trim() || '';
   if (!accessKeyId || !accessKeySecret) {
     throw new Error('Missing Aliyun DirectMail credentials');
   }
@@ -134,7 +139,7 @@ async function sendViaAliyunDirectMail({ to, from = FROM_NO_REPLY, replyTo, subj
     AddressType: '1',
     Format: 'JSON',
     FromAlias: parsedFrom.alias || 'GPAway',
-    ReplyToAddress: replyTo === false ? 'false' : 'true',
+    ReplyToAddress: replyTo === true ? 'true' : 'false',
     SignatureMethod: 'HMAC-SHA1',
     SignatureNonce: randomUUID().replaceAll('-', ''),
     SignatureVersion: '1.0',
@@ -165,10 +170,11 @@ async function sendViaAliyunDirectMail({ to, from = FROM_NO_REPLY, replyTo, subj
   });
 
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const err = new Error(data.Message || data.Code || `Aliyun DirectMail HTTP ${res.status}`);
-    err.status = res.status;
-    err.code = data.Code || null;
+  if (!res.ok || data?.Code || !(data?.RequestId || data?.EnvId)) {
+    const err = new Error(data?.Message || data?.Code || `Aliyun DirectMail HTTP ${res.status}`);
+    err.status = res.ok ? 502 : res.status;
+    err.rejected = Boolean(data?.Code) || (res.status >= 400 && res.status < 500);
+    err.code = data?.Code || null;
     throw err;
   }
   return {
@@ -503,69 +509,86 @@ async function resolveTemplate(env, eventType) {
   return fallback;
 }
 
-async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}, replyTo }) {
-  if (!process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_ID || !process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_SECRET || !to) {
-    return { sent: false, skipped: false, error: 'Missing Aliyun DirectMail configuration' };
-  }
+// Never log message bodies, addresses, tokens, or provider error messages.
+function mailError(error) {
+  return /^[a-zA-Z0-9_.-]{1,80}$/.test(error?.code || '') ? error.code : 'unconfirmed';
+}
 
-  const recipientHash = createHash('sha256').update(String(to).trim().toLowerCase()).digest('hex');
-
-  if (env && eventKey) {
+async function sendViaAliyunDirectMail(message) {
+  for (let attempt = 0; ; attempt++) {
     try {
-      const claim = await supabaseRest(env, '/rest/v1/gpaway_email_events', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
-        body: {
-          event_key: eventKey,
-          event_type: eventType,
-          recipient_hash: recipientHash,
-          status: 'sending'
-        }
-      });
-      if (claim.ok) {
-        const inserted = await claim.json();
-        if (!Array.isArray(inserted) || inserted.length === 0) {
-          return { sent: false, skipped: true };
-        }
-      }
-    } catch {
-      // Proceed with sending
+      return await submitMail(message);
+    } catch (error) {
+      const transient = error.rejected && (error.status === 429 ||
+        ['ServiceUnavailable', 'Throttling', 'Throttling.User'].includes(error.code));
+      console.warn('aliyun-dm', mailError(error), error.status || 0, attempt + 1);
+      // A timeout might mean the provider accepted the message. Never replay it blindly.
+      if (!transient || attempt >= 1) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 300));
     }
-  }
-
-  const tpl = await resolveTemplate(env, eventType);
-  const mergedVars = {
-    appeal_url: 'https://gpaway.cn/account/appeal',
-    download_url: 'https://privacy.gpaway.cn/portal/history',
-    ...variables
-  };
-  const subject = renderTemplateString(tpl.subject, mergedVars);
-  const html = renderTemplateString(tpl.html_body, mergedVars);
-
-  try {
-    const data = await sendViaAliyunDirectMail({
-      to,
-      from: tpl.from_address || FROM_NO_REPLY,
-      replyTo,
-      subject,
-      html
-    });
-    if (env && eventKey) {
-      await supabaseRest(env, `/rest/v1/gpaway_email_events?event_key=eq.${encodeURIComponent(eventKey)}`, {
-        method: 'PATCH',
-        body: { status: 'sent', resend_id: data.id || null }
-      }).catch(() => {});
-    }
-    return { sent: true, skipped: false, id: data.id || null, provider: 'aliyun-dm' };
-  } catch (err) {
-    if (env && eventKey) {
-      await supabaseRest(env, `/rest/v1/gpaway_email_events?event_key=eq.${encodeURIComponent(eventKey)}`, {
-        method: 'DELETE'
-      }).catch(() => {});
-    }
-    return { sent: false, skipped: false, status: err?.status || 502, error: err?.message || 'Aliyun DirectMail send failed' };
   }
 }
+
+async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}, replyTo }) {
+  if (!mailConfigured() || !to) {
+    console.error('aliyun-dm configuration missing', eventType);
+    return { sent: false, skipped: false, error: 'Missing Aliyun DirectMail configuration' };
+  }
+  const recipientHash = createHash('sha256').update(String(to).trim().toLowerCase()).digest('hex');
+  const table = '/rest/v1/gpaway_email_events';
+  const row = table + '?event_key=eq.' + encodeURIComponent(eventKey) + '&recipient_hash=eq.' + recipientHash;
+  const tracked = env && eventKey;
+  async function finish(body) {
+    if (!tracked) return;
+    try {
+      const res = await supabaseRest(env, row + '&status=eq.sending', {
+        method: 'PATCH', headers: { Prefer: 'return=representation' }, body
+      });
+      if (!res.ok || !(await res.json()).length) throw new Error();
+    } catch {
+      console.error('mail event status not saved', eventType, body.status);
+    }
+  }
+  if (tracked) {
+    try {
+      const claim = await supabaseRest(env, table + '?on_conflict=event_key', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
+        body: { event_key: eventKey, event_type: eventType, recipient_hash: recipientHash, status: 'sending' }
+      });
+      if (!claim.ok) throw new Error();
+      if (!(await claim.json()).length) {
+        // Only one concurrent caller can reclaim a known rejection.
+        const retry = await supabaseRest(env, row + '&status=eq.failed', {
+          method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { status: 'sending' }
+        });
+        if (!retry.ok) throw new Error();
+        if (!(await retry.json()).length) return { sent: false, skipped: true };
+      }
+    } catch {
+      console.error('mail event claim unavailable', eventType);
+      return { sent: false, skipped: false, error: 'Mail event claim unavailable' };
+    }
+  }
+  let submitted = false;
+  try {
+    const tpl = await resolveTemplate(env, eventType);
+    const vars = { appeal_url: 'https://gpaway.cn/account/appeal',
+      download_url: 'https://privacy.gpaway.cn/portal/history', ...variables };
+    const message = { to, from: tpl.from_address || FROM_NO_REPLY, replyTo,
+      subject: renderTemplateString(tpl.subject, vars), html: renderTemplateString(tpl.html_body, vars) };
+    submitted = true;
+    const data = await sendViaAliyunDirectMail(message);
+    await finish({ status: 'sent', resend_id: data.id });
+    return { sent: true, skipped: false, id: data.id, provider: 'aliyun-dm' };
+  } catch (err) {
+    const status = !submitted || err.rejected ? 'failed' : 'unknown';
+    await finish({ status });
+    console.error('mail event', eventType, status, mailError(err));
+    return { sent: false, skipped: false, status: err?.status || 502, error: mailError(err) };
+  }
+}
+
 
 async function sendRawTransactionalEmail({ to, from = FROM_NO_REPLY, replyTo, subject, html, text }) {
   // 全部自动化 no-reply@gpaway.cn 事务邮件统一走阿里云邮件推送，彻底停用 Resend 的 no-reply@gpaway.cn 发送。
@@ -601,6 +624,7 @@ module.exports = {
   FROM_SUPPORT,
   FROM_PRIVACY,
   DEFAULT_TEMPLATES,
+  mailConfigured,
   signAppealToken,
   verifyAppealToken,
   signExportToken,

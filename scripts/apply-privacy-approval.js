@@ -262,9 +262,7 @@ for (const path of ['api/admin.js', 'api/_lib/email.js', 'api/_lib/user-totp-ema
     "'Tinos', 'Noto Serif SC', serif");
 }
 for (const path of [
-  'supabase/templates/gpaway-account-suspended.html',
-  'supabase/templates/gpaway-email-change.html',
-  'supabase/templates/gpaway-login.html'
+  'supabase/templates/gpaway-account-suspended.html'
 ]) {
   editSource(path, "'Times New Roman',SimSun,'Songti SC',serif", "'Tinos','Noto Serif SC',serif");
 }
@@ -813,7 +811,7 @@ editSource('admin.html', "        window.scrollTo({ top: 0, behavior: 'instant' 
   "        if (tab === 'legal') window.GPAwayAdminLegalLoad?.();\n        window.scrollTo({ top: 0, behavior: 'instant' });\n      }\n      document.querySelectorAll('[data-dash-tab]')");
 editSource('admin.html', "        else switchDashTab('overview', false, true);",
   "        else if (path === '/legal' || hash === 'legal') switchDashTab('legal', false, true);\n        else switchDashTab('overview', false, true);");
-editSource('admin.html', '</head>', '  <link rel="stylesheet" href="/assets/admin-legal.css?v=1">\n  <script defer src="/assets/admin-legal.js?v=1"></script>\n</head>');
+editSource('admin.html', '</head>', '  <link rel="stylesheet" href="/assets/admin-legal.css?v=1">\n  <script defer src="/assets/admin-legal.js?v=2"></script>\n</head>');
 
 // 标识复制到登录弹窗的章节，保留公开协议原来的锚点。
 const termsSource = readFileSync('terms.html', 'utf8');

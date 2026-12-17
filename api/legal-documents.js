@@ -71,7 +71,18 @@ module.exports = async function legalDocuments(request, response) {
     if (fields.some(id => !cleaned[id] || (id !== 'intro' && !/^<h2>[^<]+<\/h2>/i.test(cleaned[id])))) {
       return response.status(400).json({ error: '每个章节须保留二级标题和正文。' });
     }
-    const row = { blocks: cleaned, revision: revision + 1, updated_at: new Date().toISOString() };
+    const notice = request.body.emailNotice;
+    if (notice != null) {
+      const date = notice.effective_date;
+      const at = Date.parse(date + 'T00:00:00+08:00');
+      if (key !== 'terms' || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+          !(at > Date.now()) || new Date(at + 28800000).toISOString().slice(0,10) !== date ||
+          typeof notice.summary !== 'string' || !notice.summary.trim() || notice.summary.length > 300) {
+        return response.status(400).json({ error: '请填写未来的生效日期和不超过 300 字的更新摘要。' });
+      }
+    }
+    const row = { email_notice: notice ? { effective_date: notice.effective_date, summary: notice.summary.trim() } : null,
+      blocks: cleaned, revision: revision + 1, updated_at: new Date().toISOString() };
     const path = revision === 0 ? table : table + '?doc_key=eq.' + key + '&revision=eq.' + revision;
     const result = await supabaseRest(env, path, {
       method: revision === 0 ? 'POST' : 'PATCH',

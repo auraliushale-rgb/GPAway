@@ -249,7 +249,7 @@ module.exports = async function userTotpHandler(request, response) {
       if (!ALLOWED_PURPOSES.has(purpose)) {
         return response.status(400).json({ error: '无效的验证码用途。' });
       }
-      if (!process.env.GPAWAY_RESEND_API_KEY) {
+      if (!require('./_lib/email').mailConfigured()) {
         return response.status(503).json({ error: '邮件服务暂不可用，请稍后重试。' });
       }
 

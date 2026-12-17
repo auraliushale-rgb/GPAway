@@ -206,8 +206,23 @@
   const refreshDocument = picker(docSelect);
   const refreshSection = picker(sectionSelect);
 
+  const notice = document.createElement('div');
+  notice.innerHTML = '<label><input type="checkbox" style="width:auto"> 通知已有用户（生效日前首次登录时发送一次）</label>' +
+    '<div hidden><label>生效日期（北京时间）<input type="date"></label>' +
+    '<label>更新摘要<input type="text" maxlength="300"></label></div>';
+  form.querySelector('button[type=submit]').parentElement.before(notice);
+  const [notify, effective, summary] = notice.querySelectorAll('input');
+  notify.onchange = () => {
+    notice.lastElementChild.hidden = !notify.checked;
+    effective.required = summary.required = notify.checked;
+  };
+
   function selectDocument() {
     key = docSelect.value;
+    notice.hidden = key !== 'terms';
+    notify.checked = false;
+    effective.value = summary.value = '';
+    notify.onchange();
     const data = documents[key];
     const numbers = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];
     const chapters = Object.entries(data.blocks).map(([id, html]) => {
@@ -262,7 +277,9 @@
       const response = await fetch('/api/legal-documents', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key: publishKey, revision: data.revision, blocks: data.blocks }),
+        body: JSON.stringify({ key: publishKey, revision: data.revision, blocks: data.blocks,
+          emailNotice: publishKey === 'terms' && notify.checked ?
+            { effective_date: effective.value, summary: summary.value.trim() } : null }),
         signal: AbortSignal.timeout(15000)
       });
       const result = await response.json();

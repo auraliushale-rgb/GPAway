@@ -97,6 +97,19 @@ async function resolveCityLocation(ip, request) {
  * @param {object} request HTTP 请求对象
  * @param {object} response HTTP 响应对象
  */
+async function notifyTerms(env, user) {
+  if (!user.email_confirmed_at || !user.email) return;
+  const res = await supabaseRest(env, '/rest/v1/gpaway_legal_documents?doc_key=eq.terms&email_notice=not.is.null&select=revision,updated_at,email_notice');
+  if (!res.ok) throw new Error('Notice unavailable');
+  const [doc] = await res.json();
+  if (!doc || !(Date.parse(user.created_at) < Date.parse(doc.updated_at)) ||
+      !(Date.now() < Date.parse(doc.email_notice.effective_date + 'T00:00:00+08:00'))) return;
+  await require('./_lib/email').sendAutomatedEmail(env, {
+    eventKey: 'terms_updated:' + doc.revision + ':' + user.id,
+    eventType: 'terms_updated', to: user.email, variables: doc.email_notice
+  });
+}
+
 module.exports = async function accountStatus(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -129,6 +142,7 @@ module.exports = async function accountStatus(request, response) {
         }
       });
       const inserted = rpcRes.ok ? await rpcRes.json().catch(() => true) : false;
+      if (inserted) await notifyTerms(env, user).catch(() => console.warn('terms notice unavailable'));
       return response.json({ ok: true, deduped: !inserted });
     } catch {
       return response.json({ ok: false });
