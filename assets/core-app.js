@@ -2410,7 +2410,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <div class="minor-credit-heading">
           <div class="minor-credit-title"><h3>学分要求</h3><strong>${escape(credits(minor.credits) || '总学分未公布')}</strong></div>
           ${minor.document
-            ? `<a class="doc-download-pill" href="/docs/${escape(minor.document)}" download target="_blank" rel="noopener">下载官方PDF</a>`
+            ? ''
             : `<a class="doc-download-pill" href="${escape(minor.officialUrl)}" target="_blank" rel="noopener">前往官网查看</a>` }
         </div>
         <p class="course-meta minor-credit-note">${escape(minor.english)}</p>
@@ -2497,7 +2497,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       <section class="card registration-header minor-overview">
         <div class="minor-credit-heading">
           <div class="minor-credit-title"><h3>学分要求</h3><strong>${escape(minor.credits || '总学分未注明')} · 已达最低成绩要求 ${satisfied.size} 门</strong></div>
-          <a href="./docs/${escape(minor.document)}" download="${escape(minor.document)}" target="_blank" rel="noopener" class="doc-download-pill">下载官方PDF</a>
         </div>
         ${minor.minimum ? `<p class="course-meta minor-credit-note">最低成绩要求 ${escape(minor.minimum)}${minor.letterGrade ? '（等级制）' : ''}</p>` : ''}
         ${minor.creditNote ? `<p class="course-meta minor-credit-note">${escape(minor.creditNote)}</p>` : ''}
@@ -3130,8 +3129,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       renderUnlinkedGrades()
       const major = Core.getMajor(data.major)
       $('settings-major-name').textContent = major.name
-      $('plan-document').href = './docs/' + major.document
-      $('plan-document').download = '温州肯恩大学-' + major.name + '四年计划.pdf'
       $('current-term-picker').innerHTML = termPicker('current-term', '美方当前学期', Core.currentTermKey(data), true)
       $('rules-us-state').textContent = data.US.rules.trim() ? '已配置' : '待配置'
       $('rules-china-state').textContent = data.China.rules.trim() ? '已配置' : '待配置'

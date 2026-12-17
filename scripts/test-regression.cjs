@@ -252,3 +252,9 @@ test('G3 conservative repeat and universal course flags',()=>{
  assert.equal(r.earnsCredit,!code.startsWith('ESL'))
  }}
 })
+
+test('offline PDF routes and retired providers are not linked',()=>{
+ assert.ok(!/href="\.?\/docs\//.test(source('index.html')+source('assets/core-app.js')))
+ assert.ok(!source('assets/liquid-glass-auth.js').includes('PLUGIN_CRX_B64'))
+ assert.ok(!source('api/user-totp.js').includes('detectClientDeviceLabel'))
+})

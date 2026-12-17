@@ -89,10 +89,6 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
 @media(max-width:420px){html body .gp-email-pair{gap:6px}html body .gp-email-pair .email-resend{padding-inline:6px!important;font-size:12px}}
 </style>
 <style id="settings-polish">
-.settings-subscription-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 26px}
-.settings-subscription-row .button{flex:none;white-space:nowrap}
-#subscription-description{margin:0;line-height:1.75}
-@media(max-width:640px){.settings-subscription-row{padding-inline:14px}}
 #major-switch-form .email-code-heading{margin-top:16px}
 #major-switch-form .gp-email-pair{width:100%;align-items:center}
 #major-switch-form .major-code-wait{
@@ -847,13 +843,6 @@ html body .tabbar>button[aria-current="page"]{
           <span class="link-meta">编辑</span>
         </button>
 
-        <div class="card settings-subscription-row">
-          <div class="settings-row-copy">
-            <strong>订阅</strong>
-            <span class="settings-row-sub">免费计划</span>
-          </div>
-          <button type="button" id="subscription-upgrade" class="button secondary" aria-haspopup="dialog" aria-controls="subscription-dialog">升级订阅</button>
-        </div>
 
         <div class="card settings-major-row">
           <strong>专业</strong>
@@ -861,7 +850,6 @@ html body .tabbar>button[aria-current="page"]{
           <button type="button" id="settings-major-options" class="button secondary" aria-expanded="false" aria-controls="settings-major-actions">选项</button>
           <div id="settings-major-actions" class="settings-major-actions">
             <button type="button" id="open-major-switch" class="button secondary">更换专业</button>
-            <a id="plan-document" href="./docs/Finance-4Year-Plan.pdf" download="温州肯恩大学-金融学四年计划.pdf" target="_blank" rel="noopener" class="doc-download-pill">下载官方 PDF</a>
           </div>
         </div>
 
@@ -1388,13 +1376,6 @@ html body .tabbar>button[aria-current="page"]{
     </form>
   </dialog>
 
-  <dialog id="subscription-dialog" aria-labelledby="subscription-title" aria-describedby="subscription-description">
-    <header class="dialog-head"><h2 id="subscription-title">订阅功能筹备中</h2></header>
-    <div class="dialog-body">
-      <p id="subscription-description" class="muted">订阅功能还在探索中，我们也期待早日与你见面。课程导览仍在完善，目前开放免费测试。测试结束后，课程导览计划纳入订阅，仅向订阅用户开放。未来计划推出的订阅专享功能，包括 AI 辅助分析与选课决策参考，以及名校研究生项目的申请先修课和其他前置要求分析。</p>
-    </div>
-    <div class="dialog-actions"><button type="button" class="button primary" data-close>我知道了</button></div>
-  </dialog>
 
   <dialog id="logout-dialog" aria-labelledby="logout-title">
     <form id="logout-form" method="dialog">

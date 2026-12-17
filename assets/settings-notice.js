@@ -1,7 +1,4 @@
 (function settingsNotice(){
-  document.getElementById('subscription-upgrade').addEventListener('click',()=>{
-    window.__gpawayOpenDialog(document.getElementById('subscription-dialog'))
-  })
   const toast=document.getElementById('toast')
   if(!toast) return
   const home=toast.parentNode

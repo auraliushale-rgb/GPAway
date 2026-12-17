@@ -1722,7 +1722,7 @@
         if (providerButton !== button) return;
         resetProviderButton(button);
         const message = error?.code === 'provider_disabled'
-          ? (provider === 'apple' ? 'Apple 登录暂未开放。' : 'Microsoft 登录暂未开放。')
+          ? 'Microsoft 登录暂未开放。'
           : '登录暂未完成，请稍后重试。';
         showError(message);
         window.__gpawayAnnounce?.(message);
@@ -3088,13 +3088,8 @@
       }
     });
 
-    /* Browser-aware single-file plugin download (.crx for Chrome/Edge, .xpi for Firefox) */
-    const PLUGIN_CRX_B64 = '';
-    const PLUGIN_XPI_B64 = '';
     const pluginDlDialog = document.getElementById('plugin-download-dialog');
-    const pluginDlForm = document.getElementById('plugin-download-form');
     const pluginDlConfirm = document.getElementById('plugin-dl-confirm');
-    const browserTip = document.getElementById('browser-install-tip');
     const browserOptions = Array.from(document.querySelectorAll('.browser-option'));
 
     function detectCurrentBrowser() {
@@ -3104,39 +3099,6 @@
       if (/Safari\//i.test(ua) && !/Chrome|Chromium|Edg/i.test(ua)) return 'safari';
       return 'chrome';
     }
-
-    const BROWSER_META = {
-      chrome: {
-        file: 'GPAway-课程同步插件-Chrome.crx',
-        mime: 'application/x-chrome-extension',
-        b64: PLUGIN_CRX_B64,
-        btn: '下载 Chrome 插件 (.crx)',
-        tip: '下载后在地址栏打开 chrome://extensions，开启右上角「开发者模式」，将 GPAway-课程同步插件-Chrome.crx 直接拖入页面即可安装。'
-      },
-      edge: {
-        file: 'GPAway-课程同步插件-Edge.crx',
-        mime: 'application/x-chrome-extension',
-        b64: PLUGIN_CRX_B64,
-        btn: '下载 Edge 插件 (.crx)',
-        tip: '下载后在地址栏打开 edge://extensions，开启左侧「开发人员模式」，将 GPAway-课程同步插件-Edge.crx 直接拖入页面即可安装。'
-      },
-      firefox: {
-        file: 'GPAway-课程同步插件-Firefox.xpi',
-        mime: 'application/x-xpinstall',
-        b64: PLUGIN_XPI_B64,
-        btn: '下载 Firefox 插件 (.xpi)',
-        tip: '下载后在地址栏打开 about:debugging#/runtime/this-firefox（或 about:addons），选择「临时载入附加组件」并选中 GPAway-课程同步插件-Firefox.xpi 即可使用。'
-      },
-      safari: {
-        file: null,
-        mime: null,
-        b64: null,
-        btn: '改下 Chrome / Edge 插件 (.crx)',
-        tip: 'Safari 不支持直接导入本地单文件浏览器插件；建议在 Chrome 或 Edge 中打开 KeanWISE 并加载单文件 .crx 插件生成同步文本，再回到任意浏览器中的 GPAway 粘贴同步。'
-      }
-    };
-
-    let selectedBrowser = detectCurrentBrowser();
 
     function selectBrowserOption() {
       if (pluginDlConfirm) pluginDlConfirm.textContent = '下载插件包';
@@ -3160,22 +3122,6 @@
       btn.addEventListener('click', openPluginDownloadDialog);
     });
 
-    pluginDlForm?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        const a = document.createElement('a');
-        a.href = '/assets/GPAway-course-sync-plugin.zip?v=3.1.0';
-        a.download = 'GPAway-课程同步插件.zip';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        if (window.__gpawayCloseDialog) await window.__gpawayCloseDialog(pluginDlDialog);
-        else pluginDlDialog.close();
-        window.__gpawayAnnounce?.('已开始下载 GPAway-课程同步插件.zip');
-      } catch {
-        window.__gpawayAnnounce?.('插件包下载失败，请检查浏览器下载权限');
-      }
-    });
 
     /* Dedicated iOS 26 Mobile 3-Tab Liquid Glass Dock & Courses Segmented Controller */
     const mobileDock = document.getElementById('mobile-dock');

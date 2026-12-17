@@ -37,50 +37,6 @@ const {
 const ALLOWED_PURPOSES = new Set(['bind', 'disable', 'login_fallback']);
 const MAX_AUTHENTICATORS = 10;
 
-/**
- * 从请求头（Sec-CH-UA-Model / Sec-CH-UA-Platform / User-Agent）自动识别客户端机型与浏览器名称。
- * @param {object} request HTTP 请求对象
- * @returns {string} 客户端机型展示名称（如 iPhone · Safari / Mac · Chrome / Android 机型）
- */
-function detectClientDeviceLabel(request) {
-  const ua = String(request?.headers?.['user-agent'] || '');
-  const chModel = String(request?.headers?.['sec-ch-ua-model'] || '').replace(/^"|"$/g, '').trim();
-
-  let device = '未知设备';
-  if (/iPhone/i.test(ua)) {
-    device = 'iPhone';
-  } else if (/iPad/i.test(ua)) {
-    device = 'iPad';
-  } else if (/Android/i.test(ua)) {
-    const modelMatch = ua.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build\/|\))/i);
-    const model = chModel || (modelMatch ? modelMatch[1].trim() : '');
-    if (model && model !== 'K' && model.length <= 32) {
-      device = `Android (${model})`;
-    } else {
-      device = /Mobile/i.test(ua) ? 'Android 手机' : 'Android 平板';
-    }
-  } else if (/Macintosh|Mac OS X/i.test(ua)) {
-    device = 'Mac';
-  } else if (/Windows NT 10\.0/i.test(ua)) {
-    device = 'Windows 电脑';
-  } else if (/Windows/i.test(ua)) {
-    device = 'Windows 电脑';
-  } else if (/CrOS/i.test(ua)) {
-    device = 'Chromebook';
-  } else if (/Linux/i.test(ua)) {
-    device = 'Linux 设备';
-  }
-
-  let browser = '';
-  if (/MicroMessenger/i.test(ua)) browser = '微信';
-  else if (/EdgA?|EdgiOS/i.test(ua)) browser = 'Edge';
-  else if (/Firefox|FxiOS/i.test(ua)) browser = 'Firefox';
-  else if (/CriOS/i.test(ua)) browser = 'Chrome';
-  else if (/Chrome/i.test(ua) && !/Chromium/i.test(ua)) browser = 'Chrome';
-  else if (/Safari/i.test(ua)) browser = 'Safari';
-
-  return browser ? `${device} · ${browser}` : device;
-}
 
 /**
  * 计算用户动态验证器 6 位邮箱验证码的 HMAC-SHA256 摘要，避免明文存库。
