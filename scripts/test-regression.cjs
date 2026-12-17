@@ -366,3 +366,9 @@ test('Finance uses the common plan data and catalog overrides stay separate',()=
  assert.ok(!source('assets/core-app.js').includes('const courseCatalog = {'))
  assert.ok(source('scripts/build-catalog.cjs').includes('catalog-overrides'))
 })
+
+test('Retired objects only removed with empty-table and dependency guards',()=>{
+ const sql=migrations()
+ for(const name of ['commit_major_change','read_login_log','delete_own_account','suspended_request'])assert.ok(sql.includes('drop function if exists public.gpaway_'+name+'('))
+ assert.ok(sql.includes('lock table public.%i in access exclusive mode'))
+})
