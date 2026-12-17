@@ -1578,7 +1578,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     const rows = []
     function add(course, part, id, status, title, code, term) {
-      if (status === 2 || courseCreditNote(course) || !(part.credits > 0) ||
+      // Only registered courses are in progress (1) or scheduled (3).
+      if ((status !== 1 && status !== 3) || courseCreditNote(course) || !(part.credits > 0) ||
           /^(ESL|ENG1300$)/.test(normalizeCode(code))) return
       const key = JSON.stringify([data.major,id,code])
       rows.push({ part, key, status: status === 1 ? 1 : 0, term: terms.get(id) || term, title, code })
@@ -1630,7 +1631,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       <button type="button" class="button" disabled>清空预设</button></section>
       <p class="field-hint">仅计入已出成绩和已预设的课程。刷新后清空，不影响正式成绩。</p>
       ${group(1,'正在修读')}${group(0,'计划课程')}
-      ${rows.length ? '' : '<p>暂无在修或计划课程</p>'}</div>`
+      ${rows.length ? '' : '<p>暂无可预设成绩的课程，请先在「注册课程」中添加课程</p>'}</div>`
     const reset = list.querySelector('.forecast-total button')
     const update = () => {
       let count = 0
