@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
 <head>
+<script>
+window.addEventListener('error',function(event){
+  if(event.target?.tagName!=='SCRIPT'||!event.target.src)return
+  function showFailure(){
+    if(document.getElementById('load-error'))return
+    const hint=document.createElement('div')
+    hint.id='load-error'
+    hint.setAttribute('role','alert')
+    hint.style.cssText='position:fixed;inset:0 0 auto;z-index:2147483647;padding:1em;background:white;color:black;text-align:center'
+    hint.textContent='资源加载失败，请检查网络后刷新页面'
+    document.body.prepend(hint)
+  }
+  if(document.body)showFailure()
+  else document.addEventListener('DOMContentLoaded',showFailure,{once:true})
+},true)
+</script>
 <script>(() => {
  if(location.origin!=='https://gpaway.cn'||(location.pathname!=='/'&&location.pathname!=='/app'))return
  const q=new URLSearchParams(location.search)
@@ -37,7 +53,7 @@ html.portal-callback #auth-boot-overlay .auth-boot-logo{filter:brightness(0) inv
 html.portal-callback #auth-boot-overlay .auth-boot-label{color:#b9b9c0!important}
 html.portal-callback #auth-boot-overlay .auth-boot-spinner{border-color:#454549!important;border-top-color:#eee!important}
 </style>
-  <script defer src="/assets/action-feedback.js"></script>
+  <script defer src="/assets/action-feedback.js?v=7d160a863946"></script>
   <base href="/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -45,7 +61,7 @@ html.portal-callback #auth-boot-overlay .auth-boot-spinner{border-color:#454549!
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261217-retake2">
+  <link rel="stylesheet" href="./assets/styles.css?v=b3d3f9dc18a8">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261204-brand">
   <link rel="icon" type="image/png" href="./favicon.png?v=20261204-brand">
     <meta name="theme-color" content="#F5F6F8">
@@ -54,13 +70,13 @@ html.portal-callback #auth-boot-overlay .auth-boot-spinner{border-color:#454549!
   <meta name="apple-mobile-web-app-title" content="GPAway">
   <meta name="format-detection" content="telephone=no">
 
-  <script defer src="/assets/legal-reader.js?v=20261212-portal2"></script>
+  <script defer src="/assets/legal-reader.js?v=4b144da0d6b7"></script>
   <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
   <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap"></noscript>
-  <link rel="stylesheet" href="./assets/compliance-overrides.css?v=20261215-agreement-grid">
-<link rel="stylesheet" href="/assets/action-feedback.css">
+  <link rel="stylesheet" href="./assets/compliance-overrides.css?v=4dd78812c400">
+<link rel="stylesheet" href="/assets/action-feedback.css?v=e5dcf960cdc0">
 <style id="gp-policy-links">html:has(#gp-policy-links) body a:not(#profile-legal-link):is([href="/legal/privacy"],[href="/legal/terms"],[href="https://gpaway.cn/legal/privacy"],[href="https://gpaway.cn/legal/terms"],.privacy-login-policy):not(.terms-nav-item):not([role="tab"]){color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:none!important;background-image:none!important;box-shadow:none!important}html[data-theme="dark"]{--gp-policy-blue:#93c5fd}</style>
 <style>html body :is(.auth-bottom-disclaimer,.subpage-footer,p) a[href^="https://privacy.gpaway.cn/"]{color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:0!important;box-shadow:none!important;background-image:none!important}html body .auth-bottom-disclaimer a[href^="https://privacy.gpaway.cn/"]::after{content:none!important}</style><style>#profile-legal-link.button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}</style><style id="gp-code-geometry">
 html body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair){
@@ -105,8 +121,8 @@ html body .tabbar>button[aria-current="page"]{
 #toast[popover]:has(.gpaway-toast){background:transparent;padding:0}
 #toast[popover]::backdrop{background:transparent;pointer-events:none}
 </style>
-<script src="./assets/settings-notice.js?v=subscription1" defer></script>
-<link rel="stylesheet" href="./assets/guide.css?v=15"></head>
+<script src="./assets/settings-notice.js?v=299a62cbe64c" defer></script>
+<link rel="stylesheet" href="./assets/guide.css?v=efc47950d453"></head>
 <body>
   <div class="lg-ambient-blobs" data-glisse-backdrop aria-hidden="true">
     <span class="lg-blob lg-blob-1"></span>
@@ -977,7 +993,7 @@ html body .tabbar>button[aria-current="page"]{
                 <h3>通用课程同步插件</h3>
                 <p class="muted" style="font-size:13.5px;margin:4px 0 0;">同一插件包同时支持美方 KeanWISE 与温肯中方教务，安装一次即可双端使用。</p>
               </div>
-              <a href="/assets/GPAway-course-sync-plugin.zip?v=3.1.0" download="GPAway-课程同步插件.zip" class="button primary plugin-dl-pill" style="flex:0 0 auto;">下载插件包</a>
+              <a href="/assets/GPAway-course-sync-plugin.zip?v=5477b0033e3a" download="GPAway-课程同步插件.zip" class="button primary plugin-dl-pill" style="flex:0 0 auto;">下载插件包</a>
             </div>
             <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(46,48,54,0.07);">
               <ol class="muted" style="margin:0;padding-left:1.35em;font-size:14px;line-height:1.85;">
@@ -1485,7 +1501,7 @@ html body .tabbar>button[aria-current="page"]{
       </div>
       <div class="dialog-actions">
         <button type="button" class="button secondary" data-close>取消</button>
-        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=3.1.0" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载插件包</a>
+        <a id="plugin-dl-confirm" class="button primary" href="/assets/GPAway-course-sync-plugin.zip?v=5477b0033e3a" download="GPAway-课程同步插件.zip" onclick="setTimeout(function(){var d=document.getElementById('plugin-download-dialog');if(window.__gpawayCloseDialog&&d)window.__gpawayCloseDialog(d);else if(d&&d.close)d.close();},120)">下载插件包</a>
       </div>
     </form>
   </dialog>
@@ -1623,14 +1639,14 @@ html body .tabbar>button[aria-current="page"]{
     }
   })();
   </script>
-  <script src="./assets/ge-catalog.js?v=20261213-picker" defer></script>
-  <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/guide.js?v=12" defer></script><script src="./assets/core-bundle.js?v=20261217-retake2" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=20261212-actions" defer></script>
-  <script src="./assets/compliance-auth-patch.js?v=routes4" defer></script>
-  <script src="./assets/user-totp.js?v=portal-device5" defer></script>
-  <script src="./assets/cloud-account.js?v=20261217-sync" defer></script>
-  <script src="./assets/glisse-ui.js?v=20261205-apple-toast" defer></script>
+  <script src="./assets/ge-catalog.js?v=976a4ca67ba0" defer></script>
+  <script src="./assets/major-plans.js?v=49dd28ab1df4" defer></script>
+  <script src="./assets/minor-plans.js?v=5271f93ca7a2" defer></script>
+  <script src="./assets/guide.js?v=c378cca21564" defer></script><script src="./assets/core-bundle.js?v=6e02b9e78e45" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=32e4954cb8ed" defer></script>
+  <script src="./assets/compliance-auth-patch.js?v=60e5c1d91d75" defer></script>
+  <script src="./assets/user-totp.js?v=659098abab70" defer></script>
+  <script src="./assets/cloud-account.js?v=a546be54b073" defer></script>
+  <script src="./assets/glisse-ui.js?v=c93820d85ec8" defer></script>
 </body>
 </html>

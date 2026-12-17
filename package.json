@@ -2,7 +2,7 @@
   "name": "gpaway-wku",
   "private": true,
   "scripts": {
-    "build": "node scripts/build.cjs",
+    "build": "node scripts/build.cjs && npm test",
     "build:glisse": "esbuild assets/glisse-ui.jsx --bundle --minify --format=iife --define:process.env.NODE_ENV=\\\"production\\\" --outfile=assets/glisse-ui.js",
     "build:cloud": "esbuild assets/cloud-account-entry.js --bundle --minify --format=iife --outfile=assets/cloud-account.js",
     "test": "node --test scripts/test-mail.cjs scripts/test-regression.cjs"

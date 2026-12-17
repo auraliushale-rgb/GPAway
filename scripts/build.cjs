@@ -10,3 +10,22 @@ esbuild.buildSync({
   entryPoints: [require.resolve('sanitize-html')], bundle: true, platform: 'node',
   format: 'cjs', outfile: 'api/_lib/legal-sanitizer.cjs'
 })
+
+esbuild.buildSync({
+  entryPoints:['assets/glisse-ui.jsx'],bundle:true,minify:true,format:'iife',
+  define:{'process.env.NODE_ENV':'"production"'},outfile:'assets/glisse-ui.js'
+})
+const fs=require('node:fs')
+const {createHash}=require('node:crypto')
+const hashes=new Map()
+function stamp(url,path){
+  const file=path.replace(/^\.?\//,'')
+  if(!fs.existsSync(file))throw Error('Missing local asset '+file)
+  if(!hashes.has(file))hashes.set(file,createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0,12))
+  return path+'?v='+hashes.get(file)
+}
+for(const page of fs.readdirSync('.').filter(file=>file.endsWith('.html'))){
+  const html=fs.readFileSync(page,'utf8')
+  const updated=html.replace(/(?<=(?:src|href)=["'])(\.?\/assets\/[\w./-]+\.(?:css|js|zip))(?:\?v=[\w.-]+)?(?=["'])/g,stamp)
+  if(html!==updated)fs.writeFileSync(page,updated)
+}

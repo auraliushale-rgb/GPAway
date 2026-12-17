@@ -275,3 +275,10 @@ test('published agreement sections match the same defaults in all pages',()=>{
  assert.ok(source('scripts/build.cjs').includes('sync-legal-static'))
  assert.ok(!source('assets/legal-reader.js').includes('node.innerHTML = html'))
 })
+
+test('build includes control bundle, tests, cache stamping and load failure fallback',()=>{
+ const build=source('scripts/build.cjs')
+ assert.ok(build.includes('glisse-ui.jsx') && build.includes('createHash'))
+ assert.ok(source('index.html').includes('资源加载失败'))
+ assert.ok(JSON.parse(source('package.json')).scripts.build.includes('npm test'))
+})
