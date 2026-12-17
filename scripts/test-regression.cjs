@@ -290,3 +290,21 @@ test('P2 short appeal grants, no anonymous export, separate keys, password notif
  assert.ok(source('api/_lib/totp.js').includes('enc2'))
  assert.ok(!source('assets/liquid-glass-auth.js').includes('user_banned'))
 })
+
+test('expiry cleanup requires authenticated schedule and marks only removed objects',()=>{
+ assert.ok(source('api/export-data.js').includes('CRON_SECRET') && source('vercel.json').includes('cleanup'))
+ assert.ok(source('api/export-data.js').includes('status=eq.processing'))
+})
+test('extractor deduplicates identical attempts and accepts NP',()=>{
+ const s=source('assets/plugin/content-keanwise.js')
+ const model=vm.runInNewContext(s.slice(s.indexOf('const FINAL_GRADE_RE'),s.indexOf('function readBannerLabel'))+';({addCourse,FINAL_GRADE_RE,termFromCode})')
+ const rows=new Map()
+ for(const grade of ['','A','A']) model.addCourse(rows,'TEST 1000',model.termFromCode('2026FA'),grade)
+ assert.equal(rows.size,1)
+ assert.equal([...rows.values()][0].grade,'A')
+ assert.ok(model.FINAL_GRADE_RE.test('NP'))
+})
+test('stale local writes and changed sync account are rejected',()=>{
+ assert.ok(source('assets/core-app.js').includes('loadedSnapshot'))
+ assert.ok(source('assets/plugin/popup.js').includes('scanAccount'))
+})

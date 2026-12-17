@@ -1,8 +1,8 @@
 (() => {
   'use strict';
 
-  const FINAL_GRADE_RE = /^(A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|P|S|U|W|AU|CR|NC|IP|I)$/;
-  const CN_GRADE_RE = /^(A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|P|S|U|W|CR|NC|优|良|中|及格|不及格|通过|不通过|合格|不合格|\d{1,3}(\.\d{1,2})?)$/;
+  const FINAL_GRADE_RE = /^(A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|P|NP|S|U|W|AU|CR|NC|IP|I)$/;
+  const CN_GRADE_RE = /^(A-|A|B\+|B-|B|C\+|C-|C|D\+|D-|D|F|P|NP|S|U|W|CR|NC|优|良|中|及格|不及格|通过|不通过|合格|不合格|\d{1,3}(\.\d{1,2})?)$/;
   const SEASON_NAME = { FA: 'Fall', WI: 'Winter', WB: 'Winter', SP: 'Spring', SU: 'Summer' };
   const STATE_PRIORITY = { COMPLETED: 4, IN_PROGRESS: 3, REGISTERED_NOT_STARTED: 2, PLANNED: 1 };
 

@@ -113,7 +113,8 @@ async function generateExportArchive(env, exportRow, user) {
   const completedAt = new Date().toISOString();
   const expiresAt = new Date(Date.now() + EXPORT_TTL_DAYS * 86400 * 1000).toISOString();
 
-  await supabaseRest(env, `/rest/v1/gpaway_export_requests?id=eq.${encodeURIComponent(exportRow.id)}`, {
+  const complete=await supabaseRest(env, '/rest/v1/gpaway_export_requests?id=eq.'+encodeURIComponent(exportRow.id)+'&status=eq.processing&handled_status=eq.unprocessed', {
+    headers:{Prefer:'return=representation'},
     method: 'PATCH',
     body: {
       status: 'completed',
@@ -124,12 +125,38 @@ async function generateExportArchive(env, exportRow, user) {
     }
   });
 
+  if (!complete.ok || (await complete.json()).length!==1) throw Error('Failed to confirm export')
   return { storagePath, completedAt, expiresAt };
 }
 
 /** 数据导出主接口：支持邮件签名直链免密下载（GET）、导出历史查询（GET）与发起新导出请求（POST）。 */
 module.exports = async function exportDataHandler(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
+  if(request.method==='GET' && request.query?.action==='cleanup'){
+    if (!process.env.CRON_SECRET || request.headers.authorization!=='Bearer '+process.env.CRON_SECRET) return response.status(401).end()
+    try {
+      const env=getSupabaseEnv()
+      const cutoff=encodeURIComponent(new Date().toISOString())
+      const table='/rest/v1/gpaway_export_requests'
+      for(let batch=0;batch<20;batch++){
+        const res=await supabaseRest(env,table+'?select=id,user_id,storage_path&storage_path=not.is.null&expires_at=lt.'+cutoff+'&limit=100')
+        if (!res.ok) throw Error()
+        const rows=await res.json()
+        if (!rows.length) break
+        if(rows.some(r=>r.storage_path!==r.user_id+'/'+r.id+'.json')) throw Error()
+        const del=await fetch(new URL('/storage/v1/object/'+BUCKET,env.url),{method:'DELETE',
+          headers:{apikey:env.serviceKey,Authorization:'Bearer '+env.serviceKey,'Content-Type':'application/json'},
+          body:JSON.stringify({prefixes:rows.map(r=>r.storage_path)}),signal:AbortSignal.timeout(8000)})
+        if(!del.ok) throw Error()
+        const mark=await supabaseRest(env,table+'?expires_at=lt.'+cutoff+'&id=in.('+rows.map(r=>r.id).join(',')+')',{
+          method:'PATCH',headers:{Prefer:'return=representation'},body:{storage_path:null}})
+        if(!mark.ok || (await mark.json()).length!==rows.length) throw Error()
+      }
+      const purge=await supabaseRest(env,'/rest/v1/gpaway_link_claims?used_at=lt.'+encodeURIComponent(new Date(Date.now()-86400000).toISOString()),{method:'DELETE'})
+      if(!purge.ok) throw Error()
+      return response.json({ok:true})
+    } catch {return response.status(503).json({ok:false})}
+  }
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (!['GET', 'POST'].includes(request.method)) {
     response.setHeader('Allow', 'GET, POST, OPTIONS');
@@ -193,7 +220,7 @@ module.exports = async function exportDataHandler(request, response) {
           expiresAt: approvalStatus(item) === 'approved' ? item.expires_at : null,
           expiresAtFormatted: approvalStatus(item) === 'approved' && item.expires_at ? formatBeijingTime(item.expires_at) : null,
           expired: Boolean(item.expires_at && new Date(item.expires_at).getTime() <= Date.now()),
-          errorMessage: item.error_message || null
+          errorMessage: item.status==='failed'?'导出文件打包失败':null
         }))
       });
     }
@@ -240,7 +267,7 @@ module.exports = async function exportDataHandler(request, response) {
       });
     } catch (err) {
       const failedAt = new Date().toISOString();
-      const msg = err?.message || '导出文件打包失败';
+      const msg = '导出文件打包失败';
       await supabaseRest(env, `/rest/v1/gpaway_export_requests?id=eq.${encodeURIComponent(exportRow.id)}`, {
         method: 'PATCH',
         body: { status: 'failed', error_message: msg.slice(0, 500) }

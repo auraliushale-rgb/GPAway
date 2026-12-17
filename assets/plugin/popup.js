@@ -7,7 +7,7 @@
   const uiOrigin = 'https://gpaway.cn'
   frame.src = uiOrigin + '/assets/plugin-ui/popup.html#' + encodeURIComponent(location.origin)
   let gpawayTabId = null;
-  let targetAccount;
+  let targetAccount,scanAccount,scanTab;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -93,6 +93,8 @@
       return authRes || { ok: true, loggedIn: false };
     }
     if (action === 'SCAN_ACTIVE_TAB') {
+      scanAccount=targetAccount;
+      scanTab=gpawayTabId;
       const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!activeTab || !activeTab.id) return { ok: false, message: '无法获取当前标签页。', warn: true };
       const url = activeTab.url || '';
@@ -116,6 +118,7 @@
       return { ok: true, data: res.data };
     }
     if (action === 'SYNC_TO_GPAWAY') {
+      if (!scanAccount || scanAccount!==targetAccount || scanTab!==gpawayTabId) return {ok:false,error:'登录账号已变更，请重新扫描'};
       if (!gpawayTabId) return { ok: false, error: 'not_logged_in' };
       const res = await sendWithInject(gpawayTabId, 'content-gpaway.js', { type: 'GPAWAY_AUTO_SYNC', payload:{...payload,targetAccount} });
       return res || { ok: false, error: 'sync_failed' };

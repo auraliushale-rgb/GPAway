@@ -2803,7 +2803,7 @@
     }
 
     function validSyncGrade(value) {
-      return /^(?:[A-D][+-]?|F|P|W|NP|I|S|U|优(?:秀)?|良(?:好)?|中(?:等)?|及格|不及格|合格|不合格|通过|未通过|-|(?:\d{1,2}(?:\.\d+)?|100(?:\.0+)?))$/i.test(String(value).trim())
+      return /^(?:[A-D][+-]?|F|P|W|NP|I|S|U|AU|CR|NC|不通过|优(?:秀)?|良(?:好)?|中(?:等)?|及格|不及格|合格|不合格|通过|未通过|-|(?:\d{1,2}(?:\.\d+)?|100(?:\.0+)?))$/i.test(String(value).trim())
     }
     function renderKwPreview(rawText) {
       kwError.textContent = '';
@@ -3058,7 +3058,7 @@
             revision = cloudRes ? cloudRes.revision : null;
           }
           if (imported > 0) {
-            window.__gpawayAnnounce?.('已实时同步 ' + imported + ' 门' + (mode === 'CHINA' ? '中方' : '美方') + '课程至云端');
+            window.__gpawayAnnounce?.(!serverSynced ? '已保存在本机，云端尚未同步' : '已实时同步 ' + imported + ' 门' + (mode === 'CHINA' ? '中方' : '美方') + '课程至云端');
             showSyncCompleteDialog(matched, mode);
           }
           window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: true, imported, serverSynced, revision, matchedCount: matched.length, skippedCount: skipped.length, account: activeLabel }, location.origin);

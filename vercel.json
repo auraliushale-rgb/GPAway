@@ -2,6 +2,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": ".",
   "regions": ["hnd1"],
+  "crons": [{"path":"/api/export-data?action=cleanup","schedule":"13 18 * * *"}],
   "routes": [
     {"src":"/(.*)","headers":{"Content-Security-Policy-Report-Only":"default-src 'self'; object-src 'none'; base-uri 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob:"},"continue":true},
     {

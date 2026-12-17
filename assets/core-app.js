@@ -1016,6 +1016,7 @@ module.exports = { referenceRules, initialState, importProgress }
     return acct ? key + ':' + acct.keyId : key + ':guest'
   }
   const storage = {
+    loadedSnapshot:null,
     readFailed: false,
     repairSaveFailed: false,
     getStorageSync(key) {
@@ -1024,9 +1025,10 @@ module.exports = { referenceRules, initialState, importProgress }
       this.repairSaveFailed = false
       try {
         const source = localStorage.getItem(targetKey)
+        this.loadedSnapshot=source
         if (source === null) return blankAccountState()
         const decoded = store.decode(source, repaired => {
-          try { localStorage.setItem(targetKey, JSON.stringify(repaired)) }
+          try { localStorage.setItem(targetKey, JSON.stringify(repaired)); this.loadedSnapshot=localStorage.getItem(targetKey) }
           catch { this.repairSaveFailed = true }
         })
         if (!decoded.registrations) decoded.registrations = {}
@@ -1053,11 +1055,17 @@ module.exports = { referenceRules, initialState, importProgress }
         throw Error('原始数据已变更或无法备份，请刷新后重试')
       }
       localStorage.setItem(target,JSON.stringify(next))
+      this.loadedSnapshot=localStorage.getItem(target)
       this.readFailed = false
     },
     setStorageSync(key, data, expectedMajorChange) {
       if (this.readFailed) throw Error('本地数据损坏，请从设置恢复备份')
       const targetKey = scopedStorageKey(key)
+      if(this.loadedSnapshot!==localStorage.getItem(targetKey)){
+        const error=Error('其他页面已更新记录，请刷新后再试')
+        error.name='MajorChangedError'
+        throw error
+      }
       if (expectedMajorChange !== undefined) {
         const stored = JSON.parse(localStorage.getItem(targetKey) || 'null')
         if ((stored?.majorChange || '') !== expectedMajorChange) {
@@ -1066,7 +1074,9 @@ module.exports = { referenceRules, initialState, importProgress }
           throw error
         }
       }
-      localStorage.setItem(targetKey, JSON.stringify(data))
+      const snapshot=JSON.stringify(data)
+      localStorage.setItem(targetKey, snapshot)
+      this.loadedSnapshot=snapshot
     }
   }
   const store = ((require, wx) => {
