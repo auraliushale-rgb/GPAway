@@ -1565,6 +1565,38 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return template
   }
 
+  function displayForecastScore(output, value) {
+    const previous = output.getAttribute('aria-label')
+    if (previous === value) return
+    output.setAttribute('aria-label', value)
+    const animate = previous && !matchMedia('(prefers-reduced-motion: reduce)').matches && output.animate
+    if (!animate || previous.length !== value.length) {
+      output.textContent = value
+      if (animate) output.animate([{opacity:0, transform:'translateY(20%)'}, {opacity:1, transform:'none'}],
+        {duration:560, easing:'cubic-bezier(.16,1,.3,1)'})
+      return
+    }
+    const offset = Number(value) > Number(previous) ? 100 : -100
+    output.replaceChildren(...Array.from(value, (digit, i) => {
+      if (digit === '.') return digit
+      const slot = document.createElement('span')
+      slot.className = 'forecast-digit'
+      slot.setAttribute('aria-hidden', 'true')
+      const current = document.createElement('i')
+      current.textContent = digit
+      slot.append(current)
+      if (previous[i] !== digit) {
+        const old = document.createElement('i')
+        old.dataset.previous = previous[i]
+        slot.append(old)
+        const timing = {duration:560, delay:i*42, fill:'both', easing:'cubic-bezier(.16,1,.3,1)'}
+        current.animate([{transform:'translateY('+offset+'%)'}, {transform:'translateY(0)'}], timing)
+        old.animate([{transform:'translateY(0)'}, {transform:'translateY('+(-offset)+'%)'}], timing).onfinish = () => old.remove()
+      }
+      return slot
+    }))
+  }
+
   // Session-only projections. Never write hypothetical grades to course records.
   const forecastGrades = new Map()
   function renderForecast(list) {
@@ -1626,7 +1658,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }).join('')}</section>`
     }
     list.innerHTML = `<div class="forecast">
-      <section class="card forecast-total"><div>预计累计绩点 <output aria-live="polite"></output></div>
+      <section class="card forecast-total"><div>预计累计绩点 <output aria-live="polite" aria-atomic="true"></output><span class="forecast-delta" hidden></span></div>
       <div class="forecast-base">当前绩点 ${current} · <span></span></div>
       <button type="button" class="button" disabled>清空预设</button></section>
       <p class="field-hint">仅计入已出成绩和已预设的课程。刷新后清空，不影响正式成绩。</p>
@@ -1639,7 +1671,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         r.part.point = letters.find(l => l.key === forecastGrades.get(r.key))?.point ?? null
         if (r.part.point !== null) count++
       }
-      list.querySelector('output').textContent = summarize(courses).gpaText
+      const value = summarize(courses).gpaText
+      displayForecastScore(list.querySelector('.forecast-total output'), value)
+      const delta = list.querySelector('.forecast-delta')
+      const diff = Number(value) - Number(current)
+      delta.hidden = !Number.isFinite(diff) || Math.abs(diff) < .005
+      delta.textContent = delta.hidden ? '' : '较当前 ' + (diff > 0 ? '+' : '') + diff.toFixed(2)
       list.querySelector('.forecast-base span').textContent = '已预设 '+count+' 门'
       reset.disabled = !count
     }

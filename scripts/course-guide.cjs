@@ -37,8 +37,8 @@ const page=edit('index.html',[
  ['<div class="m-subpills-wrap" id="m-us-subpills-wrap">','<div id="cg-cn-mobile" role="group" aria-label="中方课程分类" hidden><button type="button" class="m-pill" data-system="China">课程记录</button><button type="button" class="m-pill" data-system="China" data-cn-guide="1">课程导览</button></div><div class="m-subpills-wrap" id="m-us-subpills-wrap">'],
  ['<button data-usview="minor"', '<button data-usview="guide">课程导览</button>\n              <button data-usview="minor"'],
  ['<button type="button" class="m-pill" data-m-view="minor"', '<button type="button" class="m-pill" data-m-view="guide" aria-selected="false">课程导览</button>\n              <button type="button" class="m-pill" data-m-view="minor"'],
- ['</head>', '<link rel="stylesheet" href="./assets/guide.css?v=12"></head>'],
- ['<script src="./assets/core-app.js?v=20261212-actions" defer></script>','<script src="./assets/guide.js?v=12" defer></script><script src="./assets/core-app.js?v=20261217-registered-forecast" defer></script>']
+ ['</head>', '<link rel="stylesheet" href="./assets/guide.css?v=13"></head>'],
+ ['<script src="./assets/core-app.js?v=20261212-actions" defer></script>','<script src="./assets/guide.js?v=12" defer></script><script src="./assets/core-app.js?v=20261217-forecast-roll" defer></script>']
 ])
 let minorCatalog=[]
 if(!offline){
