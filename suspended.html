@@ -1,21 +1,54 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
 <head>
+  <script defer src="/assets/action-feedback.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>您的账号已暂停 · GPAway</title>
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v13">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v13">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v13">
-  <script src="/assets/subpage-auth.js?v=20261207-v13" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261210-totp-original">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261210-totp-original">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261210-totp-original">
+  <script src="/assets/subpage-auth.js?v=20261212-portal2" defer></script>
   <style>
     .suspended-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f5f6f8; }
     .suspended-boot[hidden] { display: none !important; }
   </style>
+  <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
+  <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="/assets/action-feedback.css">
+<style id="gp-policy-links">html:has(#gp-policy-links) body a:is([href="/legal/privacy"],[href="/legal/terms"],[href="https://gpaway.cn/legal/privacy"],[href="https://gpaway.cn/legal/terms"],.privacy-login-policy):not(.terms-nav-item):not([role="tab"]){color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:none!important;background-image:none!important;box-shadow:none!important}html[data-theme="dark"]{--gp-policy-blue:#93c5fd}</style>
+<style>html body :is(.auth-bottom-disclaimer,.subpage-footer,p) a[href^="https://privacy.gpaway.cn/"]{color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:0!important;box-shadow:none!important;background-image:none!important}html body .auth-bottom-disclaimer a[href^="https://privacy.gpaway.cn/"]::after{content:none!important}</style><style id="gp-code-geometry">
+html body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair){
+  --pair-height:44px;
+  align-items:center!important;
+}
+html body :is(.delete-code-row,.admin-code-row){display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:10px}
+html body .delete-code-row{--pair-height:48px}
+html body :is(.delete-code-row,.admin-code-row) input{min-width:0;width:100%}
+html body .admin-code-row{--pair-height:42px}
+html body .gp-email-pair{display:flex;gap:10px;min-width:0;margin-block:6px 10px}
+html body .gp-email-pair>div:not([hidden]),html body .gp-email-pair>input{flex:1 1 0;min-width:0}
+html body .gp-email-pair>div[hidden]{display:none!important}
+html body .gp-email-pair input{width:100%}
+html body .gp-email-pair .email-resend{flex:0 0 auto;white-space:nowrap;padding-inline:10px!important;font-size:13px}
+html:has(#gp-code-geometry) body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair) :is(input,button){
+ box-sizing:border-box!important;
+ height:var(--pair-height)!important;min-height:var(--pair-height)!important;max-height:var(--pair-height)!important;
+ margin-block:0!important;padding-block:0!important;align-self:center!important;line-height:1.25!important;
+}
+html:has(#gp-code-geometry) body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair) button:not([hidden]){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+}
+html body .gp-totp-step .gp-device-name{display:grid;gap:6px;margin-block:10px}
+html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-box}
+@media(max-width:420px){html body .gp-email-pair{gap:6px}html body .gp-email-pair .email-resend{padding-inline:6px!important;font-size:12px}}
+</style>
 </head>
 <body class="gpaway-subpage">
   <div class="lg-ambient-blobs" aria-hidden="true">
@@ -26,7 +59,10 @@
 
   <div id="suspended-boot" class="suspended-boot" role="status" aria-live="polite">
     <img src="/assets/gpaway-logo.svg" alt="GPAway" style="height:32px;width:auto;">
-    <span class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
+    <p id="suspended-load-error" hidden>暂时无法读取账号状态，请重试。</p>
+    <a id="suspended-back" href="/" class="subpage-btn-outline" hidden>返回登录</a>
+    <button type="button" id="suspended-retry" class="subpage-btn-outline" hidden>重试</button>
+    <span id="suspended-load-spinner" class="gp-spinner" style="width:22px;height:22px;color:#2E3036;" aria-hidden="true"></span>
   </div>
 
   <div id="subpage-content-wrap" hidden>
@@ -42,7 +78,7 @@
       </svg>
       <h1 class="subpage-title">您的账号已暂停</h1>
       <p id="suspended-body" class="subpage-lead">
-        我们的自动化系统检测到您在1个月内频繁更换了专业三次，这违反了我们的<a href="/legal/terms">服务条款</a>，所以我们已于 <strong id="suspended-time">（正在加载）</strong> 暂停了你的账号，您的对话和数据都是安全的。
+        我们的自动化系统检测到您在1个月内频繁更换了专业三次，这违反了我们的<a href="/legal/terms">《服务条款》</a>，所以我们已于 <strong id="suspended-time">（正在加载）</strong> 暂停了你的账号，您的对话和数据都是安全的。
       </p>
       <div id="suspended-manual-note" class="subpage-alert subpage-alert-info" hidden></div>
 
@@ -76,18 +112,52 @@
       </div>
     </main>
     <footer class="subpage-footer">
-      查看我们的<a href="/legal/terms">服务条款</a>和<a href="/legal/privacy">隐私权政策</a>，了解GPAway的使用范围。
+      查看我们的<a href="/legal/terms">《服务条款》</a>和<a href="/legal/privacy">《隐私权政策》</a>，了解GPAway的使用范围。
     </footer>
   </div>
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
       window.GPAwaySubpageLogin.ensureTabSession();
       document.getElementById('btn-subpage-logout').addEventListener('click', () => window.GPAwaySubpageLogin.logout('/'));
+      const retry = document.getElementById('suspended-retry');
+      retry.addEventListener('click', () => location.reload());
+      let recentlyConfirmed = false;
       try {
-        const res = await fetch('/api/account-status', { credentials: 'include' });
-        if (!res.ok) { location.replace('/'); return; }
+        const time = Number(sessionStorage.getItem('gpaway.suspension-confirmed-at'));
+        recentlyConfirmed = time > 0 && Date.now() - time >= 0 && Date.now() - time < 300000;
+      } catch {}
+      const spinner = document.getElementById('suspended-load-spinner');
+      const boot = document.getElementById('suspended-boot');
+      const content = document.getElementById('subpage-content-wrap');
+      const statusUrl = '/api/account-status?view=suspension';
+      try {
+        let res = await fetch(statusUrl, { credentials: 'same-origin', signal: AbortSignal.timeout(12000) });
+        if (res.status === 401) {
+          const configResponse = await fetch('/api/cloud-config', { signal: AbortSignal.timeout(5000) });
+          if (!configResponse.ok) throw new Error('登录服务不可用');
+          const { url } = await configResponse.json();
+          const project = new URL(url).hostname.split('.')[0];
+          const session = JSON.parse(sessionStorage.getItem('sb-' + project + '-auth-token') || 'null');
+          if (typeof session?.access_token !== 'string' || session.expires_at <= Date.now() / 1000) {
+            recentlyConfirmed = false;
+            document.getElementById('suspended-load-error').textContent = '登录会话已失效，请返回首页重新登录。';
+            document.getElementById('suspended-back').hidden = false;
+            throw new Error('登录会话已失效');
+          }
+          res = await fetch(statusUrl, {
+            credentials: 'same-origin',
+            headers: { Authorization: 'Bearer ' + session.access_token },
+            signal: AbortSignal.timeout(12000)
+          });
+        }
+        if (!res.ok) throw new Error('账号状态暂不可用');
         const data = await res.json();
-        if (!data?.suspension?.suspended) { location.replace('/'); return; }
+        if (data?.suspension?.suspended === false) {
+          try { sessionStorage.removeItem('gpaway.suspension-confirmed-at'); } catch {}
+          location.replace('/');
+          return;
+        }
+        if (data?.suspension?.suspended !== true) throw new Error('账号状态无效');
         const susp = data.suspension;
         const timeStr = susp.suspendedAtFormatted || susp.suspendedAt;
 
@@ -110,7 +180,16 @@
         document.getElementById('suspended-boot').hidden = true;
         document.getElementById('subpage-content-wrap').hidden = false;
       } catch {
-        location.replace('/');
+        spinner.hidden = true;
+        if (recentlyConfirmed) {
+          document.getElementById('suspended-body').textContent = '您的账号目前无法使用主站学业规划功能。暂停详情暂时无法加载，您仍可前往申诉或隐私门户。';
+          document.getElementById('suspended-step1-desc').textContent = '如您认为暂停存在误判，可提交申诉并说明相关情况。';
+          boot.hidden = true;
+          content.hidden = false;
+          return;
+        }
+        document.getElementById('suspended-load-error').hidden = false;
+        retry.hidden = false;
       }
     });
   </script>

@@ -298,9 +298,10 @@ git clone https://github.com/auraliushale-rgb/GPAway.git
 cd GPAway
 npm ci
 npm run build
+npm test
 ```
 
-构建会在当前目录写入生成文件，并修改部分已有 HTML、脚本和样式。请保留干净的源码副本，在单独的工作目录中执行构建。部分步骤通过查找原始模板中的标记来插入页面内容，重复对同一个构建结果执行命令可能导致匹配失败。再次构建前，请从相同提交重新检出一份干净副本。不要把构建后产生的所有差异直接提交回源码分支。
+构建仅生成课程数据、课程脚本、扩展压缩包、云账号脚本和文档清理模块，支持连续运行。修改协议默认内容后，运行 node scripts/sync-legal-static.cjs 并检查静态页面变更。
 
 如需单独调整云账号入口，可以在开发副本中运行 `npm run build:cloud`。修改 React 界面源码后，运行 `npm run build:glisse` 重新生成浏览器脚本。两条命令分别处理对应入口，完整发布仍需运行主构建命令。
 
@@ -333,11 +334,11 @@ npm run build
 | [index.html](index.html) 与 [assets/styles.css](assets/styles.css) | 主站初始结构、导航、表单、卡片与响应式样式 |
 | [assets/core-app.js](assets/core-app.js) | 学期、课程状态、学分、绩点、备份和核心页面切换 |
 | [assets/guide.js](assets/guide.js) 与 [assets/guide.css](assets/guide.css) | 两类课程导览的搜索、筛选、分组、卡片、详情和分页 |
-| [scripts/catalog.b64](scripts/catalog.b64) 与 [scripts/course-guide.cjs](scripts/course-guide.cjs) | 压缩课程目录及其构建过程，生成课程数据与两个导览页面入口 |
+| [scripts/catalog.b64](scripts/catalog.b64) 与 [scripts/build-catalog.cjs](scripts/build-catalog.cjs) | 压缩课程目录及其构建过程，生成课程数据与两个导览页面入口 |
 | [assets/major-plans.js](assets/major-plans.js) 与 [assets/minor-plans.js](assets/minor-plans.js) | 专业培养方案与辅修要求的结构化记录 |
 | [assets/cloud-account-entry.js](assets/cloud-account-entry.js) | 云端身份与账号状态的前端入口 |
-| [scripts/settings-ui.cjs](scripts/settings-ui.cjs) | 设置卡片、提示、说明弹窗及局部样式 |
-| [privacy.html](privacy.html) 与 [scripts/portal4.cjs](scripts/portal4.cjs) | 隐私门户页面与构建时的流程调整 |
+| [assets/settings-notice.js](assets/settings-notice.js) | 设置卡片、提示、说明弹窗及局部样式 |
+| [privacy.html](privacy.html) | 隐私门户页面与流程 |
 | [api](api) 与 [api/_lib](api/_lib) | 服务端请求处理、邮件、权限、验证器与数据库访问 |
 | [docs](docs) | 培养方案和辅修文件，供核对适用年份、课程组合与学分要求 |
 

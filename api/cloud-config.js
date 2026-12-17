@@ -28,7 +28,7 @@ module.exports = function cloudConfig(request, response) {
     key,
     googleClientId,
     googleRedirectUri,
-    agreementVersion: 'v2.0',
-    privacyVersion: 'v2.0'
+    agreementVersion: 'v2.1',
+    privacyVersion: 'v2.1'
   });
 };

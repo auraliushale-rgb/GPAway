@@ -1,6 +1,7 @@
+const getAuthenticatedUser=require('./_lib/portal-user');
 const { privacyVerificationRequired } = require('./_lib/privacy-verification');
-const { applyCors, getSupabaseEnv, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
-const { sendAutomatedEmail, signExportToken, verifyExportToken } = require('./_lib/email');
+const { applyCors, getSupabaseEnv, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { sendAutomatedEmail, verifyExportToken } = require('./_lib/email');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKET = 'gpaway-exports';
@@ -12,8 +13,26 @@ function renderDownloadNoticeHtml(title, message) {
   return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · GPAway</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fcf9f2;color:#2a2118;font-family:'Noto Serif SC',serif;padding:24px;}main{max-width:440px;width:100%;padding:32px 28px;border:1px solid #e5dcc8;background:#fffdf8;}h1{margin:0 0 12px;font-size:22px;font-weight:normal;}p{margin:0 0 20px;font-size:15px;line-height:1.75;color:#5c5040;}a{display:inline-block;padding:8px 18px;background:#7a2a25;color:#fcf9f2;text-decoration:none;font-size:14px;}</style></head><body><main><h1>${esc(title)}</h1><p>${esc(message)}</p><a href="https://privacy.gpaway.cn/portal/history">前往隐私门户</a></main></body></html>`;
 }
 
+/** 读取导出审核状态，并兼容缺少独立审核字段的旧记录。 */
+function approvalStatus(item) {
+  if (item.handled_status !== 'processed') return 'pending';
+  if (item.handled_note === 'approved' && item.handled_at && item.handled_by) return 'approved';
+  return item.handled_note === 'rejected' ? 'rejected' : 'pending';
+}
+
+/** 将文件生成状态与管理员审核状态合成为用户可见的下载状态。 */
+function downloadStatus(item) {
+  if (!item) return 404;
+  if (approvalStatus(item) !== 'approved') return 403;
+  if (item.status !== 'completed' || !item.storage_path) return 404;
+  const validUntil = Date.parse(item.expires_at);
+  return Number.isFinite(validUntil) && validUntil - Date.now() >= 1000 ? 200 : 410;
+}
+
 /** 为已生成的导出压缩包向 Supabase Storage 申请 15 分钟有效的签名下载直链。 */
 async function createSignedDownloadUrl(env, item) {
+  const expiresIn = Math.min(900, Math.floor((Date.parse(item.expires_at) - Date.now()) / 1000));
+  if (downloadStatus(item) !== 200 || expiresIn < 1) throw new Error('Export is not downloadable');
   const signRes = await fetch(
     new URL(`/storage/v1/object/sign/${BUCKET}/${item.storage_path}`, env.url),
     {
@@ -23,7 +42,7 @@ async function createSignedDownloadUrl(env, item) {
         Authorization: 'Bearer ' + env.serviceKey,
         'Content-Type': 'application/json'
       },
-      body: JSON.stringify({ expiresIn: 900, download: `gpaway-export-${item.id.slice(0, 8)}.json` }),
+      body: JSON.stringify({ expiresIn, download: `gpaway-export-${item.id.slice(0, 8)}.json` }),
       signal: AbortSignal.timeout(10000)
     }
   );
@@ -33,7 +52,7 @@ async function createSignedDownloadUrl(env, item) {
     ? new URL('/storage/v1' + signed.signedURL, env.url).href
     : null;
   if (!signedUrl) throw new Error('Missing signedURL');
-  return signedUrl;
+  return { signedUrl, expiresIn };
 }
 
 /** 汇总用户账号信息、学业课程状态、申诉与协议同意记录，生成 JSON 归档并上传至私有存储桶。 */
@@ -109,25 +128,6 @@ async function generateExportArchive(env, exportRow, user) {
     }
   });
 
-  const dlToken = signExportToken(user.id, exportRow.id, EXPORT_TTL_DAYS * 86400 * 1000);
-  const downloadUrl = dlToken
-    ? `https://privacy.gpaway.cn/api/export-data?action=download&id=${encodeURIComponent(exportRow.id)}&token=${encodeURIComponent(dlToken)}`
-    : 'https://privacy.gpaway.cn/portal/history';
-
-  await sendAutomatedEmail(env, {
-    eventKey: `export_completed:${exportRow.id}`,
-    eventType: 'export_completed',
-    to: user.email,
-    variables: {
-      email: user.email,
-      export_id: exportRow.id,
-      completed_at: formatBeijingTime(completedAt),
-      expires_at: formatBeijingTime(expiresAt),
-      download_url: downloadUrl,
-      export_url: 'https://gpaway.cn/account/export'
-    }
-  }).catch(() => {});
-
   return { storagePath, completedAt, expiresAt };
 }
 
@@ -166,19 +166,14 @@ module.exports = async function exportDataHandler(request, response) {
       if (!lookup.ok) throw new Error('Lookup failed');
       const rows = await lookup.json();
       const item = rows?.[0];
-      if (!item || item.status !== 'completed' || !item.storage_path) {
+      const status = downloadStatus(item);
+      if (status !== 200) {
+        const message = status === 403 ? '该导出请求尚未获得管理员批准。'
+          : status === 410 ? '导出文件已过期，请重新申请。' : '导出文件不存在或尚未生成完成。';
         response.setHeader('Content-Type', 'text/html; charset=utf-8');
-        return response.status(404).send(renderDownloadNoticeHtml('导出文件不存在', '该导出记录不存在或文件尚未生成完成。'));
+        return response.status(status).send(renderDownloadNoticeHtml('暂时无法下载', message));
       }
-      if (item.handled_note === 'rejected') {
-        response.setHeader('Content-Type', 'text/html; charset=utf-8');
-        return response.status(403).send(renderDownloadNoticeHtml('导出请求已拒绝', '该数据导出请求已被管理员拒绝，当前无法下载。'));
-      }
-      if (item.expires_at && new Date(item.expires_at).getTime() <= Date.now()) {
-        response.setHeader('Content-Type', 'text/html; charset=utf-8');
-        return response.status(410).send(renderDownloadNoticeHtml('下载链接已过期', '该导出文件已超过 7 天有效期，请重新发起导出请求。'));
-      }
-      const signedUrl = await createSignedDownloadUrl(env, item);
+      const { signedUrl } = await createSignedDownloadUrl(env, item);
       response.writeHead(302, { Location: signedUrl, 'Cache-Control': 'no-store' });
       return response.end();
     } catch {
@@ -214,18 +209,14 @@ module.exports = async function exportDataHandler(request, response) {
         if (!lookup.ok) throw new Error('Lookup failed');
         const rows = await lookup.json();
         const item = rows?.[0];
-        if (!item || item.status !== 'completed' || !item.storage_path) {
-          return response.status(404).json({ error: '导出文件不存在或尚未生成完成。' });
+        const status = downloadStatus(item);
+        if (status !== 200) {
+          const message = status === 403 ? '该导出请求尚未获得管理员批准。'
+            : status === 410 ? '导出文件已过期，请重新申请。' : '导出文件不存在或尚未生成完成。';
+          return response.status(status).json({ error: message });
         }
-        if (item.handled_note === 'rejected') {
-          return response.status(403).json({ error: '该数据导出请求已被拒绝，无法下载。' });
-        }
-        if (item.expires_at && new Date(item.expires_at).getTime() <= Date.now()) {
-          return response.status(410).json({ error: '该导出文件已过期，请重新发起导出请求。' });
-        }
-
-        const signedUrl = await createSignedDownloadUrl(env, item);
-        return response.json({ ok: true, downloadUrl: signedUrl, expiresInSeconds: 900 });
+        const { signedUrl, expiresIn } = await createSignedDownloadUrl(env, item);
+        return response.json({ ok: true, downloadUrl: signedUrl, expiresInSeconds: expiresIn });
       }
 
       const listRes = await supabaseRest(
@@ -239,12 +230,14 @@ module.exports = async function exportDataHandler(request, response) {
         exports: items.map(item => ({
           id: item.id,
           status: item.status,
+          approval: approvalStatus(item),
+          canDownload: downloadStatus(item) === 200,
           createdAt: item.created_at,
           createdAtFormatted: formatBeijingTime(item.created_at),
-          completedAt: item.completed_at,
-          completedAtFormatted: item.completed_at ? formatBeijingTime(item.completed_at) : null,
-          expiresAt: item.expires_at,
-          expiresAtFormatted: item.expires_at ? formatBeijingTime(item.expires_at) : null,
+          completedAt: approvalStatus(item) === 'approved' ? item.handled_at : null,
+          completedAtFormatted: approvalStatus(item) === 'approved' ? formatBeijingTime(item.handled_at) : null,
+          expiresAt: approvalStatus(item) === 'approved' ? item.expires_at : null,
+          expiresAtFormatted: approvalStatus(item) === 'approved' && item.expires_at ? formatBeijingTime(item.expires_at) : null,
           expired: Boolean(item.expires_at && new Date(item.expires_at).getTime() <= Date.now()),
           errorMessage: item.error_message || null
         }))
@@ -287,10 +280,7 @@ module.exports = async function exportDataHandler(request, response) {
         export: {
           id: exportRow.id,
           status: 'completed',
-          completedAt: result.completedAt,
-          completedAtFormatted: formatBeijingTime(result.completedAt),
-          expiresAt: result.expiresAt,
-          expiresAtFormatted: formatBeijingTime(result.expiresAt)
+          approval: 'pending'
         }
       });
     } catch (err) {
@@ -301,7 +291,7 @@ module.exports = async function exportDataHandler(request, response) {
         body: { status: 'failed', error_message: msg.slice(0, 500) }
       }).catch(() => {});
 
-      await sendAutomatedEmail(env, {
+      const notice = await sendAutomatedEmail(env, {
         eventKey: `export_failed:${exportRow.id}`,
         eventType: 'export_failed',
         to: user.email,
@@ -312,9 +302,11 @@ module.exports = async function exportDataHandler(request, response) {
           error_message: msg,
           export_url: 'https://gpaway.cn/account/export'
         }
-      }).catch(() => {});
-
-      return response.status(500).json({ error: '数据导出处理失败，已发送邮件通知，请稍后重试。' });
+      }).catch(() => null);
+      if (!notice?.sent) console.warn('export_failed notice unconfirmed');
+      return response.status(500).json({
+        error: notice?.sent ? '数据导出处理失败，已发送邮件通知，请稍后重试。' : '数据导出处理失败，请稍后重试。'
+      });
     }
   } catch {
     return response.status(503).json({ error: '数据导出服务暂不可用，请稍后重试。' });

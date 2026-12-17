@@ -8,3 +8,9 @@ node_modules/
 *.key
 .DS_Store
 Thumbs.db
+
+/assets/core-bundle.js
+/assets/cloud-account.js
+/assets/course-data.json
+/assets/GPAway-course-sync-plugin.zip
+/api/_lib/legal-sanitizer.cjs

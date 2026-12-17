@@ -5,7 +5,7 @@ const FROM_NO_REPLY = 'GPAway <no-reply@gpaway.cn>';
 const FROM_SUPPORT = 'GPAway 支持 <support@gpaway.cn>';
 const FROM_PRIVACY = 'GPAway 隐私事务 <privacy@gpaway.cn>';
 
-const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
+const SERIF_FONT = "'Tinos', 'Noto Serif SC', serif";
 const DEFAULT_SECURITY_NOTE = 'GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。';
 
 const ALIYUN_DM_ENDPOINTS = {
@@ -16,10 +16,12 @@ const ALIYUN_DM_ENDPOINTS = {
   'eu-central-1': 'https://dm.eu-central-1.aliyuncs.com/'
 };
 
+/** 读取为申诉和导出令牌签名的服务端密钥。 */
 function getAppealTokenSecret() {
   return process.env.GPAWAY_SUSPENDED_CODE_SECRET || process.env.GPAWAY_ADMIN_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 }
 
+/** 签发绑定申诉记录和有效期的令牌。 */
 function signAppealToken(userId, suspensionId, ttlMs = 7 * 24 * 60 * 60 * 1000) {
   const secret = getAppealTokenSecret();
   if (!secret || !userId || !suspensionId) return '';
@@ -28,6 +30,7 @@ function signAppealToken(userId, suspensionId, ttlMs = 7 * 24 * 60 * 60 * 1000) 
   return `${payload}.${sig}`;
 }
 
+/** 校验申诉令牌的完整性和有效期。 */
 function verifyAppealToken(token) {
   const secret = getAppealTokenSecret();
   if (!secret || typeof token !== 'string') return null;
@@ -48,6 +51,7 @@ function verifyAppealToken(token) {
   }
 }
 
+/** 签发绑定导出记录和有效期的令牌。 */
 function signExportToken(userId, exportId, ttlMs = 7 * 24 * 60 * 60 * 1000) {
   const secret = getAppealTokenSecret();
   if (!secret || !userId || !exportId) return '';
@@ -56,6 +60,7 @@ function signExportToken(userId, exportId, ttlMs = 7 * 24 * 60 * 60 * 1000) {
   return `${payload}.${sig}`;
 }
 
+/** 校验下载令牌的完整性和有效期。 */
 function verifyExportToken(token) {
   const secret = getAppealTokenSecret();
   if (!secret || typeof token !== 'string') return null;
@@ -76,6 +81,7 @@ function verifyExportToken(token) {
   }
 }
 
+/** 转义插入邮件模板的文本。 */
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -185,6 +191,7 @@ async function submitMail({ to, from = FROM_NO_REPLY, replyTo, subject, html, te
   };
 }
 
+/** 为事务通知包裹统一的品牌样式和页脚。 */
 function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
   const preheader = options.preheader || title;
   const greeting = options.greeting || '尊敬的用户：';
@@ -265,7 +272,7 @@ function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
       <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:500px;">
         <tr>
           <td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#6f634b;">
-            GPAway 是面向温州肯恩大学学生的独立学业管理工具，与温州肯恩大学及美国肯恩大学无隶属关系，未获校方授权或背书。
+            GPAway 是由温州肯恩大学学生构建、面向本校学生的独立学业管理工具，与温州肯恩大学及美国肯恩大学无隶属关系，未获校方授权或背书。
           </td>
         </tr>
         <tr>
@@ -285,6 +292,7 @@ function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
 </html>`;
 }
 
+/** 生成专业变更验证码通知。 */
 function renderMajorChangeCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认更换专业',
@@ -300,6 +308,7 @@ function renderMajorChangeCodeEmail(email, token) {
   );
 }
 
+/** 生成删除账号验证码通知。 */
 function renderDeleteAccountCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认删除账号',
@@ -315,6 +324,7 @@ function renderDeleteAccountCodeEmail(email, token) {
   );
 }
 
+/** 生成管理员验证器授权验证码通知。 */
 function renderAdminAuthorizeCodeEmail(email, token) {
   return wrapEmailLayout(
     '管理员操作确认',
@@ -476,6 +486,7 @@ const DEFAULT_TEMPLATES = {
   }
 };
 
+/** 使用提供的变量渲染邮件模板。 */
 function renderTemplateString(template, variables = {}) {
   return String(template || '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key) => {
     if (!Object.hasOwn(variables, key)) return '';
@@ -483,6 +494,7 @@ function renderTemplateString(template, variables = {}) {
   });
 }
 
+/** 查找并选择本次事务邮件的模板。 */
 async function resolveTemplate(env, eventType) {
   const fallback = DEFAULT_TEMPLATES[eventType];
   if (!fallback) throw new Error('Unknown email event type: ' + eventType);
@@ -523,12 +535,13 @@ async function sendViaAliyunDirectMail(message) {
         ['ServiceUnavailable', 'Throttling', 'Throttling.User'].includes(error.code));
       console.warn('aliyun-dm', mailError(error), error.status || 0, attempt + 1);
       // A timeout might mean the provider accepted the message. Never replay it blindly.
-      if (!transient || attempt >= 1) throw error;
-      await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 300));
+      if (!transient || attempt >= 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500 * (2 ** attempt) + Math.random() * 300));
     }
   }
 }
 
+/** 发送事务邮件并记录事件，供重复发送检查。 */
 async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}, replyTo }) {
   if (!mailConfigured() || !to) {
     console.error('aliyun-dm configuration missing', eventType);
@@ -590,6 +603,7 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
 }
 
 
+/** 向 Resend 提交已渲染的事务邮件。 */
 async function sendRawTransactionalEmail({ to, from = FROM_NO_REPLY, replyTo, subject, html, text }) {
   // 全部自动化 no-reply@gpaway.cn 事务邮件统一走阿里云邮件推送，彻底停用 Resend 的 no-reply@gpaway.cn 发送。
   if (isNoReplyAddress(from)) {

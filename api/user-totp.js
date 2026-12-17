@@ -1,3 +1,4 @@
+const getAuthenticatedUser=(req,...args)=>new URL(req.url,'https://privacy.gpaway.cn').searchParams.get('action')==='privacy-status'||req.query?.action==='privacy-status'?require('./_lib/portal-user')(req,...args):baseAuth(req,...args);
 /**
  * 用户端动态验证器（TOTP 2FA）管理与登录二次验证接口（GET / POST /api/user-totp）
  * 支持：
@@ -15,7 +16,7 @@
 const { createHmac, randomInt, randomUUID } = require('node:crypto');
 const QRCode = require('qrcode');
 const { setPrivacyProof, privacyVerificationRequired } = require('./_lib/privacy-verification');
-const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { applyCors, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { checkBruteForce, recordFailedLogin, clearFailedLogin } = require('./_lib/admin-auth');
 const {
   generateTotpSecret,
@@ -320,7 +321,7 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(codeCheck.status).json({ error: codeCheck.error });
       }
 
-      const deviceLabel = detectClientDeviceLabel(request);
+      const deviceLabel = gpDeviceName(request);
       const plainSecret = generateTotpSecret();
       const encryptedSecret = encryptTotpSecret(plainSecret);
       const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
@@ -376,7 +377,7 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(400).json({ error: '6 位动态验证码不正确，请确认手机时间已同步后重试。' });
       }
 
-      const finalLabel = detectClientDeviceLabel(request);
+      const finalLabel = gpDeviceName(request);
       const nowIso = new Date().toISOString();
       const entries = getNormalizedEntries(row);
       entries.push({
@@ -553,7 +554,7 @@ module.exports = async function userTotpHandler(request, response) {
           enabled: true,
           totp_secrets: entries,
           pending_secret: encryptedSecret,
-          pending_label: `rebind|${detectClientDeviceLabel(request)}`,
+          pending_label: `rebind|${gpDeviceName(request)}`,
           pending_expires_at: expiresAt,
           updated_at: new Date().toISOString()
         }
@@ -596,7 +597,7 @@ module.exports = async function userTotpHandler(request, response) {
       }
 
       const nowIso = new Date().toISOString();
-      const deviceLabel = detectClientDeviceLabel(request);
+      const deviceLabel = gpDeviceName(request);
       const nextEntries = [{
         id: randomUUID(),
         label: deviceLabel,
@@ -640,3 +641,9 @@ module.exports = async function userTotpHandler(request, response) {
     return response.status(503).json({ error: '动态验证器服务暂不可用，请稍后重试。' });
   }
 };
+
+function gpDeviceName(request){
+ const name=request.body?.deviceName
+ if(typeof name!=='string')return '动态验证器'
+ return Array.from(name.normalize('NFC').replace(/[^\p{L}\p{N}\p{M} ._()（）-]/gu,'').trim()).slice(0,32).join('')||'动态验证器'
+}

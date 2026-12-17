@@ -264,7 +264,7 @@
     if (target) editor.scrollTop += target.getBoundingClientRect().top - editor.getBoundingClientRect().top;
   });
   panel.querySelector('#legal-retry').addEventListener('click', load);
-  form.addEventListener('submit', async event => {
+  form.addEventListener('submit', window.gpAction(async event => {
     event.preventDefault();
     remember();
     const publishKey = key;
@@ -292,7 +292,7 @@
       inputs.forEach(input => { input.disabled = false; });
       editor.querySelectorAll('[data-editor-block]').forEach(section => { section.contentEditable = 'true'; });
     }
-  });
+  }));
   panel.querySelector('#legal-retry').hidden = true;
   window.GPAwayAdminLegalLoad = load;
 })();

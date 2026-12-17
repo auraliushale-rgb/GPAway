@@ -1,18 +1,19 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
 <head>
+  <script defer src="/assets/action-feedback.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>账号申诉 · GPAway</title>
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/noto-serif-sc-Regular.woff2?v=20261203-shared" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v13">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v13">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v13">
-  <script src="/assets/auth-sketch.js?v=20261207-v13" defer></script>
-  <script src="/assets/subpage-auth.js?v=20261207-v13" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261210-totp-original">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261210-totp-original">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261211-appeal-danger">
+  <script src="/assets/auth-sketch.js?v=20261210-totp-original" defer></script>
+  <script src="/assets/subpage-auth.js?v=20261212-portal2" defer></script>
   <style>
     .subpage-boot { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f5f6f8; }
     .subpage-boot[hidden] { display: none !important; }
@@ -22,6 +23,38 @@
       color: #2e3036;
     }
   </style>
+  <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
+  <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="/assets/action-feedback.css">
+<style id="gp-policy-links">html:has(#gp-policy-links) body a:is([href="/legal/privacy"],[href="/legal/terms"],[href="https://gpaway.cn/legal/privacy"],[href="https://gpaway.cn/legal/terms"],.privacy-login-policy):not(.terms-nav-item):not([role="tab"]){color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:none!important;background-image:none!important;box-shadow:none!important}html[data-theme="dark"]{--gp-policy-blue:#93c5fd}</style>
+<style>html body :is(.auth-bottom-disclaimer,.subpage-footer,p) a[href^="https://privacy.gpaway.cn/"]{color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:0!important;box-shadow:none!important;background-image:none!important}html body .auth-bottom-disclaimer a[href^="https://privacy.gpaway.cn/"]::after{content:none!important}</style><style id="gp-code-geometry">
+html body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair){
+  --pair-height:44px;
+  align-items:center!important;
+}
+html body :is(.delete-code-row,.admin-code-row){display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:10px}
+html body .delete-code-row{--pair-height:48px}
+html body :is(.delete-code-row,.admin-code-row) input{min-width:0;width:100%}
+html body .admin-code-row{--pair-height:42px}
+html body .gp-email-pair{display:flex;gap:10px;min-width:0;margin-block:6px 10px}
+html body .gp-email-pair>div:not([hidden]),html body .gp-email-pair>input{flex:1 1 0;min-width:0}
+html body .gp-email-pair>div[hidden]{display:none!important}
+html body .gp-email-pair input{width:100%}
+html body .gp-email-pair .email-resend{flex:0 0 auto;white-space:nowrap;padding-inline:10px!important;font-size:13px}
+html:has(#gp-code-geometry) body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair) :is(input,button){
+ box-sizing:border-box!important;
+ height:var(--pair-height)!important;min-height:var(--pair-height)!important;max-height:var(--pair-height)!important;
+ margin-block:0!important;padding-block:0!important;align-self:center!important;line-height:1.25!important;
+}
+html:has(#gp-code-geometry) body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair) button:not([hidden]){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+}
+html body .gp-totp-step .gp-device-name{display:grid;gap:6px;margin-block:10px}
+html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-box}
+@media(max-width:420px){html body .gp-email-pair{gap:6px}html body .gp-email-pair .email-resend{padding-inline:6px!important;font-size:12px}}
+</style>
 </head>
 <body class="gpaway-subpage">
   <div class="lg-ambient-blobs" aria-hidden="true">
@@ -81,7 +114,7 @@
           <div class="subpage-row-body"><p class="subpage-row-title">导出您的数据</p><p class="subpage-row-desc">前往 GPAway 隐私门户，将你的学业数据打包导出以供下载。</p></div>
           <span class="subpage-row-arrow" aria-hidden="true">›</span>
         </a>
-        <a href="https://privacy.gpaway.cn/portal/delete" class="subpage-row subpage-row-link">
+        <a href="https://privacy.gpaway.cn/portal/delete" class="subpage-row subpage-row-link subpage-row-danger">
           <svg class="subpage-row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
           <div class="subpage-row-body"><p class="subpage-row-title">删除您的账号</p><p class="subpage-row-desc">前往 GPAway 隐私门户永久删除您的账户和数据。此操作无法撤销。</p></div>
           <span class="subpage-row-arrow" aria-hidden="true">›</span>
@@ -89,7 +122,7 @@
       </div>
     </main>
     <footer class="subpage-footer">
-      查看我们的<a href="/legal/terms">服务条款</a>和<a href="/legal/privacy">隐私权政策</a>，了解GPAway的使用范围。
+      查看我们的<a href="/legal/terms">《服务条款》</a>和<a href="/legal/privacy">《隐私权政策》</a>，了解GPAway的使用范围。
     </footer>
   </div>
   <script>
@@ -99,12 +132,12 @@
 
       const logoutBtn = document.getElementById('btn-subpage-logout');
       logoutBtn.addEventListener('click', () => {
-        if (urlToken) location.assign('/');
-        else window.GPAwaySubpageLogin.logout();
+        if (logoutBtn.textContent === '返回暂停说明') location.assign('/account/suspended');
+        else if (urlToken) location.assign('/');
+        else window.GPAwaySubpageLogin.logout('/');
       });
 
       const bootEl = document.getElementById('subpage-boot');
-      const loginHost = document.getElementById('subpage-login-host');
       const contentWrap = document.getElementById('subpage-content-wrap');
       const metaEl = document.getElementById('appeal-account-meta');
       const existingEl = document.getElementById('appeal-existing');
@@ -112,7 +145,8 @@
       const formEl = document.getElementById('appeal-form');
       const reasonInput = document.getElementById('appeal-reason');
       const submitBtn = document.getElementById('appeal-submit');
-      let activeToken = urlToken;
+      const activeToken = urlToken;
+      let sessionToken = '';
 
       function formatReason(raw) {
         const s = String(raw || '');
@@ -133,27 +167,51 @@
         feedbackEl.textContent = msg;
         feedbackEl.hidden = false;
       }
-      function showLogin() {
-        activeToken = '';
+      async function appealRequest(url, options = {}) {
+        const headers = new Headers(options.headers);
+        if (sessionToken) headers.set('Authorization', 'Bearer ' + sessionToken);
+        return fetch(url, { ...options, headers, credentials: 'same-origin', signal: AbortSignal.timeout(12000) });
+      }
+
+      async function recoverAppealSession() {
+        const response = await fetch('/api/cloud-config', { signal: AbortSignal.timeout(5000) });
+        if (!response.ok) return false;
+        const config = await response.json();
+        const project = new URL(config.url).hostname.split('.')[0];
+        const session = JSON.parse(sessionStorage.getItem('sb-' + project + '-auth-token') || 'null');
+        if (typeof session?.access_token !== 'string' || !Number.isFinite(session.expires_at) || session.expires_at <= Date.now() / 1000) return false;
+        sessionToken = session.access_token;
+        return true;
+      }
+
+      function showUnavailable(message) {
         bootEl.hidden = true;
-        contentWrap.hidden = true;
-        loginHost.hidden = false;
-        window.GPAwaySubpageLogin.mount('subpage-login-host', {
-          title: '账号申诉中心',
-          subtitle: '温州肯恩大学个人学业系统',
-          onSuccess: () => { bootEl.hidden = false; loadAppeal(); }
-        });
+        contentWrap.hidden = false;
+        formEl.hidden = true;
+        logoutBtn.textContent = '返回暂停说明';
+        showFeedback('error', message);
       }
       async function loadAppeal() {
         try {
           const apiUrl = activeToken
             ? '/api/appeal?token=' + encodeURIComponent(activeToken)
             : '/api/appeal';
-          const res = await fetch(apiUrl, { credentials: 'include' });
-          if (res.status === 401) { showLogin(); return; }
-          if (!res.ok) { location.replace('/'); return; }
+          let res = await appealRequest(apiUrl);
+          if (res.status === 401 && !activeToken && await recoverAppealSession()) {
+            res = await appealRequest(apiUrl);
+          }
+          if (res.status === 401) {
+            showUnavailable(activeToken ? '申诉链接无效或已过期。请使用有效的暂停通知邮件链接，或联系 support@gpaway.cn。'
+              : '当前会话无法继续申诉。请从暂停通知邮件打开申诉链接，或联系 support@gpaway.cn。');
+            return;
+          }
+          if (!res.ok) {
+            const problem = await res.json().catch(() => ({}));
+            showUnavailable(problem.error || '暂时无法读取申诉信息，请刷新重试。');
+            return;
+          }
           const data = await res.json();
-          if (!data.suspension) { location.replace('/'); return; }
+          if (!data.suspension) { showUnavailable('当前账号没有待申诉的暂停记录。'); return; }
           bootEl.hidden = true;
           contentWrap.hidden = false;
           if (data.viaToken) logoutBtn.textContent = '返回首页';
@@ -169,7 +227,7 @@
           }
           formEl.hidden = false;
         } catch {
-          showLogin();
+          showUnavailable('暂时无法读取申诉信息，请刷新重试。');
         }
       }
       let submitting = false;
@@ -182,8 +240,8 @@
         feedbackEl.hidden = true;
         setButtonLoading(submitBtn, true, '提交申诉');
         try {
-          const res = await fetch('/api/appeal', {
-            method: 'POST', credentials: 'include',
+          const res = await appealRequest('/api/appeal', {
+            method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(activeToken ? { token: activeToken, reason } : { reason })
           });

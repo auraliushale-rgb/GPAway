@@ -141,11 +141,14 @@ module.exports = async function accountStatus(request, response) {
           p_user_agent: userAgent
         }
       });
-      const inserted = rpcRes.ok ? await rpcRes.json().catch(() => true) : false;
+      if (!rpcRes.ok) throw new Error('Login log unavailable');
+      const inserted = await rpcRes.json();
+      if (typeof inserted !== 'boolean') throw new Error('Invalid login log response');
       if (inserted) await notifyTerms(env, user).catch(() => console.warn('terms notice unavailable'));
       return response.json({ ok: true, deduped: !inserted });
     } catch {
-      return response.json({ ok: false });
+      console.warn('login log unavailable');
+      return response.status(503).json({ ok: false, error: 'login_log_unavailable' });
     }
   }
 
@@ -155,15 +158,16 @@ module.exports = async function accountStatus(request, response) {
         env,
         `/rest/v1/gpaway_account_suspensions?user_id=eq.${encodeURIComponent(user.id)}&released_at=is.null&order=suspended_at.desc&limit=1`
       ),
-      supabaseRest(
+      request.query?.view === 'suspension' ? null : supabaseRest(
         env,
         `/rest/v1/gpaway_appeals?user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=5`
       )
     ]);
 
-    const suspensions = suspRes.ok ? await suspRes.json() : [];
+    if (!suspRes.ok) return response.status(503).json({ error: '暂时无法查询账号状态。' });
+    const suspensions = await suspRes.json();
     const activeSuspension = Array.isArray(suspensions) ? suspensions[0] || null : null;
-    const appeals = appealRes.ok ? await appealRes.json() : [];
+    const appeals = appealRes?.ok ? await appealRes.json() : [];
     const latestAppeal = Array.isArray(appeals) ? appeals[0] || null : null;
     const googleLinked = Boolean(user.identities?.some(item => item.provider === 'google'));
 

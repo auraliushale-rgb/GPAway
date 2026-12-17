@@ -4,7 +4,7 @@
  */
 const { wrapEmailLayout, sendRawTransactionalEmail, FROM_NO_REPLY } = require('./email');
 
-const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
+const SERIF_FONT = "'Tinos', 'Noto Serif SC', serif";
 
 /**
  * 对邮件变量执行 HTML 实体转义，防止邮件内容注入。

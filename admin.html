@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="dark">
 <head>
+  <script defer src="/assets/action-feedback.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
@@ -8,10 +9,10 @@
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=20261207-v16">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261207-v16">
-  <link rel="stylesheet" href="/assets/subpages.css?v=20261207-v16">
-  <script src="/assets/auth-sketch.js?v=20261207-v16" defer></script>
+  <link rel="stylesheet" href="/assets/styles.css?v=20261210-totp-original">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261210-totp-original">
+  <link rel="stylesheet" href="/assets/subpages.css?v=20261210-totp-original">
+  <script src="/assets/auth-sketch.js?v=20261210-totp-original" defer></script>
   <style>
     /* =========================================================================
        GPAway 管理员后台（全链路深色 Graphite 主题：启动加载 / 登录 / 工作台）
@@ -716,6 +717,81 @@
       #admin-dashboard-section .ad-record { padding: 14px 16px !important; }
     }
   </style>
+  <link rel="stylesheet" href="/assets/admin-legal.css?v=1">
+  <script defer src="/assets/admin-legal.js?v=20261212-actions"></script>
+  <script defer src="/assets/admin-authenticators.js?v=portal-device5"></script>
+  <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
+  <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="/assets/action-feedback.css">
+<style>#admin-dashboard-section #inbox-detail-view .ad-detail-head { margin-bottom: 12px; align-items: center; }
+#admin-dashboard-section #inbox-detail-view .ad-detail-head-left { flex-direction: row; align-items: center; flex-wrap: wrap; }
+#inbox-detail-badge { font-size: 13px; color: var(--ad-ink-2); }
+#admin-dashboard-section #inbox-detail-card { padding: 0; }
+#inbox-detail-card > section { padding: 12px 18px; }
+#inbox-detail-card > section + section { border-top: 1px solid var(--ad-border-strong); }
+#admin-dashboard-section #inbox-detail-card .ad-mail-meta {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px;
+  margin: 0 0 8px; padding: 0 0 7px; line-height: 1.5; overflow-wrap: anywhere;
+}
+#inbox-detail-card .ad-mail-meta button { margin-left: auto; }
+#admin-dashboard-section #inbox-detail-card .ad-mail-text { line-height: 1.55; margin: 0; overflow-wrap: anywhere; }
+#inbox-detail-card details { margin-top: 6px; color: var(--ad-ink-2); font-size: 13px; }
+#admin-dashboard-section #inbox-detail-card :is(details,summary) {
+  background: transparent !important; box-shadow: none !important; border: 0 !important;
+  backdrop-filter: none !important; color: var(--ad-ink-2) !important;
+}
+#admin-dashboard-section #inbox-detail-card details > summary {
+  display: inline-flex; align-items: center; gap: 8px; width: fit-content;
+  padding: 3px 0; cursor: pointer; list-style: none;
+}
+#admin-dashboard-section #inbox-detail-card summary::before {
+  content: ''; width: 6px; height: 6px; border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg);
+}
+#admin-dashboard-section #inbox-detail-card details[open] > summary::before { transform: rotate(45deg); }
+#admin-dashboard-section #inbox-detail-card details > summary:is(:hover,:focus-visible) { color: var(--ad-ink) !important; }
+#admin-dashboard-section #inbox-detail-card details > .ad-mail-text {
+  margin: 6px 0; padding: 10px 12px; background: var(--ad-bg) !important;
+  color: var(--ad-ink-2); border-radius: 6px;
+}
+#admin-dashboard-section #inbox-detail-card .ad-record { margin-top: 10px; padding: 12px; border-radius: 8px; background: var(--ad-raised); }
+#admin-dashboard-section #inbox-detail-view .ad-section-title { margin: 16px 0 8px; }
+#admin-dashboard-section #inbox-reply-form .ad-reply-subject-row { padding: 6px 12px; gap: 12px; align-items: baseline; }
+#admin-dashboard-section #inbox-reply-form .ad-reply-subject-row :is(span,input) {
+  font: 400 14px/24px 'Microsoft YaHei', sans-serif !important; appearance: none; box-sizing: border-box; font-size: 14px !important; line-height: 24px !important;
+  min-height: 0 !important; height: 24px !important; min-width: 0; padding: 0 !important; margin: 0 !important;
+}
+#inbox-reply-form :is(.ad-template-fixed,.ad-template-brand) { display: none; }
+#admin-dashboard-section #inbox-reply-form .ad-template-plain { padding: 0; border: 0; background: transparent; gap: 10px; }
+</style><style id="gp-policy-links">html:has(#gp-policy-links) body a:is([href="/legal/privacy"],[href="/legal/terms"],[href="https://gpaway.cn/legal/privacy"],[href="https://gpaway.cn/legal/terms"],.privacy-login-policy):not(.terms-nav-item):not([role="tab"]){color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:none!important;background-image:none!important;box-shadow:none!important}html[data-theme="dark"]{--gp-policy-blue:#93c5fd}</style>
+<style id="gp-code-geometry">
+html body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair){
+  --pair-height:44px;
+  align-items:center!important;
+}
+html body :is(.delete-code-row,.admin-code-row){display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:10px}
+html body .delete-code-row{--pair-height:48px}
+html body :is(.delete-code-row,.admin-code-row) input{min-width:0;width:100%}
+html body .admin-code-row{--pair-height:42px}
+html body .gp-email-pair{display:flex;gap:10px;min-width:0;margin-block:6px 10px}
+html body .gp-email-pair>div:not([hidden]),html body .gp-email-pair>input{flex:1 1 0;min-width:0}
+html body .gp-email-pair>div[hidden]{display:none!important}
+html body .gp-email-pair input{width:100%}
+html body .gp-email-pair .email-resend{flex:0 0 auto;white-space:nowrap;padding-inline:10px!important;font-size:13px}
+html:has(#gp-code-geometry) body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair) :is(input,button){
+ box-sizing:border-box!important;
+ height:var(--pair-height)!important;min-height:var(--pair-height)!important;max-height:var(--pair-height)!important;
+ margin-block:0!important;padding-block:0!important;align-self:center!important;line-height:1.25!important;
+}
+html:has(#gp-code-geometry) body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair) button:not([hidden]){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+}
+html body .gp-totp-step .gp-device-name{display:grid;gap:6px;margin-block:10px}
+html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-box}
+@media(max-width:420px){html body .gp-email-pair{gap:6px}html body .gp-email-pair .email-resend{padding-inline:6px!important;font-size:12px}}
+</style>
 </head>
 <body>
   <div id="admin-boot-loading" class="admin-boot" role="status" aria-live="polite">
@@ -837,6 +913,8 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
           <span>邮件收件箱</span>
         </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="legal"><span>协议设置</span></button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="authenticators"><span>动态验证器</span></button>
       </nav>
 
       <div class="ad-sidebar-foot">
@@ -848,6 +926,48 @@
     </aside>
 
     <main class="ad-main">
+      <section id="panel-authenticators" data-dash-panel="authenticators" hidden>
+        <header class="ad-page-head"><h1>动态验证器</h1></header>
+        <p id="authenticator-status" role="status"></p>
+        <div id="authenticator-list"></div>
+        <div class="ad-toolbar">
+          <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" id="authenticator-prev" disabled>上一页</button>
+          <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" id="authenticator-next" disabled>下一页</button>
+          <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" id="authenticator-reload">刷新</button>
+        </div>
+        <dialog aria-labelledby="authenticator-dialog-title">
+          <form class="ad-card ad-card-pad">
+            <h2 id="authenticator-dialog-title"></h2><p></p>
+            <label>操作原因<textarea name="reason" minlength="3" maxlength="240" required></textarea></label>
+            <div role="alert"></div>
+            <button type="button" class="ad-btn ad-btn-ghost" id="authenticator-cancel">取消</button>
+            <button type="submit" class="ad-btn ad-btn-primary">确认操作</button>
+          </form>
+        </dialog>
+      </section>
+      <section id="panel-legal" data-dash-panel="legal" hidden>
+        <header class="ad-page-head"><h1>协议设置</h1></header>
+        <div class="ad-card ad-card-pad">
+          <p id="legal-status" role="status"></p>
+          <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" id="legal-retry">读取协议</button>
+          <form class="legal-fields" hidden>
+            <div class="legal-pickers">
+              <label>协议<select id="legal-document"><option value="terms">服务条款</option><option value="privacy">隐私权政策</option><option value="portal">隐私门户政策</option></select></label>
+              <label>章节<select id="legal-section"></select></label>
+            </div>
+            <p id="legal-updated"></p>
+            <label>正文 HTML<textarea id="legal-source" spellcheck="false" maxlength="28000"></textarea></label>
+            <div><button id="legal-refresh-links" type="button" class="ad-btn ad-btn-ghost ad-btn-sm">读取正文中的链接</button></div>
+            <div id="legal-links"></div>
+            <div class="legal-link-row">
+              <input id="legal-new-text" placeholder="链接文字" aria-label="新链接文字">
+              <input id="legal-new-url" placeholder="https://…" aria-label="新链接地址">
+              <button id="legal-add-link" type="button" class="ad-btn ad-btn-ghost ad-btn-sm">插入链接</button>
+            </div>
+            <div><button type="submit" class="ad-btn ad-btn-primary">发布选中的协议</button></div>
+          </form>
+        </div>
+      </section>
       <!-- 面板 0：首页 -->
       <section id="panel-overview" data-dash-panel="overview">
         <header class="ad-page-head">
@@ -1021,10 +1141,6 @@
 
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
-      if (!sessionStorage.getItem('gpaway_admin_tab_alive')) {
-        await fetch('/api/admin?action=logout', { method: 'POST', credentials: 'include' }).catch(() => {});
-        sessionStorage.setItem('gpaway_admin_tab_alive', '1');
-      }
 
       const bootLoading = document.getElementById('admin-boot-loading');
       const authSection = document.getElementById('admin-auth-section');
@@ -1166,6 +1282,8 @@
           if (tab === 'inbox') { selectedEmailId = null; inboxDetailView.hidden = true; inboxListView.hidden = false; }
           syncPath(tab === 'overview' ? '/overview' : '/' + tab, push);
         }
+        if (tab === 'legal') window.GPAwayAdminLegalLoad?.();
+        if (tab === 'authenticators') window.GPAwayAdminAuthenticatorsLoad?.();
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
       document.querySelectorAll('[data-dash-tab]').forEach(btn => {
@@ -1389,23 +1507,49 @@
         });
       }
 
+      let detailVersion = 0;
+      const detailRequests = new Map();
+      function getDetail(id) {
+        const cached = detailRequests.get(id);
+        if (cached) return cached;
+        const request = fetch('/api/admin?action=user-detail&userId=' + encodeURIComponent(id), {
+          credentials: 'include', signal: AbortSignal.timeout(15000)
+        }).then(async res => {
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.user || data.user.id !== id) throw new Error(data.error || '无法读取账号详情');
+          return data.user;
+        });
+        detailRequests.set(id, request);
+        const expire = () => {
+          if (detailRequests.get(id) === request) detailRequests.delete(id);
+        };
+        request.then(() => setTimeout(expire, 10000), expire);
+        return request;
+      }
+
       async function openUserDetail(userId, push = true) {
+        const version = ++detailVersion;
+        const current = () => version === detailVersion && selectedUserId === userId;
         selectedUserId = userId;
         switchDashTab('users', false, false);
         usersListView.hidden = true;
         userDetailView.hidden = false;
         syncPath('/users/' + encodeURIComponent(userId), push);
-        document.getElementById('detail-email-heading').textContent = '加载中';
-        document.getElementById('detail-status-inline').innerHTML = '';
-        document.getElementById('detail-action-slot').innerHTML = '';
-        document.getElementById('detail-info-wrap').innerHTML = '<div class="ad-card ad-card-pad"><span class="gp-spinner" aria-hidden="true"></span></div>';
-        document.getElementById('detail-login-logs').innerHTML = '';
-
+        const summary = dashData.users?.find(user => user.id === userId);
+        document.getElementById('detail-email-heading').textContent = summary?.email || '正在读取账号…';
+        document.getElementById('detail-status-inline').replaceChildren();
+        document.getElementById('detail-action-slot').replaceChildren();
+        const info = document.getElementById('detail-info-wrap');
+        info.innerHTML = summary ? `
+          <div class="ad-stat-grid">
+            <div class="ad-stat-card"><small>注册方式</small><strong>${esc(summary.provider || '邮箱注册')}</strong></div>
+            <div class="ad-stat-card"><small>最近登录</small><strong>${esc(summary.lastSignInFormatted || '尚未登录')}</strong></div>
+          </div>` : '';
+        const logsPanel = document.getElementById('detail-login-logs');
+        logsPanel.innerHTML = '<div class="ad-empty" role="status">正在读取详细资料和登录记录…</div>';
         try {
-          const res = await fetch('/api/admin?action=user-detail&userId=' + encodeURIComponent(userId), { credentials: 'include' });
-          const d = await res.json().catch(() => ({}));
-          if (!res.ok || !d.user) throw new Error(d.error || '无法读取账号详情');
-          const u = d.user;
+          const u = await getDetail(userId);
+          if (!current()) return;
 
           document.getElementById('detail-email-heading').textContent = u.email;
           document.getElementById('detail-status-inline').innerHTML = u.suspended
@@ -1438,7 +1582,7 @@
                 if (!sRes.ok) throw new Error(sd.error || '暂停失败');
                 showToast('已暂停账号');
                 await loadDashboard(false);
-                await openUserDetail(u.id, false);
+                if (current()) await openUserDetail(u.id, false);
               } catch (err) { showToast(err.message, true); setBtnLoading(actionBtn, false, '暂停账号'); }
             });
           } else {
@@ -1463,7 +1607,7 @@
                 if (!rRes.ok) throw new Error(rd.error || '恢复失败');
                 showToast('已恢复账号');
                 await loadDashboard(false);
-                await openUserDetail(u.id, false);
+                if (current()) await openUserDetail(u.id, false);
               } catch (err) { showToast(err.message, true); setBtnLoading(actionBtn, false, '恢复账号'); }
             });
           }
@@ -1532,7 +1676,12 @@
                 </table>
               </div>`;
           }
-        } catch (err) { showToast(err.message, true); }
+        } catch (err) {
+          if (!current()) return;
+          logsPanel.innerHTML = '<div class="ad-empty">读取失败 <button type="button" class="ad-btn ad-btn-ghost">重试</button></div>';
+          logsPanel.querySelector('button').onclick = () => openUserDetail(userId, false);
+          showToast(err.message, true);
+        }
       }
 
       function renderUsers() {
@@ -1560,13 +1709,104 @@
               <span class="ad-row-sub"><span>${esc(user.provider || '邮箱注册')}</span><span>${esc(user.lastSignInFormatted || '尚未登录')}</span></span>
             </span>
             <span class="ad-row-right">${statusHtml}<span class="ad-chevron" aria-hidden="true">›</span></span>`;
+          let hoverTimer;
+          const warm = () => { if (!dashSection.hidden && !usersListView.hidden) getDetail(user.id); };
+          btn.addEventListener('pointerenter', () => { hoverTimer = setTimeout(warm, 160); });
+          btn.addEventListener('pointerleave', () => clearTimeout(hoverTimer));
+          btn.addEventListener('focus', warm);
           btn.addEventListener('click', () => openUserDetail(user.id, true));
           item.appendChild(btn);
           container.appendChild(item);
         });
       }
 
+function mailSubject(value) {
+  return String(value || '').replace(/^(?:\s*(?:re(?:\[\d+\])?|回复|答复|回覆)\s*[:：]\s*)+/i, '').trim();
+}
+function mailTime(message) {
+  const value = message.createdAtFormatted || '';
+  const parsed = value.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (parsed) return Date.UTC(+parsed[1], +parsed[2]-1, +parsed[3], +parsed[4]-8, +parsed[5], +(parsed[6] || 0));
+  return Date.parse(message.createdAt || message.created_at) || 0;
+}
+function mailThreads(rows) {
+  const groups = [];
+  const messages = new Map();
+  const subjects = new Map();
+  for (const mail of [...rows].reverse().sort((a,b) => mailTime(a)-mailTime(b))) {
+    const address = String(mail.from || '').match(/[^<>\s,]+@[^<>\s,]+/)?.[0].toLowerCase();
+    const subject = mailSubject(mail.subject);
+    const parties = JSON.stringify([mail.mailbox, address]);
+    const key = JSON.stringify([parties, subject.toLowerCase()]);
+    const refs = [mail.references, mail.inReplyTo, mail.headers?.references, mail.headers?.['in-reply-to']]
+      .flat().filter(Boolean).join(' ').split(/\s+/).reverse();
+    let group = refs.map(ref => messages.get(parties + ref)).find(Boolean);
+    const isReply = subject !== (mail.subject || '').trim();
+    const prior = subjects.get(key);
+    if (!group && isReply && address && mail.mailbox && subject && prior &&
+        mailTime(mail) - mailTime(prior.latest) < 30 * 86400000) group = prior;
+    if (!group) {
+      group = { subject: subject || mail.subject, letters: [] };
+      groups.push(group);
+    }
+    group.letters.push(mail);
+    group.latest = mail;
+    subjects.set(key, group);
+    const mid = mail.messageId || mail.message_id;
+    if (mid) messages.set(parties + mid, group);
+  }
+  return groups.map(group => ({ ...group.latest, subject: group.subject, letters: group.letters }))
+    .sort((a,b) => mailTime(b)-mailTime(a));
+}
+function showMailBody(parent, mail) {
+  const text = (mail.text || '').replace(/\r\n?/g, '\n').trim();
+  const body = document.createElement('div');
+  body.className = 'ad-mail-text';
+  parent.append(body);
+  if (!text && mail.html) {
+    const template = document.createElement('template');
+    template.innerHTML = mail.html;
+    const quote = template.content.querySelector('#divRplyFwdMsg, .gmail_quote, blockquote[type=cite]');
+    if (quote) {
+      const range = document.createRange();
+      range.selectNodeContents(template.content);
+      range.setStartBefore(quote);
+      range.deleteContents();
+    }
+    function frame(container, markup) {
+      const iframe = document.createElement('iframe');
+      iframe.className = 'ad-mail-iframe';
+      iframe.setAttribute('sandbox', '');
+      iframe.srcdoc = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:"><style>body{margin:0;color:#ededed;overflow-wrap:anywhere}a{color:#93c5fd}</style>' + markup;
+      container.append(iframe);
+    }
+    frame(body, template.innerHTML);
+    if (quote) frame(disclosure(), mail.html);
+    return;
+  }
+  const boundary = text.search(/^(?:[ \t]*[_-]{5,}[ \t]*\n+)?(?:发件人|寄件者|From)[:：][^\n]*\n(?:[ \t]*\n)*(?:发送时间|寄件日期|Sent|Date)[:：]|^On .{1,600}wrote:\s*$|^在.{1,500}写道[:：]\s*$|^-+\s*Original Message\s*-+$|^>.*$/im);
+  body.textContent = (boundary < 0 ? text : text.slice(0,boundary).trim()) || (boundary < 0 ? '（无正文）' : '（仅引用历史邮件）');
+  if (boundary >= 0) {
+    const original = document.createElement('div');
+    original.className = 'ad-mail-text';
+    original.textContent = text.slice(boundary);
+    disclosure().append(original);
+  }
+  function disclosure() {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = '查看引用原文';
+    details.append(summary);
+    parent.append(details);
+    return details;
+  }
+}
+let inboxVersion = 0;
       async function openInboxDetail(emailId, push = true) {
+        const thread = mailThreads(dashData.inbox || []).find(item => item.letters.some(m => m.id === emailId));
+        if (thread) emailId = thread.id;
+        const version = ++inboxVersion;
+        const active = () => version === inboxVersion && selectedEmailId === emailId;
         selectedEmailId = emailId;
         switchDashTab('inbox', false, false);
         inboxListView.hidden = true;
@@ -1580,38 +1820,63 @@
         document.getElementById('inbox-reply-title').value = '';
         document.getElementById('inbox-reply-body').value = '';
 
-        try {
-          const res = await fetch('/api/admin?action=inbox-detail&emailId=' + encodeURIComponent(emailId), { credentials: 'include' });
-          const d = await res.json().catch(() => ({}));
-          if (!res.ok || !d.email) throw new Error(d.error || '无法读取来信');
-          const m = d.email;
 
-          document.getElementById('inbox-detail-subject').textContent = m.subject;
-          document.getElementById('inbox-detail-badge').innerHTML = `<span class="ad-tag">${esc(m.mailbox)}</span>`;
-
-          const cardEl = document.getElementById('inbox-detail-card');
-          const metaHtml = `<div class="ad-mail-meta"><strong>${esc(m.from)}</strong> · ${esc(m.createdAtFormatted)}</div>`;
-          if (m.text && m.text.trim()) {
-            cardEl.innerHTML = metaHtml + `<div class="ad-mail-text">${esc(m.text)}</div>`;
-          } else if (m.html) {
-            cardEl.innerHTML = metaHtml;
-            const frame = document.createElement('iframe');
-            frame.className = 'ad-mail-iframe';
-            frame.setAttribute('sandbox', '');
-            frame.srcdoc = `<style>html,body{margin:0;padding:16px;background:#141415;color:#EDEDED;font-family:"Times New Roman","Songti SC","SimSun",serif;line-height:1.7;}a{color:#93C5FD;}</style>${m.html}`;
-            cardEl.appendChild(frame);
-          } else {
-            cardEl.innerHTML = metaHtml + '<div class="ad-mail-text" style="color:var(--ad-ink-3);">（无正文）</div>';
-          }
-
-          const replies = m.replies || [];
-          const repliesHeading = document.getElementById('inbox-replies-heading');
-          const repliesList = document.getElementById('inbox-replies-list');
-          if (replies.length) {
-            repliesHeading.hidden = false;
-            repliesList.hidden = false;
-            repliesList.innerHTML = '';
-            replies.forEach(r => {
+        const card = document.getElementById('inbox-detail-card');
+        const send = document.getElementById('btn-send-inbox-reply');
+        send.disabled = true;
+        const letters = thread?.letters || [{ id: emailId }];
+        const subject = document.getElementById('inbox-reply-subject');
+        subject.value = '';
+        const seen = new Set();
+        const read = async letter => {
+          const res = await fetch('/api/admin?action=inbox-detail&emailId=' + encodeURIComponent(letter.id),
+            { credentials: 'include', signal: AbortSignal.timeout(15000) });
+          const data = await res.json();
+          if (!res.ok || !data.email) throw new Error(data.error || '无法读取来信');
+          return data.email;
+        };
+        const slots = letters.map(letter => {
+          const slot = document.createElement('section');
+          slot.textContent = '正在读取来信…';
+          return slot;
+        });
+        card.replaceChildren(...slots);
+        async function show(letter, index) {
+          const slot = slots[index];
+          try {
+            const m = await read(letter);
+            if (!active()) return;
+            if (letter.id === emailId) {
+              document.getElementById('inbox-detail-subject').textContent = thread?.subject || m.subject;
+              document.getElementById('inbox-detail-badge').textContent = m.mailbox;
+              subject.value = 'Re: ' + mailSubject(m.subject);
+              send.disabled = false;
+            }
+            slot.innerHTML = '<div class="ad-mail-meta"><strong>' + esc(m.from) + '</strong><span>' + esc(m.createdAtFormatted) + '</span></div>';
+            if (letters.length > 1) {
+              const remove = document.createElement('button');
+              remove.type = 'button';
+              remove.className = 'ad-btn ad-btn-danger ad-btn-sm';
+              remove.textContent = '删除此封';
+              remove.onclick = async () => {
+                if (!await showAdminConfirm({ title: '删除此封邮件', message: '删除这封来信及其回复记录？其他来信将保留。', confirmText: '删除', danger: true })) return;
+                setBtnLoading(remove,true,'删除此封');
+                try {
+                  const res = await fetch('/api/admin?action=delete-inbox-email', {
+                    method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
+                    body: JSON.stringify({emailId:letter.id})
+                  });
+                  if (!res.ok) throw new Error('删除失败');
+                  await loadDashboard(false);
+                  if (active()) await openInboxDetail(letters.filter(l=>l.id!==letter.id).at(-1).id,false);
+                } catch (error) { showToast(error.message,true); setBtnLoading(remove,false,'删除此封'); }
+              };
+              slot.firstChild.append(remove);
+            }
+            showMailBody(slot,m);
+            for (const r of [...(m.replies || [])].sort((a,b)=>mailTime(a)-mailTime(b))) {
+              if (r.id && seen.has(r.id)) continue;
+              if (r.id) seen.add(r.id);
               const row = document.createElement('div');
               row.className = 'ad-record';
               const head = document.createElement('div');
@@ -1647,7 +1912,7 @@
                   if (!delRes.ok) throw new Error(delData.error || '删除失败');
                   showToast('已删除');
                   await loadDashboard(false);
-                  await openInboxDetail(emailId, false);
+                  if (active()) await openInboxDetail(emailId, false);
                 } catch (err) { showToast(err.message, true); setBtnLoading(delBtn, false, '删除'); }
               });
               headRight.appendChild(delBtn);
@@ -1656,24 +1921,38 @@
 
               const body = document.createElement('div');
               body.className = 'ad-record-body';
-              body.textContent = r.bodyText || '';
+              body.textContent = (r.bodyText || '').trim();
               row.appendChild(body);
-              repliesList.appendChild(row);
-            });
-          }
 
-          const defaultSubj = /^re:/i.test(m.subject) ? m.subject : `Re: ${m.subject}`;
-          document.getElementById('inbox-reply-subject').value = defaultSubj;
-        } catch (err) { showToast(err.message, true); }
+              slot.append(row);
+            }
+          } catch (err) {
+            if (!active()) return;
+            slot.textContent = '来信加载失败 ';
+            const retry = document.createElement('button');
+            retry.className = 'ad-btn ad-btn-ghost';
+            retry.textContent = '重试';
+            retry.onclick = () => { retry.disabled = true; show(letter,index); };
+            slot.append(retry);
+          }
+        }
+        let next = letters.length;
+        async function worker() {
+          while (active() && next > 0) {
+            const index = --next;
+            await show(letters[index],index);
+          }
+        }
+        await Promise.all(Array.from({length:Math.min(3,next)},worker));
       }
 
       function renderInbox() {
         const container = document.getElementById('inbox-list');
-        const list = (dashData.inbox || []).filter(m => {
+        const list = mailThreads(dashData.inbox || []).filter(m => {
           if (inboxFilter !== 'all' && m.mailbox !== inboxFilter) return false;
           if (inboxQuery) {
             const hay = `${m.from || ''} ${m.subject || ''} ${m.mailbox || ''}`.toLowerCase();
-            if (!hay.includes(inboxQuery)) return false;
+            if (!hay.includes(inboxQuery) && !m.letters.some(letter => String(letter.subject).toLowerCase().includes(inboxQuery))) return false;
           }
           return true;
         });
@@ -1728,7 +2007,7 @@
             } catch (err) { showToast(err.message, true); setBtnLoading(delBtn, false, '删除'); }
           });
           delSlot.appendChild(delBtn);
-          wrap.appendChild(delSlot);
+          if (item.letters.length === 1) wrap.appendChild(delSlot);
 
           container.appendChild(wrap);
         });
@@ -1737,6 +2016,8 @@
       document.getElementById('inbox-reply-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!selectedEmailId) return;
+        const targetId = selectedEmailId;
+        const version = inboxVersion;
         const subject = document.getElementById('inbox-reply-subject').value.trim();
         const templateTitle = document.getElementById('inbox-reply-title').value.trim();
         const bodyText = document.getElementById('inbox-reply-body').value.trim();
@@ -1753,10 +2034,11 @@
           if (!res.ok) throw new Error(d.error || '发送失败');
           showToast('已发送');
           await loadDashboard(false);
-          await openInboxDetail(selectedEmailId, false);
+          if (version === inboxVersion && selectedEmailId === targetId) await openInboxDetail(targetId, false);
         } catch (err) { showToast(err.message, true); }
         finally { setBtnLoading(btn, false, '发送回复'); }
       });
+
 
       async function applyDashRouteFromPath() {
         const path = (location.pathname || '/').replace(/\/+$/, '') || '/';
@@ -1773,14 +2055,18 @@
         else if (path === '/exports' || hash === 'exports') switchDashTab('exports', false, true);
         else if (path === '/users' || hash === 'users') switchDashTab('users', false, true);
         else if (path === '/inbox' || hash === 'inbox') switchDashTab('inbox', false, true);
+        else if (path === '/authenticators' || hash === 'authenticators') switchDashTab('authenticators', false, true);
+        else if (path === '/legal' || hash === 'legal') switchDashTab('legal', false, true);
         else switchDashTab('overview', false, true);
       }
 
       async function loadDashboard(syncRoute = true) {
+        detailRequests.clear();
         const res = await fetch('/api/admin?action=dashboard', { credentials: 'include' });
         if (res.status === 401) { await showAuthView(false); return; }
         if (!res.ok) { showToast('无法加载后台数据', true); return; }
         dashData = await res.json();
+        detailRequests.clear();
 
         const appeals = dashData.appeals || [];
         const exportsList = dashData.exports || [];
@@ -1789,7 +2075,7 @@
 
         document.getElementById('kpi-appeals-pending').textContent = String(appeals.filter(a => a.handledStatus === 'unprocessed').length);
         document.getElementById('kpi-exports-pending').textContent = String(exportsList.filter(e => e.handledStatus === 'unprocessed').length);
-        document.getElementById('kpi-inbox-unreplied').textContent = String(inbox.filter(m => !m.replied).length);
+        document.getElementById('kpi-inbox-unreplied').textContent = String(mailThreads(inbox).filter(m => !m.replied).length);
         document.getElementById('overview-account-line').textContent = `有效账号 ${users.length} · 暂停中 ${users.filter(u => u.suspended).length}`;
 
         renderAppeals();
@@ -1802,6 +2088,8 @@
       }
 
       async function showAuthView(push = true) {
+        detailVersion++;
+        detailRequests.clear();
         dashSection.hidden = true;
         authSection.hidden = false;
         syncPath('/login', push);

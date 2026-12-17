@@ -171,7 +171,8 @@
             <small>手动密钥</small>
             <code id="gp-login-rebind-secret"></code>
           </div>
-          <label class="auth-field gp-totp-field">
+          <label class="auth-field gp-device-name"><span>验证器名称</span><input type="text" id="gp-login-rebind-device-name" maxlength="32" autocomplete="off" placeholder="请输入验证器名称"></label>
+<label class="auth-field gp-totp-field">
             <span>新动态验证码</span>
             <input id="gp-login-rebind-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="请输入 6 位数字">
           </label>
@@ -285,7 +286,7 @@
         showModeError(rebindErr, '');
         setBtnBusy(rebindBtn, true);
         try {
-          const data = await totpApi('POST', { action: 'confirm-rebind-login', totpCode }, accessToken);
+          const data = await totpApi('POST', { action: 'confirm-rebind-login', totpCode, deviceName: panel.querySelector('#gp-login-rebind-device-name').value.trim() }, accessToken);
           if (data?.authenticators) {
             window.__gpawayHydrateUserTotp?.(data);
           }
@@ -429,7 +430,8 @@
                 <small>手动密钥</small>
                 <code id="gp-bind-secret"></code>
               </div>
-              <label class="auth-field gp-totp-field">
+              <label class="auth-field gp-device-name"><span>验证器名称</span><input type="text" id="gp-bind-device-name" maxlength="32" autocomplete="off" placeholder="请输入验证器名称"></label>
+<label class="auth-field gp-totp-field">
                 <span>动态验证码</span>
                 <input id="gp-bind-totp-code" type="text" inputmode="numeric" maxlength="6" placeholder="请输入 6 位动态验证码">
               </label>
@@ -497,7 +499,7 @@
       listEl.innerHTML = totpState.authenticators.map(item => `
         <div class="gp-totp-item">
           <div>
-            <strong>${esc(item.label)}</strong>
+            <strong>${esc(gpDisplayDevice(item.label))}</strong>
             <span>${esc(item.createdAtFormatted || '')}</span>
           </div>
           <button type="button" class="button secondary" data-totp-remove="${esc(item.id)}">移除</button>
@@ -669,6 +671,7 @@
       setBtnBusy(bindNextBtn, true);
       try {
         const data = await totpApi('POST', { action: 'init-bind', emailCode });
+        dlg.querySelector('#gp-bind-device-name').value = '';
         dlg.querySelector('#gp-bind-qr').innerHTML = data.qrSvg;
         dlg.querySelector('#gp-bind-secret').textContent = data.secret;
         dlg.querySelector('#gp-totp-bind-step1').hidden = true;
@@ -693,7 +696,7 @@
       bindErr2.classList.remove('is-visible');
       setBtnBusy(bindConfirmBtn, true);
       try {
-        const data = await totpApi('POST', { action: 'confirm-bind', totpCode });
+        const data = await totpApi('POST', { action: 'confirm-bind', totpCode, deviceName: dlg.querySelector('#gp-bind-device-name').value.trim() });
         applyTotpState(data, false);
         closeDialogAnimated(dlg);
         window.__gpawayAnnounce?.('已添加动态验证器并自动开启登录动态验证。');
@@ -821,3 +824,5 @@
     initSettingsObserver();
   }
 })();
+
+function gpDisplayDevice(label){return /^(?:Windows 电脑|Linux 设备|Mac 电脑|Macintosh|macOS 电脑|Windows PC|Mac)(?:[ ·-]+(?:Chrome|Edge|Firefox|Safari))?$/i.test(label)?'动态验证器':label}

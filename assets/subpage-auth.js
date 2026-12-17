@@ -23,7 +23,7 @@
   /** 从 /api/cloud-config 拉取并缓存 Supabase 与 Google 登录公开配置。 */
   async function getCloudConfig() {
     if (cachedConfig) return cachedConfig;
-    const res = await fetch('/api/cloud-config', { credentials: 'include' });
+    const res = await fetch('/api/cloud-config', { signal: AbortSignal.timeout(15000), credentials: 'include' });
     if (!res.ok) throw new Error('无法读取登录服务配置');
     const data = await res.json();
     if (!data?.url || !data?.key) throw new Error('登录服务暂未配置完成');
@@ -35,7 +35,7 @@
   function setSessionCookie(accessToken) {
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
-    document.cookie = `gpaway_at=${encodeURIComponent(accessToken)}; Path=/${domain}${secure}; SameSite=Lax`;
+    document.cookie = `gpaway_at=${encodeURIComponent(accessToken)}; Path=/${domain}${secure}; SameSite=Lax; Max-Age=31536000`;
     try { sessionStorage.setItem('gpaway_tab_alive', '1'); } catch {}
   }
 
@@ -69,9 +69,7 @@
           fromInternal = refHost === location.hostname || refHost === 'gpaway.cn' || refHost.endsWith('.gpaway.cn') || refHost === 'accounts.google.com';
         } catch {}
       }
-      if (!fromInternal) {
-        clearSessionCookies();
-      }
+
       sessionStorage.setItem('gpaway_tab_alive', '1');
     } catch {}
   }
@@ -80,9 +78,11 @@
   function logout(redirectUrl) {
     clearSessionCookies();
     try {
-      for (let i = sessionStorage.length - 1; i >= 0; i--) {
-        const k = sessionStorage.key(i);
-        if (k && /^sb-.*-auth-token$/.test(k)) sessionStorage.removeItem(k);
+      for (const store of [localStorage, sessionStorage]) {
+        for (let i = store.length - 1; i >= 0; i--) {
+          const k = store.key(i);
+          if (k && /^sb-.*-auth-token$/.test(k)) store.removeItem(k);
+        }
       }
     } catch {}
     if (redirectUrl) location.replace(redirectUrl);
@@ -180,10 +180,6 @@
                   <span class="auth-microsoft-mark" aria-hidden="true"></span>
                   <span class="auth-provider-label"><span>使用</span> <span lang="en">Microsoft</span> <span>继续</span></span>
                 </button>
-                <button class="auth-provider-button" type="button" id="sub-apple-login">
-                  <img src="/assets/apple-sign-in.png" width="20" height="20" alt="">
-                  <span class="auth-provider-label"><span>使用</span> <span lang="en">Apple</span> <span>继续</span></span>
-                </button>
               </div>
             </section>
 
@@ -193,7 +189,7 @@
           </form>
         </div>
 
-        <p class="auth-bottom-disclaimer">GPAway 是面向温州肯恩大学学生的独立学业规划平台，非学校官方系统。</p>
+        <p class="auth-bottom-disclaimer">GPAway 是由温州肯恩大学学生构建、面向本校学生的独立学业规划平台，非学校官方系统。</p>
       </section>
     `;
 
@@ -275,63 +271,33 @@
       togglePassBtn.textContent = showing ? '显示' : '隐藏';
     });
 
-    host.querySelector('#sub-ms-login').addEventListener('click', () => {
-      showErr('Microsoft 登录暂不可用，请使用邮箱密码或 Google 账号登录。');
-    });
-
-    host.querySelector('#sub-apple-login').addEventListener('click', () => {
-      showErr('Apple 登录暂不可用，请使用邮箱密码或 Google 账号登录。');
-    });
-
-    googleBtn.addEventListener('click', async () => {
-      showErr('');
-      googleInFlight = true;
-      setBtnSpinner(googleBtn, true, googleDefaultHtml);
-      try {
-        const cfg = await getCloudConfig();
-        if (!cfg.googleClientId || !cfg.googleRedirectUri || !window.crypto?.subtle) {
-          throw new Error('Google sign-in unavailable');
+    const microsoft = host.querySelector('#sub-ms-login');
+    const buttons = [googleBtn,microsoft];
+    for (const btn of buttons) {
+      const label = btn.innerHTML;
+      window.addEventListener('pageshow',()=>setBtnSpinner(btn,false,label));
+      btn.addEventListener('click',async()=>{
+        showErr('');
+        setBtnSpinner(btn,true,label);
+        try {
+          const cfg=await getCloudConfig();
+          const google=btn===googleBtn;
+          const verifier=randomHex(), nonce=randomHex();
+          const state=(google?'gpaway-portal-google-':'')+randomHex();
+          const challenge=btoa(String.fromCharCode(...await sha256Bytes(verifier))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+          const next=new URL(returnTo,location.origin).pathname;
+          const url=google?new URL('https://accounts.google.com/o/oauth2/v2/auth'):new URL('/auth/v1/authorize',cfg.url);
+          const params=google?{client_id:cfg.googleClientId,redirect_uri:cfg.googleRedirectUri,response_type:'code',scope:'openid email',state,nonce:Array.from(await sha256Bytes(nonce),b=>b.toString(16).padStart(2,'0')).join('')}:{provider:'azure',scopes:'email',redirect_to:'https://gpaway.cn/'};
+          url.search=new URLSearchParams({...params,prompt:'select_account',code_challenge:challenge,code_challenge_method:google?'S256':'s256'});
+          sessionStorage.setItem('portal.pkce',JSON.stringify({state,verifier,nonce,next,google,time:Date.now()}));
+          if(!google)document.cookie='gpaway_portal_ms='+state+'; Domain=gpaway.cn; Path=/; Secure; SameSite=Lax; Max-Age=600';
+          location.assign(url.href);
+        } catch {
+          setBtnSpinner(btn,false,label);
+          showErr('无法启动第三方登录，请重试。');
         }
-        const verifier = randomHex();
-        const nonce = randomHex();
-        const state = GOOGLE_STATE_PREFIX + randomHex();
-        const challenge = btoa(String.fromCharCode(...await sha256Bytes(verifier)))
-          .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-        const googleNonce = Array.from(await sha256Bytes(nonce), b => b.toString(16).padStart(2, '0')).join('');
-        const targetReturn = returnTo || (location.origin === 'https://gpaway.cn' ? location.pathname : location.href);
-        const payload = JSON.stringify({
-          verifier,
-          nonce,
-          state,
-          returnTo: targetReturn,
-          startedAt: Date.now()
-        });
-        sessionStorage.setItem(GOOGLE_REQ_KEY, payload);
-        if (isGpawayHost()) {
-          const secure = location.protocol === 'https:' ? '; Secure' : '';
-          document.cookie = `gpaway_oauth_req=${encodeURIComponent(payload)}; Path=/; Domain=.gpaway.cn${secure}; SameSite=Lax; Max-Age=600`;
-        }
-        sessionStorage.setItem('gpaway_tab_alive', '1');
-
-        const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-        authUrl.search = new URLSearchParams({
-          client_id: cfg.googleClientId,
-          redirect_uri: cfg.googleRedirectUri,
-          response_type: 'code',
-          scope: 'openid email',
-          state,
-          nonce: googleNonce,
-          prompt: 'select_account',
-          code_challenge: challenge,
-          code_challenge_method: 'S256'
-        });
-        location.href = authUrl.href;
-      } catch {
-        googleInFlight = false;
-        setBtnSpinner(googleBtn, false, googleDefaultHtml);
-        showErr('登录失败');
-      }
-    });
+      });
+    }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -349,7 +315,7 @@
       setBtnSpinner(submitBtn, true, '登录');
       try {
         const cfg = await getCloudConfig();
-        const res = await fetch(`${cfg.url.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, {
+        const res = await fetch(`${cfg.url.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, { signal: AbortSignal.timeout(20000),
           method: 'POST',
           headers: {
             apikey: cfg.key,
@@ -361,17 +327,17 @@
         if (!res.ok || !data?.access_token) {
           throw new Error('登录失败');
         }
-        setSessionCookie(data.access_token);
+        if (sketchTheme !== 'privacy') setSessionCookie(data.access_token);
         if (stopSketch) { stopSketch(); stopSketch = null; }
         host.hidden = true;
         host.innerHTML = '';
-        if (typeof onSuccess === 'function') onSuccess();
-      } catch {
-        showErr('登录失败');
+        if (typeof onSuccess === 'function') await onSuccess(data.access_token);
+      } catch (error) {
+        showErr(error.name === 'TimeoutError' ? '登录请求超时，请重试。' : '登录失败，请检查邮箱、密码和网络。');
         setBtnSpinner(submitBtn, false, '登录');
       }
     });
   }
 
-  window.GPAwaySubpageLogin = { mount, ensureTabSession, logout, clearSessionCookies };
+  window.GPAwaySubpageLogin = { mount, ensureTabSession, logout, clearSessionCookies, getCloudConfig, setSessionCookie };
 })();

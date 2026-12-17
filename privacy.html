@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="dark">
 <head>
+  <script defer src="/assets/action-feedback.js"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>GPAway 隐私门户</title>
@@ -9,16 +10,45 @@
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
   <link rel="stylesheet" href="/assets/styles.css?v=20261210-totp-original">
   <link rel="stylesheet" href="/assets/compliance-overrides.css?v=20261210-totp-original">
-  <link rel="stylesheet" href="/assets/public-terms.css?v=20261210-totp-original">
+  <link rel="stylesheet" href="/assets/public-terms.css?v=20261211-legal-tables">
   <link rel="stylesheet" href="/assets/subpages.css?v=20261210-totp-original">
   <script src="/assets/auth-sketch.js?v=20261210-totp-original" defer></script>
-  <script src="/assets/subpage-auth.js?v=20261210-totp-original" defer></script>
-  <script src="/assets/user-totp.js?v=20261210-totp-original" defer></script>
-  <link rel="stylesheet" href="/assets/privacy-portal.css?v=20261210-policy-surface">
+  <script src="/assets/subpage-auth.js?v=portal-direct4" defer></script>
+  <script src="/assets/user-totp.js?v=portal-device5" defer></script>
+  <link rel="stylesheet" href="/assets/privacy-portal.css?v=20261214-portal-tables">
   <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
   <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap"></noscript>
+  <script defer src="/assets/legal-reader.js?v=20261212-portal2"></script>
+<link rel="stylesheet" href="/assets/action-feedback.css">
+<style id="gp-policy-links">html:has(#gp-policy-links) body a:is([href="/legal/privacy"],[href="/legal/terms"],[href="https://gpaway.cn/legal/privacy"],[href="https://gpaway.cn/legal/terms"],.privacy-login-policy):not(.terms-nav-item):not([role="tab"]){color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:none!important;background-image:none!important;box-shadow:none!important}html[data-theme="dark"]{--gp-policy-blue:#93c5fd}</style>
+<style>html[data-theme=dark],html[data-theme=dark] body.privacy-portal,#privacy-boot{background:#141415!important;color-scheme:dark}</style><style>html body :is(.auth-bottom-disclaimer,.subpage-footer,p) a[href^="https://privacy.gpaway.cn/"]{color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:0!important;box-shadow:none!important;background-image:none!important}html body .auth-bottom-disclaimer a[href^="https://privacy.gpaway.cn/"]::after{content:none!important}</style><style id="gp-code-geometry">
+html body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair){
+  --pair-height:44px;
+  align-items:center!important;
+}
+html body :is(.delete-code-row,.admin-code-row){display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:10px}
+html body .delete-code-row{--pair-height:48px}
+html body :is(.delete-code-row,.admin-code-row) input{min-width:0;width:100%}
+html body .admin-code-row{--pair-height:42px}
+html body .gp-email-pair{display:flex;gap:10px;min-width:0;margin-block:6px 10px}
+html body .gp-email-pair>div:not([hidden]),html body .gp-email-pair>input{flex:1 1 0;min-width:0}
+html body .gp-email-pair>div[hidden]{display:none!important}
+html body .gp-email-pair input{width:100%}
+html body .gp-email-pair .email-resend{flex:0 0 auto;white-space:nowrap;padding-inline:10px!important;font-size:13px}
+html:has(#gp-code-geometry) body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair) :is(input,button){
+ box-sizing:border-box!important;
+ height:var(--pair-height)!important;min-height:var(--pair-height)!important;max-height:var(--pair-height)!important;
+ margin-block:0!important;padding-block:0!important;align-self:center!important;line-height:1.25!important;
+}
+html:has(#gp-code-geometry) body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair) button:not([hidden]){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+}
+html body .gp-totp-step .gp-device-name{display:grid;gap:6px;margin-block:10px}
+html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-box}
+@media(max-width:420px){html body .gp-email-pair{gap:6px}html body .gp-email-pair .email-resend{padding-inline:6px!important;font-size:12px}}
+</style>
 </head>
 <body class="terms-center-body privacy-portal" data-privacy-view="policy">
   <script>
@@ -87,51 +117,90 @@
           <header class="terms-doc-header">
             <p class="terms-doc-kicker">GPAway 隐私门户 · 个人数据权利中心</p>
             <h1>欢迎访问 GPAway隐私门户</h1>
-            <p class="terms-doc-meta">最后更新：2026年12月7日</p>
+            <p class="terms-doc-meta">最后更新：2026年12月14日</p>
           </header>
 
           <div class="terms-callout">
-            <strong>账户受限或无法访问 GPAway 时仍可使用：</strong><a href="https://privacy.gpaway.cn/">GPAway 隐私门户</a>是独立于 GPAway 学业规划界面的个人数据权利自助中心。无论您的账号当前处于正常状态、因风控或人工审核处于暂停状态，或您暂时无法访问 GPAway，均可点击右上角「前往隐私门户」完成身份核验后，自助行使个人学业数据导出与账号永久删除等法定权利。
-          </div>
+<p><strong>独立隐私自助中心核心说明：</strong><a href="https://privacy.gpaway.cn/">GPAway 隐私门户</a> 是独立于 <a href="https://gpaway.cn/app">GPAway 主应用</a> 运行的个人数据自主管理中心。无论您的账号当前处于正常使用状态、因触发安全风控保护而处于暂停审核状态，抑或您暂时无法进入主应用学业界面，您均可通过本门户完成安全身份核验后，独立、自主地申请导出完整云端学业数据、核查近期登录安全日志或发起不可逆的账号永久注销。</p>
+<p>本说明作为 <a href="https://gpaway.cn/legal/terms">《GPAway 用户服务协议》</a> 与 <a href="https://gpaway.cn/legal/privacy">《GPAway 隐私权政策》</a> 的专项操作配套政策，全面阐明隐私门户的服务定位、自助事务流程、多层级身份核验机制、安全下载时限、注销清理规则以及人工支持渠道。</p>
+</div>
 
           <section id="portal-scope" class="terms-section">
-            <h2>一、隐私门户定位与适用范围</h2>
-            <p>1.1 本说明构成本平台<a href="https://gpaway.cn/legal/terms" target="_blank" rel="noopener noreferrer">《GPAway 服务条款》</a>与<a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">《GPAway 隐私权政策》</a>的补充规则，专门说明您在 GPAway 隐私门户内提交、查询与管理个人数据权利请求的流程、安全校验及留存规范。</p>
-            <p>1.2 本门户独立运行，与 <a href="https://gpaway.cn/" target="_blank" rel="noopener noreferrer">GPAway</a> 共享统一身份认证体系，仅面向已注册 GPAway 账号的用户开放，不提供新用户注册功能。</p>
-            <p>1.3 <strong>暂停期间的数据保障：</strong>即使您的账号处于暂停状态，您原有保存的云端学业规划数据仍保持安全，不会被自动删除，且本门户不会因账号暂停而拒绝或限制您的数据导出与账号注销权利。</p>
-          </section>
+<h2>一、隐私门户定位、独立运行机制与适用范围</h2>
+<h3>1.1 独立解耦架构与全天候可用保障</h3>
+<p>GPAway 隐私门户由 GPAway 独立运营团队建设并维护，在技术架构与会话入口上与主应用学业规划界面保持独立解耦。设立独立隐私门户的核心目的，在于确保用户在任何情况下都不会因主应用维护、专业更换频次保护性暂停或账号受限而丧失对自己云端个人数据的掌控权。隐私门户的公开政策文档无需登录即可完整查阅，涉及个人数据导出、安全日志核查及账号永久注销的具体事务则须通过严格身份核验后方可办理。</p>
+<h3>1.2 适用对象与服务边界一览</h3>
+<div class="terms-table-wrap"><table class="terms-table" role="table">
+  <thead>
+    <tr><th scope="col">账号当前状态</th><th scope="col">隐私门户可用功能</th><th scope="col">限制说明与补充路径</th></tr>
+  </thead>
+  <tbody>
+    <tr><td data-label="账号当前状态"><strong>正常存续账号</strong></td><td data-label="隐私门户可用功能">完整支持云端数据导出申请、审批状态查阅、近期登录日志核对以及账号永久注销。</td><td data-label="限制说明与补充路径">若仅需快速本地备份，也可直接在主应用设置中一键导出标准 JSON 文件。</td></tr>
+    <tr><td data-label="账号当前状态"><strong>保护性暂停或待复核账号</strong></td><td data-label="隐私门户可用功能">通常仍支持登录隐私门户提交云端数据导出申请、查看登录日志及执行账号永久注销。</td><td data-label="限制说明与补充路径">如账号涉及正在处置的重大网络安全事件或主管机构核查要求，部分操作可能暂时受限。</td></tr>
+    <tr><td data-label="账号当前状态"><strong>无法访问原邮箱或验证器</strong></td><td data-label="隐私门户可用功能">可公开查阅全部隐私政策与门户规则，无法直接通过自助二次核验。</td><td data-label="限制说明与补充路径">请致信 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a> 说明注册邮箱、登录方式与基本情况，申请人工核验协助。</td></tr>
+  </tbody>
+</table></div>
+</section>
 
           <section id="portal-requests" class="terms-section">
-            <h2>二、可自助办理的隐私请求类型</h2>
-            <ul>
-              <li><strong>导出个人学业数据（数据可携带权）：</strong>系统将汇总您在 GPAway 云端保存的账号基础信息、课程与成绩记录、GPA 规则、专业与辅修规划数据、协议确认记录及账号暂停与复核记录，打包生成结构化 JSON 文件并存入非公开的私有存储空间（Private Storage Bucket）。</li>
-              <li><strong>永久删除您的账号（删除权与撤回同意）：</strong>经注册邮箱 6 位一次性验证码核验及主动勾选不可撤销确认后，系统将永久删除您的 GPAway 账号、云端学业规划数据、复核记录、历史导出任务及私有存储中的全部导出文件，并立即终止当前会话。</li>
-              <li><strong>查阅历史隐私请求：</strong>完成身份验证后，您可在「查看历史请求」中查阅过往导出任务状态，并在文件保留期内按需签发新的安全下载链接。</li>
-            </ul>
-            <p>如您希望行使更正、自动化决策解释、未成年人信息核删或其他适用法律（包括中国《个人信息保护法》、GDPR 及 CCPA/CPRA）赋予的隐私权利，请直接致信 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>。</p>
-          </section>
+<h2>二、可自助办理的隐私事务类型与完整流程</h2>
+<p>完成身份核验进入隐私门户后，您可直接在控制面板中自助办理四大类核心隐私与安全事务，具体操作路径与处理机制详见下表：</p>
+<div class="terms-table-wrap"><table class="terms-table" role="table">
+  <thead>
+    <tr><th scope="col">事务类别</th><th scope="col">操作入口与触发步骤</th><th scope="col">涵盖的数据或执行结果</th><th scope="col">安全审核与注意事项</th></tr>
+  </thead>
+  <tbody>
+    <tr><td data-label="事务类别"><strong>一、申请云端数据导出</strong></td><td data-label="操作入口与触发步骤">登录门户后进入导出数据栏目，发起新的云端导出任务，系统将依据提交时刻的云端快照生成结构化 JSON 数据包。</td><td data-label="涵盖的数据或执行结果">涵盖账号基础资料、入学级数与学期配置、主修与辅修选择、美方与中方全部课程记录、成绩、学分、自定义绩点换算配置以及相关隐私请求摘要。</td><td data-label="安全审核与注意事项">仅包含已同步至云端的数据；如您存在尚未同步至云端的本机离线独有记录，请在原设备浏览器中另行备份。</td></tr>
+    <tr><td data-label="事务类别"><strong>二、查看审核状态与安全下载</strong></td><td data-label="操作入口与触发步骤">在历史记录栏目中展开对应导出记录，实时查阅待审核、已批准、已拒绝或已过期等状态，获批后点击签发安全下载链接。</td><td data-label="涵盖的数据或执行结果">提供结构清晰、通用可读的标准 JSON 文件，便于您长期个人归档或迁移留存。</td><td data-label="安全审核与注意事项">为防范账号遭非授权接管后敏感数据被瞬间窃取，导出包生成后须经管理员安全审核批准，待审核或未获批状态无法签发下载链接。</td></tr>
+    <tr><td data-label="事务类别"><strong>三、核查近期账号登录日志</strong></td><td data-label="操作入口与触发步骤">进入账号日志栏目，按时间倒序逐条核对近期登录与安全验证记录。</td><td data-label="涵盖的数据或执行结果">展示每次登录的精确时间、登录方式、设备与浏览器类型、访问来源互联网协议地址以及基于地址粗略推算的国家与城市级文本。</td><td data-label="安全审核与注意事项">门户界面默认展示最近七日登录日志；如发现陌生城市或非本人登录记录，请立即修改密码、启用动态二步验证并联系技术支持。</td></tr>
+    <tr><td data-label="事务类别"><strong>四、执行账号永久注销</strong></td><td data-label="操作入口与触发步骤">进入删除账号栏目，向注册邮箱发送六位一次性安全验证码，完整阅读不可逆风险提示并输入验证码后确认提交。</td><td data-label="涵盖的数据或执行结果">立即永久销毁您的云端学业规划记录、个人资料、关联导出文件与身份认证账号，并全面终止当前全部登录会话。</td><td data-label="安全审核与注意事项">账号注销不可撤销且数据永不可恢复，请务必在提交前确认已完成所有必要数据的导出与本地保存。</td></tr>
+  </tbody>
+</table></div>
+</section>
 
           <section id="portal-verification" class="terms-section">
-            <h2>三、身份验证机制与会话安全</h2>
-            <p>3.1 <strong>强身份核验：</strong>进入隐私请求提交页或历史请求页前，您必须先通过账号登录认证（目前支持电子邮箱密码登录与 Google 登录；Microsoft 与 Apple 登录暂未开放）。我们不会在未经核验的情况下向任何人披露、导出或删除账号数据。</p>
-            <p>3.2 <strong>高危操作双重验证：</strong>提交「永久删除账号」请求时，除已登录会话外，还必须完成注册邮箱 6 位数字一次性验证码核验（5 分钟内有效）并手动勾选不可撤销确认项，防止他人误操作或恶意删号。</p>
-            <p>3.3 <strong>私有存储与短时效签名下载：</strong>导出数据包存放于位于日本东京（<code>ap-northeast-1</code>）的 Supabase 非公开私有存储桶中，无任何公开访问链接。每次点击「安全下载」均由服务端实时鉴权并签发仅 <strong>15 分钟有效</strong>的临时下载链接。请妥善保管下载文件，切勿将链接转发他人。</p>
-            <p>3.4 <strong>标签页关闭自动退出：</strong>为保护您在公共或共享设备上的隐私安全，关闭当前浏览器标签页或窗口后重新打开隐私门户时，系统将自动结束登录会话并要求重新验证身份。</p>
-          </section>
+<h2>三、多层级身份核验机制与会话安全规范</h2>
+<h3>3.1 登录与敏感事务核验标准</h3>
+<p>隐私门户沿用 GPAway 统一的高标准身份认证体系，并针对高风险数据操作叠加独立二次核验屏障，防止非授权人员借用已登录设备窃取数据或恶意销号：</p>
+<div class="terms-table-wrap"><table class="terms-table" role="table">
+  <thead>
+    <tr><th scope="col">核验阶段</th><th scope="col">支持的验证方式</th><th scope="col">强制执行规则</th></tr>
+  </thead>
+  <tbody>
+    <tr><td data-label="核验阶段"><strong>门户登录鉴权</strong></td><td data-label="支持的验证方式">电子邮箱与密码、一次性邮箱登录码、Google 个人账号或 Microsoft 个人账号</td><td data-label="强制执行规则">须与您既有 GPAway 账号的绑定方式保持一致；如已开启跨子域登录态，门户会自动校验令牌有效性。</td></tr>
+    <tr><td data-label="核验阶段"><strong>动态二步验证</strong></td><td data-label="支持的验证方式">标准六位动态口令验证器，兼容 Okta Verify、Google Authenticator 及 Microsoft Authenticator</td><td data-label="强制执行规则">若您的账号已启用动态二步验证，在门户建立新会话时必须先通过实时动态口令核验。</td></tr>
+    <tr><td data-label="核验阶段"><strong>账号注销二次核验</strong></td><td data-label="支持的验证方式">注册邮箱专属六位一次性注销验证码</td><td data-label="强制执行规则">即使当前处于已登录状态，发起账号永久注销仍必须实时接收并输入注册邮箱验证码，验证码限时有效且单次使用即作废。</td></tr>
+  </tbody>
+</table></div>
+<h3>3.2 防钓鱼与凭证安全守则</h3>
+<p>本平台在核验身份时仅要求您提供办理当前事务所必需的最少信息。请您切勿通过电子邮件、截图或即时通讯软件向任何人发送您的账号密码、一次性邮箱验证码、动态验证器密钥、已签发的限时下载链接或完整会话凭据。请务必在本人可信的个人设备上独立完成隐私申请，并在办理完毕后主动退出隐私门户。</p>
+</section>
 
           <section id="portal-retention" class="terms-section">
-            <h2>四、处理时限、留存规则与 Google 授权撤销</h2>
-            <p>4.1 <strong>处理与留存时限：</strong>个人数据导出请求通常在提交后即时打包完成并发送邮件通知；导出文件在私有存储空间内保留 <strong>7 天</strong>，到期后自动失效无法下载。通过邮件提交的人工隐私请求将在 <strong>15 个工作日内</strong>（或适用法律规定的更短期限内）核实并回复。</p>
-            <p>4.2 <strong>删除不可逆与匿名审计：</strong>账号永久删除一经确认即刻执行且无法恢复。删除完成后系统将发送完成通知邮件，并仅保留不含邮箱、不含课程成绩与个人身份信息的匿名删除审计记录（删除时间与 Google 撤销状态）。本地浏览器中留存的离线缓存及您已下载至个人设备的文件需由您自行清理。</p>
-            <p>4.3 <strong>Google 第三方授权撤销说明：</strong>GPAway 严格遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>，仅请求 <code>openid</code> 与 <code>email</code> 权限，且不在数据库中长期保存 Google OAuth 令牌。删除账号时，系统将优先调用 Google 官方 Token Revocation 接口尝试自动撤销授权并如实展示结果；若当前会话未持有有效短期令牌，您可随时前往<a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理</a>手动移除 GPAway（退出 GPAway 登录不等同于撤销 Google 授权）。</p>
-            <p>4.4 <strong>安全与合规日志留存：</strong>为防范账号盗用、滥用与严重违规核查，与登录 IP、风控触发、账号暂停及复核审核相关的必要安全日志可能保留 <strong>30 天或更长时间</strong>，详见<a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">《GPAway 隐私权政策》</a>。</p>
-          </section>
+<h2>四、下载时限、注销清理边界与第三方撤权指引</h2>
+<h3>4.1 导出时效、注销清理与日志保留对照表</h3>
+<div class="terms-table-wrap"><table class="terms-table" role="table">
+  <thead>
+    <tr><th scope="col">管理项目</th><th scope="col">具体时限或执行规则</th><th scope="col">补充说明与用户注意事项</th></tr>
+  </thead>
+  <tbody>
+    <tr><td data-label="管理项目"><strong>导出文件有效期</strong></td><td data-label="具体时限或执行规则">自云端快照生成之日起最长保留七个自然日，逾期自动失效并清理。</td><td data-label="补充说明与用户注意事项">管理员批准后，您可在文件剩余有效期内随时重新签发安全下载链接。</td></tr>
+    <tr><td data-label="管理项目"><strong>单次签名下载链接时效</strong></td><td data-label="具体时限或执行规则">单个下载链接最长有效十五分钟，且绝不超过导出文件本身的剩余有效期。</td><td data-label="补充说明与用户注意事项">签名链接包含您个人数据的访问权限，严禁转发或公开分享给任何他人；链接超时后可重新签发。</td></tr>
+    <tr><td data-label="管理项目"><strong>账号注销后的云端与本地边界</strong></td><td data-label="具体时限或执行规则">云端学业记录、个人资料、认证账号及关联导出文件立即彻底清除并终止会话；本机离线数据需用户自行清理。</td><td data-label="补充说明与用户注意事项">服务端操作无法触及您本机浏览器缓存、已下载的 JSON 备份文件及已安装的浏览器插件，请在注销后手动清除站点数据。</td></tr>
+    <tr><td data-label="管理项目"><strong>安全审计日志留存</strong></td><td data-label="具体时限或执行规则">门户前端展示最近七日登录日志；服务端后台安全日志按安全审计标准保留六至十二个月。</td><td data-label="补充说明与用户注意事项">涉及申诉复核、异常安全事件或严重违规核查的必要记录将保留至事件彻底终结，具体规则详见 <a href="https://gpaway.cn/legal/privacy">《GPAway 隐私权政策》</a>。</td></tr>
+  </tbody>
+</table></div>
+<h3>4.2 第三方身份授权的独立撤销指引</h3>
+<p>您在 Google 或 Microsoft 平台授予 GPAway 的第三方登录连接与您在 GPAway 云端保存的数据属于两套独立管理的体系。当您执行账号注销时，如相关 Google 短期凭据仍处于可用状态，系统将尝试自动发起撤权；为确保彻底解除关联，我们仍强烈建议您手动访问 <a href="https://myaccount.google.com/connections">Google 第三方连接管理页面</a> 或 <a href="https://account.live.com/consent/Manage">Microsoft 账户授权管理页面</a>，核实并手动移除 GPAway 的外部授权连接。</p>
+</section>
 
           <section id="portal-contact" class="terms-section">
-            <h2>五、免责说明、政策更新与联系我们</h2>
-            <p>5.1 <strong>服务保障与边界：</strong>本门户与 GPAway 适用相同的免责声明、责任限制、不可抗力及中华人民共和国法律管辖约定。我们不会因您通过本门户行使任何隐私权利而对您采取歧视性对待。</p>
-            <p>5.2 <strong>隐私事务联系：</strong>如您在提交隐私请求、下载数据或删除账号过程中遇到任何问题，请发送邮件至 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>（技术支持与复核：<a href="mailto:support@gpaway.cn">support@gpaway.cn</a>）。发往上述邮箱的来信均由 GPAway 站内受保护收件箱直接接收与回复，不再转发至第三方个人邮箱。</p>
-          </section>
+<h2>五、异常处理、政策更新与官方联系渠道</h2>
+<h3>5.1 人工协助与异议处理</h3>
+<p>如您在隐私门户操作过程中遇到导出文件超期、审核进度长时间未更新、账号注销执行异常、登录日志存在异地疑问，或因无法访问原注册邮箱与动态验证器而无法自助核验，以及希望行使门户自助功能以外的个人数据查阅、更正、删除或解释说明需求，请直接发送邮件至 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>。为帮助我们快速定位并核验处理，建议您在邮件中写明您的注册邮箱、常用登录方式、相关导出请求编号及问题发生的大致时间；如涉及常规功能故障或账号安全申诉，请致信 <a href="mailto:support@gpaway.cn">support@gpaway.cn</a>。</p>
+<h3>5.2 响应时限与政策修订</h3>
+<p>我们将在收到您的邮件并完成必要身份核验后的十五个工作日内予以妥善核查与书面答复；如遇确因安全限制或客观原因无法提供特定数据的情形，我们将向您清晰说明具体原因及可行的后续处理途径。当隐私门户功能流程、下载时效或核验规则发生重要调整时，本说明将同步更新并在本页面显著展示最新生效日期。</p>
+</section>
         </article>
       </main>
     </div>
@@ -212,7 +281,7 @@
     </main>
 
     <footer class="subpage-footer">
-      查看我们的<a href="https://gpaway.cn/legal/terms" target="_blank" rel="noopener noreferrer">服务条款</a>和<a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">隐私权政策</a>，了解 GPAway 的使用范围。
+      查看我们的<a href="https://gpaway.cn/legal/terms" target="_blank" rel="noopener noreferrer">《服务条款》</a>和<a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">《隐私权政策》</a>，了解 GPAway 的使用范围。
     </footer>
     </div>
   </div>
@@ -225,7 +294,24 @@
 
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
-      window.GPAwaySubpageLogin.ensureTabSession();
+      const fromAuth = new URLSearchParams(location.search).get('_from_auth') === '1';
+      // A new origin has separate sessionStorage. Let the server validate the shared session.
+      if (fromAuth) window.GPAwaySubpageLogin.ensureTabSession();
+      let passwordToken = '';
+      function sharedToken() {
+        const entry = document.cookie.split(/;\s*/).find(c => c.startsWith('gpaway_at='));
+        try { return entry ? decodeURIComponent(entry.slice('gpaway_at='.length)) : ''; }
+        catch { return ''; }
+      }
+      function portalFetch(path, options = {}) {
+        const url = new URL(path, location.origin);
+        if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) throw new Error('请求地址无效');
+        const headers = new Headers(options.headers);
+        const token = passwordToken || sharedToken();
+        if (token) headers.set('Authorization', 'Bearer ' + token);
+        return fetch(path, { ...options, headers, redirect: 'error' });
+      }
+      const sessionRequest = url => portalFetch(url, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000) });
 
       const bootEl = document.getElementById('privacy-boot');
       const loginHost = document.getElementById('privacy-login-host');
@@ -347,15 +433,18 @@
       }
 
       async function checkSession() {
-        const verification = await fetch('/api/user-totp?action=privacy-status', { credentials: 'include' });
+        const accountReq = sessionRequest('/api/account-status'); accountReq.catch(() => {});
+        const verification = await sessionRequest('/api/user-totp?action=privacy-status');
+        if (verification.status === 403) throw new Error("请先在 GPAway 主站完成注册并同意协议，再使用隐私门户。");
         if (verification.status === 401) return null;
         if (!verification.ok) throw new Error('暂时无法检查动态验证，请稍后重试。');
         const status = await verification.json();
+        if (typeof status.required !== 'boolean') throw new Error('无法确认动态验证状态，请重试。');
         if (status.required) {
           if (typeof window.__gpawayPromptTotpChallenge !== 'function') throw new Error('请刷新页面后完成动态验证。');
           try {
-            const passed = await window.__gpawayPromptTotpChallenge(status.email || '', '');
-            const confirmed = passed && await fetch('/api/user-totp?action=privacy-status', { credentials: 'include' });
+            const passed = await window.__gpawayPromptTotpChallenge(status.email || '', passwordToken || sharedToken());
+            const confirmed = passed && await sessionRequest('/api/user-totp?action=privacy-status');
             if (!confirmed?.ok || (await confirmed.json()).required !== false) {
               throw new Error('尚未完成动态验证，请重试。');
             }
@@ -363,11 +452,14 @@
             window.__gpawayFinishTotpPanel();
           }
         }
-        const res = await fetch('/api/account-status', { credentials: 'include' });
+        const res = status.required ? await sessionRequest('/api/account-status') : await accountReq;
         if (res.status === 401) return null;
         if (!res.ok) throw new Error('暂时无法读取账号，请稍后重试。');
         const data = await res.json();
-        return data.user?.id ? data.user : null;
+        if (data.user?.id) return data.user;
+        // Account status may omit personal fields. Both authenticated requests must succeed.
+        if (typeof status.required === 'boolean' && typeof data.suspension?.suspended === 'boolean') return { verified: true };
+        throw new Error('无法确认登录状态，请稍后重试。');
       }
 
       function openLoginGate(targetView, targetTab, push = true) {
@@ -376,7 +468,7 @@
           : targetView === 'account-log' ? '/portal/account-log'
           : ('/portal/' + (targetTab === 'delete' ? 'delete' : 'export'));
         const returnUrl = location.origin + destPath;
-        activeView = 'login';
+        passwordToken = ''; activeView = 'login';
         setCurrentNavigation(activeView);
         bootEl.hidden = true;
         portalShell.hidden = true;
@@ -388,8 +480,8 @@
           sketchTheme: 'privacy',
           returnTo: returnUrl,
           logoHref: '/',
-          onSuccess: () => {
-            openProtectedView(targetView, targetTab, false);
+          onSuccess: token => { passwordToken = token;
+            return openProtectedView(targetView, targetTab, false, true);
           }
         });
         const footer = loginHost.querySelector('.auth-bottom-disclaimer');
@@ -397,7 +489,7 @@
           const policyLink = document.createElement('a');
           policyLink.className = 'privacy-login-policy';
           policyLink.href = '/';
-          policyLink.textContent = '查看隐私门户政策';
+          policyLink.textContent = '查看《隐私门户政策》';
           footer.append(' ', policyLink);
         }
       }
@@ -422,7 +514,7 @@
         feedbackEl.hidden = true;
 
         try {
-          const res = await fetch('/api/export-data', { credentials: 'include' });
+          const res = await portalFetch('/api/export-data', { credentials: 'include' });
           if (res.status === 401) { currentUser = null; historyLoaded = false; return; }
           if (!res.ok) { if (activeView === 'history') showAlert(feedbackEl, 'error', '无法加载历史请求记录，请稍后重试。'); return; }
           const data = await res.json();
@@ -465,7 +557,7 @@
               dlBtn.addEventListener('click', async () => {
                 setButtonLoading(dlBtn, true, '安全下载');
                 try {
-                  const dlRes = await fetch('/api/export-data?action=download&id=' + encodeURIComponent(item.id), { credentials: 'include' });
+                  const dlRes = await portalFetch('/api/export-data?action=download&id=' + encodeURIComponent(item.id), { credentials: 'include' });
                   const dlData = await dlRes.json().catch(() => ({}));
                   if (!dlRes.ok || !dlData.downloadUrl) showAlert(feedbackEl, 'error', dlData.error || '无法生成安全下载链接，请重试。');
                   else {
@@ -508,7 +600,7 @@
         table.hidden = true;
         list.replaceChildren();
         try {
-          const res = await fetch('/api/account-login-log', { method: 'POST', credentials: 'include' });
+          const res = await portalFetch('/api/account-login-log', { method: 'POST', credentials: 'include' });
           if (!res.ok) throw new Error('Login log unavailable');
           const data = await res.json();
           for (const entry of data.entries) {
@@ -543,18 +635,19 @@
         if (!logRequest) logRequest = loadAccountLog().finally(() => { logRequest = null; });
       }
 
-      async function openProtectedView(targetView, targetTab, push = true) {
+      async function openProtectedView(targetView, targetTab, push = true, justSignedIn = fromAuth) {
         if (!currentUser) {
           setCurrentNavigation('checking');
           portalShell.hidden = true;
           bootEl.hidden = false;
-          try { currentUser = await checkSession(); }
+          try { currentUser = await checkSession(); if (!currentUser && justSignedIn) throw new Error('登录凭据已失效，请重新登录。'); }
           catch (error) {
             openLoginGate(targetView, targetTab, push);
-            showAlert(null, 'error', error.message);
+            showAlert(null, 'error', error.name === 'TimeoutError' ? '验证登录状态超时，请重试。' : error.message);
             return;
           }
         }
+        if (currentUser && passwordToken) { window.GPAwaySubpageLogin.setSessionCookie(passwordToken); if(sharedToken()===passwordToken) passwordToken=''; }
         const user = currentUser;
         if (!user) {
           openLoginGate(targetView, targetTab, push);
@@ -605,27 +698,27 @@
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
 
-      btnNavEnter.addEventListener('click', (e) => {
+      btnNavEnter.addEventListener('click', window.gpAction((e) => {
         e.preventDefault();
-        openProtectedView('submit', 'export', true);
-      });
-      btnNavHistory.addEventListener('click', (e) => {
+        return openProtectedView('submit', 'export', true);
+      }));
+      btnNavHistory.addEventListener('click', window.gpAction((e) => {
         e.preventDefault();
-        openProtectedView('history', null, true);
-      });
-      btnNavLog.addEventListener('click', event => {
+        return openProtectedView('history', null, true);
+      }));
+      btnNavLog.addEventListener('click', window.gpAction(event => {
         event.preventDefault();
-        openProtectedView('account-log', null, true);
-      });
-      btnNavSubmit.addEventListener('click', (e) => {
+        return openProtectedView('account-log', null, true);
+      }));
+      btnNavSubmit.addEventListener('click', window.gpAction((e) => {
         e.preventDefault();
-        openProtectedView('submit', 'export', true);
-      });
-      btnNavDelete.addEventListener('click', event => {
+        return openProtectedView('submit', 'export', true);
+      }));
+      btnNavDelete.addEventListener('click', window.gpAction(event => {
         event.preventDefault();
-        openProtectedView('submit', 'delete', true);
-      });
-      document.getElementById('btn-hist-to-submit').addEventListener('click', () => openProtectedView('submit', 'export', true));
+        return openProtectedView('submit', 'delete', true);
+      }));
+      document.getElementById('btn-hist-to-submit').addEventListener('click', window.gpAction(() => openProtectedView('submit', 'export', true)));
       btnNavLogout.addEventListener('click', () => window.GPAwaySubpageLogin.logout('/login'));
       document.querySelectorAll('[data-req-tab]').forEach(btn => {
         btn.addEventListener('click', () => switchReqTab(btn.dataset.reqTab, true));
@@ -637,7 +730,7 @@
         exportFeedbackEl.hidden = true;
         setButtonLoading(reqExportBtn, true, '申请导出个人学业数据');
         try {
-          const res = await fetch('/api/export-data', {
+          const res = await portalFetch('/api/export-data', {
             method: 'POST', credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({})
@@ -672,7 +765,7 @@
         delFeedbackEl.hidden = true;
         setButtonLoading(sendCodeBtn, true, '发送验证码');
         try {
-          const res = await fetch('/api/delete-account', {
+          const res = await portalFetch('/api/delete-account', {
             method: 'POST', credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ step: 'send-code' })
@@ -704,7 +797,7 @@
         delFeedbackEl.hidden = true;
         setButtonLoading(deleteBtn, true, '确认永久删除账号');
         try {
-          const res = await fetch('/api/delete-account', {
+          const res = await portalFetch('/api/delete-account', {
             method: 'POST', credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ step: 'confirm', code, confirmed: true })
@@ -756,7 +849,41 @@
       }
 
       window.addEventListener('popstate', syncRouteFromLocation);
-      await syncRouteFromLocation();
+      if(location.hash.startsWith('#portal-return&')){
+        const callback=new URLSearchParams(location.hash.slice(1));
+        history.replaceState(null,'','/login');
+        let next='/portal/export';
+        try {
+          const pending=JSON.parse(sessionStorage.getItem('portal.pkce'));
+          if(!pending || pending.state!==callback.get('state') || Date.now()-pending.time>600000) throw Error();
+          sessionStorage.removeItem('portal.pkce');
+          if(/^\/portal\/(export|delete|history|account-log)$/.test(pending.next))next=pending.next;
+          const code=callback.get('code');
+          if(!code)throw Error();
+          const cfg=await window.GPAwaySubpageLogin.getCloudConfig();
+          const post=async(url,body,headers={})=>{
+            const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body),signal:AbortSignal.timeout(20000),redirect:'error'});
+            if(!res.ok)throw Error();
+            return res.json();
+          };
+          const grant=pending.google?'id_token':'pkce';
+          let body={auth_code:code,code_verifier:pending.verifier};
+          if(pending.google){
+            const result=await post('/api/google-exchange',{code,verifier:pending.verifier});
+            body={provider:'google',id_token:result.idToken,nonce:pending.nonce};
+          }
+          const session=await post(new URL('/auth/v1/token?grant_type='+grant,cfg.url),body,{apikey:cfg.key});
+          if(!session.access_token || !session.user?.identities?.some(i=>i.provider===(pending.google?'google':'azure')))throw Error();
+          passwordToken=session.access_token;
+        } catch {
+          openLoginGate(next.endsWith('history')?'history':next.endsWith('account-log')?'account-log':'submit',next.endsWith('delete')?'delete':'export',false);
+          const msg=loginHost.querySelector('#sub-login-error');
+          msg.textContent='第三方登录未完成，请重试。';
+          msg.classList.add('is-visible');
+          return;
+        }
+        await openProtectedView(next.endsWith('history')?'history':next.endsWith('account-log')?'account-log':'submit',next.endsWith('delete')?'delete':'export',false,true);
+      }else await syncRouteFromLocation();
     });
   </script>
 </body>

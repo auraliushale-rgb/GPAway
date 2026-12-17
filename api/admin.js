@@ -32,9 +32,10 @@ const {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INBOX_MAILBOXES = ['support@gpaway.cn', 'privacy@gpaway.cn'];
-const SERIF_FONT = "'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif";
+const SERIF_FONT = "'Tinos', 'Noto Serif SC', serif";
 const ipGeoCache = new Map();
 
+/** 统一读取新旧格式的管理员动态验证器配置。 */
 function getAdminTotpEntries(admin) {
   const rawList = Array.isArray(admin?.totp_secrets) ? admin.totp_secrets : [];
   const entries = rawList
@@ -56,6 +57,7 @@ function getAdminTotpEntries(admin) {
   return entries;
 }
 
+/** 识别内网与保留地址，避免向地理位置服务发送这些地址。 */
 function isPrivateIp(ip) {
   const s = String(ip || '').trim();
   if (!s || s === 'unknown' || s === '::1' || s === '127.0.0.1') return true;
@@ -63,6 +65,7 @@ function isPrivateIp(ip) {
   return false;
 }
 
+/** 查询公网地址的地理位置，并在查询失败时回退。 */
 async function resolveIpLocation(ip) {
   const clean = String(ip || '').trim();
   if (!clean || isPrivateIp(clean)) return '本地 / 内网地址';
@@ -87,6 +90,7 @@ async function resolveIpLocation(ip) {
   return '未知归属地';
 }
 
+/** 从用户代理字符串整理日志展示所需的设备和浏览器。 */
 function parseUserAgent(rawUa) {
   const ua = String(rawUa || '').trim();
   if (!ua) return { device: '未记录', browser: '未记录' };
@@ -159,10 +163,12 @@ function parseUserAgent(rawUa) {
   return { device, browser };
 }
 
+/** 读取管理员收件箱使用的 Resend 凭据。 */
 function getResendInboxKey() {
   return process.env.GPAWAY_RESEND_INBOX_API_KEY || process.env.GPAWAY_RESEND_API_KEY || '';
 }
 
+/** 转义邮件 HTML 中具有特殊含义的字符。 */
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -172,12 +178,14 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
+/** 从邮件地址字段提取实际地址。 */
 function extractEmailAddress(raw) {
   const s = String(raw || '').trim();
   const m = s.match(/<([^>]+)>/);
   return (m ? m[1] : s).trim().toLowerCase();
 }
 
+/** 识别接收邮件的 GPAway 邮箱。 */
 function detectTargetMailbox(emailObj) {
   const recipients = [
     ...(Array.isArray(emailObj?.to) ? emailObj.to : (emailObj?.to ? [emailObj.to] : [])),
@@ -189,6 +197,7 @@ function detectTargetMailbox(emailObj) {
   return null;
 }
 
+/** 将管理员回复以邮件 HTML 格式呈现。 */
 function renderInboxReplyHtml(title, replyText, mailbox) {
   const paragraphs = String(replyText || '')
     .replace(/\r\n/g, '\n')
@@ -214,6 +223,7 @@ function renderInboxReplyHtml(title, replyText, mailbox) {
   );
 }
 
+/** 从 Resend 分页读取收到的邮件。 */
 async function fetchResendReceivedList() {
   const mailKey = getResendInboxKey();
   if (!mailKey) return [];
@@ -243,6 +253,7 @@ async function fetchResendReceivedList() {
     .filter(Boolean);
 }
 
+/** 将身份提供方转换成后台显示名称。 */
 function formatProviderLabel(user) {
   const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [];
   const primary = user.app_metadata?.provider || '';
@@ -254,6 +265,7 @@ function formatProviderLabel(user) {
   return '邮箱注册';
 }
 
+/** 为登录日志整理身份提供方标签。 */
 function formatLogProvider(p) {
   if (p === 'google') return 'Google 登录';
   if (p === 'apple') return 'Apple 登录';
@@ -261,6 +273,7 @@ function formatLogProvider(p) {
   return '邮箱登录';
 }
 
+/** 将账号暂停原因转成可读说明。 */
 function formatSuspensionReasonLabel(raw) {
   const s = String(raw || '');
   if (s === 'repeat_major_change') return '1个月内频繁更换专业三次（自动）';
@@ -272,6 +285,7 @@ function formatSuspensionReasonLabel(raw) {
   return s || '违规暂停';
 }
 
+/** 逐页读取 Supabase Auth 用户，供后台列表使用。 */
 async function listAllAuthUsers(env) {
   const byId = new Map();
   for (let page = 1; page <= 5; page++) {
@@ -304,6 +318,7 @@ async function listAllAuthUsers(env) {
   return Array.from(byEmail.values());
 }
 
+/** 核对并消耗添加管理员验证器的邮箱验证码。 */
 async function verifyAdminEmailCode(env, code, bfKey, bfRow) {
   const cleanCode = typeof code === 'string' ? code.trim() : '';
   if (!/^\d{6}$/.test(cleanCode)) {
@@ -334,11 +349,13 @@ async function verifyAdminEmailCode(env, code, bfKey, bfRow) {
   return { ok: true };
 }
 
+/** 读取最早创建的管理员记录作为主管理员。 */
 async function getPrimaryAdmin(env) {
   const res = await supabaseRest(env, '/rest/v1/gpaway_admins?order=created_at.asc&limit=1');
   return res.ok ? (await res.json())?.[0] || null : null;
 }
 
+/** 处理管理员登录和鉴权后的账号、申诉、邮件与导出操作。 */
 module.exports = async function adminHandler(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -362,11 +379,6 @@ module.exports = async function adminHandler(request, response) {
         ok: true,
         totpEnabled: Boolean(admin?.totp_enabled && entries.length > 0)
       });
-    }
-
-    // Legacy auth methods are permanently disabled — TOTP only for login
-    if (request.method === 'POST' && ['login', 'login-code', 'reset-password', 'register'].includes(action)) {
-      return response.status(403).json({ error: '其他登录方式已全部停用，请使用动态验证码登录。' });
     }
 
     // Authorized email code — ONLY for adding a new TOTP authenticator (cannot log in directly)
@@ -1170,8 +1182,12 @@ module.exports = async function adminHandler(request, response) {
       }
       const nowIso = new Date().toISOString();
 
-      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_export_requests?id=eq.${encodeURIComponent(exportId)}`, {
+      const filter = decision === 'approve'
+        ? `&status=eq.completed&storage_path=not.is.null&expires_at=gt.${encodeURIComponent(nowIso)}`
+        : '';
+      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_export_requests?id=eq.${encodeURIComponent(exportId)}${filter}`, {
         method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
         body: {
           handled_status: 'processed',
           handled_by: session.username,
@@ -1180,6 +1196,24 @@ module.exports = async function adminHandler(request, response) {
         }
       });
       if (!patchRes.ok) throw new Error('Export update failed');
+      const [item] = await patchRes.json();
+      if (!item) return response.status(409).json({ error: '导出记录不存在、尚未生成完成或已过期。' });
+
+      if (decision === 'approve') {
+        await sendAutomatedEmail(env, {
+          eventKey: `export_completed:${item.id}`,
+          eventType: 'export_completed',
+          to: item.email,
+          variables: {
+            email: item.email,
+            export_id: item.id,
+            completed_at: formatBeijingTime(item.completed_at),
+            expires_at: formatBeijingTime(item.expires_at),
+            download_url: 'https://privacy.gpaway.cn/portal/history',
+            export_url: 'https://privacy.gpaway.cn/portal/export'
+          }
+        }).catch(() => {});
+      }
       return response.json({ ok: true, decision });
     }
 

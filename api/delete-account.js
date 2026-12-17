@@ -1,3 +1,4 @@
+const getAuthenticatedUser=require('./_lib/portal-user');
 /**
  * 账号永久删除接口（POST /api/delete-account）
  * 采用 6 位邮箱验证码 + 主动二次确认机制，删除前清理导出存储文件并尝试撤销 Google OAuth 授权，
@@ -5,7 +6,7 @@
  */
 const { privacyVerificationRequired } = require('./_lib/privacy-verification');
 const { createHmac, randomInt } = require('node:crypto');
-const { applyCors, parseCookies, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { applyCors, parseCookies, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { sendAutomatedEmail, sendRawTransactionalEmail, renderDeleteAccountCodeEmail } = require('./_lib/email');
 
 const BUCKET = 'gpaway-exports';

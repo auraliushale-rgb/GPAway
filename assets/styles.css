@@ -8,7 +8,7 @@
    ============================================================================ */
 
 @font-face {
-  font-family: "GPAway Times New Roman";
+  font-family: "GPAway Tinos";
   src: url("./fonts/tinos-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
@@ -16,7 +16,7 @@
   unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
 }
 @font-face {
-  font-family: "GPAway Times New Roman";
+  font-family: "GPAway Tinos";
   src: url("./fonts/tinos-Bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
@@ -24,36 +24,20 @@
   unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
 }
 @font-face {
-  font-family: "GPAway Times New Roman";
-  src: url("./fonts/tinos-Italic.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
-}
-@font-face {
-  font-family: "GPAway Times New Roman";
-  src: url("./fonts/tinos-BoldItalic.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 700;
-  font-display: swap;
-  unicode-range: U+0000-024F, U+2000-206F, U+20AC, U+2122;
-}
-@font-face {
-  font-family: "GPAway Song";
+  font-family: "GPAway Noto Serif SC";
   src: url("./fonts/noto-serif-sc-Regular.woff2?v=20261203-shared") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: "GPAway Song";
+  font-family: "GPAway Noto Serif SC";
   src: url("./fonts/noto-serif-sc-Bold.woff2?v=20261203-shared") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
 
 :root {
-  --font-editorial: "GPAway Times New Roman", "GPAway Song", SimSun, "宋体", "Songti SC", STSong, serif;
+  --font-editorial: "GPAway Tinos", "Noto Serif SC", "GPAway Noto Serif SC", serif;
 
   /* ---- Balanced Soft Charcoal / Slate Ink Tokens ---- */
   --ink:              #2E3036;

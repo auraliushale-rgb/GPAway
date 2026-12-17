@@ -1,6 +1,8 @@
-const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const getAuthenticatedUser=require('./_lib/portal-user');
+const { applyCors, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { privacyVerificationRequired } = require('./_lib/privacy-verification');
 
+/** 识别登录日志的设备、操作系统及浏览器类型。 */
 function parseUserAgent(rawUa) {
   const ua = String(rawUa || '').trim();
   if (!ua) return { device: '未记录', browser: '未记录' };
@@ -73,6 +75,7 @@ function parseUserAgent(rawUa) {
   return { device, browser };
 }
 
+/** 返回当前账号有权访问的登录历史。 */
 module.exports = async function accountLoginLog(request, response) {
   applyCors(request, response, 'POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();

@@ -18,9 +18,9 @@ function isAllowedOrigin(origin) {
   if (!origin) return false;
   try {
     const parsed = new URL(origin);
-    if (ALLOWED_HOSTS.has(parsed.hostname)) return true;
-    if (parsed.hostname.endsWith('.vercel.app') && parsed.hostname.includes('gpaway')) return true;
-    return false;
+    if (parsed.origin !== origin || parsed.protocol !== 'https:') return false;
+    if (ALLOWED_HOSTS.has(parsed.host)) return true;
+    return [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL].includes(parsed.host);
   } catch {
     return false;
   }
@@ -35,10 +35,10 @@ function isAllowedOrigin(origin) {
 function applyCors(request, response, methods = 'GET, POST, OPTIONS') {
   response.setHeader('Cache-Control', 'no-store');
   const origin = request.headers.origin;
-  if (origin && isAllowedOrigin(origin)) {
+  response.setHeader('Vary', 'Origin');
+  if (isAllowedOrigin(origin)) {
     response.setHeader('Access-Control-Allow-Origin', origin);
     response.setHeader('Access-Control-Allow-Credentials', 'true');
-    response.setHeader('Vary', 'Origin');
   }
   response.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
   response.setHeader('Access-Control-Allow-Methods', methods);

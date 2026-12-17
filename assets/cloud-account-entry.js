@@ -9,8 +9,9 @@ let pendingUser;
 let profileWrites = Promise.resolve();
 const pendingKey = 'gpaway.pending-email-verification';
 const pending2faKey = 'gpaway.pending-2fa';
-const agreementVersion = 'v2.0';
-const privacyVersion = 'v2.0';
+const microsoftRequestKey = 'gpaway.microsoft-oauth';
+const agreementVersion = 'v2.1';
+const privacyVersion = 'v2.1';
 const googleRequestKey = 'gpaway.google-login';
 const googleStatePrefix = 'gpaway-google-';
 const cloudConfigCacheKey = 'gpaway.cloud-config.v1';
@@ -57,14 +58,17 @@ function syncSessionCookie(session) {
 }
 
 /** 向 /api/account-status 上报登录或注册审计事件（同会话去重）。 */
-function recordLoginEvent(user, explicitType) {
+function recordLoginEvent(user, explicitType, accessToken) {
   try {
+    const token = accessToken || '';
+    if (!token) return;
     const createdMs = Date.parse(user?.created_at || '');
     const eventType = explicitType || (Number.isFinite(createdMs) && Date.now() - createdMs < 120_000 ? 'register' : 'login');
     fetch('/api/account-status', {
+      keepalive: true,
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ eventType })
     }).catch(() => {});
   } catch {}
@@ -88,7 +92,8 @@ function notify(message) {
 
 /** 检测到账号被暂停时立即跳转至 /account/suspended 说明页。 */
 function redirectToSuspended() {
-  location.assign('/account/suspended');
+  try { sessionStorage.setItem('gpaway_tab_alive', '1'); } catch {}
+  location.replace('/account/suspended');
 }
 
 /** 从云端 gpaway_account_state 表读取当前用户的课程与 GPA 规划数据。 */
@@ -106,29 +111,33 @@ function queueSave() {
 
 /** 立即将本地修改后的学业规划状态按乐观锁版本号提交至云端。 */
 async function flushSave() {
-  if (saveInFlight) return saveInFlight;
   const account = active;
   if (!account || account.conflict) return;
-  const raw = localStorage.getItem(account.storageKey);
-  if (!raw || raw === account.synced) return;
+  if (saveInFlight) return saveInFlight;
   saveInFlight = (async () => {
-    try {
-      const payload = { state: JSON.parse(raw) };
-      const query = account.revision === null
-        ? client.from(table).insert(payload)
-        : client.from(table).update(payload).eq('revision', account.revision);
-      const { data, error } = await query.select('revision').maybeSingle();
-      if (error && error.code !== '23505') throw error;
-      if (!data) {
-        account.conflict = true;
-        notify('云端已有更新，本机记录已保留。请先导出本机备份。');
+    // A debounce timer can expire during a slow write. Drain newer snapshots in order.
+    while (active === account && !account.conflict) {
+      const raw = localStorage.getItem(account.storageKey);
+      if (!raw || raw === account.synced) return;
+      try {
+        const payload = { state: JSON.parse(raw) };
+        const query = account.revision === null
+          ? client.from(table).insert(payload)
+          : client.from(table).update(payload).eq('revision', account.revision);
+        const { data, error } = await query.select('revision').maybeSingle();
+        if (error && error.code !== '23505') throw error;
+        if (!data) {
+          account.conflict = true;
+          notify('云端已有更新，本机记录已保留。请先导出本机备份。');
+          return;
+        }
+        account.revision = data.revision;
+        account.synced = raw;
+        localStorage.setItem(account.syncKey, raw);
+      } catch {
+        notify('云端同步失败，本机记录已保存。');
         return;
       }
-      account.revision = data.revision;
-      account.synced = raw;
-      localStorage.setItem(account.syncKey, raw);
-    } catch {
-      notify('云端同步失败，本机记录已保存。');
     }
   })();
   try { await saveInFlight; } finally { saveInFlight = undefined; }
@@ -161,14 +170,20 @@ async function enforceTotpIfEnabled(user, session) {
     const res = await fetch('/api/user-totp?action=status', {
       method: 'GET',
       credentials: 'include',
-      headers: { Authorization: 'Bearer ' + token }
+      headers: { Authorization: 'Bearer ' + token },
+      signal: AbortSignal.timeout(8000)
     });
-    if (res.ok) {
-      const info = await res.json();
-      if (info?.ok) window.__gpawayHydrateUserTotp?.(info);
-      needTotp = Boolean(info?.enabled);
-    }
-  } catch {}
+    if (!res.ok) throw new Error('动态验证状态暂不可用');
+    const info = await res.json();
+    if (info?.ok !== true || typeof info.enabled !== 'boolean') throw new Error('动态验证状态无效');
+    window.__gpawayHydrateUserTotp?.(info);
+    needTotp = info.enabled;
+  } catch {
+    await client.auth.signOut({ scope: 'local' }).catch(() => {});
+    sessionStorage.removeItem(pending2faKey);
+    clearSharedCookie('gpaway_at');
+    throw new Error('动态验证状态检查失败，请重新登录');
+  }
 
   if (!needTotp || typeof window.__gpawayPromptTotpChallenge !== 'function') {
     sessionStorage.removeItem(pending2faKey);
@@ -188,44 +203,97 @@ async function enforceTotpIfEnabled(user, session) {
 }
 
 /** 完成登录后核验暂停状态与协议版本，并并行加载云端个人资料与学业数据（TOTP 状态后台静默预热，不阻塞首屏）。 */
-async function attach(user, session) {
+async function verifyMicrosoftLogin(user, session) {
+  const token = session?.access_token;
+  if (!token) return false;
+  const res = await fetch('/api/user-totp?action=status', {
+    credentials: 'include',
+    headers: { Authorization: 'Bearer ' + token },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!res.ok) return false;
+  const status = await res.json();
+  if (status?.ok !== true || typeof status.enabled !== 'boolean') return false;
+  if (!status.enabled) return true;
+  if (typeof window.__gpawayPromptTotpChallenge !== 'function') return false;
+  window.__gpawaySetAuthBootLoading?.(false);
+  window.__gpawayRevealAuthPage?.();
+  try {
+    return Boolean(await window.__gpawayPromptTotpChallenge(user.email || '', token));
+  } finally {
+    window.__gpawayFinishTotpPanel?.();
+  }
+}
+
+async function attach(user, session, consentBeforeRegistration = false, oauthProvider) {
   if (!user || active?.id === user.id) return;
   let activeSession = session;
-  if (activeSession) syncSessionCookie(activeSession);
-  else {
+  if (!activeSession) {
     const { data } = await client.auth.getSession();
     activeSession = data?.session || null;
-    if (activeSession) syncSessionCookie(activeSession);
   }
-
-  recordLoginEvent(user);
+  if (!oauthProvider) {
+    if (activeSession) syncSessionCookie(activeSession);
+    recordLoginEvent(user, undefined, activeSession?.access_token);
+  }
 
   const meta = user.user_metadata || {};
   const needsAgreement = meta.gpaway_agreement !== agreementVersion || meta.gpaway_privacy_version !== privacyVersion;
   const statePromise = needsAgreement ? null : readState();
   statePromise?.catch(() => {});
-  const { data: suspended, error: suspensionError } = await client.rpc('gpaway_is_suspended');
-  if (suspensionError) throw suspensionError;
+  const { data: rpcSuspended, error: suspensionError } = await client
+    .rpc('gpaway_is_suspended')
+    .abortSignal(AbortSignal.timeout(6000));
+  let suspended = rpcSuspended;
+  if (suspensionError || typeof suspended !== 'boolean') {
+    if (!activeSession?.access_token) throw new Error('缺少登录会话');
+    const result = await fetch('/api/account-status', {
+      headers: { Authorization: 'Bearer ' + activeSession.access_token },
+      credentials: 'same-origin',
+      signal: AbortSignal.timeout(8000)
+    });
+    const status = result.ok ? (await result.json()).suspension?.suspended : undefined;
+    if (typeof status !== 'boolean') throw new Error('暂时无法确认账号状态，请重试');
+    suspended = status;
+  }
   if (suspended) {
+    if (activeSession) syncSessionCookie(activeSession);
+    try { sessionStorage.setItem('gpaway.suspension-confirmed-at', String(Date.now())); } catch {}
     redirectToSuspended();
     return;
   }
 
   if (needsAgreement) {
     window.__gpawaySetAuthBootLoading?.(false);
-    if (!await window.__gpawayReadCloudAgreement()) {
-      await client.auth.signOut({ scope: 'local' });
+    if (!consentBeforeRegistration) window.__gpawayFinishTotpPanel?.();
+    if (!consentBeforeRegistration && !await window.__gpawayReadCloudAgreement()) {
+      const revokeGoogle = oauthProvider === 'google' && fetch('/api/google-exchange', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'revoke' }),
+        signal: AbortSignal.timeout(6500)
+      }).then(response => response.ok).catch(() => false);
       clearSharedCookie('gpaway_at');
+      await client.auth.signOut({ scope: 'local' }).catch(() => {});
       window.__gpawayFinishTotpPanel?.();
       window.__gpawayRevealAuthPage?.();
-      window.__gpawayShowAuthError?.('登录失败');
+      window.__gpawayShowAuthError?.('未同意协议，已取消登录。');
+      if (revokeGoogle && !await revokeGoogle) {
+        window.__gpawayShowAuthError?.('未同意协议，已取消登录。请在 Google 账号的第三方连接中移除 GPAway 授权。');
+      }
       return;
     }
+    window.__gpawaySetAuthBootLoading?.(true, '正在保存协议并登录');
     await recordServerConsent();
     const refreshed = await client.auth.getUser();
     if (refreshed.data?.user) user = refreshed.data.user;
   }
 
+  if (oauthProvider) {
+    if (activeSession) syncSessionCookie(activeSession);
+    recordLoginEvent(user, undefined, activeSession?.access_token);
+  }
   const keyId = 'cloud-' + user.id;
   const profileKey = 'gpaway.profile.v1:' + keyId;
   const metadata = user.user_metadata || {};
@@ -366,22 +434,27 @@ async function finishGoogleLogin(callback) {
   const passed = await enforceTotpIfEnabled(data.user, data.session);
   if (!passed) return;
 
-  if (data.session) syncSessionCookie(data.session);
-  recordLoginEvent(data.user);
   if (callback.returnTo) {
+    if (data.session) syncSessionCookie(data.session);
+    recordLoginEvent(data.user, undefined, data.session?.access_token);
     const sep = callback.returnTo.includes('?') ? '&' : '?';
     location.replace(callback.returnTo + sep + '_from_auth=1');
     return;
   }
-  await attach(data.user, data.session);
+  sessionStorage.setItem(pending2faKey, '1');
+  try {
+    await attach(data.user, data.session, false, 'google');
+  } finally {
+    sessionStorage.removeItem(pending2faKey);
+  }
 }
 
 /** 初始化主站云端账号模块、恢复会话并绑定登录/注册/登出与数据同步钩子。 */
 async function initialize() {
   if (!window.__gpawayEnterCloud) return;
   const googleCallback = readGoogleCallback();
-  if (googleCallback) {
-    window.__gpawaySetAuthBootLoading?.(true, '正在完成 Google 登录验证…');
+  if (googleCallback || (sessionStorage.getItem(microsoftRequestKey) && /[?&](?:code|error)=/.test(location.search))) {
+    window.__gpawaySetAuthBootLoading?.(true, '正在完成登录验证');
   }
 
   let config = null;
@@ -446,6 +519,7 @@ async function initialize() {
   };
 
   client.auth.onAuthStateChange((event, session) => {
+    if (sessionStorage.getItem(microsoftRequestKey)) return;
     if (sessionStorage.getItem(pending2faKey) === '1') return;
     if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
       if (session?.access_token) syncSessionCookie(session);
@@ -515,10 +589,10 @@ async function initialize() {
       pendingUser = data.user;
       syncSessionCookie(data.session);
     },
-    async finishEmailLogin() {
+    async finishEmailLogin(consentBeforeRegistration = false) {
       const user = pendingUser;
       if (!user) throw new Error('Missing verified user');
-      await attach(user);
+      await attach(user, undefined, consentBeforeRegistration);
       pendingUser = undefined;
       localStorage.removeItem(pendingKey);
     },
@@ -623,22 +697,36 @@ async function initialize() {
       return url.href;
     },
     async socialLoginUrl(provider) {
-      const response = await fetch(new URL('/auth/v1/settings', config.url), {
-        headers: { apikey: config.key }, signal: AbortSignal.timeout(10000)
-      });
-      if (!response.ok) throw new Error('Cannot check social sign-in');
-      const settings = await response.json();
-      if (!settings.external?.[provider]) {
-        throw Object.assign(new Error('This sign-in provider has not been enabled'), { code: 'provider_disabled' });
+      if (provider !== 'azure') {
+        const response = await fetch(new URL('/auth/v1/settings', config.url), {
+          headers: { apikey: config.key }, signal: AbortSignal.timeout(10000)
+        });
+        if (!response.ok) throw new Error('Cannot check social sign-in');
+        const settings = await response.json();
+        if (!settings.external?.[provider]) {
+          throw Object.assign(new Error('This sign-in provider has not been enabled'), { code: 'provider_disabled' });
+        }
       }
       const { data, error } = await client.auth.signInWithOAuth({
         provider,
-        options: { scopes: 'email', redirectTo: redirect, skipBrowserRedirect: true }
+        options: { scopes: 'email', redirectTo: provider === 'azure' ? location.origin + '/' : redirect, skipBrowserRedirect: true,
+          ...(provider === 'azure' ? { queryParams: { prompt: 'select_account' } } : {}) }
       });
       if (error || !data?.url) throw error || new Error('Social authorization unavailable');
+      if (provider === 'azure') sessionStorage.setItem(microsoftRequestKey, '1');
       return data.url;
     },
     save: queueSave,
+    async flushNow() {
+      clearTimeout(pushTimer);
+      await saveInFlight;
+      await flushSave();
+      const account = active;
+      if (!account) return { synced: false, error: 'not_logged_in' };
+      if (account.conflict) return { synced: false, error: 'conflict' };
+      const raw = localStorage.getItem(account.storageKey);
+      return { synced: !raw || raw === account.synced, revision: account.revision };
+    },
     async sendSensitiveEmail() {
       const { data, error } = await client.auth.getUser();
       if (error || !active || data.user?.id !== active.id || !data.user.email) {
@@ -678,6 +766,7 @@ async function initialize() {
       if (data?.status === 'invalid_code') throw new Error('验证码不正确、已过期，或与所选专业不匹配，请重新发送。');
       if (data?.status === 'suspended') {
         active = undefined;
+        try { sessionStorage.setItem('gpaway.suspension-confirmed-at', String(Date.now())); } catch {}
         redirectToSuspended();
         return 'suspended';
       }
@@ -747,6 +836,30 @@ async function initialize() {
     }
 
     const { data: sessionData } = await client.auth.getSession();
+    if (sessionStorage.getItem(microsoftRequestKey)) {
+      clearSharedCookie('gpaway_at');
+      try {
+        const session = sessionData?.session;
+        const { data, error } = session ? await client.auth.getUser() : {};
+        if (error || !data?.user?.identities?.some(identity => identity.provider === 'azure')) {
+          throw new Error('Microsoft identity unavailable');
+        }
+        if (!await verifyMicrosoftLogin(data.user, session)) {
+          throw new Error('Microsoft sign-in verification incomplete');
+        }
+        await attach(data.user, session, false, 'microsoft');
+      } catch {
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        clearSharedCookie('gpaway_at');
+        window.__gpawayFinishTotpPanel?.();
+        window.__gpawaySetAuthBootLoading?.(false);
+        window.__gpawayRevealAuthPage?.();
+        window.__gpawayShowAuthError?.('Microsoft 登录未完成，请重试。');
+      } finally {
+        sessionStorage.removeItem(microsoftRequestKey);
+      }
+      return;
+    }
     if (!sessionData?.session) clearSharedCookie('gpaway_at');
     if (sessionData?.session) {
       window.__gpawaySetAuthBootLoading?.(true, '正在恢复登录状态…');

@@ -726,6 +726,7 @@ module.exports = { referenceRules, initialState, importProgress }
       }
     },
     setStorageSync(key, data, expectedMajorChange) {
+      if (this.readFailed) return
       const targetKey = scopedStorageKey(key)
       if (expectedMajorChange !== undefined) {
         const stored = JSON.parse(localStorage.getItem(targetKey) || 'null')
@@ -740,7 +741,6 @@ module.exports = { referenceRules, initialState, importProgress }
   }
   const store = ((require, wx) => {
     const module = { exports: {} }
-    const plan = require('../data/plan')
 const { parseRules } = require('./rules')
 const KEY = 'gpaway.v1'
 const statuses = ['未修', '在修', '已完成']
@@ -840,6 +840,7 @@ function decode(source, persistRepair) {
     restored[system].rules = entry.rules
     for (const id of Object.keys(entry.records)) {
       const record = entry.records[id]
+      if (record && record.status === 3) { record.status = 0; repaired = true }
       const course = findCourse(system, id, majorId)
       if (!course || !recordValid(record)) {
         throw new Error(system + ' 课程记录无效：' + id)
@@ -1051,7 +1052,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   Core.useMajor(data.major)
   courseDisclosure.US = new Set(defaultGroups.US)
   let page = 'home'
-  let system = 'US'
+  let system = 'US', chinaGuide = false
   let activeCourse = null
   let identityOnly = false
   let gradeMode = 'letter'
@@ -1255,6 +1256,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   function startCourses(key) {
     if (page === 'courses') rememberGroups()
     system = key
+    chinaGuide = false
+    chinaForecast = false
     if (key === 'US') {
       usView = 'registered'
       registrationTerm = Core.currentTermKey(data) || '0-秋季'
@@ -1356,13 +1359,35 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     enter($(next + '-page'))
   }
 
+  // Include completed registrations in GPA only. Degree progress stays plan-based.
+  function withRegisteredGrades(system, courses) {
+    if (system !== 'US') return courses
+    const rules = parseRules(data.US.rules)
+    const seen = new Set(courses.map(c => c.id))
+    for (const c of courses) {
+      if (c.gradeParts) for (const member of electiveMembers(data, c.id)) seen.add(member.id)
+    }
+    const result = courses.slice()
+    for (const id of Object.values(data.registrations || {}).flat()) {
+      if (seen.has(id)) continue
+      seen.add(id)
+      const c = registrationCourse(id)
+      if (!c || c.status !== 2 || !(c.credits > 0) || courseCreditNote(c)) continue
+      const code = normalizeCode(courseIdentity(c, c).code)
+      if (/^(ESL|ENG1300$)/.test(code)) continue
+      result.push({ ...c, ...Core.courseResult(c, rules, c) })
+    }
+    return result
+  }
+
   function overviewCard(key, courses, open) {
     const stats = summarize(courses)
     const title = systems[key] + '课程'
     const isUS = key === 'US'
     const current = Core.currentTermKey(data)
     const currentIds = isUS && current ? registrationData()[current] || [] : []
-    const currentCourses = courses.filter(course => currentIds.includes(course.id))
+    const graded = withRegisteredGrades(key, courses)
+    const currentCourses = graded.filter(course => currentIds.includes(course.id))
     const policy = getRecord(data, 'China', 'policy')
     const detail = isUS ? `
       ${line('当前学期绩点', summarize(currentCourses).gpaText)}
@@ -1389,7 +1414,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       </header>
       <div class="overview-content">
         <div class="metrics">
-          <div><p class="metric-label">累计绩点</p><p class="metric-value">${stats.gpaText}</p></div>
+          <div><p class="metric-label">累计绩点</p><p class="metric-value">${summarize(graded).gpaText}</p></div>
           <div><p class="metric-label">已获学分</p><p class="metric-value">${stats.completed} <small>/ ${stats.total}</small></p></div>
         </div>
         <div class="overview-progress" role="progressbar" aria-label="${title}学分完成率"
@@ -1415,8 +1440,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const us = courseViews(data, 'US')
     const china = courseViews(data, 'China')
     $('overview').innerHTML = overviewCard('US', us, open.has('US')) + overviewCard('China', china, open.has('China'))
-    const waiting = us.concat(china).filter(course => !course.confirmed).length
-    $('getting-started').hidden = waiting !== 55
+    $('getting-started').hidden = us.concat(china).some(c => c.status > 0) ||
+      Object.values(data.registrations || {}).some(ids => ids.length > 0)
   }
 
   function officialCourseTitle(code) {
@@ -1603,7 +1628,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const registrations = system === "US" ? data.registrations || {} : {}
     const rules = parseRules(data[system].rules)
     const letters = rules.filter(r => !r.range && r.upperExclusive === null && r.point != null)
-    const courses = courseViews(data, system)
+    const courses = withRegisteredGrades(system, courseViews(data, system))
     const covered = new Set(courses.map(c => c.id))
     const terms = new Map()
     for (const [key,ids] of Object.entries(registrations)) {
@@ -1711,13 +1736,24 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const showingMinor = system === 'US' && usView === 'minor'
     const navigation = $('course-navigation')
     for (const button of navigation.querySelectorAll('[data-system="China"], [data-usview]')) {
-      const active = system === 'China' ? button.dataset.system === system : button.dataset.usview === usView
+      const active = system === 'China' ? button.dataset.system === system && Boolean(button.dataset.cnGuide) === chinaGuide && Boolean(button.dataset.cnForecast) === chinaForecast : button.dataset.usview === usView
       if (active) button.setAttribute('aria-current', 'page')
       else button.removeAttribute('aria-current')
     }
     const activeView = navigation.querySelector('[aria-current="page"]')
     $('courses-title').textContent = activeView.querySelector('.full-nav-label')?.textContent || activeView.textContent
     $('ge-catalog-open').hidden = system !== 'US' || usView !== 'planned'
+    $('cg-cn-mobile').hidden = system !== 'China'
+    for(const b of $('cg-cn-mobile').querySelectorAll('button')) b.setAttribute('aria-selected', String(Boolean(b.dataset.cnGuide)===chinaGuide && Boolean(b.dataset.cnForecast)===chinaForecast))
+    if(system === 'China' ? chinaGuide : usView === 'guide'){
+      $('china-search-wrap').hidden = true
+      $('us-search-wrap').hidden = true
+      $('course-search-results').hidden = true
+      $('course-feedback').textContent = ''
+      list.hidden = false
+      window.renderCourseGuide(list,system === 'China')
+      return
+    }
     if (system === 'China' ? chinaForecast : usView === 'forecast') {
       $('us-search-wrap').hidden = true
       $('course-search-results').hidden = true
@@ -2326,7 +2362,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   $('remove-confirmation').addEventListener('input', () => {
     $('remove-submit').disabled = $('remove-confirmation').value.trim().toLowerCase() !== pendingRemoval?.word
   })
-  $('remove-form').addEventListener('submit', async event => {
+  $('remove-form').addEventListener('submit', window.gpAction(async event => {
     event.preventDefault()
     const dialog = $('remove-dialog')
     if (!dialog.open || dialog.dataset.closing || !pendingRemoval) return
@@ -2391,7 +2427,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       announce('已撤销移除')
     }
     announce('已移除注册课程', undoRemoval)
-  })
+  }));
   function validateElective(state, id, { code, pair }) {
     const record = getRecord(state, 'US', id)
     const slotId = electiveComponent(id)?.slotId || id
@@ -2423,7 +2459,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (duplicate) throw new Error('该课程已在计划中，请选择其他课程。')
   }
 
-  $('registration-form').addEventListener('submit', async event => {
+  $('registration-form').addEventListener('submit', window.gpAction(async event => {
     event.preventDefault()
     const dialog = $('registration-dialog')
     if (!dialog.open || dialog.dataset.closing || !selectedRegistrations.size) return
@@ -2474,7 +2510,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     renderCourses(true)
     window.__gpawaySafeFocus?.($('add-registration'))
     announce(`已添加 ${ids.length} 门注册课程`)
-  })
+  }));
 
   let searchIndex
   function courseSearchIndex() {
@@ -2540,6 +2576,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function filterCourses() {
+    if(system === 'China' ? chinaGuide : usView === 'guide') return
     if (system === 'China' ? chinaForecast : usView === 'forecast') return
     const query = normalizeCode(currentSearch().value)
     const results = $('course-search-results')
@@ -2825,7 +2862,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const action = button.dataset
     if (action.start) startCourses(action.start)
     if (action.page) openPage(action.page)
-    if (action.system && (page !== 'courses' || action.system !== system)) {
+    if (action.system && (page !== 'courses' || action.system !== system || chinaGuide !== Boolean(action.cnGuide) || chinaForecast !== Boolean(action.cnForecast))) {
+      chinaForecast = Boolean(action.cnForecast)
+      chinaGuide = Boolean(action.cnGuide)
       if (page === 'courses') rememberGroups()
       system = action.system
       courseDisclosure[system] = new Set(defaultGroups[system])
@@ -2887,7 +2926,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     updateCoursePreview()
   })
-  $('course-form').addEventListener('submit', async event => {
+  $('course-form').addEventListener('submit', window.gpAction(async event => {
     event.preventDefault()
     if ($('course-dialog').dataset.closing) return
     const record = courseDraft()
@@ -2916,9 +2955,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const completed = !wasComplete && getRecord(data, key, id).status === 2
     if (completed) celebrateCourseCompletion()
     announce(completed ? '课程已修，记录已保存' : '课程记录已保存')
-  })
+  }));
 
-  $('rules-form').addEventListener('submit', async event => {
+  $('rules-form').addEventListener('submit', window.gpAction(async event => {
     event.preventDefault()
     if ($('rules-dialog').dataset.closing) return
     const source = collectRules()
@@ -2932,7 +2971,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     await closeDialog($('rules-dialog'))
     render()
     announce('绩点规则已保存')
-  })
+  }));
 
   $('export').addEventListener('click', () => {
     const backup = JSON.stringify(data, null, 2) + '\n'
@@ -2943,7 +2982,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     window.__gpawayOpenDialog($('export-dialog'))
   })
 
-  $('copy-backup').addEventListener('click', async () => {
+  $('copy-backup').addEventListener('click', window.gpAction(async () => {
     try {
       await navigator.clipboard.writeText($('export-source').value)
       $('copy-backup').textContent = '已复制 ✓'
@@ -2953,7 +2992,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       $('export-source').select()
       $('export-message').textContent = '已选中备份文本，请使用浏览器的复制命令。'
     }
-  })
+  }));
   $('import').addEventListener('click', openImport)
   $('import-source').addEventListener('input', () => {
     importSequence += 1
@@ -2982,7 +3021,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
   })
   $('import-dialog').addEventListener('close', () => { importSequence += 1 })
-  $('import-form').addEventListener('submit', async event => {
+  $('import-form').addEventListener('submit', window.gpAction(async event => {
     event.preventDefault()
     if ($('import-dialog').dataset.closing) return
     if (pendingImport) {
@@ -3010,13 +3049,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     } catch (error) {
       message('import-error', error instanceof SyntaxError ? '请选择或粘贴完整的备份数据。' : error.message)
     }
-  })
+  }));
 
   Core.statuses.forEach((label, index) => $('edit-china-status').add(new Option(label, String(index))))
   function reportStorageState() {
-    if (Core.storage.repairSaveFailed) message('storage-warning', '历史成绩已在本次打开时修复，但浏览器未能保存更改。请检查存储空间。')
-    else if (Core.storage.readFailed) message('storage-warning', '无法读取浏览器中的学业记录。可以在设置中导入备份。')
-    else message('storage-warning', '')
+    message('storage-warning', '')
   }
   reportStorageState()
   window.__gpawayReloadAccount = () => {
@@ -3030,6 +3067,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     catalogTemplates.clear()
     registrationTerm = Core.currentTermKey(data) || '0-秋季'
     system = 'US'
+    chinaGuide = false
+    chinaForecast = false
     usView = 'registered'
     selectedMinor = ''
     searchIndex = undefined
@@ -3136,11 +3175,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
   window.__gpawayNavigateCourses = (sys, view) => {
     const nextSystem = sys === 'China' ? 'China' : 'US'
-    const nextView = (view === 'planned' || view === 'minor' || view === 'forecast') ? view : 'registered'
+    const nextView = (view === 'planned' || view === 'minor' || view === 'guide' || view === 'forecast') ? view : 'registered'
     if (page === 'courses' && system === nextSystem && (nextSystem === 'China' ? !chinaForecast && nextView !== 'forecast' : usView === nextView)) return
     if (page === 'courses') rememberGroups()
     system = nextSystem
     if (system === 'US') usView = nextView
+    else { chinaGuide = false; chinaForecast = nextView === 'forecast' }
     if (page !== 'courses') openPage('courses')
     else {
       renderCourses(true)
@@ -3179,13 +3219,13 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const t = String(rawName || '').trim()
     if (!t) return null
     const rules = [
-      ['critical', /辨与思|马克思主义基本原理/],
-      ['society', /我与社会|思想道德/],
-      ['history', /古与今|中国近现代史/],
-      ['culture', /文化传承|毛泽东思想/],
-      ['thought', /习近平新时代|习思想/],
-      ['policy', /形势与政策/],
-      ['security', /国家安全/]
+      ['critical', /CNCC\s*2401|Arguing\s+and\s+Thinking|辨与思|马克思主义基本原理/i],
+      ['society', /CNCC\s*2402|Social\s+Concerns|我与社会|思想道德/i],
+      ['history', /CNCC\s*2403|Approaching\s+History|古与今|中国近现代史/i],
+      ['culture', /CNCC\s*2404|Inheritance|Cultural\s+Heritage|文化传承|毛泽东思想/i],
+      ['thought', /CNCC\s*2405|Xi\s+Jinping|习近平新时代|习思想/i],
+      ['policy', /CNCC\s*2406|Situation\s+and\s+Polic|形势与政策/i],
+      ['security', /CNCC\s*2[45]07|National\s+Security|国家安全/i]
     ]
     for (const [id, re] of rules) {
       if (re.test(t) && !usedIds.has(id)) {
@@ -3193,18 +3233,18 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         if (cn) return { system: 'China', id: cn.id, code: t, name: cn.name, credits: cn.credits }
       }
     }
-    if (/体育|太极拳|羽毛球|篮球|网球|乒乓球|足球|游泳|瑜伽|健美操|排球|健身|体能/.test(t)) {
+    if (/^PE\s*\d{4}\b|Physical\s+Education|Tai\s*Chi|Basketball|Volleyball|Soccer|Tennis|Badminton|Yoga|Aerobics|Baseball|Swimming|Orienteering|体育|太极拳|羽毛球|篮球|网球|乒乓球|足球|游泳|瑜伽|健美操|排球|健身|体能/i.test(t)) {
       const slot = ['pe1', 'pe2', 'pe3', 'pe4'].find(id => !usedIds.has(id))
       if (slot) {
         const cn = plan.China.find(c => c.id === slot)
-        if (cn) return { system: 'China', id: cn.id, code: t, name: t.includes('体育') ? t : ('体育：' + t), credits: cn.credits }
+        if (cn) return { system: 'China', id: cn.id, code: t, name: cn.name, credits: cn.credits }
       }
     }
-    if (/艺术|音乐|美术|美育|书法|戏剧|影视|舞蹈/.test(t)) {
+    if (/^AE\s*\d{4}\b|Art\s+Courses|Music\s+Appreciation|Painting|Calligraphy|Fine\s+Arts|Chorus|Guitar|Piano|Drama|Dance|艺术|音乐|美术|美育|书法|戏剧|影视|舞蹈/i.test(t)) {
       const slot = ['art1', 'art2'].find(id => !usedIds.has(id))
       if (slot) {
         const cn = plan.China.find(c => c.id === slot)
-        if (cn) return { system: 'China', id: cn.id, code: t, name: t.includes('艺术') ? t : ('艺术：' + t), credits: cn.credits }
+        if (cn) return { system: 'China', id: cn.id, code: t, name: cn.name, credits: cn.credits }
       }
     }
     const direct = plan.China.find(c => !usedIds.has(c.id) && (c.name === t || t.includes(c.name) || c.name.includes(t)))
@@ -3236,7 +3276,38 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return (parseInt(y, 10) || 0) * 4 + (seasonRank[s] ?? 0)
   }
 
-  window.__gpawaySyncKeanwise = (items, cohortYear = null) => {
+  window.__gpawayGetExistingSummary = () => {
+    const us = {}
+    const china = {}
+    for (const [id, rec] of Object.entries(data.US?.records || {})) {
+      if (rec && (rec.status > 0 || rec.grade || rec.confirmed)) {
+        us[String(id).toUpperCase().replace(/\s+/g, ' ').trim()] = { status: rec.status || 0, grade: rec.grade || '' }
+      }
+    }
+    for (const ids of Object.values(data.registrations || {})) {
+      if (!Array.isArray(ids)) continue
+      for (const id of ids) {
+        const k = String(id).toUpperCase().replace(/\s+/g, ' ').trim()
+        if (!us[k]) us[k] = { status: 0, grade: '' }
+      }
+    }
+    for (const [id, rec] of Object.entries(data.China?.records || {})) {
+      if (rec && (rec.status > 0 || rec.grade || rec.confirmed)) {
+        china[id] = { status: rec.status || 0, grade: rec.grade || '', courseCode: rec.courseCode || '', courseName: rec.courseName || '', notes: rec.notes || '' }
+      }
+    }
+    return { us, china }
+  }
+  window.__gpawayGetEnrollmentYear = () => (typeof data.enrollmentYear === 'number' && Number.isFinite(data.enrollmentYear)) ? data.enrollmentYear : null
+  window.__gpawaySetEnrollmentYear = yr => {
+    const n = parseInt(yr, 10)
+    if (!Number.isFinite(n) || n < 2018 || n > 2035) return false
+    data.enrollmentYear = n
+    saveData(data)
+    render()
+    return true
+  }
+  window.__gpawaySyncKeanwise = (items, cohortYear = null, detectedCurrentTerm = null) => {
     if (!Array.isArray(items) || !items.length) return 0
     if (!data.registrations || typeof data.registrations !== 'object') data.registrations = {}
 
@@ -3279,8 +3350,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         rec.grade = hit.system === 'US' ? cleanGrade.toUpperCase() : cleanGrade
         rec.letterGrade = rec.grade
         rec.status = 2
-      } else {
-        rec.status = 1
+      } else if (!(rec.status === 2 && rec.grade)) {
+        rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 0 : 1
       }
       data[hit.system].records[hit.id] = rec
 
@@ -3292,23 +3363,19 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
 
       if (hit.system === 'US') {
-        /* Remove this course from any other semester first so it never appears duplicated across terms */
-        for (const k of Object.keys(data.registrations)) {
-          if (k !== targetKey && Array.isArray(data.registrations[k])) {
-            data.registrations[k] = data.registrations[k].filter(cid => cid !== hit.id)
-            if (data.registrations[k].length === 0) delete data.registrations[k]
-          }
+        const alreadyRegistered = Object.values(data.registrations).some(arr => Array.isArray(arr) && arr.includes(hit.id))
+        if (!alreadyRegistered) {
+          const list = Array.isArray(data.registrations[targetKey]) ? [...data.registrations[targetKey]] : []
+          list.push(hit.id)
+          data.registrations[targetKey] = list
         }
-        const list = Array.isArray(data.registrations[targetKey]) ? [...data.registrations[targetKey]] : []
-        if (!list.includes(hit.id)) list.push(hit.id)
-        data.registrations[targetKey] = list
 
         const ord = termKeyOrder(targetKey)
         if (ord >= latestTermOrd) {
           latestTermOrd = ord
           latestTermKey = targetKey
         }
-        if (!hasFinal && ord >= latestInProgressOrd) {
+        if (!hasFinal && item.state !== 'REGISTERED_NOT_STARTED' && item.state !== 'PLANNED' && ord >= latestInProgressOrd) {
           latestInProgressOrd = ord
           latestInProgressKey = targetKey
         }
@@ -3316,9 +3383,19 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       count++
     }
 
-    if (latestTermKey) {
-      if (!data.currentTerm && latestInProgressKey) data.currentTerm = latestInProgressKey
-      else if (!data.currentTerm) data.currentTerm = latestTermKey
+    let explicitCurrentKey = null
+    if (detectedCurrentTerm && typeof data.enrollmentYear === 'number') {
+      const cpt = parseKeanwiseTerm(detectedCurrentTerm)
+      if (cpt) explicitCurrentKey = Math.max(0, Math.min(3, cpt.acadYear - data.enrollmentYear)) + '-' + cpt.season
+    }
+    if (explicitCurrentKey) {
+      if (!data.currentTerm) data.currentTerm = explicitCurrentKey
+      registrationTerm = explicitCurrentKey
+    } else if (latestInProgressKey) {
+      if (!data.currentTerm) data.currentTerm = latestInProgressKey
+      registrationTerm = latestInProgressKey
+    } else if (latestTermKey) {
+      if (!data.currentTerm) data.currentTerm = latestTermKey
       registrationTerm = latestTermKey
     }
     saveData(data)

@@ -206,3 +206,8 @@ body.gpaway-subpage {
 #subpage-content-wrap .subpage-row-link.subpage-row-danger .subpage-row-arrow {
   color: rgba(46, 48, 54, 0.42);
 }
+
+.subpage-row-link.subpage-row-danger { background: #fff3f3; }
+.subpage-row-link.subpage-row-danger:is(:hover, :focus-visible) { background: #ffebeb; }
+.subpage-row-danger :is(.subpage-row-icon, .subpage-row-title, .subpage-row-arrow) { color: #a12626; }
+.subpage-row-danger .subpage-row-desc { color: #873c3c; }

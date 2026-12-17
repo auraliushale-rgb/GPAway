@@ -10,6 +10,11 @@
       if (!node) continue;
       if (node.innerHTML.trim() !== html.trim()) {
         node.innerHTML = html;
+      for (const link of node.querySelectorAll("a[href]")) {
+        if (!["https://gpaway.cn","https://privacy.gpaway.cn"].includes(link.origin) || !["/legal/privacy","/legal/terms"].includes(link.pathname)) continue;
+        const name = link.textContent.trim();
+        if (["服务条款","隐私权政策"].includes(name) && !link.previousSibling?.textContent?.endsWith("《")) link.textContent = "《" + name + "》";
+      }
       }
       const heading = node.querySelector('h2');
       if (heading) {

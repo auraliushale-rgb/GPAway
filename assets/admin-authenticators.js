@@ -39,7 +39,7 @@
       dialog.querySelector('h2').textContent = label;
       dialog.querySelector('p').textContent = operation === 'disable'
         ? '将关闭 ' + row.email + ' 的登录动态验证，已绑定的验证器仍保留。'
-        : '将移除 ' + row.email + ' 的「' + (device.label || '动态验证器') + '」。移除最后一个验证器也会关闭登录动态验证。';
+        : '将移除 ' + row.email + ' 的「' + (gpDisplayDevice(device.label) || '动态验证器') + '」。移除最后一个验证器也会关闭登录动态验证。';
       form.reset();
       dialog.showModal();
     });
@@ -66,7 +66,7 @@
         const item = element('li', '', '');
         const bound = device.createdAt && Number.isFinite(Date.parse(device.createdAt))
           ? date.format(new Date(device.createdAt)) : '时间未记录';
-        item.append(element('span', '', [device.label || '动态验证器', device.provider || '未知类型', bound].join(' · ')));
+        item.append(element('span', '', [gpDisplayDevice(device.label) || '动态验证器', device.provider || '未知类型', bound].join(' · ')));
         if (device.id) item.append(button('移除', row, 'remove', device));
         items.append(item);
       }
@@ -123,7 +123,7 @@
   next.addEventListener('click', () => { offset += 50; load(); });
   panel.querySelector('#authenticator-reload').addEventListener('click', load);
   panel.querySelector('#authenticator-cancel').addEventListener('click', () => dialog.close());
-  form.addEventListener('submit', async event => {
+  form.addEventListener('submit', window.gpAction(async event => {
     event.preventDefault();
     const selected = choice;
     if (!selected) return;
@@ -145,7 +145,7 @@
       if (!status.textContent) status.textContent = '操作已完成并记录。';
     } catch (error) { dialog.querySelector('[role=alert]').textContent = error.message; }
     finally { submit.disabled = false; }
-  });
+  }));
   dialog.addEventListener('close', () => { dialog.querySelector('[role=alert]').textContent = ''; });
   function ensureLoaded() {
     if (!pending && Date.now() - loadedAt > 30000) return load();
@@ -167,3 +167,5 @@
   onVisibility();
 })();
 
+
+function gpDisplayDevice(label){return /^(?:Windows 电脑|Linux 设备|Mac 电脑|Macintosh|macOS 电脑|Windows PC|Mac)(?:[ ·-]+(?:Chrome|Edge|Firefox|Safari))?$/i.test(label)?'动态验证器':label}

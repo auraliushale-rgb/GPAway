@@ -2,7 +2,7 @@
  * Google OAuth 2.0 PKCE 授权码换取接口（POST /api/google-exchange）
  * 严格校验请求 Origin，用授权码和 PKCE verifier 换取 id_token，并将短期 access_token 写入 HttpOnly Cookie。
  */
-const { applyCors } = require('./_lib/supabase');
+const { applyCors, parseCookies } = require('./_lib/supabase');
 
 const redirectUri = 'https://gpaway.cn/';
 
@@ -18,7 +18,24 @@ module.exports = async function googleExchange(request, response) {
     response.setHeader('Allow', 'POST, OPTIONS');
     return response.status(405).end();
   }
-  if (request.headers.origin !== new URL(redirectUri).origin) return response.status(403).end();
+  if (request.headers.origin !== new URL(redirectUri).origin && request.headers.origin !== 'https://privacy.gpaway.cn') return response.status(403).end();
+
+  response.setHeader('Cache-Control', 'no-store');
+  if (request.body?.action === 'revoke') {
+    const token = parseCookies(request.headers.cookie).gpaway_google_at;
+    response.setHeader('Set-Cookie', 'gpaway_google_at=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+    if (!token) return response.status(409).end();
+    try {
+      const result = await fetch('https://oauth2.googleapis.com/revoke', {
+        method: 'POST',
+        body: new URLSearchParams({ token }),
+        signal: AbortSignal.timeout(5000)
+      });
+      return response.status(result.ok ? 204 : 502).end();
+    } catch {
+      return response.status(502).end();
+    }
+  }
 
   const clientId = process.env.GPAWAY_GOOGLE_WEB_CLIENT_ID;
   const clientSecret = process.env.GPAWAY_GOOGLE_WEB_CLIENT_SECRET;
@@ -56,6 +73,9 @@ module.exports = async function googleExchange(request, response) {
       );
     }
 
+    else {
+      response.setHeader('Set-Cookie', 'gpaway_google_at=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+    }
     return response.json({ idToken });
   } catch {
     return response.status(502).end();
