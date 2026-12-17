@@ -43,7 +43,7 @@
   --glass-dialog-material: rgb(30 31 35 / 96%);
 }
 .cg .cg-cn-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
-#cg-cn-mobile:not([hidden]){display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+#cg-cn-mobile:not([hidden]){display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
 #cg-cn-mobile[hidden],.cg-pager[hidden]{display:none!important}
 .cg-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cg select.cg-jump{width:104px;min-width:0;height:38px;margin:0;padding:0 26px 0 10px;font-size:14px;cursor:pointer}

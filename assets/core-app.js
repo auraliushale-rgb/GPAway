@@ -1596,27 +1596,30 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   // Session-only projections. Never write hypothetical grades to course records.
-  const forecastGrades = new Map()
+  const forecasts = { US: new Map(), China: new Map() }
+  let chinaForecast = false
   function renderForecast(list) {
-    const rules = parseRules(data.US.rules)
+    const forecastGrades = forecasts[system]
+    const registrations = system === "US" ? data.registrations || {} : {}
+    const rules = parseRules(data[system].rules)
     const letters = rules.filter(r => !r.range && r.upperExclusive === null && r.point != null)
-    const courses = courseViews(data, 'US')
+    const courses = courseViews(data, system)
     const covered = new Set(courses.map(c => c.id))
     const terms = new Map()
-    for (const [key,ids] of Object.entries(data.registrations || {})) {
+    for (const [key,ids] of Object.entries(registrations)) {
       for (const id of ids) terms.set(id, registrationTermLabel(key))
     }
     const rows = []
     function add(course, part, id, status, title, code, term) {
       // Only registered courses are in progress (1) or scheduled (3).
       if ((status !== 1 && status !== 3) || courseCreditNote(course) || !(part.credits > 0) ||
-          /^(ESL|ENG1300$)/.test(normalizeCode(code))) return
+          (system === 'US' && /^(ESL|ENG1300$)/.test(normalizeCode(code)))) return
       const key = JSON.stringify([data.major,id,code])
       rows.push({ part, key, status: status === 1 ? 1 : 0, term: terms.get(id) || term, title, code })
     }
     for (const c of courses) {
       const term = [c.year,c.semester].filter(Boolean).join(' · ')
-      if (c.gradeParts) {
+      if (system === 'US' && c.gradeParts) {
         const members = electiveMembers(data,c.id)
         for (const part of c.gradeParts) {
           const member = members.find(m => m.course.code === part.code)
@@ -1630,7 +1633,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
     }
     // Registrations outside the four-year plan, including minor and catalog courses.
-    for (const [term,ids] of Object.entries(data.registrations || {})) {
+    for (const [term,ids] of Object.entries(registrations)) {
       for (const id of ids) {
         if (covered.has(id)) continue
         covered.add(id)
@@ -1661,7 +1664,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       <button type="button" class="button" disabled>清空预设</button></section>
       <p class="field-hint">仅计入已出成绩和已预设的课程。刷新后清空，不影响正式成绩。</p>
       ${group(1,'正在修读')}${group(0,'计划课程')}
-      ${rows.length ? '' : '<p>请先在「注册课程」中添加课程</p>'}</div>`
+      ${rows.length ? '' : `<p>${system === 'China' ? '请先在「课程记录」中将计入绩点的课程设为在修' : '请先在「注册课程」中添加课程'}</p>`}</div>`
     const reset = list.querySelector('.forecast-total button')
     const update = () => {
       let count = 0
@@ -1715,11 +1718,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const activeView = navigation.querySelector('[aria-current="page"]')
     $('courses-title').textContent = activeView.querySelector('.full-nav-label')?.textContent || activeView.textContent
     $('ge-catalog-open').hidden = system !== 'US' || usView !== 'planned'
-    if (system === 'US' && usView === 'forecast') {
+    if (system === 'China' ? chinaForecast : usView === 'forecast') {
       $('us-search-wrap').hidden = true
       $('course-search-results').hidden = true
       $('course-feedback').textContent = ''
       list.hidden = false
+      $('china-search-wrap').hidden = true
       renderForecast(list)
       if (animated) enter(list, 6)
       return
@@ -2536,7 +2540,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function filterCourses() {
-    if (system === 'US' && usView === 'forecast') return
+    if (system === 'China' ? chinaForecast : usView === 'forecast') return
     const query = normalizeCode(currentSearch().value)
     const results = $('course-search-results')
     $('course-list').hidden = !!query
@@ -3016,7 +3020,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
   reportStorageState()
   window.__gpawayReloadAccount = () => {
-    forecastGrades.clear()
+    forecasts.US.clear()
+    forecasts.China.clear()
     data = Core.load()
     Core.useMajor(data.major)
     reportStorageState()
@@ -3132,7 +3137,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   window.__gpawayNavigateCourses = (sys, view) => {
     const nextSystem = sys === 'China' ? 'China' : 'US'
     const nextView = (view === 'planned' || view === 'minor' || view === 'forecast') ? view : 'registered'
-    if (page === 'courses' && system === nextSystem && (nextSystem === 'China' || usView === nextView)) return
+    if (page === 'courses' && system === nextSystem && (nextSystem === 'China' ? !chinaForecast && nextView !== 'forecast' : usView === nextView)) return
     if (page === 'courses') rememberGroups()
     system = nextSystem
     if (system === 'US') usView = nextView
