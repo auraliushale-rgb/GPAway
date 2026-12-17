@@ -335,17 +335,17 @@ async function verifyAdminEmailCode(env, code, bfKey, bfRow) {
   }
   const expectedDigest = hmacSetupCode(cleanCode);
   if (expectedDigest !== latest.digest) {
-    await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}`, {
-      method: 'PATCH',
-      body: { attempts: (latest.attempts || 0) + 1 }
-    }).catch(() => {});
+    const checked = await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}&consumed=eq.false&attempts=eq.${latest.attempts}&issued_at=eq.${encodeURIComponent(latest.issued_at)}`, {
+      method:"PATCH", headers:{Prefer:"return=representation"},body:{ attempts: latest.attempts+1 }
+    })
+    if(!checked.ok || !(await checked.json()).length) throw Error("Code already used or changed")
     await recordFailedLogin(env, bfKey, bfRow);
     return { error: '验证码不正确。', status: 400 };
   }
-  await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}`, {
-    method: 'PATCH',
-    body: { consumed: true }
-  }).catch(() => {});
+  const checked = await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}&consumed=eq.false&attempts=eq.${latest.attempts}&issued_at=eq.${encodeURIComponent(latest.issued_at)}`, {
+      method:"PATCH", headers:{Prefer:"return=representation"},body:{ consumed: true }
+    })
+    if(!checked.ok || !(await checked.json()).length) throw Error("Code already used or changed")
   return { ok: true };
 }
 
@@ -357,6 +357,10 @@ async function getPrimaryAdmin(env) {
 
 /** 处理管理员登录和鉴权后的账号、申诉、邮件与导出操作。 */
 module.exports = async function adminHandler(request, response) {
+  if (request.headers.host !== 'admin.gpaway.cn' ||
+      ((request.method !== 'GET' || request.headers.origin) && request.headers.origin !== 'https://admin.gpaway.cn')) {
+    return response.status(403).json({error:'来源无效'})
+  }
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (!['GET', 'POST'].includes(request.method)) {
@@ -371,6 +375,16 @@ module.exports = async function adminHandler(request, response) {
   const clientIp = getClientIp(request);
 
   try {
+    if (request.method === 'POST' && ['request-setup-code','init-totp','confirm-totp','login-totp'].includes(action)) {
+      const admin = await getPrimaryAdmin(env)
+      if (action !== 'login-totp' && getAdminTotpEntries(admin).length) {
+        const current = await getAdminSession(env,request)
+        if (!current || current.admin_id !== admin.id || Date.parse(current.created_at)<Date.now()-300000)
+          return response.status(403).json({error:'请先使用已有验证器重新登录'})
+      }
+      const reserved = await checkBruteForce(env,'admin-account:'+action)
+      if (reserved.blocked) return response.status(429).json({error:'请稍后再试'})
+    }
     // Public auth status check (never leaks secret or email)
     if (request.method === 'GET' && action === 'auth-status') {
       const admin = await getPrimaryAdmin(env);
@@ -438,7 +452,7 @@ module.exports = async function adminHandler(request, response) {
       const encryptedSecret = encryptTotpSecret(secret);
       const patchRes = await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}`, {
         method: 'PATCH',
-        body: { totp_pending_secret: encryptedSecret }
+        body: { totp_pending_secret: encryptedSecret, totp_pending_expires_at:new Date(Date.now()+900000).toISOString() }
       });
       if (!patchRes.ok) throw new Error('TOTP pending secret save failed');
 
@@ -467,7 +481,7 @@ module.exports = async function adminHandler(request, response) {
     // Step 2 of adding a TOTP authenticator: confirm 6-digit code & APPEND to existing authenticators (all coexist)
     if (request.method === 'POST' && action === 'confirm-totp') {
       const admin = await getPrimaryAdmin(env);
-      const candidateEncrypted = admin?.totp_pending_secret || (!admin?.totp_enabled ? admin?.totp_secret : null);
+      const candidateEncrypted = Date.parse(admin?.totp_pending_expires_at)>Date.now() ? admin.totp_pending_secret : null;
       if (!admin || !candidateEncrypted) {
         return response.status(403).json({ error: '请先通过邮箱验证生成新的绑定二维码。' });
       }
@@ -497,9 +511,11 @@ module.exports = async function adminHandler(request, response) {
         });
       }
 
-      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}`, {
-        method: 'PATCH',
+      const patchRes = await supabaseRest(env, '/rest/v1/gpaway_admins?id=eq.' + encodeURIComponent(admin.id) +
+        '&totp_pending_expires_at=eq.' + encodeURIComponent(admin.totp_pending_expires_at), {
+        method:'PATCH',headers:{Prefer:'return=representation'},
         body: {
+          totp_pending_expires_at:null,
           totp_secret: admin.totp_secret || candidateEncrypted,
           totp_secrets: existingEntries,
           totp_pending_secret: null,
@@ -508,7 +524,7 @@ module.exports = async function adminHandler(request, response) {
           last_login_at: nowIso
         }
       });
-      if (!patchRes.ok) throw new Error('TOTP enable failed');
+      if (!patchRes.ok || !(await patchRes.json()).length) throw new Error('TOTP enable failed');
 
       await clearFailedLogin(env, bfKey);
       const sessionToken = await createAdminSession(env, admin);
@@ -580,6 +596,8 @@ module.exports = async function adminHandler(request, response) {
       return response.status(401).json({ error: '请先使用动态验证码登录。' });
     }
 
+    if (['suspend-user','unsuspend-user','review-appeal','handle-export'].includes(action) &&
+        Date.parse(session.created_at)<Date.now()-300000) return response.status(403).json({error:'敏感操作请重新使用动态验证码登录'})
     if (request.method === 'GET' && action === 'me') {
       return response.json({ ok: true, admin: { username: session.username } });
     }
@@ -1015,7 +1033,7 @@ module.exports = async function adminHandler(request, response) {
       );
       const activeSusp = lookupRes.ok ? (await lookupRes.json())?.[0] : null;
       const targetSuspId = (typeof suspensionId === 'string' && UUID_RE.test(suspensionId)) ? suspensionId : activeSusp?.id;
-      if (!targetSuspId) {
+      if (!targetSuspId || targetSuspId !== activeSusp?.id) {
         return response.status(404).json({ error: '该账号当前未处于暂停状态。' });
       }
 
@@ -1060,24 +1078,12 @@ module.exports = async function adminHandler(request, response) {
       if (!appeal) return response.status(404).json({ error: '申诉记录不存在。' });
 
       const nowIso = new Date().toISOString();
+      const decisionRes=await supabaseRest(env,'/rest/v1/rpc/gpaway_decide_appeal',{
+        method:'POST',body:{p_id:appeal.id,p_approve:decision==='approve',p_actor:session.username,p_reason:cleanNote || '经人工核实，申诉通过，账号已恢复。'}
+      })
+      if (!decisionRes.ok) throw Error('Decision unavailable')
+      if (await decisionRes.json()!==true) return response.status(409).json({error:'申诉状态已改变'})
       if (decision === 'approve') {
-        const relRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_release_suspension', {
-          method: 'POST',
-          body: { suspension_id: appeal.suspension_id, reviewed_appeal: `admin:${session.username}:${appeal.id}` }
-        });
-        if (!relRes.ok) throw new Error('Release suspension RPC failed');
-
-        await supabaseRest(env, `/rest/v1/gpaway_appeals?id=eq.${encodeURIComponent(appeal.id)}`, {
-          method: 'PATCH',
-          body: {
-            status: 'approved',
-            handled_status: 'processed',
-            handled_by: session.username,
-            handled_at: nowIso,
-            decision_reason: cleanNote || '经人工核实，申诉通过，账号已恢复。'
-          }
-        });
-
         await sendAutomatedEmail(env, {
           eventKey: `appeal_approved:${appeal.id}`,
           eventType: 'appeal_approved',
@@ -1107,16 +1113,7 @@ module.exports = async function adminHandler(request, response) {
         return response.json({ ok: true, status: 'approved' });
       }
 
-      await supabaseRest(env, `/rest/v1/gpaway_appeals?id=eq.${encodeURIComponent(appeal.id)}`, {
-        method: 'PATCH',
-        body: {
-          status: 'rejected',
-          handled_status: 'processed',
-          handled_by: session.username,
-          handled_at: nowIso,
-          decision_reason: cleanNote
-        }
-      });
+
 
       await sendAutomatedEmail(env, {
         eventKey: `appeal_rejected:${appeal.id}`,
@@ -1185,7 +1182,7 @@ module.exports = async function adminHandler(request, response) {
       const filter = decision === 'approve'
         ? `&status=eq.completed&storage_path=not.is.null&expires_at=gt.${encodeURIComponent(nowIso)}`
         : '';
-      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_export_requests?id=eq.${encodeURIComponent(exportId)}${filter}`, {
+      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_export_requests?id=eq.${encodeURIComponent(exportId)}&handled_status=eq.unprocessed${filter}`, {
         method: 'PATCH',
         headers: { Prefer: 'return=representation' },
         body: {

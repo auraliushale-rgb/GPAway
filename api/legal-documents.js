@@ -50,10 +50,11 @@ module.exports = async function legalDocuments(request, response) {
       return response.json({ documents });
     }
 
-    if (request.headers.origin !== 'https://admin.gpaway.cn') {
+    if (request.headers.host !== 'admin.gpaway.cn' || request.headers.origin !== 'https://admin.gpaway.cn') {
       return response.status(403).json({ error: '请从管理员后台发布协议。' });
     }
-    if (!await getAdminSession(env, request)) {
+    const session=await getAdminSession(env, request);
+    if (!(Date.parse(session?.created_at)>Date.now()-300000)) {
       return response.status(401).json({ error: '请重新登录管理员后台。' });
     }
 

@@ -5,7 +5,7 @@ let client;
 let active;
 let pushTimer;
 let saveInFlight;
-let pendingUser;
+let pendingUser, recoveryClient;
 let profileWrites = Promise.resolve();
 const pendingKey = 'gpaway.pending-email-verification';
 const pending2faKey = 'gpaway.pending-2fa';
@@ -33,28 +33,17 @@ function readCookie(name) {
   return '';
 }
 
-/** 设置主域与子域共享的登录态 Cookie。 */
-function setSharedCookie(name, value, maxAgeSeconds = 31536000) {
-  const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
-  const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
-  const maxAgeAttr = Number.isFinite(maxAgeSeconds) ? `; Max-Age=${maxAgeSeconds}` : '';
-  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/${domainAttr}${secureAttr}; SameSite=Lax${maxAgeAttr}`;
-}
-
 /** 清除主域与子域共享的指定 Cookie。 */
 function clearSharedCookie(name) {
+  if (name==='gpaway_at') fetch('/api/account-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:'clear'})}).catch(()=>{});
   const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
   const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${name}=; Path=/${domainAttr}${secureAttr}; SameSite=Lax; Max-Age=0`;
 }
 
-/** 根据 Supabase 会话状态同步更新或清除共享访问令牌 Cookie。 */
 function syncSessionCookie(session) {
-  if (session?.access_token) {
-    setSharedCookie('gpaway_at', session.access_token);
-  } else {
-    clearSharedCookie('gpaway_at');
-  }
+  if (!session?.access_token) return clearSharedCookie('gpaway_at');
+  return fetch('/api/account-status',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({ticket:'issue'})}).catch(()=>{});
 }
 
 /** 向 /api/account-status 上报登录或注册审计事件（同会话去重）。 */
@@ -484,14 +473,7 @@ async function initialize() {
   }
   const authOrigin = new URL(config.url).origin;
   try {
-    for (let i = sessionStorage.length - 1; i >= 0; i--) {
-      const k = sessionStorage.key(i);
-      if (k && /^sb-.*-auth-token$/.test(k)) {
-        const v = sessionStorage.getItem(k);
-        if (v && !localStorage.getItem(k)) localStorage.setItem(k, v);
-        sessionStorage.removeItem(k);
-      }
-    }
+    for (const key of Object.keys(localStorage)) if (/^sb-.*-auth-token$/.test(key)) localStorage.removeItem(key);
   } catch {}
   client = createClient(config.url, config.key, {
     auth: {
@@ -581,34 +563,46 @@ async function initialize() {
       if (error) throw error;
     },
     async verifyEmailCode(email, token, type = 'email') {
-      localStorage.setItem(pendingKey, 'true');
-      const { data, error } = await client.auth.verifyOtp({ email, token, type });
+      sessionStorage.setItem(pendingKey, 'true');
+      recoveryClient = type==='recovery' ? createClient(config.url,config.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'reset-only'}}) : undefined;
+      const { data, error } = await (recoveryClient || client).auth.verifyOtp({ email, token, type });
       if (error || !data?.user || !data.session) {
-        localStorage.removeItem(pendingKey);
+        sessionStorage.removeItem(pendingKey);
         throw error || new Error('Missing verified user');
       }
       if (!await enforceTotpIfEnabled(data.user,data.session)) throw Error('请完成动态验证')
       pendingUser = data.user;
-      syncSessionCookie(data.session);
+      if (!recoveryClient) syncSessionCookie(data.session);
     },
     async finishEmailLogin(consentBeforeRegistration = false) {
+      if (recoveryClient) throw Error('请先设置密码');
       const user = pendingUser;
       if (!user) throw new Error('Missing verified user');
       await attach(user, undefined, consentBeforeRegistration);
       pendingUser = undefined;
-      localStorage.removeItem(pendingKey);
+      sessionStorage.removeItem(pendingKey);
     },
     async discardPending() {
+      if (recoveryClient) { await recoveryClient.auth.signOut({scope:'local'}); recoveryClient=undefined; }
       pendingUser = undefined;
       const { error } = await client.auth.signOut({ scope: 'local' });
       clearSharedCookie('gpaway_at');
       if (error) throw error;
-      localStorage.removeItem(pendingKey);
+      sessionStorage.removeItem(pendingKey);
     },
     async setVerifiedPassword(password) {
       if (!pendingUser) throw new Error('Missing verified user');
-      const { data, error } = await client.auth.updateUser({ password });
+      const target = recoveryClient || client;
+      const { data, error } = await target.auth.updateUser({ password });
       if (error) throw error;
+      const revoked = await target.auth.signOut({scope: 'others'});
+      if (revoked.error) throw revoked.error;
+      if (recoveryClient) {
+        const {data:{session}} = await target.auth.getSession();
+        const restored = await client.auth.setSession(session);
+        if (restored.error) throw restored.error;
+        recoveryClient=undefined;
+      }
       pendingUser = data.user;
     },
     async passwordLogin(email, password) {
@@ -645,8 +639,11 @@ async function initialize() {
       if (!account || !email) throw new Error('Missing active account');
       const { data, error } = await client.auth.signInWithPassword({ email, password: currentPassword });
       if (error || data.user?.id !== account.id) throw error || new Error('Account mismatch');
+      if (!await enforceTotpIfEnabled(data.user,data.session)) throw Error('请完成动态验证');
       const result = await client.auth.updateUser({ password });
       if (result.error) throw result.error;
+      const revoked=await client.auth.signOut({scope: 'others'});
+      if (revoked.error) throw revoked.error;
     },
     async requestEmailChange(email) {
       if (active?.isThirdParty) {
@@ -808,7 +805,7 @@ async function initialize() {
     }
   };
 
-  if (localStorage.getItem(pendingKey)) {
+  if (sessionStorage.getItem(pendingKey)) {
     await window.__gpawayCloud.discardPending().catch(() => {});
   }
   if (sessionStorage.getItem(pending2faKey) === '1') {

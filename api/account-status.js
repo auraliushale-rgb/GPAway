@@ -73,23 +73,8 @@ function formatVercelGeoHeader(request) {
  * @param {object} request HTTP 请求对象
  * @returns {Promise<string|null>} 地理位置字符串或 null
  */
-async function resolveCityLocation(ip, request) {
-  if (!isPrivateIp(ip)) {
-    try {
-      const res = await fetch(
-        `http://ip-api.com/json/${encodeURIComponent(ip)}?lang=zh-CN&fields=status,country,regionName,city`,
-        { signal: AbortSignal.timeout(2200) }
-      );
-      if (res.ok) {
-        const d = await res.json().catch(() => null);
-        if (d && d.status === 'success') {
-          const parts = [d.country, d.regionName, d.city].filter((p, i, arr) => p && arr.indexOf(p) === i);
-          if (parts.length) return parts.join(' · ');
-        }
-      }
-    } catch {}
-  }
-  return formatVercelGeoHeader(request) || null;
+async function resolveCityLocation(ip,request) {
+  return formatVercelGeoHeader(request)?.replace(/[^\p{L}\p{N} ·,.-]/gu,'').slice(0,120) || null
 }
 
 /**
@@ -118,9 +103,20 @@ module.exports = async function accountStatus(request, response) {
     return response.status(405).end();
   }
 
-  const authResult = await getAuthenticatedUser(request);
+  const ticket = request.method === 'POST' && request.body?.ticket
+  if (ticket === 'clear' && request.headers.origin === 'https://' + request.headers.host) {
+    response.setHeader('Set-Cookie','__Host-gpaway=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0')
+    return response.json({ok:true})
+  }
+  const authResult = await getAuthenticatedUser(request,{allowSuspended:!ticket});
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   const { user, env } = authResult;
+  if (ticket === 'issue') {
+    if (!request.headers.authorization || request.headers.origin !== 'https://' + request.headers.host)
+      return response.status(403).json({ok:false})
+    response.setHeader('Set-Cookie','__Host-gpaway='+encodeURIComponent(authResult.bearer.slice(7))+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=600')
+    return response.json({ok:true})
+  }
 
   if (request.method === 'POST') {
     try {

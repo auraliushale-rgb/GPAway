@@ -3,6 +3,7 @@
   "outputDirectory": ".",
   "regions": ["hnd1"],
   "routes": [
+    {"src":"/(.*)","headers":{"Content-Security-Policy-Report-Only":"default-src 'self'; object-src 'none'; base-uri 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob:"},"continue":true},
     {
       "src": "/assets/fonts/(.*)",
       "headers": {

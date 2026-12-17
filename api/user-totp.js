@@ -16,7 +16,7 @@ const getAuthenticatedUser=(req,...args)=>new URL(req.url,'https://privacy.gpawa
 const { createHmac, randomInt, randomUUID } = require('node:crypto');
 const QRCode = require('qrcode');
 const { setPrivacyProof, privacyVerificationRequired } = require('./_lib/privacy-verification');
-const { applyCors, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { applyCors, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
 const { checkBruteForce, recordFailedLogin, clearFailedLogin } = require('./_lib/admin-auth');
 const {
   generateTotpSecret,
@@ -202,16 +202,16 @@ async function verifyUserEmailCode(env, userId, purpose, rawCode) {
   }
   const digest = hashUserTotpEmailCode(userId, purpose, cleanCode);
   if (digest !== latest.digest) {
-    await supabaseRest(env, `/rest/v1/gpaway_user_totp_codes?id=eq.${encodeURIComponent(latest.id)}`, {
-      method: 'PATCH',
-      body: { attempts: (latest.attempts || 0) + 1 }
-    }).catch(() => {});
+    const checked = await supabaseRest(env, `/rest/v1/gpaway_user_totp_codes?id=eq.${encodeURIComponent(latest.id)}&consumed=eq.false&attempts=eq.${latest.attempts}&issued_at=eq.${encodeURIComponent(latest.issued_at)}`, {
+      method:"PATCH", headers:{Prefer:"return=representation"},body:{ attempts: latest.attempts+1 }
+    })
+    if(!checked.ok || !(await checked.json()).length) throw Error("Code already used or changed")
     return { ok: false, status: 400, error: '邮箱验证码不正确，请重新输入。' };
   }
-  await supabaseRest(env, `/rest/v1/gpaway_user_totp_codes?id=eq.${encodeURIComponent(latest.id)}`, {
-    method: 'PATCH',
-    body: { consumed: true }
-  }).catch(() => {});
+  const checked = await supabaseRest(env, `/rest/v1/gpaway_user_totp_codes?id=eq.${encodeURIComponent(latest.id)}&consumed=eq.false&attempts=eq.${latest.attempts}&issued_at=eq.${encodeURIComponent(latest.issued_at)}`, {
+      method:"PATCH", headers:{Prefer:"return=representation"},body:{ consumed: true }
+    })
+    if(!checked.ok || !(await checked.json()).length) throw Error("Code already used or changed")
   return { ok: true };
 }
 
@@ -231,13 +231,18 @@ module.exports = async function userTotpHandler(request, response) {
   const challenge = request.method === 'GET' ? (request.query?.action || 'status') === 'status' :
     ['verify-login','verify-login-email','confirm-rebind-login'].includes(request.body?.action) ||
     (request.body?.action === 'send-code' && request.body?.purpose === 'login_fallback')
-  const authResult = await getAuthenticatedUser(request,{challenge});
+  const authResult = await getAuthenticatedUser(request,{challenge,allowSuspended:challenge});
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   const { user, env } = authResult;
 
   const action = request.method === 'GET' ? (request.query?.action || 'status') : request.body?.action;
 
   try {
+    if (request.method === 'POST' && ['verify-login','confirm-bind','disable','confirm-rebind-login','init-bind','verify-login-email'].includes(action)) {
+      for (const key of ['user-ip:'+getClientIp(request),'user-verify:'+user.id]) {
+        if ((await checkBruteForce(env,key)).blocked) return response.status(429).json({error:'请稍后再试'})
+      }
+    }
     if (request.method === 'GET' && action === 'privacy-status') {
       return response.json({ required: await privacyVerificationRequired(request, authResult), email: user.email });
     }

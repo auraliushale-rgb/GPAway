@@ -84,13 +84,14 @@ function getSupabaseEnv() {
  * @param {object} request HTTP 请求对象
  * @returns {Promise<{user?: object, env?: object, bearer?: string, error?: string, status?: number}>}
  */
-async function getAuthenticatedUser(request, {challenge = false} = {}) {
+async function getAuthenticatedUser(request, {challenge = false, allowSuspended = false} = {}) {
+  if (!['GET','HEAD'].includes(request.method) && !isAllowedOrigin(request.headers.origin)) return {status:403,error:'来源无效'}
   const env = getSupabaseEnv();
   if (!env) return { error: '服务配置暂不可用。', status: 503 };
   let bearer = request.headers.authorization;
   if (!bearer?.startsWith('Bearer ')) {
     const cookies = parseCookies(request.headers.cookie);
-    if (cookies.gpaway_at) bearer = 'Bearer ' + cookies.gpaway_at;
+    if (cookies['__Host-gpaway']) bearer = 'Bearer ' + cookies['__Host-gpaway'];
   }
   if (!bearer?.startsWith('Bearer ')) {
     return { error: '请先登录 GPAway 账号。', status: 401 };
@@ -112,6 +113,11 @@ async function getAuthenticatedUser(request, {challenge = false} = {}) {
     const verified = await gate.json()
     if (typeof verified !== 'boolean') throw Error('Invalid session response')
     if (!verified && !challenge) return {error:'请先完成动态验证。',status:403}
+    if (!allowSuspended) {
+      const check = await supabaseRest(env, '/rest/v1/gpaway_account_suspensions?select=id&released_at=is.null&user_id=eq.'+encodeURIComponent(user.id)+'&limit=1')
+      if (!check.ok) throw Error('Suspension check unavailable')
+      if ((await check.json()).length) return {status:403,error:'账号当前不可用'}
+    }
     return { user, env, bearer, verified };
   } catch {
     return { error: '身份验证服务暂不可用，请稍后重试。', status: 503 };
@@ -168,9 +174,8 @@ function formatBeijingTime(isoString) {
  * @returns {string} 客户端 IP 或 'unknown'
  */
 function getClientIp(request) {
-  const fwd = request.headers['x-forwarded-for'];
-  if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim();
-  return request.headers['x-real-ip'] || request.socket?.remoteAddress || 'unknown';
+  const ip = request.headers['x-vercel-forwarded-for']
+  return process.env.VERCEL && require('node:net').isIP(ip) ? ip : request.socket?.remoteAddress || 'unknown'
 }
 
 module.exports = {

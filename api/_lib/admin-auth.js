@@ -9,7 +9,7 @@ const { parseCookies, supabaseRest } = require('./supabase');
 const ADMIN_APPROVER_EMAIL = process.env.GPAWAY_ADMIN_APPROVER_EMAIL?.trim();
 if (!ADMIN_APPROVER_EMAIL) throw new Error('GPAWAY_ADMIN_APPROVER_EMAIL is required');
 const SESSION_COOKIE = 'gpaway_admin_session';
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 365;
+const SESSION_TTL_SECONDS = 60 * 60 * 24;
 const MAX_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 
@@ -101,13 +101,20 @@ async function getAdminSession(env, request) {
   const rows = await res.json();
   const session = rows?.[0];
   if (!session) return null;
-  if (new Date(session.expires_at).getTime() <= Date.now()) {
+  const adminRes = await supabaseRest(env, '/rest/v1/gpaway_admins?select=id&id=eq.' + encodeURIComponent(session.admin_id) + '&totp_enabled=eq.true')
+  if (!adminRes.ok || !(await adminRes.json()).length) return null
+  if (!(Date.parse(session.last_seen_at) > Date.now()-30*60000) ||
+      !(Date.parse(session.created_at)>Date.now()-SESSION_TTL_SECONDS*1000) || new Date(session.expires_at).getTime() <= Date.now()) {
     await supabaseRest(env, `/rest/v1/gpaway_admin_sessions?token_hash=eq.${encodeURIComponent(tokenHash)}`, {
       method: 'DELETE'
     }).catch(() => {});
     return null;
   }
-  return { ...session, tokenHash };
+  const touched = await supabaseRest(env,'/rest/v1/gpaway_admin_sessions?token_hash=eq.'+encodeURIComponent(tokenHash),{
+    method:'PATCH',headers:{Prefer:'return=representation'},body:{last_seen_at:new Date().toISOString()}
+  })
+  if (!touched.ok || !(await touched.json()).length) return null
+  return {...session,tokenHash};
 }
 
 /**
@@ -116,42 +123,15 @@ async function getAdminSession(env, request) {
  * @param {string} key 限流键（如 totp:IP 或 setup-verify:IP）
  * @returns {Promise<{blocked: boolean, minutes?: number, row?: object}>}
  */
-async function checkBruteForce(env, key) {
-  const res = await supabaseRest(
-    env,
-    `/rest/v1/gpaway_admin_login_attempts?key=eq.${encodeURIComponent(key)}&limit=1`
-  );
-  if (!res.ok) return { blocked: false };
-  const rows = await res.json();
-  const row = rows?.[0];
-  if (!row) return { blocked: false };
-  if (row.locked_until && new Date(row.locked_until).getTime() > Date.now()) {
-    const minutes = Math.ceil((new Date(row.locked_until).getTime() - Date.now()) / 60000);
-    return { blocked: true, minutes };
-  }
-  return { blocked: false, row };
+async function checkBruteForce(env,key) {
+  const result = await supabaseRest(env,'/rest/v1/rpc/gpaway_reserve_attempt',{method:'POST',body:{p_key:key}})
+  if (!result.ok) throw Error('Rate check unavailable')
+  const attempts = await result.json()
+  if (!Number.isInteger(attempts) || attempts < 1) throw Error('Rate check invalid')
+  return {blocked:attempts>MAX_LOGIN_ATTEMPTS,minutes:15,row:{attempts}}
 }
-
-/**
- * 记录一次验证失败次数，15 分钟内连续失败达 5 次则触发 15 分钟锁定。
- * @param {object} env Supabase 环境配置
- * @param {string} key 限流键
- * @param {object|undefined} existingRow 已有计数记录
- * @returns {Promise<{attempts: number, lockedUntil: string|null}>}
- */
-async function recordFailedLogin(env, key, existingRow) {
-  const now = Date.now();
-  const withinWindow = existingRow && (now - new Date(existingRow.window_start).getTime()) < LOCKOUT_MS;
-  const attempts = withinWindow ? (existingRow.attempts || 0) + 1 : 1;
-  const windowStart = withinWindow ? existingRow.window_start : new Date(now).toISOString();
-  const lockedUntil = attempts >= MAX_LOGIN_ATTEMPTS ? new Date(now + LOCKOUT_MS).toISOString() : null;
-  await supabaseRest(env, '/rest/v1/gpaway_admin_login_attempts', {
-    method: 'POST',
-    headers: { Prefer: 'resolution=merge-duplicates' },
-    body: { key, attempts, window_start: windowStart, locked_until: lockedUntil }
-  }).catch(() => {});
-  return { attempts, lockedUntil };
-}
+// Attempts are reserved before verification so concurrent requests cannot share a slot.
+async function recordFailedLogin(env,key,existingRow) { return existingRow }
 
 /**
  * 验证成功后清空对应限流键的失败计数记录。

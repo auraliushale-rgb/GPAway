@@ -41,7 +41,7 @@ module.exports = async function appealHandler(request, response) {
     user = { id: suspRow.user_id, email: suspRow.email };
     tokenSuspensionId = suspRow.id;
   } else {
-    const authResult = await getAuthenticatedUser(request);
+    const authResult = await getAuthenticatedUser(request,{allowSuspended:true});
     if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
     user = authResult.user;
     env = authResult.env;

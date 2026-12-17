@@ -298,16 +298,12 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
       // A new origin has separate sessionStorage. Let the server validate the shared session.
       if (fromAuth) window.GPAwaySubpageLogin.ensureTabSession();
       let passwordToken = '';
-      function sharedToken() {
-        const entry = document.cookie.split(/;\s*/).find(c => c.startsWith('gpaway_at='));
-        try { return entry ? decodeURIComponent(entry.slice('gpaway_at='.length)) : ''; }
-        catch { return ''; }
-      }
+
       function portalFetch(path, options = {}) {
         const url = new URL(path, location.origin);
         if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) throw new Error('请求地址无效');
         const headers = new Headers(options.headers);
-        const token = passwordToken || sharedToken();
+        const token = passwordToken;
         if (token) headers.set('Authorization', 'Bearer ' + token);
         return fetch(path, { ...options, headers, redirect: 'error' });
       }
@@ -443,7 +439,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         if (status.required) {
           if (typeof window.__gpawayPromptTotpChallenge !== 'function') throw new Error('请刷新页面后完成动态验证。');
           try {
-            const passed = await window.__gpawayPromptTotpChallenge(status.email || '', passwordToken || sharedToken());
+            const passed = await window.__gpawayPromptTotpChallenge(status.email || '', passwordToken);
             const confirmed = passed && await sessionRequest('/api/user-totp?action=privacy-status');
             if (!confirmed?.ok || (await confirmed.json()).required !== false) {
               throw new Error('尚未完成动态验证，请重试。');
@@ -647,7 +643,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
             return;
           }
         }
-        if (currentUser && passwordToken) { window.GPAwaySubpageLogin.setSessionCookie(passwordToken); if(sharedToken()===passwordToken) passwordToken=''; }
+        if (currentUser && passwordToken) { window.GPAwaySubpageLogin.setSessionCookie(passwordToken); }
         const user = currentUser;
         if (!user) {
           openLoginGate(targetView, targetTab, push);

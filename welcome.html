@@ -20,7 +20,7 @@
       }
     }
     if (!hasSession && localStorage.getItem('gpaway.session.v1')) hasSession = true;
-    if (!hasSession && /(?:^|;\s*)gpaway_at=[^;\s]+/.test(document.cookie)) hasSession = true;
+
     if (hasSession) location.replace('/app');
   } catch (e) {}
 })();

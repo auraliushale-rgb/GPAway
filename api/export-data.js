@@ -64,10 +64,10 @@ async function generateExportArchive(env, exportRow, user) {
     supabaseRest(env, `/rest/v1/gpaway_appeals?user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc`)
   ]);
 
-  const stateRows = stateRes.ok ? await stateRes.json() : [];
-  const consentRows = consentsRes.ok ? await consentsRes.json() : [];
-  const suspensionRows = suspensionsRes.ok ? await suspensionsRes.json() : [];
-  const appealRows = appealsRes.ok ? await appealsRes.json() : [];
+  if (![stateRes,consentsRes,suspensionsRes,appealsRes].every(r=>r.ok)) throw Error('Incomplete archive')
+  const [stateRows,consentRows,suspensionRows,appealRows] = await Promise.all(
+    [stateRes,consentsRes,suspensionsRes,appealsRes].map(r=>r.json()))
+  if (![stateRows,consentRows,suspensionRows,appealRows].every(Array.isArray)) throw Error('Invalid archive data')
 
   const bundle = {
     schema: 'gpaway.export.v2',
@@ -269,6 +269,7 @@ module.exports = async function exportDataHandler(request, response) {
         handled_status: 'unprocessed'
       }
     });
+    if (createRes.status === 409) return response.status(409).json({error:'已有待处理的导出申请'})
     if (!createRes.ok) throw new Error('Export request insert failed');
     const createdRows = await createRes.json();
     const exportRow = createdRows?.[0];

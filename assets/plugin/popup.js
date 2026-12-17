@@ -4,6 +4,8 @@
   const GPAWAY_APP_URL = 'https://gpaway.cn/app';
   const GPAWAY_PATTERNS = ['https://gpaway.cn/app*', 'https://www.gpaway.cn/app*', 'http://localhost/*', 'http://127.0.0.1/*'];
   const frame = document.getElementById('gp-live-ui');
+  const uiOrigin = 'https://gpaway.cn'
+  frame.src = uiOrigin + '/assets/plugin-ui/popup.html#' + encodeURIComponent(location.origin)
   let gpawayTabId = null;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -92,8 +94,14 @@
       const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!activeTab || !activeTab.id) return { ok: false, message: '无法获取当前标签页。', warn: true };
       const url = activeTab.url || '';
-      const isUS = /(kean\.edu|elluciancloud\.com)/i.test(url);
-      const isCN = /wku\.edu\.cn/i.test(url);
+      let host
+      try {
+        const site = new URL(url)
+        if (site.protocol === 'https:') host = site.hostname
+      } catch {}
+      const belongs = suffix => host === suffix || host?.endsWith('.' + suffix)
+      const isUS = belongs('kean.edu') || belongs('elluciancloud.com')
+      const isCN = belongs('wku.edu.cn')
       if (!isUS && !isCN) {
         return { ok: false, message: '请打开 KeanWISE（美方课表/成绩）或温肯中方教务系统（My Class Schedule）后再点开插件。' };
       }
@@ -114,7 +122,7 @@
   }
 
   window.addEventListener('message', async (e) => {
-    if (!e.data || !e.data.type) return;
+    if (e.source !== frame.contentWindow || e.origin !== uiOrigin || !e.data || !e.data.type) return;
     if (e.data.type === 'GP_BRIDGE_RESIZE') {
       const h = Math.max(240, Math.min(580, Number(e.data.height) || 260));
       document.documentElement.style.height = h + 'px';
@@ -123,7 +131,7 @@
     }
     if (e.data.type === 'GP_BRIDGE_REQ') {
       const result = await handleAction(e.data.action, e.data.payload);
-      frame.contentWindow?.postMessage({ type: 'GP_BRIDGE_RES', reqId: e.data.reqId, result }, '*');
+      frame.contentWindow?.postMessage({ type: 'GP_BRIDGE_RES', reqId: e.data.reqId, result }, uiOrigin);
     }
   });
 })();

@@ -2822,10 +2822,19 @@
       return { valid: true, empty: false, mode: 'US', cohort, currentTerm: detectedCurrentTerm || null, matched, skipped };
     }
 
+    function validSyncGrade(value) {
+      return /^(?:[A-D][+-]?|F|P|W|NP|I|S|U|优(?:秀)?|良(?:好)?|中(?:等)?|及格|不及格|合格|不合格|通过|未通过|-|(?:\d{1,2}(?:\.\d+)?|100(?:\.0+)?))$/i.test(String(value).trim())
+    }
     function renderKwPreview(rawText) {
       kwError.textContent = '';
       kwPreview.innerHTML = '';
       const { valid, empty, mode, cohort, currentTerm: parsedCurTerm, matched, skipped } = parseSyncPluginText(rawText);
+      if (matched.some(item => item.grade && !validSyncGrade(item.grade))) {
+        kwParsedMatches = []
+        kwError.textContent = '存在不支持的成绩，请核对后重试。'
+        kwSubmit.disabled = true
+        return
+      }
       kwParsedMatches = matched;
       kwParsedCohort = cohort;
       kwParsedCurrentTerm = parsedCurTerm || null;
@@ -2859,7 +2868,20 @@
         const gradeTag = c.grade ? ('最终成绩 ' + c.grade) : (c.state === 'REGISTERED_NOT_STARTED' ? '已注册（未开课）' : (c.state === 'PLANNED' ? '计划中' : '在读（当前学期）'));
         const termTag = c.term ? (' · ' + c.term) : '';
         const titleTxt = c.system === 'China' ? c.name : (c.code + ' · ' + c.name);
-        row.innerHTML = `<label><input type="checkbox" checked data-kw-idx="${i}"><span class="kw-preview-info"><b>${titleTxt}</b><small>${gradeTag}${termTag}</small></span></label>`;
+        const label = document.createElement('label')
+        const input = document.createElement('input')
+        input.type = 'checkbox'
+        input.checked = true
+        input.dataset.kwIdx = String(i)
+        const info = document.createElement('span')
+        info.className = 'kw-preview-info'
+        const heading = document.createElement('b')
+        heading.textContent = titleTxt
+        const details = document.createElement('small')
+        details.textContent = gradeTag + termTag
+        info.append(heading,details)
+        label.append(input,info)
+        row.append(label)
         kwPreview.appendChild(row);
       }
       kwSubmit.disabled = false;
@@ -2962,7 +2984,7 @@
       else dlg.showModal();
     }
     window.addEventListener('message', async (e) => {
-      if (e.source !== window || !e.data || !e.data.type) return;
+      if (e.source !== window || e.origin !== location.origin || !e.data || !e.data.type) return;
       if (e.data.type === 'GPAWAY_AUTH_STATUS_REQ') {
         const shell = document.getElementById('app-shell');
         const boot = document.getElementById('auth-boot-overlay');
@@ -2972,7 +2994,7 @@
         const enrollmentYear = window.__gpawayGetEnrollmentYear?.() || null;
         const currentTerm = window.__gpawayGetCurrentTerm?.() || null;
         const existingCourses = window.__gpawayGetExistingSummary?.() || { us: {}, china: {} };
-        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, account: activeLabel, enrollmentYear, currentTerm, existingCourses, bootPending }, '*');
+        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, account: activeLabel, enrollmentYear, currentTerm, existingCourses, bootPending }, location.origin);
         return;
       }
       if (e.data.type === 'GPAWAY_AUTO_SYNC_REQ') {
@@ -2980,7 +3002,7 @@
         const shell = document.getElementById('app-shell');
         const activeLabel = resolveActiveAccountLabel();
         if (!window.__gpawayActiveAccount || !shell || shell.hidden) {
-          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: false, error: 'not_logged_in' }, '*');
+          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: false, error: 'not_logged_in' }, location.origin);
           return;
         }
         try {
@@ -2989,6 +3011,11 @@
           const cohort = Number(payload.cohort) || window.__gpawayGetEnrollmentYear?.() || null;
           const currentTerm = payload.currentTerm || null;
           const rawCourses = Array.isArray(payload.courses) ? payload.courses : [];
+          if (rawCourses.some(item=>item.grade && !validSyncGrade(item.grade)) ||
+              !window.confirm('确认将 ' + rawCourses.length + ' 门课程同步到 ' + activeLabel + '？')) {
+            window.postMessage({type:'GPAWAY_AUTO_SYNC_RES',reqId,ok:false,error:'cancelled'},location.origin)
+            return
+          }
           const existing = window.__gpawayGetExistingSummary?.() || { us: {}, china: {} };
           const matched = [];
           const skipped = [];
@@ -3049,9 +3076,9 @@
             window.__gpawayAnnounce?.('已实时同步 ' + imported + ' 门' + (mode === 'CHINA' ? '中方' : '美方') + '课程至云端');
             showSyncCompleteDialog(matched, mode);
           }
-          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: true, imported, serverSynced, revision, matchedCount: matched.length, skippedCount: skipped.length, account: activeLabel }, '*');
+          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: true, imported, serverSynced, revision, matchedCount: matched.length, skippedCount: skipped.length, account: activeLabel }, location.origin);
         } catch (err) {
-          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: false, error: String(err?.message || err) }, '*');
+          window.postMessage({ type: 'GPAWAY_AUTO_SYNC_RES', reqId, ok: false, error: String(err?.message || err) }, location.origin);
         }
       }
     });

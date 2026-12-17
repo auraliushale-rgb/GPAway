@@ -2,11 +2,11 @@
   'use strict';
 
   function announceReady() {
-    window.postMessage({ type: 'GPAWAY_EXTENSION_READY', version: '2.3.0' }, '*');
+    window.postMessage({ type: 'GPAWAY_EXTENSION_READY', version: '2.3.0' }, location.origin);
   }
   announceReady();
   window.addEventListener('message', (e) => {
-    if (e.source === window && e.data?.type === 'GPAWAY_EXTENSION_PING') announceReady();
+    if (e.origin === location.origin && e.source === window && e.data?.type === 'GPAWAY_EXTENSION_PING') announceReady();
   });
 
   function requestPage(reqType, resType, extra = {}, timeoutMs = 15000) {
@@ -20,7 +20,7 @@
         resolve({ ok: false, error: 'timeout' });
       }, timeoutMs);
       function onMsg(e) {
-        if (e.source !== window || !e.data || e.data.type !== resType || e.data.reqId !== reqId) return;
+        if (e.origin !== location.origin || e.source !== window || !e.data || e.data.type !== resType || e.data.reqId !== reqId) return;
         if (done) return;
         done = true;
         clearTimeout(timer);
@@ -28,7 +28,7 @@
         resolve(e.data);
       }
       window.addEventListener('message', onMsg);
-      window.postMessage({ type: reqType, reqId, ...extra }, '*');
+      window.postMessage({ type: reqType, reqId, ...extra }, location.origin);
     });
   }
 

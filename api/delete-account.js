@@ -71,7 +71,7 @@ async function attemptGoogleRevocation(googleLinked, cookies) {
  * @param {string} userId 用户 UUID
  */
 async function cleanupUserExportFiles(env, userId) {
-  try {
+  for (;;) {
     const listRes = await fetch(new URL(`/storage/v1/object/list/${BUCKET}`, env.url), {
       method: 'POST',
       headers: {
@@ -82,11 +82,12 @@ async function cleanupUserExportFiles(env, userId) {
       body: JSON.stringify({ prefix: `${userId}/`, limit: 100 }),
       signal: AbortSignal.timeout(8000)
     });
-    if (!listRes.ok) return;
+    if (!listRes.ok) throw Error('Cannot list exports')
     const files = await listRes.json();
-    if (!Array.isArray(files) || files.length === 0) return;
+    if (!Array.isArray(files)) throw Error('Invalid export listing')
+    if (!files.length) return;
     const paths = files.map(f => `${userId}/${f.name}`);
-    await fetch(new URL(`/storage/v1/object/${BUCKET}`, env.url), {
+    const deleted = await fetch(new URL(`/storage/v1/object/${BUCKET}`, env.url), {
       method: 'DELETE',
       headers: {
         apikey: env.serviceKey,
@@ -95,9 +96,8 @@ async function cleanupUserExportFiles(env, userId) {
       },
       body: JSON.stringify({ prefixes: paths }),
       signal: AbortSignal.timeout(8000)
-    }).catch(() => {});
-  } catch {
-    // 尽力清理，避免阻塞主删除流程
+    })
+    if (!deleted.ok) throw Error('Cannot clean exports')
   }
 }
 
@@ -202,17 +202,17 @@ module.exports = async function deleteAccountHandler(request, response) {
 
     const submittedDigest = hashDeleteCode(secret, user.id, user.email, code.trim());
     if (submittedDigest !== challenge.digest) {
-      await supabaseRest(env, `/rest/v1/gpaway_deletion_codes?user_id=eq.${encodeURIComponent(user.id)}`, {
-        method: 'PATCH',
-        body: { attempts: (challenge.attempts || 0) + 1 }
-      }).catch(() => {});
+      const checked = await supabaseRest(env, `/rest/v1/gpaway_deletion_codes?user_id=eq.${encodeURIComponent(user.id)}&consumed=eq.false&attempts=eq.${challenge.attempts}&issued_at=eq.${encodeURIComponent(challenge.issued_at)}`, {
+      method:"PATCH", headers:{Prefer:"return=representation"},body:{ attempts: challenge.attempts+1 }
+    })
+    if(!checked.ok || !(await checked.json()).length) throw Error("Code already used or changed")
       return response.status(400).json({ error: '验证码不正确，请重新输入。' });
     }
 
-    await supabaseRest(env, `/rest/v1/gpaway_deletion_codes?user_id=eq.${encodeURIComponent(user.id)}`, {
-      method: 'PATCH',
-      body: { consumed: true }
-    }).catch(() => {});
+    const checked = await supabaseRest(env, `/rest/v1/gpaway_deletion_codes?user_id=eq.${encodeURIComponent(user.id)}&consumed=eq.false&attempts=eq.${challenge.attempts}&issued_at=eq.${encodeURIComponent(challenge.issued_at)}`, {
+      method:"PATCH", headers:{Prefer:"return=representation"},body:{ consumed: true }
+    })
+    if(!checked.ok || !(await checked.json()).length) throw Error("Code already used or changed")
 
     const googleLinked = Boolean(user.identities?.some(i => i.provider === 'google'));
     const googleRevoke = await attemptGoogleRevocation(googleLinked, cookies);

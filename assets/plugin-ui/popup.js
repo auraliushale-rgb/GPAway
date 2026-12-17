@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  const extensionOrigin = decodeURIComponent(location.hash.slice(1))
+  if (!/^(?:chrome|moz)-extension:\/\/[a-z0-9-]+$/i.test(extensionOrigin)) return
   const shellEl = document.getElementById('shell');
   const viewUnauth = document.getElementById('view-unauth');
   const unauthMsg = document.getElementById('unauth-msg');
@@ -161,7 +163,7 @@
   function notifyHeight() {
     requestAnimationFrame(() => {
       const h = Math.max(240, Math.min(560, Math.ceil(shellEl.offsetHeight)));
-      window.parent.postMessage({ type: 'GP_BRIDGE_RESIZE', height: h }, '*');
+      window.parent.postMessage({ type: 'GP_BRIDGE_RESIZE', height: h }, extensionOrigin);
     });
   }
 
@@ -182,7 +184,7 @@
         resolve({ ok: false, error: 'timeout' });
       }, timeoutMs);
       function onMsg(e) {
-        if (!e.data || e.data.type !== 'GP_BRIDGE_RES' || e.data.reqId !== reqId) return;
+        if (e.source !== parent || e.origin !== extensionOrigin || !e.data || e.data.type !== 'GP_BRIDGE_RES' || e.data.reqId !== reqId) return;
         if (done) return;
         done = true;
         clearTimeout(timer);
@@ -190,7 +192,7 @@
         resolve(e.data.result || { ok: false });
       }
       window.addEventListener('message', onMsg);
-      window.parent.postMessage({ type: 'GP_BRIDGE_REQ', reqId, action, payload }, '*');
+      window.parent.postMessage({ type: 'GP_BRIDGE_REQ', reqId, action, payload }, extensionOrigin);
     });
   }
 

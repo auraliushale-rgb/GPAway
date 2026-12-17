@@ -31,16 +31,13 @@
     return data;
   }
 
-  /** 将 Supabase 访问令牌写入会话级跨子域共享 Cookie（不设 Max-Age，关闭浏览器自动失效）。 */
   function setSessionCookie(accessToken) {
-    const secure = location.protocol === 'https:' ? '; Secure' : '';
-    const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
-    document.cookie = `gpaway_at=${encodeURIComponent(accessToken)}; Path=/${domain}${secure}; SameSite=Lax; Max-Age=31536000`;
-    try { sessionStorage.setItem('gpaway_tab_alive', '1'); } catch {}
+    return fetch('/api/account-status',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+accessToken},body:JSON.stringify({ticket:'issue'})}).catch(()=>{});
   }
 
   /** 清除跨子域登录 Cookie 与标签页存活标记。 */
   function clearSessionCookies() {
+    fetch('/api/account-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:'clear'})}).catch(()=>{});
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
     document.cookie = `gpaway_at=; Path=/${domain}${secure}; SameSite=Lax; Max-Age=0`;

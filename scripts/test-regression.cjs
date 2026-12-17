@@ -180,3 +180,21 @@ test('D1 corrupt state cannot report successful writes',()=>{
  const s=source('assets/core-app.js')
  assert.ok(!s.includes('if (this.readFailed) return') && s.includes('.corrupt.') && s.includes('Core.storage.readFailed'))
 })
+
+test('S4 S8 S9 recovery session, suspension, host-only cookie and CSP',()=>{
+ const auth=source('api/_lib/supabase.js')
+ assert.ok(auth.includes('gpaway_account_suspensions') && auth.includes('__Host-') && source('vercel.json').includes('Content-Security-Policy-Report-Only'))
+ assert.ok(source('assets/cloud-account-entry.js').includes("scope: 'others'"))
+})
+test('S5 S6 S7 admin expiry, trusted origin and atomic reservation',()=>{
+ assert.ok(source('api/admin.js').includes('totp_pending_expires_at'))
+ assert.ok(source('api/_lib/admin-auth.js').includes('last_seen_at') && migrations().includes('gpaway_reserve_attempt'))
+})
+test('S10 S13 privileged deletion and single pending export',()=>{
+ assert.ok(migrations().includes('gpaway_one_open_export') && !source('api/_lib/portal-user.js').includes('user_metadata'))
+ assert.ok(!source('api/export-data.js').includes('stateRes.ok ?'))
+})
+test('S11 S12 preview never parses text as markup and bridge pins sender',()=>{
+ assert.ok(!source('assets/liquid-glass-auth.js').includes('row.innerHTML ='))
+ assert.ok(source('assets/plugin/popup.js').includes('e.source !== frame.contentWindow'))
+})
