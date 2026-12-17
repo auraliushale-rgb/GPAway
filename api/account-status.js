@@ -183,9 +183,7 @@ module.exports = async function accountStatus(request, response) {
       user: {
         id: user.id,
         email: user.email,
-        googleLinked,
-        agreementVersion: user.user_metadata?.gpaway_agreement || null,
-        privacyVersion: user.user_metadata?.gpaway_privacy_version || null
+        googleLinked
       },
       suspension: activeSuspension
         ? {

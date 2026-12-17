@@ -2,8 +2,9 @@ const {getAuthenticatedUser,supabaseRest}=require('./supabase')
 module.exports=async function portalUser(request,...args){
  const auth=await getAuthenticatedUser(request,...args)
  if(!auth?.user)return auth
- const query=async table=>{
-   const result=await supabaseRest(auth.env,'/rest/v1/'+table+'?select=user_id&user_id=eq.'+encodeURIComponent(auth.user.id)+'&terms_version=eq.v2.1&privacy_version=eq.v2.1&limit=1')
+ const version=encodeURIComponent(require('./consent-release.json').version)
+   const query=async table=>{
+   const result=await supabaseRest(auth.env,'/rest/v1/'+table+'?select=user_id&user_id=eq.'+encodeURIComponent(auth.user.id)+'&terms_version=eq.'+version+'&privacy_version=eq.'+version+'&limit=1')
    if(!result.ok)throw Error()
    const rows=await result.json()
    return rows[0]?.user_id===auth.user.id

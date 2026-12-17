@@ -200,6 +200,8 @@ async function enforceTotpIfEnabled(user, session) {
   }
 
   clearSharedCookie('gpaway_at');
+  window.__gpawaySetAuthBootLoading?.(false);
+  window.__gpawayRevealAuthPage?.();
   const verified = await window.__gpawayPromptTotpChallenge?.(user?.email || '', token);
   sessionStorage.removeItem(pending2faKey);
   if (!verified) {
@@ -212,27 +214,6 @@ async function enforceTotpIfEnabled(user, session) {
 }
 
 /** 完成登录后核验暂停状态与协议版本，并并行加载云端个人资料与学业数据（TOTP 状态后台静默预热，不阻塞首屏）。 */
-async function verifyMicrosoftLogin(user, session) {
-  const token = session?.access_token;
-  if (!token) return false;
-  const res = await fetch('/api/user-totp?action=status', {
-    credentials: 'include',
-    headers: { Authorization: 'Bearer ' + token },
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!res.ok) return false;
-  const status = await res.json();
-  if (status?.ok !== true || typeof status.enabled !== 'boolean') return false;
-  if (!status.enabled) return true;
-  if (typeof window.__gpawayPromptTotpChallenge !== 'function') return false;
-  window.__gpawaySetAuthBootLoading?.(false);
-  window.__gpawayRevealAuthPage?.();
-  try {
-    return Boolean(await window.__gpawayPromptTotpChallenge(user.email || '', token));
-  } finally {
-    window.__gpawayFinishTotpPanel?.();
-  }
-}
 
 async function attach(user, session, consentBeforeRegistration = false, oauthProvider) {
   if (!user || active?.id === user.id) return;
@@ -826,9 +807,6 @@ async function initialize() {
         const { data, error } = session ? await client.auth.getUser() : {};
         if (error || !data?.user?.identities?.some(identity => identity.provider === 'azure')) {
           throw new Error('Microsoft identity unavailable');
-        }
-        if (!await verifyMicrosoftLogin(data.user, session)) {
-          throw new Error('Microsoft sign-in verification incomplete');
         }
         await attach(data.user, session, false, 'microsoft');
       } catch {

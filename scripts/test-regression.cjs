@@ -410,3 +410,20 @@ test('Suspended portal can establish a ticket but business actions remain gated,
  assert.ok(source('assets/plugin-ui/popup.js').includes('请重新下载'))
  assert.ok(source('vercel.json').includes('package'))
 })
+
+test('TOTP challenge opens on restore, denied proof blocks attach, verified session avoids another challenge',async()=>{
+ const s=source('assets/cloud-account-entry.js')
+ const i=s.indexOf('async function enforceTotpIfEnabled')
+ let opened=0,verified=false
+ const guard=vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')',{
+   fetch:async()=>Response.json({enabled:true,ok:true,verified}),AbortSignal,sessionStorage:{removeItem(){}},
+   pending2faKey:'pending',clearSharedCookie(){},client:{auth:{signOut:async()=>{}}},
+   window:{__gpawayRevealAuthPage(){opened++},__gpawayPromptTotpChallenge:async()=>false}
+ })
+ assert.equal(await guard({}, {access_token:true}),false)
+ assert.equal(opened,1)
+ verified=true
+ assert.equal(await guard({}, {access_token:true}),true)
+ assert.equal(opened,1)
+ assert.ok(!s.includes('verifyMicrosoftLogin'))
+})
