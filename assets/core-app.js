@@ -292,6 +292,55 @@ const courseCatalog = {
   "TECH 2920": ["计算机系统", 3, "Computer Systems"]
 }
 
+// The original grade stays on the record. Each later attempt owns only its grade fields.
+const Retakes = (() => {
+  const terms = [0,1,2,3].flatMap(y => ['秋季','冬季','春季','夏季'].map(s => y + '-' + s))
+  const history = record => record?.retakes || []
+  const latest = record => history(record).at(-1)
+  const graded = attempt => Boolean(attempt?.grade?.trim())
+  function view(record, term) {
+    const attempts = history(record)
+    const attempt = term ? attempts.find(item => item.term === term) : attempts.findLast(graded)
+    if (!attempt) return record
+    return { ...record, grade:attempt.grade, credit:attempt.credit, score:attempt.score,
+      letterGrade:attempt.letterGrade, gradeMode:attempt.gradeMode, retakeTerm:attempt.term, status: graded(attempt) ? 2 : 1 }
+  }
+  function eligible(record, rules, match) {
+    const raw = String(record.grade || '').trim().toUpperCase()
+    if (record.status !== 2 || !raw) return false
+    if (/^(C[+-]?|D[+-]?|F)$/.test(raw)) return true
+    if (!/^\d+(?:\.\d+)?$/.test(raw)) return false
+    const point = match(rules, raw)?.point
+    return point != null && point <= (match(rules, 'C+')?.point ?? 2.3)
+  }
+  function options(data, id, from) {
+    const registered = terms.filter(t => data.registrations?.[t]?.includes(id))
+    if (!from || registered.at(-1) !== from) return []
+    return terms.slice(terms.indexOf(from) + 1)
+  }
+  function schedule(data, id, from, target) {
+    const record = data.US.records[id]
+    if (!record || !graded(view(record, from)) || !options(data,id,from).includes(target)) {
+      throw new Error('请重新选择重修学期')
+    }
+    record.retakes ||= []
+    record.retakes.push({term:target, grade:'', credit:0})
+    data.registrations[target] ||= []
+    data.registrations[target].push(id)
+  }
+  function save(data, id, term, draft) {
+    const original = data.US.records[id]
+    const entry = history(original).find(item => item.term === term)
+    if (!entry) {
+      data.US.records[id] = draft
+      return
+    }
+    const {grade,score,letterGrade,gradeMode,credit} = draft
+    Object.assign(entry,{grade,score,letterGrade,gradeMode,credit})
+  }
+  return {terms, history, latest, graded, view, eligible, options, schedule, save}
+})()
+
 const Core = (() => {
   const plan = (() => {
     const module = { exports: {} }
@@ -878,6 +927,19 @@ function decode(source, persistRepair) {
           }
         }
       }
+      if (system === 'US' && record.retakes != null) {
+        const registeredTerms = Retakes.terms.filter(t => restored.registrations?.[t]?.includes(id))
+        if (!Array.isArray(record.retakes) || record.retakes.length >= registeredTerms.length) {
+          throw new Error('重修记录与注册学期不符')
+        }
+        clean.retakes = record.retakes.map((item,i) => {
+          if (!item || item.term !== registeredTerms[registeredTerms.length - record.retakes.length + i] ||
+              typeof item.grade !== 'string' || item.grade.length > 32 || ![0,1,2].includes(item.credit)) {
+            throw new Error('重修记录无效')
+          }
+          return { term:item.term, ...gradeFields(item) }
+        })
+      }
       restored[system].records[id] = clean
     }
   }
@@ -904,8 +966,12 @@ module.exports = { statuses, creditOptions, getRecord, load, save, decode, clear
   }
   store.statuses[2] = '已修'
   store.statuses[3] = '计划中'
-  store.getRecord = (data, system, id) => {
-    const record = readRecord(data, system, id)
+  store.getRecord = (data, system, id, term) => {
+    const raw = readRecord(data, system, id)
+    const record = system === 'US' ? Retakes.view(raw, term) : raw
+    if (term && record.retakeTerm === term && !hasCourseGrade(record)) {
+      return { ...record, status: term === currentTermKey(data) ? 1 : 3, confirmed:true }
+    }
     return { ...record, status: courseStatus(data, system, id, record), confirmed: true }
   }
   const dependencies = { '../data/plan': plan, './store': store, './rules': rules }
@@ -1054,6 +1120,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   let page = 'home'
   let system = 'US', chinaGuide = false
   let activeCourse = null
+  let editTerm
   let identityOnly = false
   let gradeMode = 'letter'
   let activeRules = null
@@ -1387,7 +1454,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const current = Core.currentTermKey(data)
     const currentIds = isUS && current ? registrationData()[current] || [] : []
     const graded = withRegisteredGrades(key, courses)
-    const currentCourses = graded.filter(course => currentIds.includes(course.id))
+    // Term GPA uses each attempt from this term, including individual paired electives.
+    const termRules = isUS && current ? parseRules(data.US.rules) : []
+    const currentCourses = [...new Set(currentIds)].map(id => registrationCourse(id,current))
+      .filter(Boolean).map(c => ({...c,...Core.courseResult(c,termRules,c)}))
     const policy = getRecord(data, 'China', 'policy')
     const detail = isUS ? `
       ${line('当前学期绩点', summarize(currentCourses).gpaText)}
@@ -1505,7 +1575,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       results.map(result => result.point).join('、'))
   }
 
-  function courseSummary(course, showGrade = false, showCodeBlocks = false) {
+  function courseSummary(course, showGrade = false, showCodeBlocks = false, note = "") {
     const { name, code } = courseIdentity(course, course)
     const creditNote = courseCreditNote(course)
     const credits = Number.isFinite(course.credits) ? course.credits + ' 学分' : ''
@@ -1529,12 +1599,59 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       gradeLine = gradeSummary('成绩', score, letter, displayedPoint)
     }
     return `<span><span class="course-title">${escape(name).replace(/([（(][^）)]*学分[^）)]*[）)])/g, '<span class="credit-paren">$1</span>')}</span><span class="course-meta${boxed ? ' course-meta-paired' : ''}">${meta}
-      ${creditNote ? `<span class="course-credit-note">${creditNote}</span>` : ''}</span>${gradeLine}</span>`
+      ${creditNote ? `<span class="course-credit-note">${creditNote}</span>` : ''}</span>${gradeLine}${note ? '<span class="course-meta">' + escape(note) + '</span>' : ''}</span>`
   }
+
+  function retakeOptions(course) {
+    if (!course || course.system !== 'US' || courseCreditNote(course) ||
+        !Retakes.eligible(course, parseRules(data.US.rules), Core.matchGrade)) return []
+    return Retakes.options(data, course.id, registrationTerm)
+  }
+
+  let pendingRetake
+  function openRetake(id) {
+    const course = registrationCourse(id, registrationTerm)
+    const options = retakeOptions(course)
+    if (!options.length) return
+    pendingRetake = {id, from:registrationTerm, account:window.__gpawayActiveAccount?.keyId}
+    const select = $('retake-term')
+    select.replaceChildren(...options.map(key => new Option(registrationTermLabel(key),key)))
+    const current = Core.currentTermKey(data)
+    if (options.includes(current)) select.value = current
+    $('retake-course').textContent = courseIdentity(course,course).name
+    message('retake-error','')
+    openDialog($('retake-dialog'))
+  }
+
+  $('retake-form').addEventListener('submit', window.gpAction(async event => {
+    event.preventDefault()
+    if (!pendingRetake || !$('retake-dialog').open || $('retake-dialog').dataset.closing) return
+    const {id,from,account} = pendingRetake
+    const target = $('retake-term').value
+    try {
+      if (account !== window.__gpawayActiveAccount?.keyId || registrationTerm !== from ||
+          !retakeOptions(registrationCourse(id,from)).includes(target)) throw new Error('课程已变更，请重新选择')
+      updateData(next => Retakes.schedule(next,id,from,target))
+    } catch (error) {
+      message('retake-error',error.message)
+      return
+    }
+    pendingRetake = null
+    registrationTerm = target
+    await closeDialog($('retake-dialog'))
+    renderCourses(true)
+    announce('重修课程已添加至' + registrationTermLabel(target))
+  }))
 
   function courseRow(course, readOnly = false) {
     const badge = statusClass(course.status)
-    const content = courseSummary(course, true)
+    const latest = Retakes.latest(course)
+    const note = latest && !readOnly
+      ? (course.retakeTerm === latest.term ? '重修' :
+        (Retakes.graded(latest) ? '已重修 · ' : '已安排重修 · ') + registrationTermLabel(latest.term)) : ''
+    const content = courseSummary(course, true, false, note)
+    const retry = !readOnly && retakeOptions(course).length
+      ? '<button type="button" class="edit-label" data-retake="' + escape(course.id) + '">重修</button>' : ''
     const status = `<span class="badge${badge}">${course.statusText}</span>`
     const attributes = `data-course="${escape(course.id)}" data-curriculum="${course.system}"`
     if (readOnly) {
@@ -1545,6 +1662,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <div class="course-actions">
           <button class="edit-label" data-course="${escape(course.id)}" data-curriculum="US">编辑</button>
           ${status}
+          ${retry}
           <button class="remove-label" data-unregister="${escape(course.id)}">移除</button>
         </div>
       </div>`
@@ -1636,11 +1754,17 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     const rows = []
     function add(course, part, id, status, title, code, term) {
-      // Only registered courses are in progress (1) or scheduled (3).
+      const retry = system === 'US' && Retakes.latest(data.US.records[id])
+      const pending = retry && !Retakes.graded(retry)
+      if (pending) {
+        title += '（重修）'
+        terms.set(id, registrationTermLabel(retry.term))
+        status = retry.term === Core.currentTermKey(data) ? 1 : 3
+      }
       if ((status !== 1 && status !== 3) || courseCreditNote(course) || !(part.credits > 0) ||
           (system === 'US' && /^(ESL|ENG1300$)/.test(normalizeCode(code)))) return
-      const key = JSON.stringify([data.major,id,code])
-      rows.push({ part, key, status: status === 1 ? 1 : 0, term: terms.get(id) || term, title, code })
+      const key = JSON.stringify([data.major,id,code,pending ? retry.term : null])
+      rows.push({ part, original:part.point, key, status: status === 1 ? 1 : 0, term: terms.get(id) || term, title, code })
     }
     for (const c of courses) {
       const term = [c.year,c.semester].filter(Boolean).join(' · ')
@@ -1694,8 +1818,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const update = () => {
       let count = 0
       for (const r of rows) {
-        r.part.point = letters.find(l => l.key === forecastGrades.get(r.key))?.point ?? null
-        if (r.part.point !== null) count++
+        const selected = letters.find(l => l.key === forecastGrades.get(r.key))
+        r.part.point = selected?.point ?? r.original ?? null
+        if (selected) count++
       }
       const value = summarize(courses).gpaText
       displayForecastScore(list.querySelector('.forecast-total output'), value)
@@ -1798,10 +1923,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return data.registrations
   }
 
-  function registrationCourse(id) {
+  function registrationCourse(id, term) {
     const course = findCourse('US', id)
     if (!course) return undefined
-    const record = getRecord(data, 'US', id)
+    const record = getRecord(data, 'US', id, term)
     const pairPart = course.geGroup && GPAwayGE.find(course.slotId ? course.code : record.courseCode)
     const credits = pairPart?.pair ? pairPart.credits :
       course.fixedCredits ? course.credits : record.courseCredits ?? course.credits
@@ -2064,7 +2189,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   function renderRegistration() {
     const list = $('course-list')
     const ids = registrationData()[registrationTerm] || []
-    const rows = ids.map(registrationCourse).filter(Boolean)
+    const rows = ids.map(id => registrationCourse(id, registrationTerm)).filter(Boolean)
     const season = registrationTerm.split('-')[1]
     const cap = termCaps[season]
     const credits = rows.reduce((total, course) => total + (course.credits ?? 0), 0)
@@ -2118,9 +2243,17 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         window.scrollTo(0, 0)
       }
     }
+    if (b.dataset.retake) openRetake(b.dataset.retake)
     if (b.dataset.unregister) {
-      const course = registrationCourse(b.dataset.unregister)
+      const course = registrationCourse(b.dataset.unregister, registrationTerm)
       if (!course || !registrationData()[registrationTerm]?.includes(course.id)) return
+      if (course.retakes?.length && Retakes.latest(course).term !== registrationTerm) {
+        announce('请先移除后续学期的重修记录')
+        return
+      }
+      $('remove-dialog').querySelector('.muted').textContent = course.retakeTerm
+        ? '移除本次重修及其成绩后，将恢复上一次成绩。'
+        : '要从当前学期移除这门课程吗？若没有其他学期的注册记录，已录入的成绩也会一并清除。'
       pendingRemoval = { term: registrationTerm, id: course.id }
       $('remove-course-summary').innerHTML = courseSummary(course)
       $('remove-confirmation').value = ''
@@ -2227,7 +2360,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   function registrationTemplate(source) {
     if (registrationTemplates.has(source)) return registrationTemplates.get(source)
     const registered = new Set(Object.values(registrationData()).flat())
-    const optionsFor = ids => [...new Set(ids)].map(registrationCourse)
+    const optionsFor = ids => [...new Set(ids)].map(id => registrationCourse(id))
       .filter(course => {
         if (!course) return false
         const members = course.geGroup ? electiveMembers(data, course.id) : []
@@ -2388,6 +2521,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     try {
       updateData(next => {
         next.registrations[term] = next.registrations[term].filter(courseId => courseId !== id)
+        if (Retakes.latest(recordBefore)?.term === term) {
+          const record = next.US.records[id]
+          record.retakes.pop()
+          if (!record.retakes.length) delete record.retakes
+        }
         if (recordBefore && removesLastRegistration) {
           const record = next.US.records[id]
           Core.clearCourseGrade(record)
@@ -2418,6 +2556,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           const ids = next.registrations[term] ||= []
           ids.splice(index, 0, id)
           if (recordBefore && removesLastRegistration) next.US.records[id] = { ...recordBefore }
+          if (Retakes.latest(recordBefore)?.term === term) {
+            const record = next.US.records[id]
+            record.retakes = [...Retakes.history(record), Retakes.latest(recordBefore)]
+          }
         })
       } catch (error) {
         announce(error.message, undoRemoval)
@@ -2691,7 +2833,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('edit-status-auto').hidden = key === 'China'
     $('edit-status-manual').hidden = key !== 'China'
     $('edit-score').disabled = identityOnly
-    const record = getRecord(data, key, id)
+    editTerm = key === 'US' && registrationData()[registrationTerm]?.includes(id)
+      ? registrationTerm : key === 'US' ? Retakes.history(data.US.records[id]).findLast(Retakes.graded)?.term : undefined
+    const record = getRecord(data, key, id, editTerm)
     $('edit-china-status').value = String(record.status)
     const minorEntry = minor?.groups.flatMap(group => group.courses || []).find(([code]) => code === id)
     if (minorEntry) {
@@ -2700,10 +2844,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const { name, code } = courseIdentity(activeCourse, record)
     const credits = activeCourse.geGroup ? registrationCourse(id).credits :
       activeCourse.fixedCredits ? activeCourse.credits : record.courseCredits ?? activeCourse.credits
-    $('edit-course-identity').hidden = !canEditCourseIdentity(activeCourse) || !!activeCourse.geGroup
+    $('edit-course-identity').hidden = Boolean(record.retakeTerm) || !canEditCourseIdentity(activeCourse) || !!activeCourse.geGroup
     $('edit-course-name').value = activeCourse.minorElective && !record.courseName && !record.courseCode ? '' : name
     $('edit-course-code').value = code || ''
-    $('edit-course-credits-field').hidden = !canEditCourseIdentity(activeCourse) || isPlannedElective(activeCourse)
+    $('edit-course-credits-field').hidden = Boolean(record.retakeTerm) || !canEditCourseIdentity(activeCourse) || isPlannedElective(activeCourse)
     $('edit-course-credits').readOnly = Boolean(activeCourse.fixedCredits)
     $('edit-course-credits').value = canEditCourseIdentity(activeCourse) ? credits ?? '' : ''
     $('edit-system').textContent = minor ? '辅修课程' : systems[key] + '课程'
@@ -2734,7 +2878,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function courseDraft() {
-    const record = getRecord(data, activeCourse.system, activeCourse.id)
+    const record = getRecord(data, activeCourse.system, activeCourse.id, editTerm)
     if (canEditCourseIdentity(activeCourse) && !activeCourse.geGroup) {
       record.courseName = $('edit-course-name').value.trim()
       record.courseCode = $('edit-course-code').value.trim()
@@ -2756,7 +2900,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       letterGrade,
       gradeMode,
       grade: gradeMode === 'score' ? (configured ? score : grade) : letterGrade,
-      credit: activeCourse.countsCredits === false ? 2 : 1,
+      credit: activeCourse.countsCredits === false ? 2 : record.retakeTerm ? 0 : 1,
       confirmed: true,
       visits: Number($('edit-visits').value),
       minutes: Number($('edit-minutes').value)
@@ -2931,6 +3075,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if ($('course-dialog').dataset.closing) return
     const record = courseDraft()
     if (record.status === 3) record.status = 1
+    if (record.retakeTerm && record.grade && Core.matchGrade(parseRules(data.US.rules), record.grade)?.point == null) {
+      message('edit-error','请选择可计入绩点的重修成绩，或留空以保留原绩点')
+      return
+    }
     const { id, system: key } = activeCourse
     if (key === 'US' && !identityOnly) {
       delete record.unlinkedGrade
@@ -2939,9 +3087,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         record.standaloneGrade = true
       }
     }
-    const wasComplete = getRecord(data, key, id).status === 2
+    const wasComplete = getRecord(data, key, id, editTerm).status === 2
     try {
-      updateData(next => { next[key].records[id] = record })
+      updateData(next => {
+        if (key === 'US') Retakes.save(next,id,editTerm,record)
+        else next[key].records[id] = record
+      })
     } catch (error) {
       message('edit-error', error.message)
       return
@@ -2952,7 +3103,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     else render()
     const visibleList = currentSearch().value.trim() ? $('course-search-results') : $('course-list')
     Array.from(visibleList.querySelectorAll('button[data-course]')).find(button => button.dataset.course === id)?.focus()
-    const completed = !wasComplete && getRecord(data, key, id).status === 2
+    const completed = !wasComplete && getRecord(data, key, id, editTerm).status === 2
     if (completed) celebrateCourseCompletion()
     announce(completed ? '课程已修，记录已保存' : '课程记录已保存')
   }));
@@ -3340,7 +3491,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         : window.__gpawayCatalogLookup(item.code)
       if (!hit) continue
 
-      const rec = Core.getRecord(data, hit.system, hit.id)
+      const rec = Core.getRecord(data, hit.system, hit.id, 'original')
       rec.confirmed = true
       const cleanGrade = String(item.grade || '').trim()
       const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')
@@ -3353,7 +3504,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       } else if (!(rec.status === 2 && rec.grade)) {
         rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 0 : 1
       }
-      data[hit.system].records[hit.id] = rec
+      if (hit.system !== 'US') data[hit.system].records[hit.id] = rec
 
       const pt = parsedTerms[i]
       let targetKey = Core.currentTermKey(data) || registrationTerm || '0-秋季'
@@ -3363,6 +3514,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
 
       if (hit.system === 'US') {
+        if (!rec.retakes?.length || (pt && typeof data.enrollmentYear === "number" && data.registrations[targetKey]?.includes(hit.id) && hasFinal)) {
+          if (hasFinal) { delete rec.score; rec.gradeMode = 'letter' }
+          Retakes.save(data, hit.id, targetKey, rec)
+        }
         const alreadyRegistered = Object.values(data.registrations).some(arr => Array.isArray(arr) && arr.includes(hit.id))
         if (!alreadyRegistered) {
           const list = Array.isArray(data.registrations[targetKey]) ? [...data.registrations[targetKey]] : []

@@ -5162,3 +5162,12 @@ button.email-resend[data-login-spinner]::after {
 @media (max-width: 480px) {
   .registration-source > .button { padding-inline: 2px; font-size: 13px; }
 }
+
+#retake-dialog { width: min(460px, calc(100% - 32px)); height: auto; }
+#retake-form .form-section { display: grid; gap: 12px; }
+#retake-course { overflow-wrap: anywhere; }
+#retake-term { width: 100%; min-height: 44px; font: inherit; }
+#retake-form .muted { margin: 0; font-size: 14px; line-height: 1.7; }
+.course-button.registered-course > .course-actions:has([data-retake]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}

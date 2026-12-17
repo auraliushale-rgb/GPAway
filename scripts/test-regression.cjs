@@ -80,3 +80,41 @@ test('login log errors never masquerade as duplicates', async t => {
     assert.equal(res.body.ok,code===200)
   }
 })
+
+function retakeModel() {
+  const source = readFileSync('assets/core-app.js','utf8')
+  return vm.runInNewContext(source.slice(source.indexOf('const Retakes ='),source.indexOf('const Core =')) + 'Retakes')
+}
+
+test('retake eligibility excludes higher letters, incomplete and non-graded results', () => {
+  const model = retakeModel()
+  const match = (_, key) => ({point: key === 'C+' || +key < 80 ? 2.3 : 2.7})
+  const allowed = (grade,status=2) => model.eligible({grade,status},[],match)
+  for (const value of ['C+','C','C-','D+','D','F','79.9']) assert.ok(allowed(value))
+  for (const value of ['A','B-','P','W','I','','80']) assert.ok(!allowed(value))
+  assert.ok(!allowed('C',1))
+})
+
+test('retake registration preserves the original, rejects duplicates and uses the latest grade', () => {
+  const model = retakeModel()
+  const record = {grade:'C+',status:2,score:'78'}
+  const data = {US:{records:{c:record}},registrations:{'0-秋季':['c']}}
+  const schedule = (from,to) => model.schedule(data,'c',from,to)
+  assert.throws(()=>schedule('0-秋季','0-秋季'))
+  schedule('0-秋季','1-春季')
+  assert.throws(()=>schedule('0-秋季','1-春季'))
+  assert.throws(()=>schedule('1-春季','2-春季'))
+  assert.equal(data.registrations['1-春季'].length,1)
+  assert.equal(model.view(record).grade,'C+')
+  assert.equal(model.view(record,'1-春季').grade,'')
+  model.save(data,'c','1-春季',{grade:'F',credit:0})
+  assert.equal(model.view(record).grade,'F')
+  assert.equal(model.view(record).score,undefined)
+  schedule('1-春季','2-春季')
+  model.save(data,'c','2-春季',{grade:'A',credit:0})
+  assert.equal(model.view(record).grade,'A')
+  assert.equal(model.view(record,'0-秋季').grade,'C+')
+  assert.equal(model.view(record,'1-春季').grade,'F')
+  model.save(data,'c','2-春季',{grade:'',credit:0})
+  assert.equal(model.view(record).grade,'F')
+})
