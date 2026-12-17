@@ -50,7 +50,7 @@ test('completed extra registrations count once for US GPA and leave degree plan 
   const courses = [{id:'plan', point:4, credits:3}]
   const ctx = {data:{US:{}, registrations:{a:['plan','extra','excluded','pending'], b:['extra']}},
     registrationCourse: id => ({...extra,id,status:id === 'pending'?1:2}),
-    courseCreditNote: c => c.id === 'excluded', normalizeCode: x => x,
+    courseFlags:c=>({countsCredits:c.id!=='excluded'}), normalizeCode: x => x,
     courseIdentity: c => ({code:c.id}), parseRules: () => [],
     Core: {courseResult: () => ({point:0})}}
   const include = loadFunction('assets/core-app.js','withRegisteredGrades',ctx)
@@ -165,7 +165,7 @@ test('S1 protected session at API, RLS and email/password/restore boundaries',()
 })
 test('G1 G2 grades separate earned credit from requirements',()=>{
  const s=source('assets/core-app.js')
- const result=vm.runInNewContext('('+s.slice(s.indexOf('function courseResult('),s.indexOf('\n}',s.indexOf('function courseResult('))+2)+')',{matchGrade:(rules,g)=>rules.find(r=>r.key===g),Retakes:retakeModel()})
+ const result=vm.runInNewContext('('+s.slice(s.indexOf('function courseResult('),s.indexOf('\n}',s.indexOf('function courseResult('))+2)+')',{courseFlags:coreFunction('courseFlags'),matchGrade:(rules,g)=>rules.find(r=>r.key===g),Retakes:retakeModel()})
  const rules=['A','B-','C+','C','D','F','W'].map((key,i)=>({key,point:[4,2.7,2.3,2,1,0,null][i],earnsCredit:i<5}))
  for(const grade of ['F','W','NP','X','','D','C','C+','B-','A','D+','C-','D-']){
   const r=result({grade,status:2,credit:1},rules,{automaticCredit:true,requirement:'≥C'})
@@ -222,4 +222,33 @@ test('offline ownership check for read write delete and denied proof',async()=>{
   assert.equal((await check(req)).status,403)
   verified=true
  }
+})
+
+function coreFunction(name,ctx={}){
+ const s=source('assets/core-app.js'),i=s.indexOf('function '+name+'(')
+ return vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')',ctx)
+}
+test('G3 decimal gaps and point bounds',()=>{
+ const normalize=x=>x.trim().toUpperCase()
+ const parse=coreFunction('parseRules',{normalize}),match=coreFunction('matchGrade',{normalize})
+ assert.equal(match(parse('90-92.9 | 3.7 | 是\n93-100 | 4 | 是'),'92.95')?.point,3.7)
+ assert.throws(()=>parse('A | 5 | 是'))
+})
+test('G3 invalid credits and duplicate codes cannot poison summaries',()=>{
+ const row={code:'ABC 1234',credits:3,point:4,earnsCredit:true}
+ const stats=coreFunction('summarize')([row,{...row,code:'ABC1234'},{point:3}])
+ assert.equal(stats.completed,3)
+ assert.equal(stats.gpa,4)
+ assert.equal(stats.unmatched,1)
+})
+test('G3 conservative repeat and universal course flags',()=>{
+ const model=retakeModel()
+ for(const grade of ['P','W','NP']) assert.equal(model.view({grade:'F',retakes:[{grade,term:'later'}]}).grade,'F')
+ for(const code of ['ENG 1300','ESL 0305','MATH 2400']){
+ const result=coreFunction('courseResult',{Retakes:model,matchGrade:()=>({point:4}),courseFlags:coreFunction('courseFlags')})
+ for(const course of [{code},{courseCode:code},{id:code}]){
+ const r=result({grade:'A',status:2},[],course)
+ assert.equal(r.point,code.startsWith('MATH')?4:null)
+ assert.equal(r.earnsCredit,!code.startsWith('ESL'))
+ }}
 })

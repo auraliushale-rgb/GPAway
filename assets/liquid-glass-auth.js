@@ -3068,6 +3068,7 @@
               }
             }
           }
+          if(skipped.length) window.__gpawayKeepUnmatched?.(rawCourses.filter(item=>skipped.includes(item.code)))
           const imported = matched.length ? (window.__gpawaySyncKeanwise?.(matched, cohort, currentTerm) || 0) : 0;
           let serverSynced = true;
           let revision = null;

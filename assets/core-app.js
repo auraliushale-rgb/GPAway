@@ -300,7 +300,7 @@ const Retakes = (() => {
   const graded = attempt => Boolean(attempt?.grade?.trim())
   function view(record, term) {
     const attempts = history(record)
-    const attempt = term ? attempts.find(item => item.term === term) : attempts.findLast(graded)
+    const attempt = term ? attempts.find(item => item.term === term) : attempts.findLast(item=>graded(item) && !/^(P|W|NP|I)$/i.test(item.grade.trim()))
     if (!attempt) return record
     return { ...record, grade:attempt.grade, credit:attempt.credit, score:attempt.score,
       letterGrade:attempt.letterGrade, gradeMode:attempt.gradeMode, retakeTerm:attempt.term, status: graded(attempt) ? 2 : 1 }
@@ -347,6 +347,12 @@ const Retakes = (() => {
   return {terms, history, latest, graded, view, eligible, options, schedule, save}
 })()
 
+function courseFlags(course) {
+  const code=String(course.courseCode || course.code || course.id || '').replace(/\s/g,'').toUpperCase()
+  if (/^ESL\d/.test(code)) return {countsCredits:false,countsGpa:false}
+  if (code==='ENG1300') return {countsCredits:true,countsGpa:false}
+  return {countsCredits:course.countsCredits!==false,countsGpa:course.countsGpa!==false}
+}
 const Core = (() => {
   const plan = (() => {
     const module = { exports: {} }
@@ -444,7 +450,7 @@ const US = [].concat(...terms.map((rows, index) => rows.map(([code, name, credit
   id: code, code, name, credits, category: category || '', system: 'US',
   plannedElective: category === '通识选修' || category === '自由选修',
   geGroup,
-  countsGpa: code !== 'ENG 1300',
+  ...courseFlags({code}),
   term: index, year: semesters[index].year, semester: semesters[index].season
 }))))
 const China = [].concat(...chinaGroups.map(([category, rows]) => rows.map(([id, name, credits]) => ({
@@ -758,12 +764,11 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
       const slotId = 'major:' + term.index + ':' + index
       const id = fixedCode && !used.has(code) ? code : slotId
       used.add(id)
-      const languageSupport = /^ESL /.test(code)
       const course = {
         id, code: alternatives ? '' : code, alternatives, name, credits, system: 'US',
         category: group || '', geGroup: group && group !== 'elective' ? group : undefined,
         plannedElective: Boolean(group), requirement: requirement || '',
-        countsCredits: !languageSupport, countsGpa: !languageSupport, automaticCredit: true,
+        ...courseFlags({code}), automaticCredit: true,
         term: term.index, year: term.year, semester: term.season
       }
       if (formerEconomics) formerEconomicsIds.set(slotId, course)
@@ -920,7 +925,7 @@ function parseRules(source) {
     const key = normalize(raw)
     if (!key || key.length > 32) fail('请填写 1–32 字符的成绩')
     if (credit !== '是' && credit !== '否') fail('学分列只能填「是」或「否」')
-    if (point !== '-' && (!/^\d+(?:\.\d+)?$/.test(point) || !Number.isFinite(Number(point)))) {
+    if (point !== '-' && (!/^\d+(?:\.\d+)?$/.test(point) || Number(point)>4 || !Number.isFinite(Number(point)))) {
       fail('绩点请填写非负数字，或填 - 排除该成绩')
     }
     const match = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/.exec(key)
@@ -948,10 +953,13 @@ function matchGrade(rules, grade) {
   if (exact) return exact
   if (!/^\d+(?:\.\d+)?$/.test(key)) return null
   const score = Number(key)
-  return rules.find(rule =>
+  const direct=rules.find(rule =>
     (rule.range && score >= rule.range[0] && score <= rule.range[1]) ||
     (rule.upperExclusive !== null && score >= 0 && score < rule.upperExclusive)
-  ) || null
+  )
+  if (direct) return direct
+  return rules.find(r=>r.range && score>r.range[1] && score<Math.ceil(r.range[1]) &&
+    Number.isInteger(r.range[1]+0.1) && rules.some(next=>next.range?.[0]===Math.ceil(r.range[1]))) || null
 }
 
 module.exports = { parseRules, matchGrade }
@@ -1263,6 +1271,7 @@ function recordedScore(record) {
 }
 
 function courseResult(record, rules, course = {}) {
+  course={...course,...courseFlags({...course,courseCode:record.courseCode || course.courseCode})}
   const grade = record.status === 2 ? String(record.grade || '').trim().toUpperCase() : ''
   const rule = grade ? matchGrade(rules, grade) : null
   const order = ['F','D-','D','D+','C-','C','C+','B-','B','B+','A-','A','A+']
@@ -1312,9 +1321,10 @@ function courseViews(data, system) {
     const record = getRecord(data, system, course.id)
     const result = courseResult(record, rules, course)
     const credits = record.courseCredits ?? course.credits
-    return Object.assign({}, course, record, result, {
+    const flags=courseFlags({...course, ...record})
+    return Object.assign({}, course, record, result, flags, {
       credits,
-      countedCredits: course.countsCredits === false ? 0 : credits,
+      countedCredits: flags.countsCredits === false ? 0 : credits,
       statusText: result.needsRetake ? '重修' : record.confirmed ? statuses[record.status] : '待核对',
       pointText: result.point === null ? '—' : result.point.toFixed(2)
     })
@@ -1329,16 +1339,24 @@ function summarize(courses) {
   let weighted = 0
   let gpaCredits = 0
   let unmatched = 0
+  const seen=new Set()
   let plannedTotal = 0
   courses.forEach(course => {
     const credits = course.countedCredits === undefined ? course.credits : course.countedCredits
+    if (![credits,course.credits].every(v=>Number.isFinite(v)&&v>=0)) { unmatched++; return }
+    const code=String(course.courseCode || course.code || '').toUpperCase().replace(/\s/g,'')
+    if (/^[A-Z]+\d{4}[A-Z]?$/.test(code)) {
+      if (seen.has(code)) return
+      seen.add(code)
+    }
     plannedTotal += course.credits
     total += credits
     if (course.earnsCredit) completed += credits
     if (course.requirementMet ?? course.earnsCredit) fulfilled += credits
     if (course.status === 1) inProgress += credits
     for (const part of course.gradeParts || [{ ...course, credits }]) {
-      if (part.point !== null) {
+      if (!Number.isFinite(part.credits) || part.credits<0) { unmatched++; continue }
+      if (Number.isFinite(part.point)) {
         gpaCredits += part.credits
         weighted += part.point * part.credits
       }
@@ -1659,6 +1677,20 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }, undo ? 8000 : 2400)
   }
 
+  function validateCodes(state) {
+    for (const system of ['US','China']) {
+      const codes=new Set()
+      const ids=new Set(Object.keys(state[system].records))
+      if(system==='US') for(const id of Object.values(state.registrations || {}).flat()) ids.add(id)
+      for(const id of ids) {
+        const record=state[system].records[id]
+        const code=courseKey(record?.courseCode || findCourse(system,id,state.major)?.code)
+        if (!/^[A-Z]+\d{4}[A-Z]?$/.test(code)) continue
+        if (codes.has(code)) throw Error('课程编号重复，请核对 '+code)
+        codes.add(code)
+      }
+    }
+  }
   function saveData(next) {
     try {
       Core.save(next, data.majorChange || '')
@@ -1717,25 +1749,29 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if (c.gradeParts) for (const member of electiveMembers(data, c.id)) seen.add(member.id)
     }
     const result = courses.slice()
-    for (const id of Object.values(data.registrations || {}).flat()) {
+    for (const id of new Set([...Object.values(data.registrations || {}).flat(), ...Object.keys(data.US.records || {}).filter(id=>data.US.records[id].standaloneGrade)])) {
       if (seen.has(id)) continue
       seen.add(id)
       const c = registrationCourse(id)
-      if (!c || c.status !== 2 || !(c.credits > 0) || courseCreditNote(c)) continue
-      const code = normalizeCode(courseIdentity(c, c).code)
-      if (/^(ESL|ENG1300$)/.test(code)) continue
-      result.push({ ...c, ...Core.courseResult(c, rules, c) })
+      if (!c || c.status !== 2 || !courseFlags(c).countsCredits) continue
+      const identity=String(c.courseCode || c.code || id).replace(/\s/g,'').toUpperCase()
+      const empty=courses.findIndex(p=>!p.grade && String(p.courseCode || p.code || '').replace(/\s/g,'').toUpperCase()===identity)
+      const extra={...c,...Core.courseResult(c,rules,c)}
+      if(empty>=0) result[empty]=extra
+      else result.push(extra)
     }
     return result
   }
 
   function overviewCard(key, courses, open) {
-    const stats = summarize(courses)
+    const planStats = summarize(courses)
     const title = systems[key] + '课程'
     const isUS = key === 'US'
     const current = Core.currentTermKey(data)
     const currentIds = isUS && current ? registrationData()[current] || [] : []
     const graded = withRegisteredGrades(key, courses)
+    const combined=summarize(graded)
+    const stats={...planStats,completed:combined.completed,unmatched:combined.unmatched}
     // Term GPA uses each attempt from this term, including individual paired electives.
     const termRules = isUS && current ? parseRules(data.US.rules) : []
     const currentCourses = [...new Set(currentIds)].map(id => registrationCourse(id,current))
@@ -1821,6 +1857,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function courseCreditNote(course) {
+    course=courseFlags(course)
     if (course.countsCredits === false) return '不计入学分和绩点'
     return course.countsGpa === false ? '不计入绩点' : ''
   }
@@ -1885,7 +1922,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function retakeOptions(course) {
-    if (!course || !Core.courseResult(course, parseRules(data[course.system].rules), course).needsRetake) return []
+    if (!course || (!/^(W|NP)$/i.test(course.grade || '') && !Core.courseResult(course, parseRules(data[course.system].rules), course).needsRetake)) return []
     const from = course.system === 'China' ? course.retakeTerm : registrationTerm
     return Retakes.options(data, course.id, from, course.system)
   }
@@ -2004,7 +2041,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const stats = summarize(semester)
         const key = 'term-' + term.index
         return `<details class="term" data-group="${key}">
-          <summary><span class="term-label">${term.season}<span class="term-meta">${stats.total} 学分 · 学期绩点 ${stats.gpaText}</span></span><span class="disclosure-control">${disclosureLabel}</span></summary>
+          <summary><span class="term-label">${term.season}<span class="term-meta">${stats.total} 学分 · 计划学期绩点 ${stats.gpaText}</span></span><span class="disclosure-control">${disclosureLabel}</span></summary>
           ${semester.map(course => courseRow(course, true)).join('')}
         </details>`
       }).join('')
@@ -2054,7 +2091,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const forecastGrades = forecasts[system]
     const registrations = system === "US" ? data.registrations || {} : {}
     const rules = parseRules(data[system].rules)
-    const letters = rules.filter(r => !r.range && r.upperExclusive === null && r.point != null)
+    const letters = rules.filter(r => !r.range && r.upperExclusive === null && (r.point != null || ['P','W'].includes(r.key)))
     const courses = withRegisteredGrades(system, courseViews(data, system))
     const covered = new Set(courses.map(c => c.id))
     const terms = new Map()
@@ -2070,8 +2107,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         terms.set(id, registrationTermLabel(retry.term))
         status = retry.term === Core.currentTermKey(data) ? 1 : 3
       }
-      if ((status !== 1 && status !== 3) || courseCreditNote(course) || !(part.credits > 0) ||
-          (system === 'US' && /^(ESL|ENG1300$)/.test(normalizeCode(code)))) return
+      if (status===0) status=3
+      if ((status !== 1 && status !== 3) || courseCreditNote({...course,courseCode:code}) || !(part.credits > 0)) return
       const key = JSON.stringify([data.major,id,code,pending ? retry.term : null])
       rows.push({ part, original:part.point, key, status: status === 1 ? 1 : 0, term: terms.get(id) || term, title, code })
     }
@@ -2103,7 +2140,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         add(c,part,id,c.status,name,code,registrationTermLabel(term))
       }
     }
-    const current = summarize(courses).gpaText
+    const baseStats=summarize(courses)
+    const current = baseStats.gpaText
     const choices = letters.map(r => '<option value="'+escape(r.key)+'">'+escape(r.key)+'</option>').join('')
     const editable = []
     const group = (status,title) => {
@@ -2131,10 +2169,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         r.part.point = selected?.point ?? r.original ?? null
         if (selected) count++
       }
-      const value = summarize(courses).gpaText
+      const estimate=summarize(courses)
+      const value = estimate.gpaText
       displayForecastScore(list.querySelector('.forecast-total output'), value)
       const delta = list.querySelector('.forecast-delta')
-      const diff = Number(value) - Number(current)
+      const diff = estimate.gpa==null || baseStats.gpa==null ? NaN : estimate.gpa-baseStats.gpa
       delta.hidden = !Number.isFinite(diff) || Math.abs(diff) < .005
       delta.textContent = delta.hidden ? '' : '较当前 ' + (diff > 0 ? '+' : '') + diff.toFixed(2)
       list.querySelector('.forecast-base span').textContent = '已预设 '+count+' 门'
@@ -2392,6 +2431,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return
     }
     const majorCourses = new Map(courseViews(data, 'US').map(course => [course.id, course]))
+    const satisfied=new Set()
     const renderMinorCourseRows = (group, rows) => rows.length ? `<div class="registration-list">${rows.map(([code, title, credits, note]) => {
       const major = majorCourses.get(code)
       const course = major || plan.minorCourses.get(code) || { id: code, code, system: 'US' }
@@ -2399,6 +2439,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const displayedCredits = course.fixedCredits ? course.credits : record.courseCredits ?? credits ?? course.credits
       const badge = statusClass(record.status)
       const outcome = Core.courseResult(record,parseRules(data.US.rules),{...course,minimum:minor.minimum})
+      if (outcome.requirementMet) satisfied.add(courseKey(record.courseCode || code))
       const statusText = outcome.needsRetake ? '重修' : record.status === 2 && !outcome.requirementMet ? '未满足' : Core.statuses[record.status]
       return `<div class="course-button minor-course">
         <div>${courseSummary({ ...course, ...record, name: title, credits: displayedCredits })}
@@ -2455,7 +2496,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     container.innerHTML = `
       <section class="card registration-header minor-overview">
         <div class="minor-credit-heading">
-          <div class="minor-credit-title"><h3>学分要求</h3><strong>${escape(minor.credits || '总学分未注明')}</strong></div>
+          <div class="minor-credit-title"><h3>学分要求</h3><strong>${escape(minor.credits || '总学分未注明')} · 已达最低成绩要求 ${satisfied.size} 门</strong></div>
           <a href="./docs/${escape(minor.document)}" download="${escape(minor.document)}" target="_blank" rel="noopener" class="doc-download-pill">下载官方PDF</a>
         </div>
         ${minor.minimum ? `<p class="course-meta minor-credit-note">最低成绩要求 ${escape(minor.minimum)}${minor.letterGrade ? '（等级制）' : ''}</p>` : ''}
@@ -2502,7 +2543,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const rows = ids.map(id => registrationCourse(id, registrationTerm)).filter(Boolean)
     const season = registrationTerm.split('-')[1]
     const cap = termCaps[season]
-    const credits = rows.reduce((total, course) => total + (course.credits ?? 0), 0)
+    const credits = rows.reduce((total, course) => total + (courseFlags(course).countsCredits && Number.isFinite(course.credits) ? course.credits : 0), 0)
     const extraFee = Math.max(0, credits - cap) * 2030
     list.innerHTML = `
       <section class="card registration-panel">
@@ -2952,7 +2993,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           }
           next.US.records[id] = {
             ...getRecord(next, 'US', id), courseCode: choice.code, courseName: choice.title,
-            ...(plan.minorCourses.get(id)?.minorElective ? { courseCredits: choice.credits } : {})
+            ...(Number.isFinite(choice.credits) ? { courseCredits: choice.credits } : {})
           }
         }
         const termIds = next.registrations[term] ||= []
@@ -3258,7 +3299,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const record = courseDraft()
     $('edit-status').value = Core.statuses[record.status]
     const rule = Core.matchGrade(parseRules(data[activeCourse.system].rules), record.grade)
-    const point = rule?.point
+    const point = courseCreditNote({...activeCourse,...record}) ? null : rule?.point
     $('edit-gpa').textContent = point == null ? '—' : point.toFixed(2)
   }
 
@@ -3398,6 +3439,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       message('edit-error','形势与政策需完成 12 次、累计 1350 分钟')
       return
     }
+    if (record.gradeMode==='score' && record.score!=='' && record.score!=null && !record.grade) return message('edit-error','当前规则无法换算此分数，请补充规则或选择字母成绩')
+    if (activeCourse.system==='China' && record.grade) record.status=2
     if (record.status === 3) record.status = 1
     if (record.retakeTerm && !courseCreditNote(activeCourse) && record.grade && Core.matchGrade(parseRules(data[activeCourse.system].rules), record.grade)?.point == null) {
       message('edit-error','请选择可计入绩点的重修成绩，或留空以保留原绩点')
@@ -3415,6 +3458,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     try {
       updateData(next => {
         Retakes.save(next,id,editTerm,record,key)
+        validateCodes(next)
       })
     } catch (error) {
       message('edit-error', error.message)
@@ -3516,7 +3560,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if ((backup.major || 'finance') !== (data.major || 'finance')) {
         throw new Error('备份所属专业与当前专业不同。请先在设置中验证密码并切换专业。')
       }
-      pendingImport = { ...backup, major: data.major, majorChange: data.majorChange }
+      const candidate={ ...backup, major:data.major,majorChange:data.majorChange }
+      validateCodes(candidate)
+      pendingImport=candidate
       const count = Object.keys(pendingImport.US.records).length + Object.keys(pendingImport.China.records).length
       message('import-error', '')
       message('import-preview', `已读取 ${count} 条课程记录。确认恢复后将替换当前记录和设置。`)
@@ -3613,7 +3659,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const originalMajor = data.major || 'finance'
     const registrations = registrationData()
     const courseIds = new Map()
-    for (const id of new Set(Object.values(registrations).flat())) {
+    for (const id of new Set([...Object.values(registrations).flat(),...Object.keys(data.US.records || {}).filter(id=>data.US.records[id].standaloneGrade)])) {
       const original = Core.findCourse('US', id, originalMajor)
       const replacement = Core.findCourse('US', id, major)
       // Generic elective IDs can point to different slots in different plans.
@@ -3627,9 +3673,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       .map(([id, retainedId]) => [retainedId, next.US.records[id]]))
     next.major = major
     next.majorChange = crypto.randomUUID()
-    next.US = { records, rules: Core.referenceRules.US }
+    next.US = { records, rules: data.US.rules }
     next.registrations = Object.fromEntries(Object.entries(registrations)
       .map(([term, ids]) => [term, ids.map(id => courseIds.get(id))]))
+    validateCodes(next)
     const result = await window.__gpawayCloud.commitMajorChange(next, code)
     if (result === 'suspended') return result
     saveData(next)
@@ -3690,7 +3737,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         return { system: 'US', id, code: mc.code || norm, name: mc.name, credits: mc.credits, minor: true }
       }
     }
-    return null
+    const extra=findCourse('US',norm)
+    return extra ? {system:'US',id:extra.id,code:norm,name:extra.name,credits:extra.credits} : null
   }
   window.__gpawayChinaLookup = (rawName, usedIds = new Set()) => {
     const t = String(rawName || '').trim()
@@ -3784,10 +3832,19 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     render()
     return true
   }
+  window.__gpawayKeepUnmatched = rows => {
+    const owner=window.__gpawayActiveAccount?.keyId
+    if(!owner || !rows.length) return
+    const key='gpaway.unmatched:'+owner
+    const saved=JSON.parse(localStorage.getItem(key)||'[]')
+    localStorage.setItem(key,JSON.stringify([...new Map([...saved,...rows].map(row=>[JSON.stringify(row),row])).values()]))
+    alert('以下课程未自动写入，已暂存至本机，请在退出前核对并手动录入。\n'+rows.map(r=>[r.code,r.term,r.grade].filter(Boolean).join(' ')).join('\n'))
+  }
   window.__gpawaySyncKeanwise = (items, cohortYear = null, detectedCurrentTerm = null) => {
     if (!Array.isArray(items) || !items.length) return 0
     if (!data.registrations || typeof data.registrations !== 'object') data.registrations = {}
 
+    const deferred=[]
     const parsedTerms = items.map(it => parseKeanwiseTerm(it.term))
     const validAcadYears = parsedTerms.filter(Boolean).map(t => t.acadYear)
     if (typeof cohortYear === 'number' && Number.isFinite(cohortYear) && cohortYear >= 2018 && cohortYear <= 2035) {
@@ -3815,9 +3872,21 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const hit = item.system === 'China' && item.id
         ? { system: 'China', id: item.id, code: item.code, name: item.name }
         : window.__gpawayCatalogLookup(item.code)
-      if (!hit) continue
+      if (!hit) { deferred.push(item); continue }
 
       const rec = Core.getRecord(data, hit.system, hit.id, 'original')
+      if (rec.retakes?.length) {
+        const pt=parsedTerms[i]
+        const key=pt && Number.isFinite(data.enrollmentYear) ? (pt.acadYear-data.enrollmentYear)+'-'+pt.season : ''
+        const rule=Core.matchGrade(parseRules(data[hit.system].rules),String(item.grade || ''))
+        if(!rec.retakes.some(r=>r.term===key) || rule?.point==null) {
+          deferred.push(item)
+          continue
+        }
+        Retakes.save(data,hit.id,key,{grade:String(item.grade).toUpperCase(),credit:0,gradeMode:'letter'},hit.system)
+        count++
+        continue
+      }
       rec.confirmed = true
       const cleanGrade = String(item.grade || '').trim()
       const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')
@@ -3882,6 +3951,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if (!data.currentTerm) data.currentTerm = latestTermKey
       registrationTerm = latestTermKey
     }
+    if(deferred.length) window.__gpawayKeepUnmatched(deferred)
     saveData(data)
     render()
     return count
