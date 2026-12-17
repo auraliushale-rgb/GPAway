@@ -427,3 +427,11 @@ test('TOTP challenge opens on restore, denied proof blocks attach, verified sess
  assert.equal(opened,1)
  assert.ok(!s.includes('verifyMicrosoftLogin'))
 })
+
+test('Admin setup fails on unavailable credentials and dashboard limits database results',async()=>{
+ const s=source('api/admin.js')
+ const i=s.indexOf('async function getPrimaryAdmin')
+ const get=vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')',{supabaseRest:async()=>({ok:false})})
+ await assert.rejects(get({}))
+ assert.ok(s.includes('per_page=25') && s.includes('limit=26&offset='))
+})

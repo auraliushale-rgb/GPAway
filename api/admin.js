@@ -264,36 +264,15 @@ function formatSuspensionReasonLabel(raw) {
 }
 
 /** 逐页读取 Supabase Auth 用户，供后台列表使用。 */
-async function listAllAuthUsers(env) {
-  const byId = new Map();
-  for (let page = 1; page <= 5; page++) {
-    const res = await fetch(new URL(`/auth/v1/admin/users?page=${page}&per_page=200`, env.url), {
-      headers: {
-        apikey: env.serviceKey,
-        Authorization: 'Bearer ' + env.serviceKey
-      },
-      signal: AbortSignal.timeout(10000)
-    });
-    if (!res.ok) break;
-    const data = await res.json();
-    const batch = Array.isArray(data?.users) ? data.users : (Array.isArray(data) ? data : []);
-    for (const u of batch) {
-      if (!u?.id || u.deleted_at) continue;
-      if (!u.email_confirmed_at && !u.last_sign_in_at) continue;
-      byId.set(u.id, u);
-    }
-    if (batch.length < 200) break;
-  }
-
-  const byEmail = new Map();
-  const sorted = Array.from(byId.values()).sort(
-    (a, b) => new Date(b.last_sign_in_at || b.created_at || 0).getTime() - new Date(a.last_sign_in_at || a.created_at || 0).getTime()
-  );
-  for (const u of sorted) {
-    const emailKey = String(u.email || '').trim().toLowerCase() || u.id;
-    if (!byEmail.has(emailKey)) byEmail.set(emailKey, u);
-  }
-  return Array.from(byEmail.values());
+async function listAuthPage(env,page) {
+  const res=await fetch(new URL('/auth/v1/admin/users?page='+(page+1)+'&per_page=25',env.url),{
+    headers:{apikey:env.serviceKey,Authorization:'Bearer '+env.serviceKey},
+    signal:AbortSignal.timeout(10000)
+  })
+  if(!res.ok) throw Error('Account list unavailable')
+  const data=await res.json()
+  const rows=Array.isArray(data)?data:data.users
+  return {more:rows.length===25,users:rows.filter(u=>u?.id&&!u.deleted_at&&(u.email_confirmed_at||u.last_sign_in_at))}
 }
 
 /** 核对并消耗添加管理员验证器的邮箱验证码。 */
@@ -330,7 +309,10 @@ async function verifyAdminEmailCode(env, code, bfKey, bfRow) {
 /** 读取最早创建的管理员记录作为主管理员。 */
 async function getPrimaryAdmin(env) {
   const res = await supabaseRest(env, '/rest/v1/gpaway_admins?order=created_at.asc&limit=1');
-  return res.ok ? (await res.json())?.[0] || null : null;
+  if (!res.ok) throw Error('Administrator lookup failed')
+  const rows = await res.json()
+  if (!Array.isArray(rows) || (rows[0]?.totp_enabled && !getAdminTotpEntries(rows[0]).length)) throw Error('Invalid administrator configuration')
+  return rows[0] || null
 }
 
 /** 处理管理员登录和鉴权后的账号、申诉、邮件与导出操作。 */
@@ -353,8 +335,9 @@ module.exports = async function adminHandler(request, response) {
   const clientIp = getClientIp(request);
 
   try {
+    let checkedAdmin
     if (request.method === 'POST' && ['request-setup-code','init-totp','confirm-totp','login-totp'].includes(action)) {
-      const admin = await getPrimaryAdmin(env)
+      const admin = checkedAdmin = await getPrimaryAdmin(env)
       if (action !== 'login-totp' && getAdminTotpEntries(admin).length) {
         const current = await getAdminSession(env,request)
         if (!current || current.admin_id !== admin.id || Date.parse(current.created_at)<Date.now()-300000)
@@ -365,7 +348,7 @@ module.exports = async function adminHandler(request, response) {
     }
     // Public auth status check (never leaks secret or email)
     if (request.method === 'GET' && action === 'auth-status') {
-      const admin = await getPrimaryAdmin(env);
+      const admin = checkedAdmin || await getPrimaryAdmin(env);
       const entries = getAdminTotpEntries(admin);
       return response.json({
         ok: true,
@@ -375,7 +358,7 @@ module.exports = async function adminHandler(request, response) {
 
     // Authorized email code — ONLY for adding a new TOTP authenticator (cannot log in directly)
     if (request.method === 'POST' && action === 'request-setup-code') {
-      const admin = await getPrimaryAdmin(env);
+      const admin = checkedAdmin || await getPrimaryAdmin(env);
       if (!admin) return response.status(404).json({ error: '未找到管理员账号。' });
       const bfKey = `setup:${clientIp}`;
       const bf = await checkBruteForce(env, bfKey);
@@ -386,7 +369,8 @@ module.exports = async function adminHandler(request, response) {
         env,
         `/rest/v1/gpaway_admin_setup_codes?approver_email=eq.${encodeURIComponent(ADMIN_APPROVER_EMAIL)}&order=issued_at.desc&limit=1`
       );
-      const latest = latestRes.ok ? (await latestRes.json())?.[0] : null;
+      if (!latestRes.ok) throw Error('Setup lookup failed')
+      const latest = (await latestRes.json())?.[0];
       if (latest && Date.now() - new Date(latest.issued_at).getTime() < 60_000) {
         return response.status(429).json({ error: '验证码已发送，请 60 秒后再重新获取。' });
       }
@@ -415,7 +399,7 @@ module.exports = async function adminHandler(request, response) {
 
     // Step 1 of adding a TOTP authenticator: verify email code & stage pending secret
     if (request.method === 'POST' && action === 'init-totp') {
-      const admin = await getPrimaryAdmin(env);
+      const admin = checkedAdmin || await getPrimaryAdmin(env);
       if (!admin) return response.status(404).json({ error: '未找到管理员账号。' });
       const bfKey = `init-totp:${clientIp}`;
       const bf = await checkBruteForce(env, bfKey);
@@ -428,11 +412,11 @@ module.exports = async function adminHandler(request, response) {
 
       const secret = generateTotpSecret();
       const encryptedSecret = encryptTotpSecret(secret);
-      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}`, {
-        method: 'PATCH',
+      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}&auth_revision=eq.${admin.auth_revision}`, {
+        method:'PATCH',headers:{Prefer:'return=representation'},
         body: { totp_pending_secret: encryptedSecret, totp_pending_expires_at:new Date(Date.now()+900000).toISOString() }
       });
-      if (!patchRes.ok) throw new Error('TOTP pending secret save failed');
+      if (!patchRes.ok || !(await patchRes.json()).length) throw new Error('TOTP pending secret save failed');
 
       const otpauthUri = buildOtpAuthUri({
         issuer: 'GPAway Admin',
@@ -458,7 +442,7 @@ module.exports = async function adminHandler(request, response) {
 
     // Step 2 of adding a TOTP authenticator: confirm 6-digit code & APPEND to existing authenticators (all coexist)
     if (request.method === 'POST' && action === 'confirm-totp') {
-      const admin = await getPrimaryAdmin(env);
+      const admin = checkedAdmin || await getPrimaryAdmin(env);
       const candidateEncrypted = Date.parse(admin?.totp_pending_expires_at)>Date.now() ? admin.totp_pending_secret : null;
       if (!admin || !candidateEncrypted) {
         return response.status(403).json({ error: '请先通过邮箱验证生成新的绑定二维码。' });
@@ -490,7 +474,7 @@ module.exports = async function adminHandler(request, response) {
       }
 
       const patchRes = await supabaseRest(env, '/rest/v1/gpaway_admins?id=eq.' + encodeURIComponent(admin.id) +
-        '&totp_pending_expires_at=eq.' + encodeURIComponent(admin.totp_pending_expires_at), {
+        '&auth_revision=eq.'+admin.auth_revision+'&totp_pending_expires_at=eq.' + encodeURIComponent(admin.totp_pending_expires_at), {
         method:'PATCH',headers:{Prefer:'return=representation'},
         body: {
           totp_pending_expires_at:null,
@@ -517,7 +501,7 @@ module.exports = async function adminHandler(request, response) {
       if (bf.blocked) {
         return response.status(429).json({ error: `验证失败次数过多，已触发安全锁定，请 ${bf.minutes} 分钟后再试。` });
       }
-      const admin = await getPrimaryAdmin(env);
+      const admin = checkedAdmin || await getPrimaryAdmin(env);
       const entries = getAdminTotpEntries(admin);
       if (!admin || !admin.totp_enabled || !entries.length) {
         return response.status(403).json({ error: '尚未完成动态验证器绑定。' });
@@ -813,13 +797,13 @@ module.exports = async function adminHandler(request, response) {
 
     if (request.method === 'GET' && action === 'dashboard') {
       const page=Math.max(0,parseInt(request.query.page,10)||0);
-      const paginate=rows=>rows.slice(page*25,page*25+25);
-      const [appealsRes, exportsRes, activityRes, activeSuspRes, authUsers, inboxList, repliesRes, hiddenInboxRes] = await Promise.all([
-        supabaseRest(env, '/rest/v1/gpaway_appeals?order=created_at.desc&limit=100'),
-        supabaseRest(env, '/rest/v1/gpaway_export_requests?select=id,user_id,email,status,error_message,handled_status,handled_by,handled_at,handled_note,created_at,completed_at,expires_at&order=created_at.desc&limit=100'),
+      const range='order=created_at.desc,id.desc&limit=26&offset='+page*25;
+      const [appealsRes, exportsRes, activityRes, activeSuspRes, authPage, inboxList, repliesRes, hiddenInboxRes] = await Promise.all([
+        supabaseRest(env, '/rest/v1/gpaway_appeals?'+range),
+        supabaseRest(env, '/rest/v1/gpaway_export_requests?select=id,user_id,email,status,error_message,handled_status,handled_by,handled_at,handled_note,created_at,completed_at,expires_at&'+range),
         supabaseRest(env, '/rest/v1/gpaway_major_change_activity?limit=200'),
         supabaseRest(env, '/rest/v1/gpaway_account_suspensions?released_at=is.null&order=suspended_at.desc&limit=500'),
-        listAllAuthUsers(env),
+        listAuthPage(env,page),
         fetchResendReceivedList().catch(() => []),
         supabaseRest(env, '/rest/v1/gpaway_inbox_replies?select=received_email_id,created_at&order=created_at.desc&limit=500'),
         supabaseRest(env, '/rest/v1/gpaway_hidden_inbox_emails?select=received_email_id&limit=1000')
@@ -843,7 +827,7 @@ module.exports = async function adminHandler(request, response) {
         if (!suspByUser.has(s.user_id)) suspByUser.set(s.user_id, s);
       }
 
-      const users = authUsers
+      const users = authPage.users
         .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
         .map(u => {
           const susp = suspByUser.get(u.id) || null;
@@ -868,9 +852,9 @@ module.exports = async function adminHandler(request, response) {
       return response.json({
         ok: true,
         admin: { username: session.username },
-        page, hasMore:[users,inbox,appeals,exportsList].some(rows=>rows.length>(page+1)*25),
-        users:paginate(users), inbox:paginate(inbox),
-        appeals: paginate(appeals).map(a => {
+        page, hasMore:authPage.more || inbox.length>(page+1)*25 || appeals.length>25 || exportsList.length>25,
+        users, inbox:inbox.slice(page*25,page*25+25),
+        appeals: appeals.slice(0,25).map(a => {
           const act = activityByUser.get(a.user_id);
           return {
             id: a.id,
@@ -898,7 +882,7 @@ module.exports = async function adminHandler(request, response) {
               : null
           };
         }),
-        exports: paginate(exportsList).map(e => ({
+        exports: exportsList.slice(0,25).map(e => ({
           id: e.id,
           userId: e.user_id,
           email: e.email,
