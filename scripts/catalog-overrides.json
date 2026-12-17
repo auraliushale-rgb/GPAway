@@ -1,0 +1,1061 @@
+{
+  "refs": [
+    "ACCT 2200",
+    "ACCT 2210",
+    "ACCT 3210",
+    "ACCT 3220",
+    "ACCT 3230",
+    "ACCT 3231",
+    "ACCT 3240",
+    "ACCT 4210",
+    "ACCT 4245",
+    "ACCT 4990",
+    "ACCT 4998",
+    "AD 4121",
+    "AH 1700",
+    "AH 1701",
+    "AH 3740",
+    "ARCH 1000",
+    "ARCH 1101",
+    "ARCH 1102",
+    "ARCH 1201",
+    "ARCH 1301",
+    "ARCH 1302",
+    "ARCH 1601",
+    "ARCH 1602",
+    "ARCH 2103",
+    "ARCH 2104",
+    "ARCH 2203",
+    "ARCH 2204",
+    "ARCH 2303",
+    "ARCH 2304",
+    "ARCH 2603",
+    "ARCH 3105",
+    "ARCH 3106",
+    "ARCH 3205",
+    "ARCH 3206",
+    "ARCH 3401",
+    "ARCH 4107",
+    "ARCH 4108",
+    "ARCH 4207",
+    "ARCH 4208",
+    "ARCH 4402",
+    "ARCH 4403",
+    "BCHM 4115",
+    "BCHM 4115L",
+    "BIO 1000",
+    "BIO 1300",
+    "BIO 1400",
+    "BIO 2910",
+    "BIO 3315",
+    "BIO 3315L",
+    "BIO 3709",
+    "BIO 4316",
+    "BIO 4316L",
+    "BIO 4970",
+    "BLAW 2051",
+    "CHEM 1083",
+    "CHEM 1084",
+    "CHEM 2283",
+    "CHEM 2491",
+    "CHEM 2581",
+    "CHEM 2581L",
+    "CHEM 2582",
+    "CHEM 2582L",
+    "CHEM 3284",
+    "CHEM 3381",
+    "CHEM 3382",
+    "CHEM 3383",
+    "CHEM 3384",
+    "CHEM 4182",
+    "CHEM 4481",
+    "CHEM 4483",
+    "CHEM 4908",
+    "COMM 1402",
+    "COMM 2403",
+    "COMM 2425",
+    "COMM 2503",
+    "COMM 2920",
+    "COMM 3510",
+    "COMM 3530",
+    "COMM 3590",
+    "COMM 3660",
+    "COMM 3720",
+    "COMM 3820",
+    "COMM 3960",
+    "COMM 4620",
+    "COMM 4630",
+    "COMM 4962",
+    "CPS 1032",
+    "CPS 1231",
+    "CPS 2231",
+    "CPS 2232",
+    "CPS 2390",
+    "CPS 3250",
+    "CPS 3440",
+    "CPS 3962",
+    "CPS 4150",
+    "CPS 4222",
+    "CPS 4951",
+    "DSN 1100",
+    "DSN 1101",
+    "DSN 1102",
+    "DSN 1103",
+    "DSN 1104",
+    "DSN 1200",
+    "DSN 1300",
+    "DSN 2200",
+    "DSN 4000",
+    "DSN 4006",
+    "DSN 4007",
+    "ECON 1020",
+    "ECON 1021",
+    "ECON 3000",
+    "ECON 3020",
+    "ECON 3021",
+    "ECON 3200",
+    "ECON 3400",
+    "ECON 4200",
+    "ECON 4998",
+    "ENG 1030",
+    "ENG 1300",
+    "ENG 1430",
+    "ENG 2021",
+    "ENG 2101",
+    "ENG 2403",
+    "ENG 3021",
+    "ENG 3029",
+    "ENG 3080",
+    "ENG 3090",
+    "ENG 3091",
+    "ENG 3101",
+    "ENG 4817",
+    "ENV 1100",
+    "ENV 2100",
+    "ENV 3051",
+    "ENV 3100",
+    "ES 1101",
+    "ES 1200",
+    "ES 1300",
+    "ES 2101",
+    "ES 2400",
+    "ES 3101",
+    "ESL 0303",
+    "ESL 0305",
+    "ESL 0403",
+    "ESL 0405",
+    "FA 2277",
+    "FA 2288",
+    "FIN 3310",
+    "FIN 3311",
+    "FIN 3320",
+    "FIN 3345",
+    "FIN 3350",
+    "FIN 3380",
+    "FIN 4300",
+    "FIN 4310",
+    "FIN 4998",
+    "GBUS 4320",
+    "GBUS 4330",
+    "GBUS 4998",
+    "GD 1000",
+    "GD 1050",
+    "GD 2005",
+    "GD 2010",
+    "GD 3010",
+    "GD 3014",
+    "GD 3015",
+    "GD 3030",
+    "GD 3050",
+    "GD 3100",
+    "GD 3220",
+    "GD 3224",
+    "GD 3320",
+    "GD 3321",
+    "GD 4007",
+    "GD 4099",
+    "GD 4101",
+    "GD 4225",
+    "GD 4300",
+    "GD 4310",
+    "GD 4321",
+    "GE 1000",
+    "GE 2021",
+    "GE 2023",
+    "GE 2024",
+    "GE 2025",
+    "HIST 1062",
+    "ID 1350",
+    "ID 2415",
+    "IND 1300",
+    "IND 1308",
+    "IND 1310",
+    "IND 2300",
+    "IND 2301",
+    "IND 2302",
+    "IND 2303",
+    "IND 2308",
+    "IND 2330",
+    "IND 2350",
+    "IND 3308",
+    "IND 3330",
+    "IND 4308",
+    "IND 4310",
+    "INTD 1102",
+    "INTD 1103",
+    "INTD 1105",
+    "INTD 1106",
+    "INTD 2101",
+    "INTD 2110",
+    "INTD 2111",
+    "INTD 2131",
+    "INTD 2132",
+    "INTD 2134",
+    "INTD 2201",
+    "INTD 2301",
+    "INTD 2500",
+    "INTD 3100",
+    "INTD 3110",
+    "INTD 3111",
+    "INTD 3131",
+    "INTD 3134",
+    "INTD 3136",
+    "INTD 3150",
+    "INTD 4110",
+    "INTD 4111",
+    "INTD 4113",
+    "INTD 4122",
+    "INTD 4140",
+    "MATH 1016",
+    "MATH 2110",
+    "MATH 2400",
+    "MATH 2415",
+    "MATH 2416",
+    "MATH 2526",
+    "MATH 2995",
+    "MATH 3415",
+    "MATH 3544",
+    "MATH 3700",
+    "MATH 3710",
+    "MATH 3802",
+    "MATH 4710",
+    "MATH 4720",
+    "MATH 4890",
+    "MGS 2030",
+    "MGS 2150",
+    "MGS 3001",
+    "MGS 3013",
+    "MGS 3025",
+    "MGS 3030",
+    "MGS 3032",
+    "MGS 3035",
+    "MGS 3040",
+    "MGS 3041",
+    "MGS 3050",
+    "MGS 3100",
+    "MGS 3101",
+    "MGS 3150",
+    "MGS 3360",
+    "MGS 3501",
+    "MGS 3520",
+    "MGS 3701",
+    "MGS 4701",
+    "MGS 4998",
+    "MGS 4999",
+    "MKT 2500",
+    "MKT 3490",
+    "MKT 3510",
+    "MKT 3550",
+    "MKT 3650",
+    "MKT 3720",
+    "MKT 4220",
+    "MKT 4300",
+    "MKT 4500",
+    "MKT 4998",
+    "PHY 2091",
+    "PHYS 2091",
+    "PHYS 2092",
+    "PHYS 2095",
+    "PHYS 2196",
+    "PHYS 2197",
+    "PSY 1000",
+    "PSY 2000",
+    "PSY 3200",
+    "PSY 4200",
+    "PSY 4230",
+    "PSY 4940",
+    "SUST 1000",
+    "SUST 4300",
+    "TECH 2920"
+  ],
+  "over": {
+    "ACCT 3210": {
+      "2": "Intermediate Accounting I"
+    },
+    "ACCT 3220": {
+      "2": "Intermediate Accounting II"
+    },
+    "ACCT 3230": {
+      "2": "Federal Income Tax I"
+    },
+    "ACCT 3231": {
+      "2": "Federal Income Tax II"
+    },
+    "ACCT 4245": {
+      "0": "会计信息系统",
+      "2": "Accounting Information System （blan ket waiver of ACCT2232"
+    },
+    "ACCT 4990": {
+      "2": "Auditing"
+    },
+    "ACCT 4998": {
+      "2": "Senior Thesis (Major Elective)"
+    },
+    "AD 4121": {
+      "0": "推广设计",
+      "1": 3,
+      "2": "Promotional Design"
+    },
+    "AH 1700": {
+      "2": "Art History: Middle Ages Humanities"
+    },
+    "AH 1701": {
+      "2": "Art History: Renaissance to Modern or"
+    },
+    "AH 3740": {
+      "0": "现代艺术史",
+      "2": "Art History - Modern Art"
+    },
+    "ARCH 1000": {
+      "2": "Intro to Architecture"
+    },
+    "ARCH 1101": {
+      "2": "Studio 1:Urbanism and Architecture"
+    },
+    "ARCH 1102": {
+      "2": "Studio 2:Construction and Architecture"
+    },
+    "ARCH 1201": {
+      "2": "Architectural History"
+    },
+    "ARCH 1301": {
+      "2": "Representation 1:Hand Skills"
+    },
+    "ARCH 1302": {
+      "2": "Representation 2:Hand Skills"
+    },
+    "ARCH 1601": {
+      "2": "Elements and Principles 1:Urban Design"
+    },
+    "ARCH 1602": {
+      "2": "Elements and Principles 2: Formal"
+    },
+    "ARCH 2103": {
+      "0": "景观设计",
+      "2": "Studio 3:Landscape"
+    },
+    "ARCH 2104": {
+      "2": "Studio 4:Urban Building"
+    },
+    "ARCH 2203": {
+      "2": "History 3: 20 and 21 c. Architecture"
+    },
+    "ARCH 2204": {
+      "2": "History 4:Classical and Rational"
+    },
+    "ARCH 2303": {
+      "2": "Representation 3:Hand and Digital"
+    },
+    "ARCH 2304": {
+      "2": "Representation 4:Hand and"
+    },
+    "ARCH 2603": {
+      "2": "Ecology, the Environment, and the"
+    },
+    "ARCH 3105": {
+      "0": "综合项目 I",
+      "2": "Studio 5:Complex Program I"
+    },
+    "ARCH 3106": {
+      "0": "建筑游学",
+      "2": "Studio 6:Travel: Rome and Union"
+    },
+    "ARCH 3205": {
+      "2": "History 5: Classical and Rational"
+    },
+    "ARCH 3206": {
+      "2": "History 6: Renaissance and Baroque"
+    },
+    "ARCH 3401": {
+      "0": "结构 I",
+      "2": "Structures 1"
+    },
+    "ARCH 4107": {
+      "0": "城市设计、规划与住房",
+      "2": "Studio 7:Urban Design, Planning,"
+    },
+    "ARCH 4108": {
+      "2": "Studio 8:Optional Studio: Individual"
+    },
+    "ARCH 4207": {
+      "2": "History 7: Urban and Landscape Forms"
+    },
+    "ARCH 4208": {
+      "2": "History 8: History/Theory Seminar"
+    },
+    "ARCH 4402": {
+      "0": "结构 II",
+      "2": "Structures 2"
+    },
+    "ARCH 4403": {
+      "0": "建筑系统",
+      "2": "Building Systems 1"
+    },
+    "BCHM 4115": {
+      "2": "Biochemistry Lecture"
+    },
+    "BCHM 4115L": {
+      "2": "Biochemistry Lab"
+    },
+    "BIO 1000": {
+      "0": "生物学原理（实验科学）",
+      "2": ""
+    },
+    "BIO 1400": {
+      "0": "普通生物学 II：进化、生物多样性与生态学"
+    },
+    "BIO 2910": {
+      "2": "Essentials of Bioformatics"
+    },
+    "BIO 3315": {
+      "0": "微生物学",
+      "2": "Microbiology Lecture"
+    },
+    "BIO 3315L": {
+      "0": "微生物学实验",
+      "2": "Microbiology Lab"
+    },
+    "BIO 3709": {
+      "2": "Principles of Genetics"
+    },
+    "BIO 4316": {
+      "2": "Immunology Lecture"
+    },
+    "BIO 4316L": {
+      "2": "Immunology Lab"
+    },
+    "BIO 4970": {
+      "2": "Seminar in Integrative Biology"
+    },
+    "CHEM 1083": {
+      "0": "普通化学 I"
+    },
+    "CHEM 1084": {
+      "0": "普通化学 II"
+    },
+    "CHEM 2581": {
+      "0": "有机化学 I（讲授）",
+      "2": "Organic Chemistry I Lecture"
+    },
+    "CHEM 2581L": {
+      "2": "Organic Chemistry Lab"
+    },
+    "CHEM 2582": {
+      "2": "Organic Chemistry II Lecture"
+    },
+    "CHEM 2582L": {
+      "2": "Organic Chemistry II Lab"
+    },
+    "CHEM 3284": {
+      "0": "仪器分析",
+      "2": "Instrumental Method of Analysis"
+    },
+    "CHEM 3383": {
+      "2": "Physical Chem Lab and Rec I"
+    },
+    "CHEM 3384": {
+      "2": "Physical Chem Lab & Rec II"
+    },
+    "CHEM 4182": {
+      "0": "高级有机化学制备"
+    },
+    "CHEM 4481": {
+      "2": "Advanced Inorganic Chem"
+    },
+    "CHEM 4483": {
+      "2": "Inorganic Chemistry Lab (3000/4000)"
+    },
+    "CHEM 4908": {
+      "0": "化学研讨课"
+    },
+    "COMM 1402": {
+      "0": "口语交流",
+      "2": "Speech and Communication"
+    },
+    "COMM 2403": {
+      "2": "Digital Video Production or COMM 3533 Social Media"
+    },
+    "COMM 2425": {
+      "0": "人际传播",
+      "2": "Lower Free Elective*:  Interpersonal Comm"
+    },
+    "COMM 2503": {
+      "1": null
+    },
+    "COMM 2920": {
+      "0": "新闻学导论",
+      "2": "Lower Free Elective*:  Intro to Journalism"
+    },
+    "COMM 3510": {
+      "0": "说服传播",
+      "2": "Upper Free Elective*:  Persuasion"
+    },
+    "COMM 3530": {
+      "1": null,
+      "2": "Communication Across Cultures"
+    },
+    "COMM 3590": {
+      "2": "Bus & Professional Communication"
+    },
+    "COMM 3660": {
+      "0": "公共关系导论",
+      "2": "Intro to Public Relations"
+    },
+    "COMM 3720": {
+      "0": "传播与媒体理论",
+      "2": "Comm & Media Theory"
+    },
+    "COMM 3820": {
+      "0": "新闻素养",
+      "1": 3,
+      "2": "News Literacy or COMM 4660 Crisis Comm"
+    },
+    "COMM 4962": {
+      "0": "高年级研究研讨",
+      "2": "Senior Research Seminar"
+    },
+    "CPS 1231": {
+      "2": "Fundamentals of Computer Science"
+    },
+    "CPS 2231": {
+      "0": "计算机编程"
+    },
+    "CPS 2390": {
+      "0": "计算机组成与体系结构",
+      "2": "Computer Organization and Architecture"
+    },
+    "CPS 3962": {
+      "0": "面向对象分析与设计",
+      "2": "Object Oriented Analysis and Design"
+    },
+    "CPS 4150": {
+      "1": 4
+    },
+    "CPS 4951": {
+      "2": "Senior Capstone"
+    },
+    "DSN 1100": {
+      "0": "设计与视觉文化导论",
+      "2": "Intro to Design & Vis Culture Design Foundation"
+    },
+    "DSN 1101": {
+      "2": "Visual Form I Design Foundation"
+    },
+    "DSN 1103": {
+      "0": "视觉技法 I",
+      "2": "Visual Techniques I Design Foundation"
+    },
+    "DSN 1104": {
+      "0": "视觉技法 II",
+      "2": "Visual Techniques II"
+    },
+    "DSN 1200": {
+      "2": ""
+    },
+    "DSN 1300": {
+      "2": ""
+    },
+    "DSN 2200": {
+      "2": "Sustainable Design II Additional required"
+    },
+    "DSN 4000": {
+      "0": "设计批判视角",
+      "2": "Critical Perspectives in Design"
+    },
+    "DSN 4006": {
+      "0": "设计专题：生产方法 II",
+      "2": "ST: Production Methods II"
+    },
+    "DSN 4007": {
+      "0": "设计专题",
+      "2": "3D or Immersive or Creative Coding"
+    },
+    "ECON 1021": {
+      "2": "Principles of Economics II"
+    },
+    "ECON 3000": {
+      "0": "贫困经济学",
+      "2": "Challenges of Global Poverty （or ECON 3300 Money and Banking ）"
+    },
+    "ECON 3200": {
+      "2": "Quantitative Methods in Economics"
+    },
+    "ECON 4998": {
+      "2": "Senior Thesis (Major Elective)"
+    },
+    "ENG 1030": {
+      "0": "大学写作",
+      "2": ""
+    },
+    "ENG 1300": {
+      "2": "College Composition for Non-Native Students I (counts as 6-credit free electives) I"
+    },
+    "ENG 1430": {
+      "2": "College Composition for Non-Native Students II (counts as 1030 and a 3-credit FE) II"
+    },
+    "ENG 2101": {
+      "2": "Structure&Origins of English"
+    },
+    "ENG 3021": {
+      "0": "文化修辞 I",
+      "2": "Cultural Rhetoric I"
+    },
+    "ENG 3029": {
+      "2": "Research in Language &Literature"
+    },
+    "ENG 3090": {
+      "2": "Bus & Pro Writing"
+    },
+    "ENG 4817": {
+      "2": "Senior Seminar Writing"
+    },
+    "ENV 1100": {
+      "2": "Foundations of Env Sci"
+    },
+    "ENV 2100": {
+      "2": "Ecosystem Sci"
+    },
+    "ENV 3051": {
+      "0": "野外生物学：陆地系统",
+      "2": "Field Biology: Terrestrial System"
+    },
+    "ENV 3100": {
+      "2": "Principles of Env Soil Science"
+    },
+    "ES 1101": {
+      "0": "地球地理系统导论",
+      "2": "Intro to Earth Geog. Syst."
+    },
+    "ES 1200": {
+      "0": "地质学导论",
+      "2": "Introduction to Geology2"
+    },
+    "ES 1300": {
+      "2": "Intro to Meteorology"
+    },
+    "ES 2101": {
+      "0": "地质水文系统",
+      "2": "GeoHydro System"
+    },
+    "ES 2400": {
+      "0": "海洋学导论",
+      "2": "Intro to Oceanography"
+    },
+    "ES 3101": {
+      "2": "Atmospheric systems2"
+    },
+    "FA 2277": {
+      "0": "雕塑、造型与铸造",
+      "2": "Sculpture, Modeling & Casting"
+    },
+    "FIN 3311": {
+      "2": "Corporate Finance II II (blanket waiver of ACCT3280 Government and Fund Accounting)"
+    },
+    "FIN 3320": {
+      "0": "财务报表分析",
+      "2": "Financial Statement Analysis"
+    },
+    "FIN 3345": {
+      "2": "Entrepreneurial Finance"
+    },
+    "FIN 3350": {
+      "0": "国际商务金融",
+      "2": "International Business Finance"
+    },
+    "FIN 3380": {
+      "2": "Derivatives"
+    },
+    "FIN 4300": {
+      "0": "投资与投资组合管理",
+      "2": "Investments & Portfolio Management"
+    },
+    "FIN 4310": {
+      "2": "Financial Institutions & Markets"
+    },
+    "FIN 4998": {
+      "2": "Senior Thesis (Major Elective)"
+    },
+    "GBUS 4320": {
+      "0": "可持续性全球商业",
+      "2": "Sustainable Global Business & Technology"
+    },
+    "GBUS 4330": {
+      "0": "商业创新",
+      "2": "Innovation & Entrepreneurship"
+    },
+    "GBUS 4998": {
+      "2": "Senior Thesis (Major Elective)"
+    },
+    "GD 1000": {
+      "0": "视觉传达设计中的计算机应用",
+      "2": "Computers in Graphic Design"
+    },
+    "GD 1050": {
+      "2": "Digital Design Foundations Major Required Course 1"
+    },
+    "GD 2005": {
+      "0": "工作室技能",
+      "2": "Studio Skills Major Required Course 2"
+    },
+    "GD 2010": {
+      "0": "字体设计 I",
+      "2": "Typography I Major Required Course 5"
+    },
+    "GD 3010": {
+      "0": "字体设计 II",
+      "2": "Typography II Major Required Course 8"
+    },
+    "GD 3014": {
+      "0": "视觉传达设计 I",
+      "2": "GD Design I Major Required Course 3"
+    },
+    "GD 3015": {
+      "0": "视觉传达设计 II",
+      "2": "GD Design II Major Required Course 6"
+    },
+    "GD 3030": {
+      "2": ""
+    },
+    "GD 3050": {
+      "0": "高级数字设计",
+      "2": "Advanced Digital Design Major Required Course 10（多编号二选一）"
+    },
+    "GD 3100": {
+      "0": "品牌设计 I",
+      "2": "Branding I"
+    },
+    "GD 3220": {
+      "2": "Advertising I Major Required Course 9"
+    },
+    "GD 3224": {
+      "0": "界面与用户体验设计 I",
+      "2": ""
+    },
+    "GD 3320": {
+      "2": "Web & Interactive Design I Major Required Course 7"
+    },
+    "GD 3321": {
+      "0": "动态设计 I",
+      "2": "Motion I Major Required Course 4"
+    },
+    "GD 4007": {
+      "0": "设计专题（三维、沉浸式设计或创意编程）",
+      "2": "3D or Immersive or Creative Coding"
+    },
+    "GD 4099": {
+      "0": "视觉传达作品集 I",
+      "2": "Graphic Portfolio I（多编号二选一）"
+    },
+    "GD 4101": {
+      "0": "从构思到印刷",
+      "2": "Advanced Digital Design Major Required Course 10（多编号二选一）"
+    },
+    "GD 4225": {
+      "0": "界面与用户体验设计 II",
+      "2": ""
+    },
+    "GD 4300": {
+      "0": "视觉传达作品集 I",
+      "2": "Graphic Portfolio I（多编号二选一）"
+    },
+    "GD 4310": {
+      "0": "视觉传达作品集 II",
+      "2": "Graphic Portfolio II Major Required Course 12 Exhibition"
+    },
+    "GD 4321": {
+      "0": "动态设计 II",
+      "2": ""
+    },
+    "ID 1350": {
+      "0": "环境伦理学导论",
+      "2": "Intro to ENV Ethics2"
+    },
+    "ID 2415": {
+      "1": null,
+      "2": "Critical & Creative Thinking Course:  Small Group Comm"
+    },
+    "IND 1300": {
+      "0": "产品设计制图与计算机辅助设计",
+      "2": "Drafting & CAD in Industrial Design"
+    },
+    "IND 1308": {
+      "0": "产品设计导论"
+    },
+    "IND 1310": {
+      "0": "产品设计史"
+    },
+    "IND 2300": {
+      "0": "产品设计基础",
+      "2": "Industrial Design Fundamentals"
+    },
+    "IND 2302": {
+      "0": "设计表现"
+    },
+    "IND 2303": {
+      "0": "数字可视化技术",
+      "2": "Digital Visualization Techniques"
+    },
+    "IND 2308": {
+      "0": "产品设计工作室 I"
+    },
+    "IND 2330": {
+      "0": "计算机辅助设计与三维建模",
+      "2": "CAD & 3D Modeling"
+    },
+    "IND 2350": {
+      "0": "生产方法",
+      "2": "Production Methods"
+    },
+    "IND 3308": {
+      "0": "产品设计工作室 II"
+    },
+    "IND 3330": {
+      "0": "高级计算机辅助设计系统",
+      "2": "Advanced CAD Systems"
+    },
+    "IND 4308": {
+      "0": "产品设计工作室 III"
+    },
+    "IND 4310": {
+      "0": "产品设计作品集",
+      "2": "Portfolio in Industrial Design"
+    },
+    "INTD 1102": {
+      "2": "INTD Introductory Studio"
+    },
+    "INTD 1103": {
+      "2": "INTD Drafting Studio"
+    },
+    "INTD 1105": {
+      "0": "室内设计元素与原理工作室",
+      "2": "INTD Elements & Principles Studio"
+    },
+    "INTD 1106": {
+      "0": "室内建筑基础工作室",
+      "2": "INTD Building Fundamentals Studio"
+    },
+    "INTD 2101": {
+      "0": "室内设计工作室 I：住宅",
+      "2": "INTD Studio I: Residential"
+    },
+    "INTD 2110": {
+      "0": "计算机辅助制图",
+      "2": "Coputer-Aied Drafting"
+    },
+    "INTD 2111": {
+      "0": "数字表现 I",
+      "2": "Digital Representaion Registar them all (each course lasts 5 weeks"
+    },
+    "INTD 2131": {
+      "2": "Architectural Lighting Design Lecture course（多编号二选一）"
+    },
+    "INTD 2132": {
+      "0": "设计与建成环境",
+      "2": "Design + Built Environment Lecture course"
+    },
+    "INTD 2134": {
+      "0": "建筑构造工作室",
+      "2": "Building Const. Studio"
+    },
+    "INTD 2201": {
+      "2": "Interior Design Survey I (Lecture"
+    },
+    "INTD 2301": {
+      "2": "Interior Design Survey II Lecture course"
+    },
+    "INTD 2500": {
+      "0": "实习准备",
+      "2": "Internship Preparation"
+    },
+    "INTD 3100": {
+      "0": "室内设计工作室 I：住宅",
+      "2": "INTD Studio I"
+    },
+    "INTD 3110": {
+      "0": "室内设计工作室 II：商业空间",
+      "2": "INTD Studio II: Commercial"
+    },
+    "INTD 3111": {
+      "0": "室内设计工作室 III（医疗空间）",
+      "2": "INTD Studio III: Healthcare"
+    },
+    "INTD 3131": {
+      "0": "建筑照明设计",
+      "1": 3,
+      "2": "Architectural Lighting Design Lecture course（多编号二选一）"
+    },
+    "INTD 3134": {
+      "0": "设计材料与饰面",
+      "2": "Materials & Finishes Lecture course"
+    },
+    "INTD 3136": {
+      "0": "室内消防与生命安全规范",
+      "2": "Life Safety Codes for Interiors Lecture course"
+    },
+    "INTD 3150": {
+      "2": "INTD Research Methods Thesis"
+    },
+    "INTD 4110": {
+      "2": "INTD Studio IV"
+    },
+    "INTD 4111": {
+      "0": "室内设计工作室 III",
+      "2": "INTD Studio III"
+    },
+    "INTD 4113": {
+      "0": "室内设计工作室 V：作品集或毕业设计",
+      "2": "INTD Studio V: Portfolio or Grad Design"
+    },
+    "INTD 4122": {
+      "0": "施工文件",
+      "2": "Construction Documents"
+    },
+    "INTD 4140": {
+      "0": "设计商业实务",
+      "2": "Business Practices"
+    },
+    "MATH 2400": {
+      "2": "Calculus for Business & Economics (or 2415 Calculus I; in place of Math 1044)"
+    },
+    "MATH 2415": {
+      "2": "Calculus I (in place of MATH 1044/1054)"
+    },
+    "MATH 2416": {
+      "2": "Calculus II (or other 3000/4000 level free electives) II ( )"
+    },
+    "MATH 2526": {
+      "0": "应用统计学"
+    },
+    "MATH 3544": {
+      "0": "概率与统计",
+      "2": "Prob. and Stats"
+    },
+    "MATH 3710": {
+      "2": "Found of Data Analytics"
+    },
+    "MATH 4720": {
+      "2": "Stat Data Mining"
+    },
+    "MATH 4890": {
+      "0": "高年级数学研讨"
+    },
+    "MGS 2150": {
+      "2": "Business Statistics"
+    },
+    "MGS 3001": {
+      "0": "商业编程",
+      "2": "Python Programming for Business (or other 3000/4000 free electives) Python ( )"
+    },
+    "MGS 3013": {
+      "2": "Entrepreneurship"
+    },
+    "MGS 3030": {
+      "2": "HR Management*"
+    },
+    "MGS 3040": {
+      "2": "Management Info Systems"
+    },
+    "MGS 3041": {
+      "2": "Advanced MIS"
+    },
+    "MGS 3050": {
+      "2": "Negotiation Strategies*"
+    },
+    "MGS 3100": {
+      "2": "(old MGS4010) Operations Management"
+    },
+    "MGS 3101": {
+      "2": "Foundations of Business Analytics, or MGS 3701 Data Mining in Business (or MATH 4720 Statistical Data Mining) ， （ ）"
+    },
+    "MGS 3150": {
+      "0": "供应链管理基础",
+      "2": "(old MGS4120) Intro to Supply Chain Management"
+    },
+    "MGS 3360": {
+      "2": "Social Entrepreneurship"
+    },
+    "MGS 3501": {
+      "2": "Database Management in Business (or other Major elective*) （ *）"
+    },
+    "MGS 3520": {
+      "2": "Bus Ethics & Corp Responsibility"
+    },
+    "MGS 3701": {
+      "2": "/MKT 3950 Data Mining in Business"
+    },
+    "MGS 4701": {
+      "2": "Integrative Applications of Business Analytics"
+    },
+    "MGS 4998": {
+      "2": "Senior Thesis (Major Elective)"
+    },
+    "MGS 4999": {
+      "2": "Integrative Business Strategy"
+    },
+    "MKT 3650": {
+      "2": "Marketing Channels (blanket approved GBUS Elective)"
+    },
+    "MKT 3720": {
+      "0": "物流与运输",
+      "2": "Logistics and Transportation*"
+    },
+    "MKT 4300": {
+      "2": "New Product Development"
+    },
+    "MKT 4998": {
+      "2": "Senior Thesis (Major Elective)"
+    },
+    "PHY 2091": {
+      "0": "普通物理学 I",
+      "1": 4,
+      "2": "General Physics I"
+    },
+    "PHYS 2091": {
+      "0": "普通物理学 I"
+    },
+    "PHYS 2092": {
+      "0": "普通物理学 II"
+    },
+    "PHYS 2095": {
+      "0": "物理学 I"
+    },
+    "PSY 2000": {
+      "0": "专业心理学",
+      "2": "Professional Psychology"
+    },
+    "PSY 4200": {
+      "2": "Tests and Measurements"
+    },
+    "PSY 4940": {
+      "2": "Seminar: Issues in Contemporary Psychology"
+    },
+    "SUST 1000": {
+      "0": "可持续性科学导论",
+      "2": "Intro to Sust Sci"
+    },
+    "SUST 4300": {
+      "0": "独立实践",
+      "2": "Independent Practicum"
+    }
+  }
+}

@@ -10,5 +10,12 @@ let minorCatalog
  fs.writeFileSync('assets/course-data.json',data)
 }
 // Registration records must resolve course IDs before the first page renders.
+const {refs,over}=require('./catalog-overrides.json')
+const index=new Map(minorCatalog.map(r=>[r.code.replace(/\s/g,''),[r.title,r.credits,r.en]]))
+const courseCatalog=Object.fromEntries(refs.map(code=>{
+ const row=Object.assign([...(index.get(code.replace(/\s/g,''))||[])],over[code])
+ if(!row[0]||(row[1]!==null&&!Number.isFinite(row[1])))throw Error('Invalid course '+code)
+ return [code,row]
+}))
 const minors=JSON.parse(fs.readFileSync('assets/kean-minors.json','utf8'))
-fs.writeFileSync('assets/core-bundle.js', 'const minorCatalog = '+JSON.stringify(minorCatalog)+';\nconst keanMinors = '+JSON.stringify(minors)+';\n'+fs.readFileSync('assets/core-app.js','utf8'))
+fs.writeFileSync('assets/core-bundle.js', 'const courseCatalog = '+JSON.stringify(courseCatalog)+';\nconst minorCatalog = '+JSON.stringify(minorCatalog)+';\nconst keanMinors = '+JSON.stringify(minors)+';\n'+fs.readFileSync('assets/core-app.js','utf8'))

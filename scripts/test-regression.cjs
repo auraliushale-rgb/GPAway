@@ -359,3 +359,10 @@ test('Server consent and short host-bound tickets cannot be forged or replayed a
  assert.equal(open(value,'other.org',key,500),null)
  assert.equal(open(value+'a','example.org',key,500),null)
 })
+
+test('Finance uses the common plan data and catalog overrides stay separate',()=>{
+ const finance=vm.runInNewContext(source('assets/major-plans.js')+';GPAwayMajors.finance')
+ assert.equal(Object.keys(finance.terms).length,8)
+ assert.ok(!source('assets/core-app.js').includes('const courseCatalog = {'))
+ assert.ok(source('scripts/build-catalog.cjs').includes('catalog-overrides'))
+})
