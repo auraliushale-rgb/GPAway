@@ -114,7 +114,7 @@ module.exports = async function deleteAccountHandler(request, response) {
     return response.status(405).end();
   }
 
-  const secret = process.env.GPAWAY_SUSPENDED_CODE_SECRET;
+  const secret = require('./_lib/keys')('DELETE_ACCOUNT');
   if (!secret || !require('./_lib/email').mailConfigured()) return response.status(503).json({ error: '账号删除服务暂不可用。' });
 
   const authResult = await getAuthenticatedUser(request);

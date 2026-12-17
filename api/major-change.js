@@ -20,7 +20,7 @@ module.exports = async function majorChange(request, response) {
     return response.status(405).end();
   }
 
-  const secret = process.env.GPAWAY_SUSPENDED_CODE_SECRET;
+  const secret = require('./_lib/keys')('MAJOR_CHANGE');
   if (!secret || !require('./_lib/email').mailConfigured()) return response.status(503).json({ error: '服务暂不可用。' });
 
   const authResult = await getAuthenticatedUser(request);
@@ -63,7 +63,7 @@ module.exports = async function majorChange(request, response) {
         const suspendedAtText = formatBeijingTime(result.suspendedAt || new Date().toISOString());
         const appealToken = result.suspensionId ? signAppealToken(user.id, result.suspensionId) : '';
         const appealUrl = appealToken
-          ? `https://gpaway.cn/account/appeal?token=${encodeURIComponent(appealToken)}`
+          ? `https://gpaway.cn/account/appeal#token=${encodeURIComponent(appealToken)}`
           : 'https://gpaway.cn/account/appeal';
         await sendAutomatedEmail(env, {
           eventKey: `account_suspended:${suspensionId}`,

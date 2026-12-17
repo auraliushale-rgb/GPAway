@@ -6,7 +6,7 @@ const cookieName = 'gpaway_privacy_verified';
 function signature(auth, expires) {
   const token = auth.bearer.slice(7);
   const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
-  return createHmac('sha256', auth.env.serviceKey)
+  return createHmac('sha256', require('./keys')('PRIVACY_PROOF'))
     .update(JSON.stringify(['privacy-totp', auth.user.id, claims.session_id || token, expires]))
     .digest('hex');
 }

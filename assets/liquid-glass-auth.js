@@ -1872,11 +1872,6 @@
         }
       } catch (error) {
         if (emailRequest !== request || !emailDialog.open) return;
-        if (error?.code === 'user_banned') {
-          await window.__gpawayCloseDialog(emailDialog);
-          openSuspensionNotice();
-          return;
-        }
         if (resending && error?.status === 429) emailCooldown.start();
         emailError.textContent = error?.status === 429
           ? '验证码请求过于频繁，请稍等一分钟再试。'
@@ -2018,10 +2013,6 @@
           await window.__gpawayCloud.passwordLogin(userInput.value.trim(), passInput.value);
         }
       } catch (error) {
-        if (error?.code === 'user_banned') {
-          openSuspensionNotice();
-          return;
-        }
         showError(mode === 'register' ? '暂时无法创建账号，请重试。' : '电子邮件或密码不正确，或登录暂不可用。');
         triggerShake();
       } finally {

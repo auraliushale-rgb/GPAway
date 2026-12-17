@@ -28,7 +28,7 @@ function sha256Hex(value) {
  * @returns {string} HMAC 十六进制摘要
  */
 function hmacSetupCode(code) {
-  const secret = process.env.GPAWAY_ADMIN_SESSION_SECRET || process.env.GPAWAY_SUSPENDED_CODE_SECRET;
+  const secret = require('./keys')('ADMIN_SETUP');
   if (!secret) throw new Error('Missing admin secret');
   return createHmac('sha256', secret).update(`admin-setup:${ADMIN_APPROVER_EMAIL}:${code}`).digest('hex');
 }

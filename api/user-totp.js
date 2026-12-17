@@ -46,7 +46,7 @@ const MAX_AUTHENTICATORS = 10;
  * @returns {string} 十六进制摘要
  */
 function hashUserTotpEmailCode(userId, purpose, code) {
-  const secret = process.env.GPAWAY_SUSPENDED_CODE_SECRET || process.env.GPAWAY_ADMIN_SESSION_SECRET;
+  const secret = require('./_lib/keys')('TOTP_EMAIL');
   if (!secret) throw new Error('Missing HMAC secret');
   return createHmac('sha256', secret)
     .update(JSON.stringify(['user-totp-email', userId, purpose, code]))

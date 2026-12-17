@@ -11,7 +11,7 @@ module.exports = async function adminAuthenticators(request, response) {
     response.setHeader('Allow', 'GET, POST');
     return response.status(405).end();
   }
-  if (request.method === 'POST' && request.headers.origin !== 'https://admin.gpaway.cn') {
+  if (request.headers.host!=='admin.gpaway.cn' || ((request.method==='POST' || request.headers.origin) && request.headers.origin!=='https://admin.gpaway.cn')) {
     return response.status(403).json({ error: '请从管理员后台操作。' });
   }
   if (!request.headers.cookie?.includes('gpaway_admin_session=')) {
@@ -21,7 +21,7 @@ module.exports = async function adminAuthenticators(request, response) {
   if (!env) return response.status(503).json({ error: '管理服务暂不可用。' });
   try {
     const admin = await getAdminSession(env, request);
-    if (!admin) return response.status(401).json({ error: '管理员会话已失效。' });
+    if (!admin || (request.method==='POST' && !(Date.parse(admin.created_at)>Date.now()-300000))) return response.status(401).json({ error: '管理员会话已失效。' });
     if (request.method === 'GET') {
       const offset = Number(request.query?.offset || 0);
       if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000) {

@@ -9,7 +9,7 @@ const message = { eventType: 'account_deleted', eventKey: 'demo', to: 'demo@exam
 process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_ID = 'dummy';
 process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_SECRET = 'dummy';
 delete process.env.GPAWAY_RESEND_API_KEY;
-test('all 17 business and 5 auth layouts', () => {
+test('all 18 business and 5 auth layouts', () => {
   const bodies = Object.values(mail.DEFAULT_TEMPLATES).map(t => t.html_body);
   for (const [name, render] of Object.entries({...mail, ...totp})) {
     if (/^render.*Email$/.test(name)) {
@@ -18,7 +18,7 @@ test('all 17 business and 5 auth layouts', () => {
       bodies.push(body);
     }
   }
-  assert.equal(bodies.length, 17);
+  assert.equal(bodies.length, 18);
   for (const [key, html] of Object.entries(config)) {
     if (!key.endsWith('_content')) continue;
     assert.equal(html.split('{{ .Token }}').length, 2);
@@ -26,7 +26,7 @@ test('all 17 business and 5 auth layouts', () => {
     assert.doesNotMatch(html, /GPAway 登录验证码|重置 GPAway 密码|确认注册 GPAway/);
     bodies.push(html);
   }
-  assert.equal(bodies.length, 22);
+  assert.equal(bodies.length, 23);
   for (const html of bodies) {
     assert.match(html, /#fcf9f2/);
     assert.match(html, /no-reply@gpaway.cn/);

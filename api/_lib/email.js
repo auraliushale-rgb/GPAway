@@ -18,14 +18,14 @@ const ALIYUN_DM_ENDPOINTS = {
 
 /** 读取为申诉和导出令牌签名的服务端密钥。 */
 function getAppealTokenSecret() {
-  return process.env.GPAWAY_SUSPENDED_CODE_SECRET || process.env.GPAWAY_ADMIN_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  return require('./keys')('APPEAL');
 }
 
 /** 签发绑定申诉记录和有效期的令牌。 */
-function signAppealToken(userId, suspensionId, ttlMs = 7 * 24 * 60 * 60 * 1000) {
+function signAppealToken(userId, suspensionId, ttlMs = 15 * 60 * 1000) {
   const secret = getAppealTokenSecret();
   if (!secret || !userId || !suspensionId) return '';
-  const payload = Buffer.from(JSON.stringify({ uid: userId, sid: suspensionId, exp: Date.now() + ttlMs }), 'utf8').toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ nonce:randomUUID(), uid: userId, sid: suspensionId, exp: Date.now() + ttlMs }), 'utf8').toString('base64url');
   const sig = createHmac('sha256', secret).update('appeal:' + payload).digest('base64url');
   return `${payload}.${sig}`;
 }
@@ -46,36 +46,6 @@ function verifyAppealToken(token) {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (!parsed?.uid || !parsed?.sid || !parsed?.exp || Date.now() > Number(parsed.exp)) return null;
     return { userId: String(parsed.uid), suspensionId: String(parsed.sid) };
-  } catch {
-    return null;
-  }
-}
-
-/** 签发绑定导出记录和有效期的令牌。 */
-function signExportToken(userId, exportId, ttlMs = 7 * 24 * 60 * 60 * 1000) {
-  const secret = getAppealTokenSecret();
-  if (!secret || !userId || !exportId) return '';
-  const payload = Buffer.from(JSON.stringify({ uid: userId, eid: exportId, exp: Date.now() + ttlMs }), 'utf8').toString('base64url');
-  const sig = createHmac('sha256', secret).update('export:' + payload).digest('base64url');
-  return `${payload}.${sig}`;
-}
-
-/** 校验下载令牌的完整性和有效期。 */
-function verifyExportToken(token) {
-  const secret = getAppealTokenSecret();
-  if (!secret || typeof token !== 'string') return null;
-  const parts = token.trim().split('.');
-  if (parts.length !== 2) return null;
-  const [payload, sig] = parts;
-  if (!payload || !sig) return null;
-  const expected = createHmac('sha256', secret).update('export:' + payload).digest('base64url');
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!parsed?.uid || !parsed?.eid || !parsed?.exp || Date.now() > Number(parsed.exp)) return null;
-    return { userId: String(parsed.uid), exportId: String(parsed.eid) };
   } catch {
     return null;
   }
@@ -344,6 +314,7 @@ function renderAdminAuthorizeCodeEmail(email, token) {
 }
 
 const DEFAULT_TEMPLATES = {
+  password_changed: {from_address:FROM_NO_REPLY,subject:'GPAway 密码已更新',html_body:wrapEmailLayout('密码已更新','<tr><td>您的账号密码已更改。如非本人操作，请立即重置密码并联系支持团队。</td></tr>',{})},
   account_suspended: {
     display_name: '账号暂停通知',
     from_address: FROM_NO_REPLY,
@@ -509,9 +480,15 @@ async function resolveTemplate(env, eventType) {
       if (Array.isArray(rows) && rows[0]) {
         return {
           ...fallback,
-          from_address: rows[0].from_address || fallback.from_address,
+          from_address: fallback.from_address,
           subject: rows[0].subject || fallback.subject,
-          html_body: rows[0].html_body || fallback.html_body
+          html_body: rows[0].html_body ? require('./legal-sanitizer.cjs')(rows[0].html_body,{
+            allowedTags:['p','table','tbody','tr','th','td','a','img','br','strong','div','span','h1','h2','b','em','code'],
+            allowedAttributes:{a:['href'],img:['src','alt','width','height'],'*':['align','width','height','cellpadding','cellspacing','border','style']},
+            allowedStyles:{'*':{...Object.fromEntries(['font-size','letter-spacing','line-height','padding','margin','color','background-color','font-family','font-weight','text-align','display','width','max-width','border-radius'].map(k=>[k,[/^[\w\s#.,%'"-]+$/]]))}},
+            transformTags:{a:(tagName,attribs)=>({tagName,attribs:{...attribs,href:/^(?:https:\/\/(?:privacy\.)?gpaway\.cn\/|\{\{(?:appeal_url|download_url)\}\}$)/.test(attribs.href||'')?attribs.href:''}})},
+            allowedSchemes:['https'],allowProtocolRelative:false,allowedIframeHostnames:[]
+          }) : fallback.html_body
         };
       }
     }
@@ -641,8 +618,6 @@ module.exports = {
   mailConfigured,
   signAppealToken,
   verifyAppealToken,
-  signExportToken,
-  verifyExportToken,
   wrapEmailLayout,
   renderMajorChangeCodeEmail,
   renderDeleteAccountCodeEmail,

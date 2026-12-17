@@ -127,7 +127,8 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
   </div>
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
-      const urlToken = new URLSearchParams(location.search).get('token') || '';
+      const urlToken = new URLSearchParams(location.hash.slice(1)).get('token') || '';
+      if (urlToken || location.search.includes('token=')) history.replaceState(null,'',location.pathname);
 
       const logoutBtn = document.getElementById('btn-subpage-logout');
       logoutBtn.addEventListener('click', () => {
@@ -192,10 +193,8 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
       }
       async function loadAppeal() {
         try {
-          const apiUrl = activeToken
-            ? '/api/appeal?token=' + encodeURIComponent(activeToken)
-            : '/api/appeal';
-          let res = await appealRequest(apiUrl);
+          const apiUrl='/api/appeal';
+          let res = await appealRequest(apiUrl,activeToken?{headers:{'X-Appeal-Link':activeToken}}:{});
           if (res.status === 401 && !activeToken && await recoverAppealSession()) {
             res = await appealRequest(apiUrl);
           }
@@ -242,7 +241,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           const res = await appealRequest('/api/appeal', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(activeToken ? { token: activeToken, reason } : { reason })
+            body: JSON.stringify(activeToken ? { viaLink:true, reason } : { reason })
           });
           const data = await res.json().catch(() => ({}));
           if (!res.ok) {

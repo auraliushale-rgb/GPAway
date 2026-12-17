@@ -111,6 +111,16 @@ module.exports = async function accountStatus(request, response) {
   const authResult = await getAuthenticatedUser(request,{allowSuspended:!ticket});
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   const { user, env } = authResult;
+  if (ticket==='password-changed') {
+    const changed=Date.parse(user.updated_at)
+    if (!(changed>Date.now()-120000) || !request.headers.authorization) return response.status(403).json({ok:false})
+    const limit=await require('./_lib/admin-auth').checkBruteForce(env,'password-notice:'+user.id)
+    if (limit.blocked) return response.status(429).json({ok:false})
+    const result=await require('./_lib/email').sendAutomatedEmail(env,{
+      eventType:'password_changed',eventKey:'password_changed:'+user.id+':'+changed,to:user.email
+    })
+    return response.status(result.sent || result.skipped?200:503).json({ok:result.sent || result.skipped})
+  }
   if (ticket === 'issue') {
     if (!request.headers.authorization || request.headers.origin !== 'https://' + request.headers.host)
       return response.status(403).json({ok:false})

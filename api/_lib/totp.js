@@ -68,7 +68,7 @@ function getEncryptionKey() {
   const raw =
     process.env.GPAWAY_ADMIN_SESSION_SECRET ||
     process.env.GPAWAY_SUSPENDED_CODE_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.GPAWAY_SUPABASE_SERVICE_ROLE_KEY ||
     '';
   if (!raw) throw new Error('Missing encryption secret');
   return createHash('sha256').update('gpaway-totp-v1:' + raw).digest();
@@ -80,12 +80,12 @@ function getEncryptionKey() {
  * @returns {string} 格式为 enc1$<iv>$<tag>$<cipher> 的密文串
  */
 function encryptTotpSecret(plainBase32) {
-  const key = getEncryptionKey();
+  const key = require('./keys')('TOTP_SEED');
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
   const enc = Buffer.concat([cipher.update(String(plainBase32), 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
-  return `enc1$${iv.toString('base64url')}$${tag.toString('base64url')}$${enc.toString('base64url')}`;
+  return `enc2$${iv.toString('base64url')}$${tag.toString('base64url')}$${enc.toString('base64url')}`;
 }
 
 /**
@@ -94,11 +94,11 @@ function encryptTotpSecret(plainBase32) {
  * @returns {string|null} 解密后的 Base32 密钥，失败返回 null
  */
 function decryptTotpSecret(stored) {
-  if (typeof stored !== 'string' || !stored.startsWith('enc1$')) return null;
+  if (typeof stored !== 'string' || !/^enc[12]\$/.test(stored)) return null;
   const parts = stored.split('$');
   if (parts.length !== 4) return null;
   try {
-    const key = getEncryptionKey();
+    const key = parts[0]==='enc1' ? getEncryptionKey() : require('./keys')('TOTP_SEED');
     const iv = Buffer.from(parts[1], 'base64url');
     const tag = Buffer.from(parts[2], 'base64url');
     const enc = Buffer.from(parts[3], 'base64url');

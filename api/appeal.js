@@ -18,7 +18,10 @@ module.exports = async function appealHandler(request, response) {
     return response.status(405).end();
   }
 
-  const rawToken = request.method === 'GET' ? request.query?.token : request.body?.token;
+  if (request.method==='POST' && request.headers.origin!=='https://'+request.headers.host) return response.status(403).json({error:'来源无效'})
+  const incoming=request.headers['x-appeal-link']
+  const rawToken = request.method==='GET' ? incoming : request.body?.viaLink ? require('./_lib/supabase').parseCookies(request.headers.cookie)['__Host-appeal'] : null
+  if(request.body?.viaLink && !rawToken) return response.status(401).json({error:'申诉链接已失效'})
   let user = null;
   let env = null;
   let tokenSuspensionId = null;
@@ -37,6 +40,12 @@ module.exports = async function appealHandler(request, response) {
     const suspRow = suspLookup.ok ? (await suspLookup.json())?.[0] : null;
     if (!suspRow) {
       return response.status(409).json({ error: '该账号当前未处于暂停状态或暂停已解除。' });
+    }
+    if (incoming && request.method==='GET') {
+      const digest=require('node:crypto').createHash('sha256').update(rawToken.trim()).digest('hex')
+      const used=await supabaseRest(env,'/rest/v1/gpaway_link_claims',{method:'POST',body:{digest}})
+      if (!used.ok) return response.status(used.status===409?401:503).json({error:'申诉链接不可用，请登录后提交'})
+      response.setHeader('Set-Cookie','__Host-appeal='+encodeURIComponent(rawToken.trim())+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=900')
     }
     user = { id: suspRow.user_id, email: suspRow.email };
     tokenSuspensionId = suspRow.id;
@@ -134,7 +143,8 @@ module.exports = async function appealHandler(request, response) {
       }).catch(() => {});
     }
 
-    return response.status(201).json({ ok: true, appeal });
+    if (rawToken) response.setHeader('Set-Cookie','__Host-appeal=; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=0')
+    return response.status(201).json({ok:true,appeal:{id:appeal.id,status:appeal.status}});
   } catch {
     return response.status(503).json({ error: '申诉服务暂不可用，请稍后重试。' });
   }

@@ -282,3 +282,11 @@ test('build includes control bundle, tests, cache stamping and load failure fall
  assert.ok(source('index.html').includes('资源加载失败'))
  assert.ok(JSON.parse(source('package.json')).scripts.build.includes('npm test'))
 })
+
+test('P2 short appeal grants, no anonymous export, separate keys, password notification',()=>{
+ assert.ok(!source('api/export-data.js').includes('verifyExportToken'))
+ assert.ok(source('api/appeal.js').includes('gpaway_link_claims'))
+ assert.ok(source('api/_lib/email.js').includes('password_changed') && source('api/_lib/email.js').includes('sanitize'))
+ assert.ok(source('api/_lib/totp.js').includes('enc2'))
+ assert.ok(!source('assets/liquid-glass-auth.js').includes('user_banned'))
+})

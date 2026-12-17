@@ -960,7 +960,7 @@ module.exports = async function adminHandler(request, response) {
 
       const appealToken = created?.id ? signAppealToken(targetUser.id, created.id) : '';
       const appealUrl = appealToken
-        ? `https://gpaway.cn/account/appeal?token=${encodeURIComponent(appealToken)}`
+        ? `https://gpaway.cn/account/appeal#token=${encodeURIComponent(appealToken)}`
         : 'https://gpaway.cn/account/appeal';
 
       const mailRes = await sendAutomatedEmail(env, {

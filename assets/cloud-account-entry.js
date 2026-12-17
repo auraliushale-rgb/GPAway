@@ -99,6 +99,11 @@ function queueSave() {
 }
 
 /** 立即将本地修改后的学业规划状态按乐观锁版本号提交至云端。 */
+async function notifyPasswordChange(target) {
+  const {data:{session}}=await target.auth.getSession()
+  const response=await fetch('/api/account-status',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({ticket:'password-changed'})}).catch(()=>null)
+  if(!response?.ok) notify('密码已更改，安全提醒邮件暂未确认送达')
+}
 function clearLocalAccount(account) {
   for (const storage of [localStorage,sessionStorage]) {
     for (const key of Object.keys(storage)) {
@@ -562,7 +567,7 @@ async function initialize() {
       const { error } = await client.auth.signInWithOtp({
         email, options: { shouldCreateUser: false, emailRedirectTo: redirect }
       });
-      if (error) throw error;
+      if (error && (error.status===429 || !error.status || error.status>=500)) throw error;
     },
     async resendRegistrationCode(email) {
       const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirect } });
@@ -619,6 +624,7 @@ async function initialize() {
       if (error) throw error;
       const revoked = await target.auth.signOut({scope: 'others'});
       if (revoked.error) throw revoked.error;
+      if (recoveryClient) await notifyPasswordChange(target);
       if (recoveryClient) {
         const {data:{session}} = await target.auth.getSession();
         const restored = await client.auth.setSession(session);
@@ -666,6 +672,7 @@ async function initialize() {
       if (result.error) throw result.error;
       const revoked=await client.auth.signOut({scope: 'others'});
       if (revoked.error) throw revoked.error;
+      await notifyPasswordChange(client);
     },
     async requestEmailChange(email) {
       if (active?.isThirdParty) {
@@ -836,8 +843,7 @@ async function initialize() {
         }
         window.__gpawaySetAuthBootLoading?.(false);
         window.__gpawayRevealAuthPage?.();
-        if (error?.code === 'user_banned') redirectToSuspended();
-        else window.__gpawayShowAuthError?.('登录失败');
+        window.__gpawayShowAuthError?.('登录失败');
       }
       return;
     }
