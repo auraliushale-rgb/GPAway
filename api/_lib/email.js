@@ -224,7 +224,7 @@ function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
       <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:500px;">
         <tr>
           <td align="left" style="padding:0 0 40px 0; font-family:Palatino, 'Palatino Linotype', 'Book Antiqua', Baskerville, Georgia, 'Times New Roman', Times, serif; font-size:38px; line-height:46px; font-weight:normal; letter-spacing:0; color:#2a2118; mso-line-height-rule:exactly;">
-            GPAway
+            ${options.brandLogo ? '<img src="https://gpaway.cn/assets/gpaway-email-wordmark.png" width="151" height="47" alt="GPAway" style="display:block;border:0">' : 'GPAway'}
           </td>
         </tr>
         <tr>

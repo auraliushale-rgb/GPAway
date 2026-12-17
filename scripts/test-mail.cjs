@@ -22,6 +22,8 @@ test('all 17 business and 5 auth layouts', () => {
   for (const [key, html] of Object.entries(config)) {
     if (!key.endsWith('_content')) continue;
     assert.equal(html.split('{{ .Token }}').length, 2);
+    assert.match(html, /gpaway-email-wordmark\.png/);
+    assert.doesNotMatch(html, /GPAway 登录验证码|重置 GPAway 密码|确认注册 GPAway/);
     bodies.push(html);
   }
   assert.equal(bodies.length, 22);

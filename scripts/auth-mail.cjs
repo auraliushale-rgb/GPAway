@@ -7,10 +7,10 @@ const address = 'no-reply@gpaway.cn';
 const endpoint = 'https://api.supabase.com/v1/projects/' + project + '/config/auth';
 const definitions = {
   confirmation: ['确认注册 GPAway', '请返回创建账号页面，输入以下验证码，完成邮箱验证。'],
-  magic_link: ['GPAway 登录验证码', '请在发起登录或身份验证的 GPAway 页面输入以下验证码。'],
+  magic_link: ['GPAway 登录验证码', '请返回登录或身份验证页面，输入以下验证码。'],
   recovery: ['重置 GPAway 密码', '请返回找回密码页面，输入以下验证码，再设置新密码。'],
   email_change: ['确认更换邮箱', '请在更换邮箱页面输入验证码。原邮箱收到的验证码请填入「原邮箱验证码」，新邮箱收到的请填入「新邮箱验证码」。'],
-  reauthentication: ['确认您的身份', '请返回 GPAway，输入以下验证码以继续本次操作。']
+  reauthentication: ['确认您的身份', '请返回验证页面，输入以下验证码以继续本次操作。']
 };
 const config = {};
 for (const [key, [title, intro]] of Object.entries(definitions)) {
@@ -18,8 +18,9 @@ for (const [key, [title, intro]] of Object.entries(definitions)) {
     '<div style="font-size:12px;color:#8f7d5a;letter-spacing:4px">验证码</div>' +
     '<div style="font-family:Georgia,serif;font-size:36px;line-height:54px;color:#7a2a25;letter-spacing:5px">{{ .Token }}</div>';
   config['mailer_subjects_' + key] = title;
-  config['mailer_templates_' + key + '_content'] = wrapEmailLayout(title, body, {
-    rawBody: true, securityNote: '验证码仅供您本人在 GPAway 使用，请勿转发或告知他人。若非本人操作，请忽略此邮件。'
+  config['mailer_templates_' + key + '_content'] = wrapEmailLayout(title.replace('GPAway', '').trim(), body, {
+    brandLogo: true,
+    rawBody: true, securityNote: '验证码仅供您本人使用，请勿转发或告知他人。若非本人操作，请忽略此邮件。'
   });
 }
 async function main() {
