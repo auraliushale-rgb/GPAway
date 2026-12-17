@@ -383,3 +383,13 @@ test('Sync only rolls back explicit matching withdrawals, preserves manual edits
  assert.equal(route(rec,'b','COMPLETED','a'),'hold')
  assert.equal(route(rec,'a','IN_PROGRESS','a'),'hold')
 })
+
+test('Google and Azure authorization use one PKCE generator with fresh state',async()=>{
+ const window={}
+ vm.runInNewContext(source('assets/oauth-request.js'),{window,crypto:require('node:crypto').webcrypto,TextEncoder,btoa,URL,URLSearchParams})
+ for(const google of [true,false]){
+  const {url,verifier,state}=await window.gpawayOAuthRequest({url:'https://example.org'},google,'x')
+  assert.equal(url.searchParams.get('code_challenge'),require('node:crypto').createHash('sha256').update(verifier).digest('base64url'))
+  assert.equal(state.length,65)
+ }
+})

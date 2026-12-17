@@ -1,0 +1,18 @@
+window.gpawayOAuthRequest=async function(cfg,google,prefix){
+  function randomHex() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  /** 计算字符串的 SHA-256 哈希字节数组（用于 PKCE code_challenge）。 */
+  async function sha256Bytes(value) {
+    return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+  }
+
+  const verifier=randomHex(), nonce=randomHex();
+  const state=prefix+randomHex();
+  const challenge=btoa(String.fromCharCode(...await sha256Bytes(verifier))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+  const url=google?new URL('https://accounts.google.com/o/oauth2/v2/auth'):new URL('/auth/v1/authorize',cfg.url);
+  const params=google?{client_id:cfg.googleClientId,redirect_uri:cfg.googleRedirectUri,response_type:'code',scope:'openid email',state,nonce:Array.from(await sha256Bytes(nonce),b=>b.toString(16).padStart(2,'0')).join('')}:{provider:'azure',scopes:'email',redirect_to:'https://gpaway.cn/'};
+  url.search=new URLSearchParams({...params,prompt:'select_account',code_challenge:challenge,code_challenge_method:google?'S256':'s256'});
+  return {url,verifier,state,nonce}
+}

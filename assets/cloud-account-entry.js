@@ -369,15 +369,7 @@ function sameState(left, right) {
 }
 
 /** 生成用于 Google OAuth PKCE 流程的安全随机字符串。 */
-function randomHex() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
-    byte.toString(16).padStart(2, '0')).join('');
-}
 
-/** 计算字符串的 SHA-256 摘要字节。 */
-async function sha256(value) {
-  return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
-}
 
 /** 校验 OAuth 登录回跳地址是否属于 GPAway 合法域名，防止开放重定向漏洞。 */
 function isAllowedReturnTarget(raw) {
@@ -697,25 +689,8 @@ async function initialize() {
       if (!config.googleClientId || !config.googleRedirectUri || !window.crypto?.subtle) {
         throw new Error('Google sign-in unavailable');
       }
-      const verifier = randomHex();
-      const nonce = randomHex();
-      const state = googleStatePrefix + randomHex();
-      const challenge = btoa(String.fromCharCode(...await sha256(verifier)))
-        .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
-      const googleNonce = Array.from(await sha256(nonce), byte => byte.toString(16).padStart(2, '0')).join('');
+      const {url,verifier,state,nonce}=await window.gpawayOAuthRequest(config,true,googleStatePrefix);
       sessionStorage.setItem(googleRequestKey, JSON.stringify({ verifier, nonce, state, returnTo, startedAt: Date.now() }));
-      const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-      url.search = new URLSearchParams({
-        client_id: config.googleClientId,
-        redirect_uri: config.googleRedirectUri,
-        response_type: 'code',
-        scope: 'openid email',
-        state,
-        nonce: googleNonce,
-        prompt: 'select_account',
-        code_challenge: challenge,
-        code_challenge_method: 'S256'
-      });
       return url.href;
     },
     async socialLoginUrl(provider) {
