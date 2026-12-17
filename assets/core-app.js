@@ -1570,10 +1570,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (previous === value) return
     output.setAttribute('aria-label', value)
     const animate = previous && !matchMedia('(prefers-reduced-motion: reduce)').matches && output.animate
-    if (!animate || previous.length !== value.length) {
-      output.textContent = value
-      if (animate) output.animate([{opacity:0, transform:'translateY(20%)'}, {opacity:1, transform:'none'}],
-        {duration:560, easing:'cubic-bezier(.16,1,.3,1)'})
+    if (value === "—") {
+      output.textContent = output.dataset.empty
       return
     }
     const offset = Number(value) > Number(previous) ? 100 : -100
@@ -1585,9 +1583,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const current = document.createElement('i')
       current.textContent = digit
       slot.append(current)
-      if (previous[i] !== digit) {
+      if (animate && previous[i] !== digit) {
         const old = document.createElement('i')
-        old.dataset.previous = previous[i]
+        old.dataset.previous = previous === '—' ? '' : previous[i]
         slot.append(old)
         const timing = {duration:560, delay:i*42, fill:'both', easing:'cubic-bezier(.16,1,.3,1)'}
         current.animate([{transform:'translateY('+offset+'%)'}, {transform:'translateY(0)'}], timing)
@@ -1658,12 +1656,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }).join('')}</section>`
     }
     list.innerHTML = `<div class="forecast">
-      <section class="card forecast-total"><div>预计累计绩点 <output aria-live="polite" aria-atomic="true"></output><span class="forecast-delta" hidden></span></div>
-      <div class="forecast-base">当前绩点 ${current} · <span></span></div>
+      <section class="card forecast-total"><div class="forecast-label">预计累计绩点</div><div class="forecast-result"><output data-empty="${rows.length ? '选择字母成绩后即可试算' : '暂无可预设的课程'}" aria-live="polite" aria-atomic="true"></output><span class="forecast-delta" hidden></span></div>
+      <div class="forecast-base">${current === '—' ? '' : '当前绩点 ' + current + ' · '}<span></span></div>
       <button type="button" class="button" disabled>清空预设</button></section>
       <p class="field-hint">仅计入已出成绩和已预设的课程。刷新后清空，不影响正式成绩。</p>
       ${group(1,'正在修读')}${group(0,'计划课程')}
-      ${rows.length ? '' : '<p>暂无可预设成绩的课程，请先在「注册课程」中添加课程</p>'}</div>`
+      ${rows.length ? '' : '<p>请先在「注册课程」中添加课程</p>'}</div>`
     const reset = list.querySelector('.forecast-total button')
     const update = () => {
       let count = 0
@@ -1678,7 +1676,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       delta.hidden = !Number.isFinite(diff) || Math.abs(diff) < .005
       delta.textContent = delta.hidden ? '' : '较当前 ' + (diff > 0 ? '+' : '') + diff.toFixed(2)
       list.querySelector('.forecast-base span').textContent = '已预设 '+count+' 门'
-      reset.disabled = !count
+      const total = reset.closest('.forecast-total')
+      total.querySelector('.forecast-label').textContent = !count && current !== '—' ? '当前累计绩点' : '预计累计绩点'
+      total.querySelector('.forecast-base').hidden = !count
+      reset.hidden = reset.disabled = !count
     }
     const controls = list.querySelectorAll('.forecast-row select')
     controls.forEach((select,i) => {
