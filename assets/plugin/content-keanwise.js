@@ -179,7 +179,7 @@
     cards.forEach(card => {
       const term = scheduleTermFor(card);
       const status = cardStatus(card, term, now, calibratedTerm);
-      if (status !== 'IN_PROGRESS' && status !== 'REGISTERED_NOT_STARTED' && status !== 'PLANNED' && status !== 'COMPLETED') return;
+      if (status !== 'dropped' && status !== 'IN_PROGRESS' && status !== 'REGISTERED_NOT_STARTED' && status !== 'PLANNED' && status !== 'COMPLETED') return;
       const title = card.querySelector('.schedule-listitem-header-title');
       const code = codeFromTitle(title ? title.textContent : '');
       if (!code) return;
@@ -354,7 +354,7 @@
 
           const statusEl = idx !== '' ? doc.getElementById('STATUS$' + idx) : card.querySelector('[id^="STATUS$"]');
           const statusTxt = clean(statusEl?.textContent);
-          if (/drop|withdraw|cancel|退课/i.test(statusTxt)) return;
+          if (/drop|withdraw|cancel|退课/i.test(statusTxt)) { addCourse(found,code,pageTerm || detectedTerm,'','dropped',false,title); return }
 
           let grade = '';
           const recvTable = idx !== '' ? doc.getElementById('SSR_DUMMY_RECVW$scroll$' + idx) : card.querySelector('table[id^="SSR_DUMMY_RECVW$scroll$"]');

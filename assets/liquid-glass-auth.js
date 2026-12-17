@@ -3029,6 +3029,7 @@
               } else {
                 const lookupUsed = new Set([...usedIds, ...occupiedSlots]);
                 hit = window.__gpawayChinaLookup?.(query, lookupUsed);
+                if (hit) hit = {...hit,code:normCode};
                 if (hit) usedIds.add(hit.id);
               }
               if (hit) {

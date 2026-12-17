@@ -372,3 +372,14 @@ test('Retired objects only removed with empty-table and dependency guards',()=>{
  for(const name of ['commit_major_change','read_login_log','delete_own_account','suspended_request'])assert.ok(sql.includes('drop function if exists public.gpaway_'+name+'('))
  assert.ok(sql.includes('lock table public.%i in access exclusive mode'))
 })
+
+test('Sync only rolls back explicit matching withdrawals, preserves manual edits and other terms',()=>{
+ const route=coreFunction('syncRoute')
+ const rec={grade:'B',syncTerm:'a'}
+ assert.equal(route(rec,'a','dropped','a'),'remove')
+ assert.equal(route(rec,'b','dropped','a'),'hold')
+ assert.equal(route({grade:'A'},'a','dropped','a'),'hold')
+ assert.equal(route(rec,'a','COMPLETED','a'),'update')
+ assert.equal(route(rec,'b','COMPLETED','a'),'hold')
+ assert.equal(route(rec,'a','IN_PROGRESS','a'),'hold')
+})

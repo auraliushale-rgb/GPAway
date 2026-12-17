@@ -89,6 +89,10 @@
         prev = usMap[normCode] || null;
       }
 
+      if (item.state === 'dropped') {
+        if (prev) result.push({...item,isUpdate:true})
+        continue
+      }
       if (!prev) {
         result.push({ ...item, isUpdate: false });
         continue;
@@ -140,7 +144,7 @@
   function applyCalibration(courses, cal) {
     if (!cal || !cal.ord || !Array.isArray(courses)) return courses;
     return courses.map((item) => {
-      if (!item || item.grade || item.state === 'COMPLETED' || item.state === 'PLANNED') return item;
+      if (!item || item.state === 'dropped' || item.grade || item.state === 'COMPLETED' || item.state === 'PLANNED') return item;
       const ord = termOrder(item.term);
       if (!ord) return item;
       const nextState = ord > cal.ord ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
@@ -225,6 +229,7 @@
   }
 
   function stateMeta(item) {
+    if (item.state === 'dropped') return {text:'退课 · 移除同步记录',cls:'planned'}
     const prefix = item.isUpdate ? '更新 · ' : '';
     if (item.grade) return { text: `${prefix}成绩 ${item.grade}`, cls: 'completed' };
     if (item.state === 'REGISTERED_NOT_STARTED') return { text: `${prefix}已注册未开课`, cls: 'not-started' };

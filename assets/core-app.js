@@ -59,6 +59,13 @@ const Retakes = (() => {
   return {terms, history, latest, graded, view, eligible, options, schedule, save}
 })()
 
+function syncRoute(record,term,state,registered) {
+  if (registered && term && registered !== term) return 'hold'
+  if (state === 'dropped') return term && record.syncTerm === term && !record.retakes?.length ? 'remove' : 'hold'
+  if (record.grade && (!term || record.syncTerm !== term || state !== 'COMPLETED')) return 'hold'
+  return 'update'
+}
+
 function courseFlags(course) {
   const code=String(course.courseCode || course.code || course.id || '').replace(/\s/g,'').toUpperCase()
   if (/^ESL\d/.test(code)) return {countsCredits:false,countsGpa:false}
@@ -849,6 +856,7 @@ function decode(source, persistRepair) {
         clean.courseCredits = record.courseCredits
       }
       Object.assign(clean, gradeFields(record))
+      if (Retakes.terms.includes(record.syncTerm)) clean.syncTerm = record.syncTerm
       if (system === 'US') {
         const saved = record.unlinkedGrade
         if (saved && typeof saved.grade === 'string' && saved.grade.length <= 32 && [0, 1, 2].includes(saved.credit)) {
@@ -2917,6 +2925,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const { configured, grade } = scoreConversion(score)
     return {
       ...record,
+      syncTerm: undefined,
       status: activeCourse.system === 'China' ? Number($('edit-china-status').value) :
         Core.courseStatus(data, activeCourse.system, activeCourse.id, { score, letterGrade }),
       score,
@@ -3421,7 +3430,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
     }
     if (/^PE\s*\d{4}\b|Physical\s+Education|Tai\s*Chi|Basketball|Volleyball|Soccer|Tennis|Badminton|Yoga|Aerobics|Baseball|Swimming|Orienteering|体育|太极拳|羽毛球|篮球|网球|乒乓球|足球|游泳|瑜伽|健美操|排球|健身|体能/i.test(t)) {
-      const slot = ['pe1', 'pe2', 'pe3', 'pe4'].find(id => !usedIds.has(id))
+      const slots = ['pe1', 'pe2', 'pe3', 'pe4']
+      const key = t.toUpperCase().replace(/\s/g,'')
+      const previous = slots.find(id => data.China.records[id]?.courseCode?.toUpperCase().replace(/\s/g,'') === key)
+      const slot = previous || slots.find(id => !usedIds.has(id) && !data.China.records[id]?.courseCode && !data.China.records[id]?.status)
+      if (!slot || usedIds.has(slot)) return null
       if (slot) {
         const cn = plan.China.find(c => c.id === slot)
         if (cn) return { system: 'China', id: cn.id, code: t, name: cn.name, credits: cn.credits }
@@ -3537,7 +3550,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if (!hit) { deferred.push(item); continue }
 
       const rec = Core.getRecord(data, hit.system, hit.id, 'original')
-      if (rec.retakes?.length) {
+      const parsed = parsedTerms[i]
+      const syncTerm = parsed && Number.isFinite(data.enrollmentYear) ? (parsed.acadYear-data.enrollmentYear)+'-'+parsed.season : ''
+      const registered = hit.system==='US' && Retakes.terms.find(term=>data.registrations[term]?.includes(hit.id))
+      if (syncTerm && !Retakes.terms.includes(syncTerm)) { deferred.push(item); continue }
+      if (rec.retakes?.length && syncTerm !== registered) {
         const pt=parsedTerms[i]
         const key=pt && Number.isFinite(data.enrollmentYear) ? (pt.acadYear-data.enrollmentYear)+'-'+pt.season : ''
         const rule=Core.matchGrade(parseRules(data[hit.system].rules),String(item.grade || ''))
@@ -3549,6 +3566,18 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         count++
         continue
       }
+      const route = syncRoute(rec,syncTerm,item.grade ? 'COMPLETED' : item.state,registered)
+      if (route === 'hold') { deferred.push(item); continue }
+      if (route === 'remove') {
+        if (hit.system==='US') data.registrations[syncTerm]=(data.registrations[syncTerm]||[]).filter(id=>id!==hit.id)
+        Core.clearCourseGrade(rec)
+        delete rec.syncTerm
+        rec.status=0
+        data[hit.system].records[hit.id]=rec
+        count++
+        continue
+      }
+      rec.syncTerm=syncTerm
       rec.confirmed = true
       const cleanGrade = String(item.grade || '').trim()
       const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')
@@ -3574,7 +3603,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
 
       if (hit.system === 'US') {
-        if (!rec.retakes?.length || (pt && typeof data.enrollmentYear === "number" && data.registrations[targetKey]?.includes(hit.id) && hasFinal)) {
+        if (registered === syncTerm || !rec.retakes?.length || (pt && typeof data.enrollmentYear === "number" && data.registrations[targetKey]?.includes(hit.id) && hasFinal)) {
           if (hasFinal) { delete rec.score; rec.gradeMode = 'letter' }
           Retakes.save(data, hit.id, targetKey, rec)
         }
