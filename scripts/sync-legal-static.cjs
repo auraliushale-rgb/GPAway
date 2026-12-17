@@ -178,3 +178,22 @@ if (!portalCss.includes('.privacy-portal #view-policy .terms-table-wrap')) {
 }
 `);
 }
+
+let index = readFileSync('index.html','utf8')
+let intro=0
+index=index.replace(/(<div class="terms-callout">)[\s\S]*?(<\/div>)/g,(_,a,b)=>{
+  const key=['terms','privacy'][intro++]
+  return a+'\n'+legalDefaults[key].blocks.intro.trim()+'\n'+b
+})
+if(intro!==2) throw Error('Unexpected agreement layout')
+for(const key of ['terms','privacy']){
+  for(const [id,html] of Object.entries(legalDefaults[key].blocks)){
+    if(id==='intro') continue
+    const re=new RegExp('(<section data-legal-block="'+id+'"[^>]*>)[\\s\\S]*?(</section>)')
+    if(!re.test(index)) throw Error('Missing agreement section '+id)
+    index=index.replace(re,(_,a,b)=>a+'\n'+html.trim()+'\n'+b)
+  }
+}
+const newest=Math.max(...['terms','privacy'].map(k=>Date.parse(legalDefaults[k].updated_at)))
+index=index.replace(/<p class="kicker">最后更新：[^<]+/, '<p class="kicker">最后更新：'+formatLegalDate.format(newest))
+writeFileSync('index.html',index)

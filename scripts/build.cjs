@@ -1,4 +1,5 @@
 const esbuild = require('esbuild')
+require('./sync-legal-static.cjs')
 require('./build-catalog.cjs')
 require('./build-plugin.cjs')
 esbuild.buildSync({

@@ -9,7 +9,21 @@
         root.querySelector('[data-legal-block="' + CSS.escape(id) + '"], #' + CSS.escape(id));
       if (!node) continue;
       if (node.innerHTML.trim() !== html.trim()) {
-        node.innerHTML = html;
+        const fragment=window.document.createElement('template')
+        fragment.innerHTML=html
+        const allowed=new Set('P STRONG A H2 H3 DIV TABLE THEAD TR TH TBODY TD BR UL LI CODE EM OL SPAN'.split(' '))
+        for (const el of fragment.content.querySelectorAll('*')) {
+          if (el.namespaceURI!=='http://www.w3.org/1999/xhtml' || !allowed.has(el.tagName)) {
+            el.remove()
+            continue
+          }
+          for (const attr of [...el.attributes]) {
+            if (['class','data-label','rowspan','colspan','scope','title'].includes(attr.name)) continue
+            if (el.tagName==='A' && attr.name==='href' && /^(https:|mailto:)$/.test(el.protocol)) continue
+            el.removeAttribute(attr.name)
+          }
+        }
+        node.replaceChildren(fragment.content)
       for (const link of node.querySelectorAll("a[href]")) {
         if (!["https://gpaway.cn","https://privacy.gpaway.cn"].includes(link.origin) || !["/legal/privacy","/legal/terms"].includes(link.pathname)) continue;
         const name = link.textContent.trim();

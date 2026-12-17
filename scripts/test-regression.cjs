@@ -264,3 +264,14 @@ test('portal can request a challenge and account deletion is server-only',()=>{
  assert.ok(!source('assets/cloud-account-entry.js').includes('gpaway_delete_own_account'))
  assert.ok(source('api/account-status.js').includes('select=id,status'))
 })
+
+test('published agreement sections match the same defaults in all pages',()=>{
+ const docs=JSON.parse(source('api/_lib/legal-defaults.json'))
+ for(const k of ['terms','privacy','portal']) for(const [id,html] of Object.entries(docs[k].blocks)){
+  for(const file of k==='portal'?['privacy.html']:['index.html','terms.html']) {
+   assert.ok(source(file).includes(html.trim()),file+' '+id)
+  }
+ }
+ assert.ok(source('scripts/build.cjs').includes('sync-legal-static'))
+ assert.ok(!source('assets/legal-reader.js').includes('node.innerHTML = html'))
+})
