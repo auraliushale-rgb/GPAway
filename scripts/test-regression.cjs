@@ -292,7 +292,7 @@ test('P2 short appeal grants, no anonymous export, separate keys, password notif
 })
 
 test('expiry cleanup requires authenticated schedule and marks only removed objects',()=>{
- assert.ok(source('api/export-data.js').includes('CRON_SECRET') && source('vercel.json').includes('cleanup'))
+ assert.ok(source('api/export-data.js').includes('CRON_SECRET') && JSON.parse(source('vercel.json')).crons[0].path==='/api/export-data')
  assert.ok(source('api/export-data.js').includes('status=eq.processing'))
 })
 test('extractor deduplicates identical attempts and accepts NP',()=>{
@@ -403,4 +403,10 @@ test('Local serif assets, scoped legal styling and release consent fingerprint',
  assert.ok(!source('assets/admin-legal.css').includes('scroll-behavior: auto !important'))
  const manifest=JSON.parse(source('api/_lib/consent-release.json'))
  assert.equal(manifest.sha256,require('crypto').createHash('sha256').update(JSON.stringify(JSON.parse(source('api/_lib/legal-defaults.json')))).digest('hex'))
+})
+
+test('Suspended portal can establish a ticket but business actions remain gated, old plugin prompts update',()=>{
+ assert.ok(source('api/account-status.js').includes("allowSuspended:!ticket || ticket === 'issue'"))
+ assert.ok(source('assets/plugin-ui/popup.js').includes('请重新下载'))
+ assert.ok(source('vercel.json').includes('package'))
 })

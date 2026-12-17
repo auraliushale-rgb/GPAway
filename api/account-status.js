@@ -108,7 +108,7 @@ module.exports = async function accountStatus(request, response) {
     response.setHeader('Set-Cookie','__Host-gpaway=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0')
     return response.json({ok:true})
   }
-  const authResult = await getAuthenticatedUser(request,{allowSuspended:!ticket});
+  const authResult = await getAuthenticatedUser(request,{allowSuspended:!ticket || ticket === 'issue',challenge:ticket === 'issue'});
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   const { user, env } = authResult;
   if (ticket==='password-changed') {

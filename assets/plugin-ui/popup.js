@@ -2,7 +2,10 @@
   'use strict';
 
   const extensionOrigin = decodeURIComponent(location.hash.slice(1))
-  if (!/^(?:chrome|moz)-extension:\/\/[a-z0-9-]+$/i.test(extensionOrigin)) return
+  if (!/^(?:chrome|moz)-extension:\/\/[a-z0-9-]+$/i.test(extensionOrigin)) {
+    document.body.textContent='插件需要更新。请重新下载 GPAway 课程同步插件，并在浏览器扩展管理中重新加载。'
+    return
+  }
   const shellEl = document.getElementById('shell');
   const viewUnauth = document.getElementById('view-unauth');
   const unauthMsg = document.getElementById('unauth-msg');

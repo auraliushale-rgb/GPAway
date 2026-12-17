@@ -132,7 +132,7 @@ async function generateExportArchive(env, exportRow, user) {
 /** 数据导出主接口：支持邮件签名直链免密下载（GET）、导出历史查询（GET）与发起新导出请求（POST）。 */
 module.exports = async function exportDataHandler(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
-  if(request.method==='GET' && request.query?.action==='cleanup'){
+  if(request.method==='GET' && (request.query?.action==='cleanup' || (process.env.CRON_SECRET && request.headers.authorization==='Bearer '+process.env.CRON_SECRET))){
     if (!process.env.CRON_SECRET || request.headers.authorization!=='Bearer '+process.env.CRON_SECRET) return response.status(401).end()
     try {
       const env=getSupabaseEnv()

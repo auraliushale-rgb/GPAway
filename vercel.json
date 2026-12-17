@@ -2,7 +2,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": ".",
   "regions": ["hnd1"],
-  "crons": [{"path":"/api/export-data?action=cleanup","schedule":"13 18 * * *"}],
+  "crons": [{"path":"/api/export-data","schedule":"13 18 * * *"}],
   "routes": [
     {"src":"/(.*)","headers":{"Content-Security-Policy-Report-Only":"default-src 'self'; object-src 'none'; base-uri 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; img-src 'self' data: blob:"},"continue":true},
     {
@@ -38,7 +38,7 @@
       "continue": true
     },
     {
-      "src": "^/(?:scripts(?:/.*)?|supabase(?:/.*)?|docs(?:/.*)?|api/_lib(?:/.*)?|assets/(?:cloud-account-entry\\.js|glisse-ui\\.jsx))$",
+      "src": "^/(?:package(?:-lock)?[.]json|README[.]md|[.]github/.*|assets/core-app[.]js|scripts(?:/.*)?|supabase(?:/.*)?|docs(?:/.*)?|api/_lib(?:/.*)?|assets/(?:cloud-account-entry\\.js|glisse-ui\\.jsx))$",
       "status": 404,
       "dest": "/404"
     },
