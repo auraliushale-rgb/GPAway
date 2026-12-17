@@ -397,3 +397,10 @@ test('Google and Azure authorization use one PKCE generator with fresh state',as
 test('All account codes share a single escaped code block',()=>{
  assert.equal((source('api/_lib/email.js').match(/font-size:38px; line-height:54px/g)||[]).length,1)
 })
+
+test('Local serif assets, scoped legal styling and release consent fingerprint',()=>{
+ assert.ok(!source('welcome.html').includes('fonts.googleapis'))
+ assert.ok(!source('assets/admin-legal.css').includes('scroll-behavior: auto !important'))
+ const manifest=JSON.parse(source('api/_lib/consent-release.json'))
+ assert.equal(manifest.sha256,require('crypto').createHash('sha256').update(JSON.stringify(JSON.parse(source('api/_lib/legal-defaults.json')))).digest('hex'))
+})

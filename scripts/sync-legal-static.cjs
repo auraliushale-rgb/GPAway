@@ -2,6 +2,9 @@ const { readFileSync, writeFileSync } = require('node:fs');
 
 // 从 api/_lib/legal-defaults.json 同步最新公开协议至静态页面，确保首屏即展示最新内容，消除先显示旧文案再切换的闪烁。
 const legalDefaults = JSON.parse(readFileSync('api/_lib/legal-defaults.json', 'utf8'));
+const release=require('../api/_lib/consent-release.json')
+if (require('node:crypto').createHash('sha256').update(JSON.stringify(legalDefaults)).digest('hex')!==release.sha256)
+ throw Error('Review changes and update the consent release and database allowlist before publishing')
 const formatLegalDate = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZone: 'Asia/Shanghai' });
 
 function applyLegalBlocks(html, docKey, articleId) {
