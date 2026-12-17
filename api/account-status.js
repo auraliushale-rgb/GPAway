@@ -181,9 +181,7 @@ module.exports = async function accountStatus(request, response) {
         ? {
             suspended: true,
             id: activeSuspension.id,
-            reason: activeSuspension.reason,
             type: parsed.type,
-            detail: parsed.detail,
             suspendedAt: activeSuspension.suspended_at,
             suspendedAtFormatted: formatBeijingTime(activeSuspension.suspended_at)
           }

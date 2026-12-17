@@ -198,3 +198,28 @@ test('S11 S12 preview never parses text as markup and bridge pins sender',()=>{
  assert.ok(!source('assets/liquid-glass-auth.js').includes('row.innerHTML ='))
  assert.ok(source('assets/plugin/popup.js').includes('e.source !== frame.contentWindow'))
 })
+
+test('F1 public sources contain only course attributes',()=>{
+ const s=source('assets/core-app.js')
+ assert.ok(!/const transcript\s*=|isSilasAccount/.test(s)&&s.includes('courseMetadata'))
+})
+test('F2 F3 F4 logout cleanup, minimized data and account-bound sync',()=>{
+ assert.ok(source('assets/cloud-account-entry.js').includes('clearLocalAccount'))
+ assert.ok(!source('api/account-status.js').includes('reason: activeSuspension.reason'))
+ assert.ok(!source('api/admin.js').includes('orig.reply_to'))
+ assert.ok(source('assets/liquid-glass-auth.js').includes('payload.targetAccount'))
+})
+
+test('offline ownership check for read write delete and denied proof',async()=>{
+ const src=source('api/_lib/supabase.js')
+ const fn=src.slice(src.indexOf('async function getAuthenticatedUser')).split('\n}')[0]+'\n}'
+ let verified=true
+ const check=vm.runInNewContext('('+fn+')',{URL,AbortSignal,isAllowedOrigin:()=>true,getSupabaseEnv:()=>({url:'https://example.invalid'}),fetch:async()=>({ok:true,json:async()=>({id:'self',email:'mock'})}),supabaseRest:async(_,path)=>({ok:true,json:async()=>path.includes('rpc/')?verified:[]})})
+ for(const method of ['GET','PATCH','DELETE']){
+  const req={method,headers:{authorization:'Bearer '},query:{id:'other'},body:{user_id:'other'}}
+  assert.equal((await check(req)).user.id,'self')
+  verified=false
+  assert.equal((await check(req)).status,403)
+  verified=true
+ }
+})

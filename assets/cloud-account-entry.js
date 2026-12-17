@@ -99,6 +99,28 @@ function queueSave() {
 }
 
 /** 立即将本地修改后的学业规划状态按乐观锁版本号提交至云端。 */
+function clearLocalAccount(account) {
+  for (const storage of [localStorage,sessionStorage]) {
+    for (const key of Object.keys(storage)) {
+      if (key.startsWith('gpaway.') && (key.endsWith(':guest') || key.endsWith(':cloud-'+account.id))) storage.removeItem(key);
+    }
+  }
+}
+function resolveConflict(account) {
+  account.conflict=true;
+  if (!confirm('云端已有更新。下载本机备份并重新载入云端版本？取消将保留本机数据并暂停同步。')) return;
+  const raw=localStorage.getItem(account.storageKey);
+  if (!raw) return;
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
+  link.download='gpaway-backup.json';
+  link.click();
+  if (!confirm('请确认备份已保存。继续后将载入云端记录。')) return;
+  if (account!==active || localStorage.getItem(account.storageKey)!==raw) return;
+  localStorage.removeItem(account.storageKey);
+  localStorage.removeItem(account.syncKey);
+  location.reload();
+}
 async function flushSave() {
   const account = active;
   if (!account || account.conflict) return;
@@ -116,8 +138,8 @@ async function flushSave() {
         const { data, error } = await query.select('revision').maybeSingle();
         if (error && error.code !== '23505') throw error;
         if (!data) {
-          account.conflict = true;
-          notify('云端已有更新，本机记录已保留。请先导出本机备份。');
+          account.conflict=true;
+          if (active===account && typeof window!=='undefined') resolveConflict(account);
           return;
         }
         account.revision = data.revision;
@@ -325,7 +347,7 @@ async function attach(user, session, consentBeforeRegistration = false, oauthPro
       credentials: 'include',
       headers: { Authorization: 'Bearer ' + activeSession.access_token }
     }).then(r => (r.ok ? r.json() : null)).then(info => {
-      if (info?.ok) window.__gpawayHydrateUserTotp?.(info);
+      if (active?.id===user.id && info?.ok) window.__gpawayHydrateUserTotp?.(info);
       else window.__gpawayRefreshUserTotp?.();
     }).catch(() => {});
   }
@@ -333,7 +355,7 @@ async function attach(user, session, consentBeforeRegistration = false, oauthPro
     const profile = JSON.parse(localStorage.getItem(profileKey) || '{}');
     if (profile.displayName || profile.avatar) window.__gpawayCloud.saveProfile(profile);
   }
-  if (active.conflict) notify('云端与本机均有更新。已保留本机记录，请先导出备份。');
+  if (active.conflict) resolveConflict(active);
   else if (dirty) queueSave();
 }
 
@@ -797,10 +819,15 @@ async function initialize() {
       await saveInFlight;
       await profileWrites;
       await flushSave();
+      const account=active;
+      if (account && (account.conflict || (localStorage.getItem(account.storageKey) && localStorage.getItem(account.storageKey)!==account.synced))) {
+        if (!confirm('仍有未同步的数据。继续退出会清除本机记录，请先备份。确定退出？')) throw Error('Cancelled');
+      }
       window.__gpawayClearUserTotpCache?.();
       clearSharedCookie('gpaway_at');
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) throw error;
+      if (account) clearLocalAccount(account);
       active = undefined;
     }
   };

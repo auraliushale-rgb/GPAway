@@ -66,29 +66,7 @@ function isPrivateIp(ip) {
 }
 
 /** 查询公网地址的地理位置，并在查询失败时回退。 */
-async function resolveIpLocation(ip) {
-  const clean = String(ip || '').trim();
-  if (!clean || isPrivateIp(clean)) return '本地 / 内网地址';
-  if (ipGeoCache.has(clean)) return ipGeoCache.get(clean);
-  try {
-    const res = await fetch(
-      `http://ip-api.com/json/${encodeURIComponent(clean)}?lang=zh-CN&fields=status,country,regionName,city`,
-      { signal: AbortSignal.timeout(2500) }
-    );
-    if (res.ok) {
-      const d = await res.json().catch(() => null);
-      if (d && d.status === 'success') {
-        const parts = [d.country, d.regionName, d.city].filter((p, i, arr) => p && arr.indexOf(p) === i);
-        if (parts.length) {
-          const formatted = parts.join(' · ');
-          ipGeoCache.set(clean, formatted);
-          return formatted;
-        }
-      }
-    }
-  } catch {}
-  return '未知归属地';
-}
+
 
 /** 从用户代理字符串整理日志展示所需的设备和浏览器。 */
 function parseUserAgent(rawUa) {
@@ -717,9 +695,10 @@ module.exports = async function adminHandler(request, response) {
       const mailbox = detectTargetMailbox(orig);
       if (!mailbox) return response.status(400).json({ error: '仅支持回复发送至 support@gpaway.cn 或 privacy@gpaway.cn 的邮件。' });
 
-      const replyToList = Array.isArray(orig.reply_to) ? orig.reply_to : (orig.reply_to ? [orig.reply_to] : []);
-      const recipientEmail = extractEmailAddress(replyToList[0] || orig.from);
-      if (!recipientEmail || !recipientEmail.includes('@')) {
+      const recipientEmail = extractEmailAddress(orig.from);
+      const limit = await checkBruteForce(env,'reply:'+session.admin_id);
+      if (limit.blocked) return response.status(429).json({error:'请稍后再试'});
+      if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(recipientEmail)) {
         return response.status(400).json({ error: '无法识别原发件人邮箱地址。' });
       }
 
@@ -782,7 +761,7 @@ module.exports = async function adminHandler(request, response) {
         ),
         supabaseRest(
           env,
-          `/rest/v1/gpaway_login_logs?user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=100`
+          `/rest/v1/gpaway_login_logs?select=id,event_type,provider,created_at&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=15`
         )
       ]);
       if (!userRes.ok) return response.status(404).json({ error: '未找到该用户账号。' });
@@ -790,30 +769,7 @@ module.exports = async function adminHandler(request, response) {
       const susp = suspRes.ok ? (await suspRes.json())?.[0] || null : null;
       const logs = logsRes.ok ? await logsRes.json() : [];
 
-      const missingIps = Array.from(
-        new Set(logs.filter(l => !l.location && l.ip_address).map(l => String(l.ip_address).trim()))
-      ).slice(0, 15);
       const resolvedMap = new Map();
-      if (missingIps.length) {
-        await Promise.all(
-          missingIps.map(async (ip) => {
-            const loc = await resolveIpLocation(ip);
-            resolvedMap.set(ip, loc);
-          })
-        );
-        for (const l of logs) {
-          if (!l.location && l.ip_address) {
-            const loc = resolvedMap.get(String(l.ip_address).trim());
-            if (loc && loc !== '未知归属地') {
-              supabaseRest(env, `/rest/v1/gpaway_login_logs?id=eq.${encodeURIComponent(l.id)}`, {
-                method: 'PATCH',
-                body: { location: loc }
-              }).catch(() => {});
-            }
-          }
-        }
-      }
-
       const enrichedLogs = logs.map(l => {
         const parsedUa = parseUserAgent(l.user_agent);
         const ipClean = String(l.ip_address || '').trim();
@@ -855,6 +811,8 @@ module.exports = async function adminHandler(request, response) {
     }
 
     if (request.method === 'GET' && action === 'dashboard') {
+      const page=Math.max(0,parseInt(request.query.page,10)||0);
+      const paginate=rows=>rows.slice(page*25,page*25+25);
       const [appealsRes, exportsRes, activityRes, activeSuspRes, authUsers, inboxList, repliesRes, hiddenInboxRes] = await Promise.all([
         supabaseRest(env, '/rest/v1/gpaway_appeals?order=created_at.desc&limit=100'),
         supabaseRest(env, '/rest/v1/gpaway_export_requests?select=id,user_id,email,status,error_message,handled_status,handled_by,handled_at,handled_note,created_at,completed_at,expires_at&order=created_at.desc&limit=100'),
@@ -909,9 +867,9 @@ module.exports = async function adminHandler(request, response) {
       return response.json({
         ok: true,
         admin: { username: session.username },
-        users,
-        inbox,
-        appeals: appeals.map(a => {
+        page, hasMore:[users,inbox,appeals,exportsList].some(rows=>rows.length>(page+1)*25),
+        users:paginate(users), inbox:paginate(inbox),
+        appeals: paginate(appeals).map(a => {
           const act = activityByUser.get(a.user_id);
           return {
             id: a.id,
@@ -939,7 +897,7 @@ module.exports = async function adminHandler(request, response) {
               : null
           };
         }),
-        exports: exportsList.map(e => ({
+        exports: paginate(exportsList).map(e => ({
           id: e.id,
           userId: e.user_id,
           email: e.email,

@@ -58,7 +58,7 @@ module.exports = async function appealHandler(request, response) {
 
     const appealsRes = await supabaseRest(
       env,
-      `/rest/v1/gpaway_appeals?user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=10`
+      `/rest/v1/gpaway_appeals?user_id=eq.${encodeURIComponent(user.id)}&select=id,status,suspension_id,created_at,handled_at,decision_reason&order=created_at.desc&limit=5`
     );
     const appeals = appealsRes.ok ? await appealsRes.json() : [];
 
@@ -69,7 +69,6 @@ module.exports = async function appealHandler(request, response) {
         suspension: activeSuspension
           ? {
               id: activeSuspension.id,
-              reason: activeSuspension.reason,
               suspendedAt: activeSuspension.suspended_at,
               suspendedAtFormatted: formatBeijingTime(activeSuspension.suspended_at)
             }

@@ -45,32 +45,6 @@
     try { sessionStorage.removeItem('gpaway_tab_alive'); } catch {}
   }
 
-  /** 确保关闭标签页后重新打开自动退出登录（同标签页刷新、站内跳转、Google 回调均保持登录）。 */
-  function ensureTabSession() {
-    try {
-      const params = new URLSearchParams(location.search);
-      if (params.get('_from_auth') === '1') {
-        params.delete('_from_auth');
-        const clean = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
-        history.replaceState(null, '', clean);
-        sessionStorage.setItem('gpaway_tab_alive', '1');
-        return;
-      }
-      const alive = sessionStorage.getItem('gpaway_tab_alive');
-      if (alive === '1') return;
-      const ref = document.referrer || '';
-      let fromInternal = false;
-      if (ref) {
-        try {
-          const refHost = new URL(ref).hostname;
-          fromInternal = refHost === location.hostname || refHost === 'gpaway.cn' || refHost.endsWith('.gpaway.cn') || refHost === 'accounts.google.com';
-        } catch {}
-      }
-
-      sessionStorage.setItem('gpaway_tab_alive', '1');
-    } catch {}
-  }
-
   /** 退出当前子页面登录状态并跳转至指定目标地址。 */
   function logout(redirectUrl) {
     clearSessionCookies();
@@ -336,5 +310,5 @@
     });
   }
 
-  window.GPAwaySubpageLogin = { mount, ensureTabSession, logout, clearSessionCookies, getCloudConfig, setSessionCookie };
+  window.GPAwaySubpageLogin = { mount, logout, clearSessionCookies, getCloudConfig, setSessionCookie };
 })();

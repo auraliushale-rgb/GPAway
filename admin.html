@@ -2060,12 +2060,21 @@ let inboxVersion = 0;
         else switchDashTab('overview', false, true);
       }
 
+      let dashboardPage=0;
+      const pager=document.createElement('div');
+      dashSection.prepend(pager);
       async function loadDashboard(syncRoute = true) {
         detailRequests.clear();
-        const res = await fetch('/api/admin?action=dashboard', { credentials: 'include' });
+        const res = await fetch('/api/admin?action=dashboard&page='+dashboardPage, { credentials: 'include' });
         if (res.status === 401) { await showAuthView(false); return; }
         if (!res.ok) { showToast('无法加载后台数据', true); return; }
         dashData = await res.json();
+        pager.replaceChildren();
+        if(dashboardPage || dashData.hasMore) for(const step of [-1,1]) {
+          const btn=document.createElement('button'); btn.type='button'; btn.textContent=step<0?'上一页':'下一页';
+          btn.disabled=step<0?!dashboardPage:!dashData.hasMore;
+          btn.onclick=()=>{ dashboardPage+=step; loadDashboard(false); }; pager.append(btn);
+        }
         detailRequests.clear();
 
         const appeals = dashData.appeals || [];
@@ -2076,7 +2085,7 @@ let inboxVersion = 0;
         document.getElementById('kpi-appeals-pending').textContent = String(appeals.filter(a => a.handledStatus === 'unprocessed').length);
         document.getElementById('kpi-exports-pending').textContent = String(exportsList.filter(e => e.handledStatus === 'unprocessed').length);
         document.getElementById('kpi-inbox-unreplied').textContent = String(mailThreads(inbox).filter(m => !m.replied).length);
-        document.getElementById('overview-account-line').textContent = `有效账号 ${users.length} · 暂停中 ${users.filter(u => u.suspended).length}`;
+        document.getElementById('overview-account-line').textContent = `本页有效账号 ${users.length} · 暂停中 ${users.filter(u => u.suspended).length}`;
 
         renderAppeals();
         renderExports();

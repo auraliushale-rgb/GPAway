@@ -117,7 +117,6 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
   </div>
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
-      window.GPAwaySubpageLogin.ensureTabSession();
       document.getElementById('btn-subpage-logout').addEventListener('click', () => window.GPAwaySubpageLogin.logout('/'));
       const retry = document.getElementById('suspended-retry');
       retry.addEventListener('click', () => location.reload());

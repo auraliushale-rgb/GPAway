@@ -79,7 +79,7 @@
       const raw = sessionStorage.getItem(CACHE_KEY);
       if (!raw) return null;
       const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed.enabled === 'boolean' && Array.isArray(parsed.authenticators)) {
+      if (parsed?.uid && parsed.uid===window.__gpawayActiveAccount?.keyId && typeof parsed.enabled === 'boolean' && Array.isArray(parsed.authenticators)) {
         return {
           enabled: parsed.enabled,
           count: Number(parsed.count || parsed.authenticators.length),
@@ -94,6 +94,7 @@
   function writeCachedTotpState(state) {
     try {
       sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+        uid:window.__gpawayActiveAccount?.keyId,
         enabled: Boolean(state.enabled),
         count: Number(state.count || 0),
         authenticators: Array.isArray(state.authenticators) ? state.authenticators : []

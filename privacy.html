@@ -296,7 +296,6 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
     window.addEventListener('DOMContentLoaded', async function () {
       const fromAuth = new URLSearchParams(location.search).get('_from_auth') === '1';
       // A new origin has separate sessionStorage. Let the server validate the shared session.
-      if (fromAuth) window.GPAwaySubpageLogin.ensureTabSession();
       let passwordToken = '';
 
       function portalFetch(path, options = {}) {
@@ -505,6 +504,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
       }
 
       async function loadHistoryData() {
+        const owner=currentUser?.id;
         const listEl = document.getElementById('history-export-list');
         const feedbackEl = document.getElementById('history-feedback');
         feedbackEl.hidden = true;
@@ -514,6 +514,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           if (res.status === 401) { currentUser = null; historyLoaded = false; return; }
           if (!res.ok) { if (activeView === 'history') showAlert(feedbackEl, 'error', '无法加载历史请求记录，请稍后重试。'); return; }
           const data = await res.json();
+          if (!owner || owner!==currentUser?.id) return;
           historyLoaded = true;
 
           const items = data.exports || [];
@@ -632,11 +633,19 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
       }
 
       async function openProtectedView(targetView, targetTab, push = true, justSignedIn = fromAuth) {
-        if (!currentUser) {
+        {
+          const previous=currentUser?.id;
           setCurrentNavigation('checking');
           portalShell.hidden = true;
           bootEl.hidden = false;
-          try { currentUser = await checkSession(); if (!currentUser && justSignedIn) throw new Error('登录凭据已失效，请重新登录。'); }
+          try { currentUser = await checkSession();
+            if (!previous || previous!==currentUser?.id) {
+              historyLoaded=false;
+              document.getElementById('history-export-list').replaceChildren();
+              document.getElementById('account-log-list').replaceChildren();
+              if(historyRequest) await historyRequest;
+            }
+            if (!currentUser && justSignedIn) throw new Error('登录凭据已失效，请重新登录。'); }
           catch (error) {
             openLoginGate(targetView, targetTab, push);
             showAlert(null, 'error', error.name === 'TimeoutError' ? '验证登录状态超时，请重试。' : error.message);

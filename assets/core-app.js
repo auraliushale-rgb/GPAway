@@ -423,13 +423,13 @@ const chinaGroups = [
     ['security', '国家安全教育', 1]
   ]],
   ['体育课', [
-    ['pe1', '体育：太极拳', 1],
+    ['pe1', '体育 · 第1门', 1],
     ['pe2', '体育 · 第2门', 1],
     ['pe3', '体育 · 第3门', 1],
     ['pe4', '体育 · 第4门', 1]
   ]],
   ['艺术课', [
-    ['art1', '艺术：音乐鉴赏', 1],
+    ['art1', '艺术 · 第1门', 1],
     ['art2', '艺术 · 第2门', 1]
   ]]
 ]
@@ -454,9 +454,289 @@ const China = [].concat(...chinaGroups.map(([category, rows]) => rows.map(([id, 
 module.exports = { US, China, years, semesters, categories: chinaGroups.map(group => group[0]) }
     return module.exports
   })()
-  const transcript = {"US":{"records":{"ENG 1300":{"status":1,"grade":"","requirement":"P","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ESL 0303":{"status":1,"grade":"","requirement":"P","notes":"","credit":2,"confirmed":true,"visits":0,"minutes":0},"ESL 0305":{"status":1,"grade":"","requirement":"P","notes":"","credit":2,"confirmed":true,"visits":0,"minutes":0},"ENG 1430":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ESL 0403":{"status":0,"grade":"","requirement":"P","notes":"","credit":2,"confirmed":true,"visits":0,"minutes":0},"ESL 0405":{"status":0,"grade":"","requirement":"P","notes":"","credit":2,"confirmed":true,"visits":0,"minutes":0},"GE 1000":{"status":1,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"GE 2021":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"GE Humanities Elective":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ENG 2403":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"HIST 1062":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"GE Laboratory Science":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"GE Social Science Elective":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"COMM 1402":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"COMM 3590":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ENG 3090":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MATH 2400":{"status":1,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"CPS 1032":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 2150":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ECON 3200":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ECON 1020":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ECON 1021":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ECON 3020":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ECON 3021":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ACCT 2200":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"ACCT 2210":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 2030":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 3520":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MKT 2500":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 3040":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 3100":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"BLAW 2051":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"MGS 4999":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 3310":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 3311":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 3380":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 3320":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 4300":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 3350":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 4998":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"FIN 4310":{"status":0,"grade":"","requirement":"≥C","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"Free Electives":{"status":0,"grade":"","requirement":"≥D","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0}},"metadata":{"ENG 1300":{"category":"英语与学术写作","code":"ENG 1300","countsCredits":true},"ESL 0303":{"category":"英语与学术写作","code":"ESL 0303","countsCredits":false},"ESL 0305":{"category":"英语与学术写作","code":"ESL 0305","countsCredits":false},"ENG 1430":{"category":"英语与学术写作","code":"ENG 1430","countsCredits":true},"ESL 0403":{"category":"英语与学术写作","code":"ESL 0403","countsCredits":false},"ESL 0405":{"category":"英语与学术写作","code":"ESL 0405","countsCredits":false},"GE 1000":{"category":"通识课","code":"GE 1000","countsCredits":true},"GE 2021":{"category":"通识课","code":"GE 2021","countsCredits":true},"GE Humanities Elective":{"category":"通识课","code":"GE Humanities Elective","countsCredits":true},"ENG 2403":{"category":"通识课","code":"ENG 2403","countsCredits":true},"HIST 1062":{"category":"通识课","code":"HIST 1062","countsCredits":true},"GE Laboratory Science":{"category":"通识课","code":"GE Laboratory Science","countsCredits":true},"GE Social Science Elective":{"category":"通识课","code":"GE Social Science Elective","countsCredits":true},"COMM 1402":{"category":"沟通与写作","code":"COMM 1402","countsCredits":true},"COMM 3590":{"category":"沟通与写作","code":"COMM 3590","countsCredits":true},"ENG 3090":{"category":"沟通与写作","code":"ENG 3090","countsCredits":true},"MATH 2400":{"category":"数学、统计与计算机","code":"MATH 2400","countsCredits":true},"CPS 1032":{"category":"数学、统计与计算机","code":"CPS 1032","countsCredits":true},"MGS 2150":{"category":"数学、统计与计算机","code":"MGS 2150","countsCredits":true},"ECON 3200":{"category":"数学、统计与计算机","code":"ECON 3200","countsCredits":true},"ECON 1020":{"category":"经济学","code":"ECON 1020","countsCredits":true},"ECON 1021":{"category":"经济学","code":"ECON 1021","countsCredits":true},"ECON 3020":{"category":"经济学","code":"ECON 3020","countsCredits":true},"ECON 3021":{"category":"经济学","code":"ECON 3021","countsCredits":true},"ACCT 2200":{"category":"会计与商科核心","code":"ACCT 2200","countsCredits":true},"ACCT 2210":{"category":"会计与商科核心","code":"ACCT 2210","countsCredits":true},"MGS 2030":{"category":"会计与商科核心","code":"MGS 2030","countsCredits":true},"MGS 3520":{"category":"会计与商科核心","code":"MGS 3520","countsCredits":true},"MKT 2500":{"category":"会计与商科核心","code":"MKT 2500","countsCredits":true},"MGS 3040":{"category":"会计与商科核心","code":"MGS 3040","countsCredits":true},"MGS 3100":{"category":"会计与商科核心","code":"MGS 3100","countsCredits":true},"BLAW 2051":{"category":"会计与商科核心","code":"BLAW 2051","countsCredits":true},"MGS 4999":{"category":"会计与商科核心","code":"MGS 4999","countsCredits":true},"FIN 3310":{"category":"金融专业课","code":"FIN 3310","countsCredits":true},"FIN 3311":{"category":"金融专业课","code":"FIN 3311","countsCredits":true},"FIN 3380":{"category":"金融专业课","code":"FIN 3380","countsCredits":true},"FIN 3320":{"category":"金融专业课","code":"FIN 3320","countsCredits":true},"FIN 4300":{"category":"金融专业课","code":"FIN 4300","countsCredits":true},"FIN 3350":{"category":"金融专业课","code":"FIN 3350","countsCredits":true},"FIN 4998":{"category":"金融专业课","code":"FIN 4998","countsCredits":true},"FIN 4310":{"category":"金融专业课","code":"FIN 4310","countsCredits":true},"Free Electives":{"category":"自由选修","code":"Free Electives","countsCredits":true}}},"China":{"records":{"critical":{"status":0,"grade":"","requirement":"","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"society":{"status":1,"grade":"","requirement":"","notes":"CNCC 2402 · 周三 17:30","credit":0,"confirmed":true,"visits":0,"minutes":0},"history":{"status":1,"grade":"","requirement":"","notes":"CNCC 2403 · 周二 17:30","credit":0,"confirmed":true,"visits":0,"minutes":0},"culture":{"status":0,"grade":"","requirement":"","notes":"","credit":0,"confirmed":true,"visits":0,"minutes":0},"thought":{"status":1,"grade":"","requirement":"","notes":"CNCC 2405 · 周一 14:30","credit":0,"confirmed":true,"visits":0,"minutes":0},"policy":{"status":0,"grade":"","requirement":"毕业前不少于12次且累计不少于1350分钟","notes":"自行报名，无统一时间","credit":0,"confirmed":true,"visits":0,"minutes":0},"security":{"status":1,"grade":"","requirement":"","notes":"线上课程","credit":0,"confirmed":true,"visits":0,"minutes":0},"pe1":{"status":1,"grade":"","requirement":"","notes":"PE 2005 · 周五 14:30 · 陈聪","credit":0,"confirmed":true,"visits":0,"minutes":0},"pe2":{"status":0,"grade":"","requirement":"","notes":"课程待选，每门 1 学分","credit":0,"confirmed":true,"visits":0,"minutes":0},"pe3":{"status":0,"grade":"","requirement":"","notes":"课程待选，每门 1 学分","credit":0,"confirmed":true,"visits":0,"minutes":0},"pe4":{"status":0,"grade":"","requirement":"","notes":"课程待选，每门 1 学分","credit":0,"confirmed":true,"visits":0,"minutes":0},"art1":{"status":1,"grade":"","requirement":"","notes":"AE 2005 · 周四 08:30 · 徐小妹","credit":0,"confirmed":true,"visits":0,"minutes":0},"art2":{"status":0,"grade":"","requirement":"","notes":"课程待选，1 学分","credit":0,"confirmed":true,"visits":0,"minutes":0}},"metadata":{"critical":{"category":"国情课","code":"CNCC 2501","countsCredits":true},"society":{"category":"国情课","code":"CNCC 2502","countsCredits":true},"history":{"category":"国情课","code":"CNCC 2503","countsCredits":true},"culture":{"category":"国情课","code":"CNCC 2504","countsCredits":true},"thought":{"category":"国情课","code":"CNCC 2505","countsCredits":true},"policy":{"category":"国情课","code":"CNCC 2506","countsCredits":true},"security":{"category":"国情课","code":"CNCC 2507","countsCredits":true},"pe1":{"category":"体育课","code":"PE 2005","countsCredits":true},"pe2":{"category":"体育课","code":"","countsCredits":true},"pe3":{"category":"体育课","code":"","countsCredits":true},"pe4":{"category":"体育课","code":"","countsCredits":true},"art1":{"category":"艺术课","code":"AE 2005","countsCredits":true},"art2":{"category":"艺术课","code":"","countsCredits":true}}}}
+  const courseMetadata = {
+    "US": {
+      "ENG 1300": {
+        "category": "英语与学术写作",
+        "code": "ENG 1300",
+        "countsCredits": true
+      },
+      "ESL 0303": {
+        "category": "英语与学术写作",
+        "code": "ESL 0303",
+        "countsCredits": false
+      },
+      "ESL 0305": {
+        "category": "英语与学术写作",
+        "code": "ESL 0305",
+        "countsCredits": false
+      },
+      "ENG 1430": {
+        "category": "英语与学术写作",
+        "code": "ENG 1430",
+        "countsCredits": true
+      },
+      "ESL 0403": {
+        "category": "英语与学术写作",
+        "code": "ESL 0403",
+        "countsCredits": false
+      },
+      "ESL 0405": {
+        "category": "英语与学术写作",
+        "code": "ESL 0405",
+        "countsCredits": false
+      },
+      "GE 1000": {
+        "category": "通识课",
+        "code": "GE 1000",
+        "countsCredits": true
+      },
+      "GE 2021": {
+        "category": "通识课",
+        "code": "GE 2021",
+        "countsCredits": true
+      },
+      "GE Humanities Elective": {
+        "category": "通识课",
+        "code": "GE Humanities Elective",
+        "countsCredits": true
+      },
+      "ENG 2403": {
+        "category": "通识课",
+        "code": "ENG 2403",
+        "countsCredits": true
+      },
+      "HIST 1062": {
+        "category": "通识课",
+        "code": "HIST 1062",
+        "countsCredits": true
+      },
+      "GE Laboratory Science": {
+        "category": "通识课",
+        "code": "GE Laboratory Science",
+        "countsCredits": true
+      },
+      "GE Social Science Elective": {
+        "category": "通识课",
+        "code": "GE Social Science Elective",
+        "countsCredits": true
+      },
+      "COMM 1402": {
+        "category": "沟通与写作",
+        "code": "COMM 1402",
+        "countsCredits": true
+      },
+      "COMM 3590": {
+        "category": "沟通与写作",
+        "code": "COMM 3590",
+        "countsCredits": true
+      },
+      "ENG 3090": {
+        "category": "沟通与写作",
+        "code": "ENG 3090",
+        "countsCredits": true
+      },
+      "MATH 2400": {
+        "category": "数学、统计与计算机",
+        "code": "MATH 2400",
+        "countsCredits": true
+      },
+      "CPS 1032": {
+        "category": "数学、统计与计算机",
+        "code": "CPS 1032",
+        "countsCredits": true
+      },
+      "MGS 2150": {
+        "category": "数学、统计与计算机",
+        "code": "MGS 2150",
+        "countsCredits": true
+      },
+      "ECON 3200": {
+        "category": "数学、统计与计算机",
+        "code": "ECON 3200",
+        "countsCredits": true
+      },
+      "ECON 1020": {
+        "category": "经济学",
+        "code": "ECON 1020",
+        "countsCredits": true
+      },
+      "ECON 1021": {
+        "category": "经济学",
+        "code": "ECON 1021",
+        "countsCredits": true
+      },
+      "ECON 3020": {
+        "category": "经济学",
+        "code": "ECON 3020",
+        "countsCredits": true
+      },
+      "ECON 3021": {
+        "category": "经济学",
+        "code": "ECON 3021",
+        "countsCredits": true
+      },
+      "ACCT 2200": {
+        "category": "会计与商科核心",
+        "code": "ACCT 2200",
+        "countsCredits": true
+      },
+      "ACCT 2210": {
+        "category": "会计与商科核心",
+        "code": "ACCT 2210",
+        "countsCredits": true
+      },
+      "MGS 2030": {
+        "category": "会计与商科核心",
+        "code": "MGS 2030",
+        "countsCredits": true
+      },
+      "MGS 3520": {
+        "category": "会计与商科核心",
+        "code": "MGS 3520",
+        "countsCredits": true
+      },
+      "MKT 2500": {
+        "category": "会计与商科核心",
+        "code": "MKT 2500",
+        "countsCredits": true
+      },
+      "MGS 3040": {
+        "category": "会计与商科核心",
+        "code": "MGS 3040",
+        "countsCredits": true
+      },
+      "MGS 3100": {
+        "category": "会计与商科核心",
+        "code": "MGS 3100",
+        "countsCredits": true
+      },
+      "BLAW 2051": {
+        "category": "会计与商科核心",
+        "code": "BLAW 2051",
+        "countsCredits": true
+      },
+      "MGS 4999": {
+        "category": "会计与商科核心",
+        "code": "MGS 4999",
+        "countsCredits": true
+      },
+      "FIN 3310": {
+        "category": "金融专业课",
+        "code": "FIN 3310",
+        "countsCredits": true
+      },
+      "FIN 3311": {
+        "category": "金融专业课",
+        "code": "FIN 3311",
+        "countsCredits": true
+      },
+      "FIN 3380": {
+        "category": "金融专业课",
+        "code": "FIN 3380",
+        "countsCredits": true
+      },
+      "FIN 3320": {
+        "category": "金融专业课",
+        "code": "FIN 3320",
+        "countsCredits": true
+      },
+      "FIN 4300": {
+        "category": "金融专业课",
+        "code": "FIN 4300",
+        "countsCredits": true
+      },
+      "FIN 3350": {
+        "category": "金融专业课",
+        "code": "FIN 3350",
+        "countsCredits": true
+      },
+      "FIN 4998": {
+        "category": "金融专业课",
+        "code": "FIN 4998",
+        "countsCredits": true
+      },
+      "FIN 4310": {
+        "category": "金融专业课",
+        "code": "FIN 4310",
+        "countsCredits": true
+      },
+      "Free Electives": {
+        "category": "自由选修",
+        "code": "Free Electives",
+        "countsCredits": true
+      }
+    },
+    "China": {
+      "critical": {
+        "category": "国情课",
+        "code": "CNCC 2501",
+        "countsCredits": true
+      },
+      "society": {
+        "category": "国情课",
+        "code": "CNCC 2502",
+        "countsCredits": true
+      },
+      "history": {
+        "category": "国情课",
+        "code": "CNCC 2503",
+        "countsCredits": true
+      },
+      "culture": {
+        "category": "国情课",
+        "code": "CNCC 2504",
+        "countsCredits": true
+      },
+      "thought": {
+        "category": "国情课",
+        "code": "CNCC 2505",
+        "countsCredits": true
+      },
+      "policy": {
+        "category": "国情课",
+        "code": "CNCC 2506",
+        "countsCredits": true
+      },
+      "security": {
+        "category": "国情课",
+        "code": "CNCC 2507",
+        "countsCredits": true
+      },
+      "pe1": {
+        "category": "体育课",
+        "code": "",
+        "countsCredits": true
+      },
+      "pe2": {
+        "category": "体育课",
+        "code": "",
+        "countsCredits": true
+      },
+      "pe3": {
+        "category": "体育课",
+        "code": "",
+        "countsCredits": true
+      },
+      "pe4": {
+        "category": "体育课",
+        "code": "",
+        "countsCredits": true
+      },
+      "art1": {
+        "category": "艺术课",
+        "code": "",
+        "countsCredits": true
+      },
+      "art2": {
+        "category": "艺术课",
+        "code": "",
+        "countsCredits": true
+      }
+    }
+  }
   for (const system of ['US', 'China']) {
-    plan[system].forEach(course => Object.assign(course, transcript[system].metadata[course.id], { automaticCredit: true }))
+    plan[system].forEach(course => Object.assign(course, courseMetadata[system][course.id], { automaticCredit: true }))
   }
   const programs = new Map([['finance', {
     US: plan.US, semesters: plan.semesters
@@ -715,8 +995,6 @@ function initialState(snapshot) {
 module.exports = { referenceRules, initialState, importProgress }
     return module.exports
   })()
-  const initializationVersion = 'desktop-2026-11-10-reset-1'
-  const progressImportVersion = 'pdf-progress-2026-11-10-1'
   const blankAccountState = () => ({
     version: 1,
     currentTerm: null,
@@ -725,57 +1003,26 @@ module.exports = { referenceRules, initialState, importProgress }
     China: { records: {}, rules: policy.referenceRules.China }
   })
   const activeAccount = () => window.__gpawayActiveAccount || null
-  const isSilasAccount = () => false
   const scopedStorageKey = key => {
     const acct = activeAccount()
     return acct ? key + ':' + acct.keyId : key + ':guest'
   }
-  const syncChinaPlanForAccount = () => {
-    const silas = isSilasAccount()
-    const pe1 = plan.China.find(c => c.id === 'pe1')
-    const art1 = plan.China.find(c => c.id === 'art1')
-    if (pe1) {
-      pe1.name = silas ? '体育：太极拳' : '体育 · 第1门'
-      pe1.code = silas ? 'PE 2005' : ''
-    }
-    if (art1) {
-      art1.name = silas ? '艺术：音乐鉴赏' : '艺术 · 第1门'
-      art1.code = silas ? 'AE 2005' : ''
-    }
-  }
-
   const storage = {
     readFailed: false,
     repairSaveFailed: false,
     getStorageSync(key) {
-      syncChinaPlanForAccount()
       const targetKey = scopedStorageKey(key)
       this.readFailed = false
       this.repairSaveFailed = false
       try {
-        if (!isSilasAccount()) {
-          const source = localStorage.getItem(targetKey)
-          if (source === null) return blankAccountState()
-          const decoded = store.decode(source, repaired => {
-            try { localStorage.setItem(targetKey, JSON.stringify(repaired)) }
-            catch { this.repairSaveFailed = true }
-          })
-          if (!decoded.registrations) decoded.registrations = {}
-          return decoded
-        }
         const source = localStorage.getItem(targetKey)
-        const stored = source === null ? null : JSON.parse(source)
-        if (!stored || stored.initializationVersion !== initializationVersion) {
-          const clean = policy.initialState(transcript)
-          this.setStorageSync(key, clean)
-          return clean
-        }
-        const data = store.decode(source)
-        if (stored.progressImportVersion !== progressImportVersion) {
-          policy.importProgress(data, transcript)
-          this.setStorageSync(key, data)
-        }
-        return data
+        if (source === null) return blankAccountState()
+        const decoded = store.decode(source, repaired => {
+          try { localStorage.setItem(targetKey, JSON.stringify(repaired)) }
+          catch { this.repairSaveFailed = true }
+        })
+        if (!decoded.registrations) decoded.registrations = {}
+        return decoded
       } catch {
         this.readFailed = true
         this.corruptKey = null
@@ -787,7 +1034,7 @@ module.exports = { referenceRules, initialState, importProgress }
             this.corruptKey = backup
           }
         } catch { /* leave the original untouched */ }
-        return isSilasAccount() ? policy.initialState(transcript) : blankAccountState()
+        return blankAccountState()
       }
     },
     recover(next) {
@@ -811,7 +1058,7 @@ module.exports = { referenceRules, initialState, importProgress }
           throw error
         }
       }
-      localStorage.setItem(targetKey, JSON.stringify({ ...data, initializationVersion, progressImportVersion }))
+      localStorage.setItem(targetKey, JSON.stringify(data))
     }
   }
   const store = ((require, wx) => {
@@ -3583,7 +3830,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       } else if (!(rec.status === 2 && rec.grade)) {
         rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 0 : 1
       }
-      if (hit.system !== 'US') data[hit.system].records[hit.id] = rec
+      if (hit.system !== 'US') {
+        if (/^(pe|art)\d+$/.test(hit.id)) rec.courseCode=String(item.code).trim().toUpperCase()
+        data[hit.system].records[hit.id] = rec
+      }
 
       const pt = parsedTerms[i]
       let targetKey = Core.currentTermKey(data) || registrationTerm || '0-秋季'

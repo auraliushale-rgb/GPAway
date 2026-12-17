@@ -2994,7 +2994,7 @@
         const enrollmentYear = window.__gpawayGetEnrollmentYear?.() || null;
         const currentTerm = window.__gpawayGetCurrentTerm?.() || null;
         const existingCourses = window.__gpawayGetExistingSummary?.() || { us: {}, china: {} };
-        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, account: activeLabel, enrollmentYear, currentTerm, existingCourses, bootPending }, location.origin);
+        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, targetAccount:window.__gpawayActiveAccount?.keyId, account: activeLabel, enrollmentYear, currentTerm, existingCourses, bootPending }, location.origin);
         return;
       }
       if (e.data.type === 'GPAWAY_AUTO_SYNC_REQ') {
@@ -3007,6 +3007,7 @@
         }
         try {
           const payload = e.data.payload || {};
+          if (!payload.targetAccount || payload.targetAccount!==window.__gpawayActiveAccount.keyId) throw Error('登录账号已变更，请重新扫描');
           const mode = payload.mode === 'CHINA' ? 'CHINA' : 'US';
           const cohort = Number(payload.cohort) || window.__gpawayGetEnrollmentYear?.() || null;
           const currentTerm = payload.currentTerm || null;
@@ -3029,6 +3030,9 @@
             if (!item || !item.code) continue;
             if (mode === 'CHINA') {
               const normCode = String(item.code || '').toUpperCase().replace(/\s+/g, ' ').trim();
+              const identity=normCode.replace(/\s/g,'');
+              if (seen.has(identity)) continue;
+              seen.add(identity);
               const query = (normCode + ' ' + String(item.title || '')).trim();
               let matchedSlot = null;
               for (const slot of ['pe1', 'pe2', 'pe3', 'pe4', 'art1', 'art2']) {
@@ -3036,7 +3040,7 @@
                 if (!rec) continue;
                 const rc = String(rec.courseCode || '').toUpperCase().replace(/\s+/g, ' ').trim();
                 const rn = String(rec.notes || '').toUpperCase().replace(/\s+/g, ' ');
-                if (normCode && (rc === normCode || rn.includes(normCode))) { matchedSlot = slot; break; }
+                if (normCode && (rc.replace(/\s/g,'') === identity || rn.includes(normCode))) { matchedSlot = slot; break; }
               }
               let hit = null;
               if (matchedSlot) {

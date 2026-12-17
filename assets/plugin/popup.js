@@ -7,6 +7,7 @@
   const uiOrigin = 'https://gpaway.cn'
   frame.src = uiOrigin + '/assets/plugin-ui/popup.html#' + encodeURIComponent(location.origin)
   let gpawayTabId = null;
+  let targetAccount;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -88,6 +89,7 @@
         if (authRes && !authRes.bootPending && authRes.ok !== false) break;
         await sleep(450);
       }
+      targetAccount=authRes?.loggedIn ? authRes.targetAccount : null;
       return authRes || { ok: true, loggedIn: false };
     }
     if (action === 'SCAN_ACTIVE_TAB') {
@@ -115,7 +117,7 @@
     }
     if (action === 'SYNC_TO_GPAWAY') {
       if (!gpawayTabId) return { ok: false, error: 'not_logged_in' };
-      const res = await sendWithInject(gpawayTabId, 'content-gpaway.js', { type: 'GPAWAY_AUTO_SYNC', payload });
+      const res = await sendWithInject(gpawayTabId, 'content-gpaway.js', { type: 'GPAWAY_AUTO_SYNC', payload:{...payload,targetAccount} });
       return res || { ok: false, error: 'sync_failed' };
     }
     return { ok: false, error: 'unknown_action' };
