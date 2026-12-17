@@ -143,3 +143,40 @@ test('China retakes keep a separate term and never register in US', () => {
   assert.equal(model.view(record,'original').grade,'C+')
   assert.deepEqual(data.registrations,{})
 })
+
+const source = p => readFileSync(p,'utf8')
+const migrations = () => require('node:fs').readdirSync('supabase/migrations').map(f=>source('supabase/migrations/'+f)).join('\n').toLowerCase()
+test('S2 service-only seed table precedes administrator functions',()=>{
+ const sql=migrations()
+ assert.ok(sql.includes('alter table public.gpaway_user_totp enable row level security') && sql.indexOf('create table if not exists public.gpaway_user_totp (') < sql.indexOf('gpaway_admin_list_authenticators'))
+})
+test('S3 unavailable authenticator lookup fails closed', async()=>{
+ const s=source('api/user-totp.js')
+ const query=vm.runInNewContext('('+s.slice(s.indexOf('async function getUserTotpRow'),s.indexOf('\n}',s.indexOf('async function getUserTotpRow'))+2)+')',{supabaseRest:async()=>({ok:false})})
+ await assert.rejects(query({},'fixture'))
+})
+test('S1 protected session at API, RLS and email/password/restore boundaries',()=>{
+ const s=source('assets/cloud-account-entry.js')
+ for(const [start,end] of [['async verifyEmailCode','async finishEmailLogin'],['async function attach','const keyId'],['signInWithPassword','async updatePassword']]){
+  const i=s.indexOf(start)
+  assert.ok(i>=0 && s.slice(i,s.indexOf(end,i)).includes('enforceTotpIfEnabled'))
+ }
+ assert.ok(source('api/_lib/supabase.js').includes('gpaway_session_allowed') && migrations().includes('as restrictive'))
+})
+test('G1 G2 grades separate earned credit from requirements',()=>{
+ const s=source('assets/core-app.js')
+ const result=vm.runInNewContext('('+s.slice(s.indexOf('function courseResult('),s.indexOf('\n}',s.indexOf('function courseResult('))+2)+')',{matchGrade:(rules,g)=>rules.find(r=>r.key===g),Retakes:retakeModel()})
+ const rules=['A','B-','C+','C','D','F','W'].map((key,i)=>({key,point:[4,2.7,2.3,2,1,0,null][i],earnsCredit:i<5}))
+ for(const grade of ['F','W','NP','X','','D','C','C+','B-','A','D+','C-','D-']){
+  const r=result({grade,status:2,credit:1},rules,{automaticCredit:true,requirement:'≥C'})
+  assert.equal(r.earnsCredit,!['F','W','NP','X',''].includes(grade),grade)
+  assert.equal(r.needsRetake,['F','D','C','C+','C-','D+','D-'].includes(grade),grade)
+  assert.equal(r.requirementMet,['C','C+','B-','A'].includes(grade),grade)
+ }
+ assert.equal(result({status:2,grade:'A',visits:11,minutes:1350},rules,{id:'policy'}).requirementMet,false)
+ assert.equal(result({status:2,grade:'C'},rules,{minimum:'B-'}).requirementMet,false)
+})
+test('D1 corrupt state cannot report successful writes',()=>{
+ const s=source('assets/core-app.js')
+ assert.ok(!s.includes('if (this.readFailed) return') && s.includes('.corrupt.') && s.includes('Core.storage.readFailed'))
+})

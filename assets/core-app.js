@@ -750,6 +750,7 @@ module.exports = { referenceRules, initialState, importProgress }
     getStorageSync(key) {
       syncChinaPlanForAccount()
       const targetKey = scopedStorageKey(key)
+      this.readFailed = false
       this.repairSaveFailed = false
       try {
         if (!isSilasAccount()) {
@@ -777,11 +778,30 @@ module.exports = { referenceRules, initialState, importProgress }
         return data
       } catch {
         this.readFailed = true
+        this.corruptKey = null
+        try {
+          const source = localStorage.getItem(targetKey)
+          if (source !== null) {
+            const backup = targetKey + '.corrupt.' + Date.now()
+            localStorage.setItem(backup,source)
+            this.corruptKey = backup
+          }
+        } catch { /* leave the original untouched */ }
         return isSilasAccount() ? policy.initialState(transcript) : blankAccountState()
       }
     },
+    recover(next) {
+      const backup = this.corruptKey
+      const target = backup?.split('.corrupt.')[0]
+      if (!target || !target.endsWith(':' + (activeAccount()?.keyId || 'guest')) ||
+          !localStorage.getItem(backup) || localStorage.getItem(backup) !== localStorage.getItem(target)) {
+        throw Error('原始数据已变更或无法备份，请刷新后重试')
+      }
+      localStorage.setItem(target,JSON.stringify(next))
+      this.readFailed = false
+    },
     setStorageSync(key, data, expectedMajorChange) {
-      if (this.readFailed) return
+      if (this.readFailed) throw Error('本地数据损坏，请从设置恢复备份')
       const targetKey = scopedStorageKey(key)
       if (expectedMajorChange !== undefined) {
         const stored = JSON.parse(localStorage.getItem(targetKey) || 'null')
@@ -996,17 +1016,22 @@ function recordedScore(record) {
 }
 
 function courseResult(record, rules, course = {}) {
-  if (course.countsCredits === false) {
-    return { point: null, earnsCredit: false, unmatched: false }
-  }
-  const finalGrade = record.status === 2 && !!record.grade.trim()
-  const rule = finalGrade ? matchGrade(rules, record.grade) : null
-  const earnsCredit = record.status === 2 &&
-    (course.automaticCredit || record.credit === 1 || (record.credit === 0 && (!rule || rule.earnsCredit)))
+  const grade = record.status === 2 ? String(record.grade || '').trim().toUpperCase() : ''
+  const rule = grade ? matchGrade(rules, grade) : null
+  const order = ['F','D-','D','D+','C-','C','C+','B-','B','B+','A-','A','A+']
+  const letter = rule && /^\d/.test(grade)
+    ? rules.find(r => order.includes(r.key) && r.point === rule.point)?.key : grade
+  const minimum = String(course.minimum || course.requirement || record.requirement || '').match(/^(?:≥|>=)?\s*([A-D][+-]?)$/)?.[1]
+  const policyOK = course.id !== 'policy' || (record.visits >= 12 && record.minutes >= 1350)
+  const valid = Boolean(grade && (rule || ['D-','D+','C-'].includes(grade)))
+  const passed = valid && !['F','W','NP','I'].includes(grade) && letter !== 'F' && rule?.earnsCredit !== false
+  const requirementMet = passed && policyOK && (!minimum || order.indexOf(letter) >= order.indexOf(minimum))
   return {
-    point: rule && course.countsGpa !== false ? rule.point : null,
-    earnsCredit,
-    unmatched: finalGrade && course.countsGpa !== false && !rule
+    point: course.countsCredits === false || course.countsGpa === false || ['W','NP','I'].includes(grade) ? null : rule?.point ?? null,
+    earnsCredit: course.countsCredits !== false && passed && policyOK,
+    requirementMet,
+    needsRetake: Boolean(grade && (Retakes.eligible(record,rules,matchGrade) || (passed && !requirementMet))),
+    unmatched: Boolean(grade && !rule && course.countsGpa !== false)
   }
 }
 
@@ -1043,7 +1068,7 @@ function courseViews(data, system) {
     return Object.assign({}, course, record, result, {
       credits,
       countedCredits: course.countsCredits === false ? 0 : credits,
-      statusText: record.confirmed ? statuses[record.status] : '待核对',
+      statusText: result.needsRetake ? '重修' : record.confirmed ? statuses[record.status] : '待核对',
       pointText: result.point === null ? '—' : result.point.toFixed(2)
     })
   })
@@ -1052,6 +1077,7 @@ function courseViews(data, system) {
 function summarize(courses) {
   let total = 0
   let completed = 0
+  let fulfilled = 0
   let inProgress = 0
   let weighted = 0
   let gpaCredits = 0
@@ -1062,6 +1088,7 @@ function summarize(courses) {
     plannedTotal += course.credits
     total += credits
     if (course.earnsCredit) completed += credits
+    if (course.requirementMet ?? course.earnsCredit) fulfilled += credits
     if (course.status === 1) inProgress += credits
     for (const part of course.gradeParts || [{ ...course, credits }]) {
       if (part.point !== null) {
@@ -1074,8 +1101,8 @@ function summarize(courses) {
   const gpa = gpaCredits ? weighted / gpaCredits : null
   return {
     total, completed, inProgress, gpa, unmatched, plannedTotal,
-    remaining: total - completed,
-    percent: total ? Math.round(completed / total * 100) : 0,
+    remaining: Math.max(0,total - fulfilled),
+    percent: total ? Math.min(100,Math.round(fulfilled / total * 100)) : 0,
     gpaText: gpa === null ? '—' : gpa.toFixed(2)
   }
 }
@@ -1611,7 +1638,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function retakeOptions(course) {
-    if (!course || !Retakes.eligible(course, parseRules(data[course.system].rules), Core.matchGrade)) return []
+    if (!course || !Core.courseResult(course, parseRules(data[course.system].rules), course).needsRetake) return []
     const from = course.system === 'China' ? course.retakeTerm : registrationTerm
     return Retakes.options(data, course.id, from, course.system)
   }
@@ -1681,7 +1708,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const content = courseSummary(course, true, false, note)
     const retry = !readOnly && retakeOptions(course).length
       ? '<button type="button" class="badge retake-action" data-retake="' + escape(course.id) + '">重修</button>' : ''
-    const status = `<span class="badge${badge}">${course.statusText}</span>`
+    const label = Core.courseResult(course,parseRules(data[course.system].rules),course).needsRetake ? '重修' : course.statusText
+    const status = `<span class="badge${badge}">${label}</span>`
     const attributes = `data-course="${escape(course.id)}" data-curriculum="${course.system}"`
     if (readOnly) {
       return `<div class="course-button planned-course" ${attributes}>${content}<span class="course-actions">${status}</span></div>`
@@ -2123,7 +2151,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const record = getRecord(data, 'US', code)
       const displayedCredits = course.fixedCredits ? course.credits : record.courseCredits ?? credits ?? course.credits
       const badge = statusClass(record.status)
-      const statusText = Core.statuses[record.status]
+      const outcome = Core.courseResult(record,parseRules(data.US.rules),{...course,minimum:minor.minimum})
+      const statusText = outcome.needsRetake ? '重修' : record.status === 2 && !outcome.requirementMet ? '未满足' : Core.statuses[record.status]
       return `<div class="course-button minor-course">
         <div>${courseSummary({ ...course, ...record, name: title, credits: displayedCredits })}
           ${major ? '<span class="course-credit-note minor-plan-note">包含在四年计划里</span>' : ''}
@@ -2944,7 +2973,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       letterGrade,
       gradeMode,
       grade: gradeMode === 'score' ? (configured ? score : grade) : letterGrade,
-      credit: activeCourse.countsCredits === false ? 2 : record.retakeTerm ? 0 : 1,
+      credit: activeCourse.countsCredits === false ? 2 : 0,
       confirmed: true,
       visits: Number($('edit-visits').value),
       minutes: Number($('edit-minutes').value)
@@ -3118,6 +3147,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     event.preventDefault()
     if ($('course-dialog').dataset.closing) return
     const record = courseDraft()
+    if (activeCourse.id === 'policy' && record.status === 2 && (record.visits < 12 || record.minutes < 1350)) {
+      message('edit-error','形势与政策需完成 12 次、累计 1350 分钟')
+      return
+    }
     if (record.status === 3) record.status = 1
     if (record.retakeTerm && !courseCreditNote(activeCourse) && record.grade && Core.matchGrade(parseRules(data[activeCourse.system].rules), record.grade)?.point == null) {
       message('edit-error','请选择可计入绩点的重修成绩，或留空以保留原绩点')
@@ -3220,6 +3253,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if ($('import-dialog').dataset.closing) return
     if (pendingImport) {
       try {
+        if (Core.storage.readFailed) Core.storage.recover(pendingImport)
         saveData(pendingImport)
       } catch (error) {
         message('import-error', error.message)
@@ -3247,7 +3281,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   Core.statuses.forEach((label, index) => $('edit-china-status').add(new Option(label, String(index))))
   function reportStorageState() {
-    message('storage-warning', '')
+    message('storage-warning', Core.storage.readFailed
+      ? (Core.storage.corruptKey ? '本地数据损坏，已保留原始副本。请在设置中导入有效备份。' : '无法读取本地数据，已暂停写入。请检查浏览器存储空间后刷新。')
+      : Core.storage.repairSaveFailed ? '本地数据修复未保存，请导出备份。' : '')
   }
   reportStorageState()
   window.__gpawayReloadAccount = () => {

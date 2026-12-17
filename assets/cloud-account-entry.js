@@ -164,7 +164,7 @@ async function recordServerConsent() {
 /** 检查已认证会话是否开启了动态验证器，若已开启则在独立界面完成二次核验。 */
 async function enforceTotpIfEnabled(user, session) {
   const token = session?.access_token;
-  if (!token) return true;
+  if (!token) throw Error('请重新登录');
   let needTotp = false;
   try {
     const res = await fetch('/api/user-totp?action=status', {
@@ -177,7 +177,7 @@ async function enforceTotpIfEnabled(user, session) {
     const info = await res.json();
     if (info?.ok !== true || typeof info.enabled !== 'boolean') throw new Error('动态验证状态无效');
     window.__gpawayHydrateUserTotp?.(info);
-    needTotp = info.enabled;
+    needTotp = info.enabled && info.verified !== true;
   } catch {
     await client.auth.signOut({ scope: 'local' }).catch(() => {});
     sessionStorage.removeItem(pending2faKey);
@@ -185,13 +185,13 @@ async function enforceTotpIfEnabled(user, session) {
     throw new Error('动态验证状态检查失败，请重新登录');
   }
 
-  if (!needTotp || typeof window.__gpawayPromptTotpChallenge !== 'function') {
+  if (!needTotp) {
     sessionStorage.removeItem(pending2faKey);
     return true;
   }
 
   clearSharedCookie('gpaway_at');
-  const verified = await window.__gpawayPromptTotpChallenge(user?.email || '', token);
+  const verified = await window.__gpawayPromptTotpChallenge?.(user?.email || '', token);
   sessionStorage.removeItem(pending2faKey);
   if (!verified) {
     window.__gpawayFinishTotpPanel?.();
@@ -232,6 +232,7 @@ async function attach(user, session, consentBeforeRegistration = false, oauthPro
     const { data } = await client.auth.getSession();
     activeSession = data?.session || null;
   }
+  if (!await enforceTotpIfEnabled(user,activeSession)) throw Error('请完成动态验证')
   if (!oauthProvider) {
     if (activeSession) syncSessionCookie(activeSession);
     recordLoginEvent(user, undefined, activeSession?.access_token);
@@ -495,7 +496,7 @@ async function initialize() {
   client = createClient(config.url, config.key, {
     auth: {
       flowType: 'pkce',
-      storage: window.localStorage,
+      storage: window.sessionStorage,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true
@@ -586,6 +587,7 @@ async function initialize() {
         localStorage.removeItem(pendingKey);
         throw error || new Error('Missing verified user');
       }
+      if (!await enforceTotpIfEnabled(data.user,data.session)) throw Error('请完成动态验证')
       pendingUser = data.user;
       syncSessionCookie(data.session);
     },

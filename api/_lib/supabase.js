@@ -84,7 +84,7 @@ function getSupabaseEnv() {
  * @param {object} request HTTP 请求对象
  * @returns {Promise<{user?: object, env?: object, bearer?: string, error?: string, status?: number}>}
  */
-async function getAuthenticatedUser(request) {
+async function getAuthenticatedUser(request, {challenge = false} = {}) {
   const env = getSupabaseEnv();
   if (!env) return { error: '服务配置暂不可用。', status: 503 };
   let bearer = request.headers.authorization;
@@ -105,7 +105,14 @@ async function getAuthenticatedUser(request) {
     if (!user?.id || !user?.email) {
       return { error: '无法验证当前账号身份。', status: 401 };
     }
-    return { user, env, bearer };
+    const gate = await supabaseRest(env, '/rest/v1/rpc/gpaway_session_allowed', {
+      method:'POST', body:{}, headers:{apikey:env.publicKey, Authorization:bearer}
+    })
+    if (!gate.ok) throw Error('Session check unavailable')
+    const verified = await gate.json()
+    if (typeof verified !== 'boolean') throw Error('Invalid session response')
+    if (!verified && !challenge) return {error:'请先完成动态验证。',status:403}
+    return { user, env, bearer, verified };
   } catch {
     return { error: '身份验证服务暂不可用，请稍后重试。', status: 503 };
   }

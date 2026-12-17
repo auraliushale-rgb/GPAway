@@ -103,13 +103,25 @@ function hashUserTotpEmailCode(userId, purpose, code) {
  * @param {string} userId 用户 UUID
  * @returns {Promise<object|null>} 用户 TOTP 配置行或 null
  */
+async function proveSession({bearer,env,user}) {
+  // The bearer was authenticated by Auth /user and PostgREST before reading its claims.
+  const claims = JSON.parse(Buffer.from(bearer.split('.')[1],'base64url').toString())
+  if (claims.sub !== user.id || !claims.session_id) throw Error('Invalid session')
+  const result = await supabaseRest(env,'/rest/v1/gpaway_session_proofs',{
+    method:'POST',headers:{Prefer:'resolution=merge-duplicates'},
+    body:{user_id:user.id,session_id:claims.session_id,verified_at:new Date().toISOString()}
+  })
+  if (!result.ok) throw Error('Cannot confirm session')
+}
+
 async function getUserTotpRow(env, userId) {
   const res = await supabaseRest(
     env,
     `/rest/v1/gpaway_user_totp?user_id=eq.${encodeURIComponent(userId)}&limit=1`
   );
-  if (!res.ok) return null;
+  if (!res.ok) throw Error('Authenticator unavailable')
   const rows = await res.json();
+  if (!Array.isArray(rows) || (rows.length && typeof rows[0]?.enabled !== 'boolean')) throw Error('Invalid authenticator state')
   return rows?.[0] || null;
 }
 
@@ -216,7 +228,10 @@ module.exports = async function userTotpHandler(request, response) {
     return response.status(405).end();
   }
 
-  const authResult = await getAuthenticatedUser(request);
+  const challenge = request.method === 'GET' ? (request.query?.action || 'status') === 'status' :
+    ['verify-login','verify-login-email','confirm-rebind-login'].includes(request.body?.action) ||
+    (request.body?.action === 'send-code' && request.body?.purpose === 'login_fallback')
+  const authResult = await getAuthenticatedUser(request,{challenge});
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   const { user, env } = authResult;
 
@@ -231,10 +246,13 @@ module.exports = async function userTotpHandler(request, response) {
     if (request.method === 'GET' && action === 'status') {
       const row = await getUserTotpRow(env, user.id);
       const entries = getNormalizedEntries(row);
-      const enabled = Boolean(row?.enabled && entries.length > 0);
+      const enabled = Boolean(row?.enabled);
+      if (enabled && !entries.length) throw Error('Missing authenticators')
+      if (!authResult.verified) return response.json({ok:true,enabled,verified:false})
       return response.json({
         ok: true,
         enabled,
+        verified:authResult.verified,
         count: entries.length,
         authenticators: toPublicAuthenticators(entries)
       });
@@ -401,6 +419,7 @@ module.exports = async function userTotpHandler(request, response) {
         }
       });
       if (!patchRes.ok) throw new Error('Failed to save bound TOTP');
+      await proveSession(authResult)
 
       await sendUserTotpEmail({
         to: user.email,
@@ -508,7 +527,8 @@ module.exports = async function userTotpHandler(request, response) {
       }
       const row = await getUserTotpRow(env, user.id);
       const entries = getNormalizedEntries(row);
-      if (!row?.enabled || !entries.length) {
+      if (row?.enabled && !entries.length) throw Error('Missing authenticators')
+      if (!row?.enabled) {
         return response.json({ ok: true });
       }
       const { matchedIndex, matchedStep } = matchBoundTotpCode(entries, request.body?.code);
@@ -527,6 +547,7 @@ module.exports = async function userTotpHandler(request, response) {
         body: { totp_secrets: entries, updated_at: new Date().toISOString() }
       }).catch(() => {});
       await clearFailedLogin(env, bfKey);
+      await proveSession(authResult)
       setPrivacyProof(request, response, authResult);
       return response.json({ ok: true });
     }
@@ -627,6 +648,7 @@ module.exports = async function userTotpHandler(request, response) {
         html: renderUserTotpBoundNoticeEmail(user.email, deviceLabel, formatBeijingTime(nowIso))
       }).catch(() => {});
 
+      await proveSession(authResult)
       setPrivacyProof(request, response, authResult);
       return response.json({
         ok: true,
