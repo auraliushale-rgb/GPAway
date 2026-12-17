@@ -393,3 +393,7 @@ test('Google and Azure authorization use one PKCE generator with fresh state',as
   assert.equal(state.length,65)
  }
 })
+
+test('All account codes share a single escaped code block',()=>{
+ assert.equal((source('api/_lib/email.js').match(/font-size:38px; line-height:54px/g)||[]).length,1)
+})

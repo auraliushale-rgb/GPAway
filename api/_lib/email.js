@@ -263,14 +263,18 @@ function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
 }
 
 /** 生成专业变更验证码通知。 */
+function codeRows(token,label='验证码') {
+  return `<tr><td align="left" style="padding:0 0 4px 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#8f7d5a; letter-spacing:4px;">${escapeHtml(label)}</td></tr>
+    <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:38px; line-height:54px; color:#7a2a25; letter-spacing:6px;">${escapeHtml(token)}</td></tr>`
+}
+
 function renderMajorChangeCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认更换专业',
     `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您正在更换 GPAway 账号的专业。账号邮箱：</td></tr>
     <tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">${escapeHtml(email)}</td></tr>
     <tr><td align="left" style="padding:0 0 36px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">请回到 GPAway，输入下方验证码以确认此次更换：</td></tr>
-    <tr><td align="left" style="padding:0 0 4px 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#8f7d5a; letter-spacing:4px;">验证码</td></tr>
-    <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:38px; line-height:54px; color:#7a2a25; letter-spacing:6px;">${escapeHtml(token)}</td></tr>`,
+    ${codeRows(token)}`,
     {
       preheader: '请回到 GPAway 输入验证码以确认更换专业。',
       securityNote: '验证码 5 分钟内有效，请勿将验证码转发或告知任何人。GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。如果这不是您本人发起的请求，请忽略本邮件，您的专业不会被更改，同时请留意账号安全。'
@@ -285,8 +289,7 @@ function renderDeleteAccountCodeEmail(email, token) {
     `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您正在删除 GPAway 账号，账号及云端数据将被永久删除，此操作无法撤销。账号邮箱：</td></tr>
     <tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">${escapeHtml(email)}</td></tr>
     <tr><td align="left" style="padding:0 0 36px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">如需保留数据，请先在「设置」中导出。确认删除请输入下方验证码：</td></tr>
-    <tr><td align="left" style="padding:0 0 4px 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#8f7d5a; letter-spacing:4px;">验证码</td></tr>
-    <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:38px; line-height:54px; color:#7a2a25; letter-spacing:6px;">${escapeHtml(token)}</td></tr>`,
+    ${codeRows(token)}`,
     {
       preheader: '请回到 GPAway 输入验证码以确认删除账号。此操作无法撤销。',
       securityNote: '验证码 5 分钟内有效，请勿将验证码转发或告知任何人。GPAway 团队不会以任何方式向您索取密码或验证码，也不会索取您的学校教务账号或密码。如果这不是您本人发起的请求，请不要输入验证码，您的账号不会被删除。请立即修改密码，并发送邮件至 support@gpaway.cn。'
@@ -303,8 +306,7 @@ function renderAdminAuthorizeCodeEmail(email, token) {
     <tr><td align="left" style="padding:14px 18px; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:#7a2a25; background-color:#f4efe3; border-left:3px solid #7a2a25;"><strong>管理员操作</strong>　此操作仅限管理员本人确认</td></tr>
     <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:1px; line-height:1px; color:#4a3f32;"></td></tr>
     <tr><td align="left" style="padding:0 0 36px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">请回到管理后台，输入下方验证码以确认此次操作：</td></tr>
-    <tr><td align="left" style="padding:0 0 4px 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#8f7d5a; letter-spacing:4px;">管理员验证码</td></tr>
-    <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:38px; line-height:54px; color:#7a2a25; letter-spacing:6px;">${escapeHtml(token)}</td></tr>`,
+    ${codeRows(token,'管理员验证码')}`,
     {
       preheader: '管理员操作：请输入验证码以确认创建授权。',
       greeting: '尊敬的管理员：',
