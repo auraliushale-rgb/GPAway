@@ -153,7 +153,7 @@
       "dest": "/welcome.html"
     },
     {
-      "src": "^/app(?:/(?:courses(?:/(?:us(?:/(?:registered|planned|minor|guide))?|china(?:/guide)?)?)?|settings(?:/(?:profile|sync|term|rules|backup))?)?)?/?$",
+      "src": "^/app(?:/(?:courses(?:/(?:us(?:/(?:registered|planned|minor|guide|forecast))?|china(?:/guide)?)?)?|settings(?:/(?:profile|sync|term|rules|backup))?)?)?/?$",
       "dest": "/index.html"
     },
     {

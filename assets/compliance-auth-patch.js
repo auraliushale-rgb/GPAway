@@ -108,6 +108,8 @@
           document.querySelector('[data-usview="planned"]')?.click();
         } else if (p === '/app/courses/us/minor') {
           document.querySelector('[data-usview="minor"]')?.click();
+        } else if (p === '/app/courses/us/forecast') {
+          document.querySelector('[data-usview="forecast"]')?.click();
         } else if (p === '/app/courses/china') {
           document.querySelector('[data-system="China"]')?.click();
         } else if (p === '/app/settings') {
@@ -136,6 +138,7 @@
       else if (t.matches('[data-usview="registered"], [data-m-view="registered"]')) setAppPath('/app/courses/us/registered');
       else if (t.matches('[data-usview="planned"], [data-m-view="planned"]')) setAppPath('/app/courses/us/planned');
       else if (t.matches('[data-usview="minor"], [data-m-view="minor"]')) setAppPath('/app/courses/us/minor');
+      else if (t.matches('[data-usview="forecast"], [data-m-view="forecast"]')) setAppPath('/app/courses/us/forecast');
       else if (t.matches('[data-system="China"], [data-m-sys="China"]')) setAppPath('/app/courses/china');
       else if (t.matches('[data-m-sys="US"]')) setAppPath('/app/courses/us/registered');
       else if (t.matches('[data-start="US"]')) setAppPath('/app/courses/us/registered');

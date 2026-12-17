@@ -32,13 +32,13 @@ const core=edit(offline?'core.js':'assets/core-app.js',[
  ['function filterCourses() {',"function filterCourses() {\n    if(system === 'China' ? chinaGuide : usView === 'guide') return"]
 ])
 const page=edit('index.html',[
- ['compliance-auth-patch.js?v=20261211-login-feedback','compliance-auth-patch.js?v=routes2'],
+ ['compliance-auth-patch.js?v=20261211-login-feedback','compliance-auth-patch.js?v=routes3'],
  ['<button data-system="China">中方课程</button>', '<div class="nav-branch"><div class="nav-branch-label">中方课程</div><div class="course-navigation-views" role="group" aria-label="中方课程分类"><button data-system="China">课程记录</button><button data-system="China" data-cn-guide="1">课程导览</button></div></div>'],
  ['<div class="m-subpills-wrap" id="m-us-subpills-wrap">','<div id="cg-cn-mobile" role="group" aria-label="中方课程分类" hidden><button type="button" class="m-pill" data-system="China">课程记录</button><button type="button" class="m-pill" data-system="China" data-cn-guide="1">课程导览</button></div><div class="m-subpills-wrap" id="m-us-subpills-wrap">'],
  ['<button data-usview="minor"', '<button data-usview="guide">课程导览</button>\n              <button data-usview="minor"'],
  ['<button type="button" class="m-pill" data-m-view="minor"', '<button type="button" class="m-pill" data-m-view="guide" aria-selected="false">课程导览</button>\n              <button type="button" class="m-pill" data-m-view="minor"'],
- ['</head>', '<link rel="stylesheet" href="./assets/guide.css?v=11"></head>'],
- ['<script src="./assets/core-app.js?v=20261212-actions" defer></script>','<script src="./assets/guide.js?v=12" defer></script><script src="./assets/core-app.js?v=20261213-search" defer></script>']
+ ['</head>', '<link rel="stylesheet" href="./assets/guide.css?v=12"></head>'],
+ ['<script src="./assets/core-app.js?v=20261212-actions" defer></script>','<script src="./assets/guide.js?v=12" defer></script><script src="./assets/core-app.js?v=20261217-forecast" defer></script>']
 ])
 let minorCatalog=[]
 if(!offline){

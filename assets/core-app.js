@@ -1565,6 +1565,102 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return template
   }
 
+  // Session-only projections. Never write hypothetical grades to course records.
+  const forecastGrades = new Map()
+  function renderForecast(list) {
+    const rules = parseRules(data.US.rules)
+    const letters = rules.filter(r => !r.range && r.upperExclusive === null && r.point != null)
+    const courses = courseViews(data, 'US')
+    const covered = new Set(courses.map(c => c.id))
+    const terms = new Map()
+    for (const [key,ids] of Object.entries(data.registrations || {})) {
+      for (const id of ids) terms.set(id, registrationTermLabel(key))
+    }
+    const rows = []
+    function add(course, part, id, status, title, code, term) {
+      if (status === 2 || courseCreditNote(course) || !(part.credits > 0) ||
+          /^(ESL|ENG1300$)/.test(normalizeCode(code))) return
+      const key = JSON.stringify([data.major,id,code])
+      rows.push({ part, key, status: status === 1 ? 1 : 0, term: terms.get(id) || term, title, code })
+    }
+    for (const c of courses) {
+      const term = [c.year,c.semester].filter(Boolean).join(' · ')
+      if (c.gradeParts) {
+        const members = electiveMembers(data,c.id)
+        for (const part of c.gradeParts) {
+          const member = members.find(m => m.course.code === part.code)
+          if (member) covered.add(member.id)
+          const status = member ? getRecord(data,'US',member.id).status : 0
+          add(c,part,member?.id || c.id,status,GPAwayGE.find(part.code)?.title || part.code,part.code,term)
+        }
+      } else {
+        const {name,code} = courseIdentity(c,c)
+        add(c,c,c.id,c.status,name,code,term)
+      }
+    }
+    // Registrations outside the four-year plan, including minor and catalog courses.
+    for (const [term,ids] of Object.entries(data.registrations || {})) {
+      for (const id of ids) {
+        if (covered.has(id)) continue
+        covered.add(id)
+        const c = registrationCourse(id)
+        if (!c || c.status === 2) continue
+        const {name,code} = courseIdentity(c,c)
+        const part = {...c, point:null}
+        courses.push(part)
+        add(c,part,id,c.status,name,code,registrationTermLabel(term))
+      }
+    }
+    const current = summarize(courses).gpaText
+    const choices = letters.map(r => '<option value="'+escape(r.key)+'">'+escape(r.key)+'</option>').join('')
+    const editable = []
+    const group = (status,title) => {
+      const items = rows.filter(r => r.status === status)
+      if (!items.length) return ''
+      return `<section class="card forecast-group"><h2>${title} · ${items.length} 门</h2>${items.map(r => {
+        editable.push(r)
+        const meta = [r.code, Number.isFinite(r.part.credits) ? r.part.credits+' 学分' : '', r.term].filter(Boolean).join(' · ')
+        return `<div class="forecast-row"><div><strong>${escape(r.title)}</strong><span class="course-meta">${escape(meta)}</span></div>
+          <select aria-label="${escape(r.title+' '+meta+' 预设成绩')}"><option value="">未预设</option>${choices}</select></div>`
+      }).join('')}</section>`
+    }
+    list.innerHTML = `<div class="forecast">
+      <section class="card forecast-total"><div>预计累计绩点 <output aria-live="polite"></output></div>
+      <div class="forecast-base">当前绩点 ${current} · <span></span></div>
+      <button type="button" class="button" disabled>清空预设</button></section>
+      <p class="field-hint">仅计入已出成绩和已预设的课程。刷新后清空，不影响正式成绩。</p>
+      ${group(1,'正在修读')}${group(0,'计划课程')}
+      ${rows.length ? '' : '<p>暂无在修或计划课程</p>'}</div>`
+    const reset = list.querySelector('.forecast-total button')
+    const update = () => {
+      let count = 0
+      for (const r of rows) {
+        r.part.point = letters.find(l => l.key === forecastGrades.get(r.key))?.point ?? null
+        if (r.part.point !== null) count++
+      }
+      list.querySelector('output').textContent = summarize(courses).gpaText
+      list.querySelector('.forecast-base span').textContent = '已预设 '+count+' 门'
+      reset.disabled = !count
+    }
+    const controls = list.querySelectorAll('.forecast-row select')
+    controls.forEach((select,i) => {
+      const key = editable[i].key
+      select.value = forecastGrades.get(key) || ''
+      if (select.selectedIndex < 0) select.selectedIndex = 0
+      select.onchange = () => {
+        if (select.value) forecastGrades.set(key,select.value)
+        else forecastGrades.delete(key)
+        update()
+      }
+    })
+    reset.onclick = () => {
+      forecastGrades.clear()
+      controls.forEach(s => {s.selectedIndex = 0})
+      update()
+    }
+    update()
+  }
+
   function renderCourses(animated = false) {
     const list = $('course-list')
     list.dataset.system = system
@@ -1580,6 +1676,15 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const activeView = navigation.querySelector('[aria-current="page"]')
     $('courses-title').textContent = activeView.querySelector('.full-nav-label')?.textContent || activeView.textContent
     $('ge-catalog-open').hidden = system !== 'US' || usView !== 'planned'
+    if (system === 'US' && usView === 'forecast') {
+      $('us-search-wrap').hidden = true
+      $('course-search-results').hidden = true
+      $('course-feedback').textContent = ''
+      list.hidden = false
+      renderForecast(list)
+      if (animated) enter(list, 6)
+      return
+    }
     if (showingMinor) {
       renderMinorCatalog(list)
       filterCourses()
@@ -2392,6 +2497,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function filterCourses() {
+    if (system === 'US' && usView === 'forecast') return
     const query = normalizeCode(currentSearch().value)
     const results = $('course-search-results')
     $('course-list').hidden = !!query
@@ -2871,6 +2977,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
   reportStorageState()
   window.__gpawayReloadAccount = () => {
+    forecastGrades.clear()
     data = Core.load()
     Core.useMajor(data.major)
     reportStorageState()
@@ -2985,7 +3092,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
   window.__gpawayNavigateCourses = (sys, view) => {
     const nextSystem = sys === 'China' ? 'China' : 'US'
-    const nextView = (view === 'planned' || view === 'minor') ? view : 'registered'
+    const nextView = (view === 'planned' || view === 'minor' || view === 'forecast') ? view : 'registered'
     if (page === 'courses' && system === nextSystem && (nextSystem === 'China' || usView === nextView)) return
     if (page === 'courses') rememberGroups()
     system = nextSystem
