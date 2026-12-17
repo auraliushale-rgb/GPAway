@@ -91,7 +91,8 @@ async function getAuthenticatedUser(request, {challenge = false, allowSuspended 
   let bearer = request.headers.authorization;
   if (!bearer?.startsWith('Bearer ')) {
     const cookies = parseCookies(request.headers.cookie);
-    if (cookies['__Host-gpaway']) bearer = 'Bearer ' + cookies['__Host-gpaway'];
+    const ticket = cookies['__Host-gpaway'] && require('./ticket').open(cookies['__Host-gpaway'],request.headers.host);
+    if (ticket) bearer = 'Bearer ' + ticket;
   }
   if (!bearer?.startsWith('Bearer ')) {
     return { error: '请先登录 GPAway 账号。', status: 401 };

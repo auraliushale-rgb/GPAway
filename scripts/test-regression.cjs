@@ -348,3 +348,14 @@ test('P2 pass requirement and non-GPA exclusions cannot be overridden by custom 
  assert.equal(result({status:2,grade:'B'},[],{requirement:'P'}).requirementMet,false)
  assert.equal(result({status:2,grade:'P'},[],{}).point,null)
 })
+
+test('Server consent and short host-bound tickets cannot be forged or replayed after expiry',()=>{
+ assert.ok(!source('assets/cloud-account-entry.js').includes('meta.gpaway_agreement'))
+ const {issue,open}=require('../api/_lib/ticket')
+ const key=require('node:crypto').randomBytes(32)
+ const value=issue('sample','example.org',key,0)
+ assert.equal(open(value,'example.org',key,500),'sample')
+ assert.equal(open(value,'example.org',key,600001),null)
+ assert.equal(open(value,'other.org',key,500),null)
+ assert.equal(open(value+'a','example.org',key,500),null)
+})

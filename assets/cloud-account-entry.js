@@ -166,15 +166,7 @@ async function recordServerConsent() {
     p_privacy_version: privacyVersion,
     p_user_agent: navigator.userAgent || ''
   });
-  if (!rpcError) return;
-  const { error } = await client.auth.updateUser({
-    data: {
-      gpaway_agreement: agreementVersion,
-      gpaway_privacy_version: privacyVersion,
-      gpaway_agreement_accepted_at: new Date().toISOString()
-    }
-  });
-  if (error) throw error;
+  if (rpcError) throw rpcError;
 }
 
 /** 检查已认证会话是否开启了动态验证器，若已开启则在独立界面完成二次核验。 */
@@ -254,8 +246,10 @@ async function attach(user, session, consentBeforeRegistration = false, oauthPro
     recordLoginEvent(user, undefined, activeSession?.access_token);
   }
 
-  const meta = user.user_metadata || {};
-  const needsAgreement = meta.gpaway_agreement !== agreementVersion || meta.gpaway_privacy_version !== privacyVersion;
+  const consent = await client.from('gpaway_agreement_consents').select('user_id')
+    .eq('user_id',user.id).eq('terms_version',agreementVersion).eq('privacy_version',privacyVersion).limit(1);
+  if (consent.error) throw consent.error;
+  const needsAgreement = !consent.data.length;
   const statePromise = needsAgreement ? null : readState();
   statePromise?.catch(() => {});
   const { data: rpcSuspended, error: suspensionError } = await client

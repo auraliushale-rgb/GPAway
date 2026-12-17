@@ -124,7 +124,7 @@ module.exports = async function accountStatus(request, response) {
   if (ticket === 'issue') {
     if (!request.headers.authorization || request.headers.origin !== 'https://' + request.headers.host)
       return response.status(403).json({ok:false})
-    response.setHeader('Set-Cookie','__Host-gpaway='+encodeURIComponent(authResult.bearer.slice(7))+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=600')
+    response.setHeader('Set-Cookie','__Host-gpaway='+require('./_lib/ticket').issue(authResult.bearer.slice(7),request.headers.host)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=600')
     return response.json({ok:true})
   }
 

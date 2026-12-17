@@ -21,6 +21,3 @@ begin
  end if;
  return new;
 end $$;
-drop trigger if exists consent_session on public.gpaway_agreement_consents;
-create trigger consent_session before insert or update on public.gpaway_agreement_consents
- for each row execute function public.gpaway_guard_consent_session();

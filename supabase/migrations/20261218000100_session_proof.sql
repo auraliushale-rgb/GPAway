@@ -16,10 +16,3 @@ returns boolean language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.gpaway_session_allowed() from public,anon;
 grant execute on function public.gpaway_session_allowed() to authenticated;
-do $$ declare rel text;
-begin
- foreach rel in array array['gpaway_account_state','gpaway_agreement_consents','gpaway_export_requests','gpaway_appeals'] loop
-  execute format('drop policy if exists session_gate on public.%I',rel);
-  execute format('create policy session_gate on public.%I as restrictive for all to authenticated using ((select public.gpaway_session_allowed())) with check ((select public.gpaway_session_allowed()))',rel);
- end loop;
-end $$;
