@@ -45,7 +45,7 @@ html.portal-callback #auth-boot-overlay .auth-boot-spinner{border-color:#454549!
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=20261217-retake">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261217-retake2">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261204-brand">
   <link rel="icon" type="image/png" href="./favicon.png?v=20261204-brand">
     <meta name="theme-color" content="#F5F6F8">
@@ -1173,11 +1173,11 @@ html body .tabbar>button[aria-current="page"]{
         <button type="button" class="close" data-close aria-label="关闭">×</button>
       </header>
       <div class="dialog-body">
-        <section class="form-section">
-          <strong id="retake-course"></strong>
+        <section class="retake-fields">
+          <div><strong id="retake-course"></strong><span id="retake-meta" class="course-meta"></span></div>
           <label for="retake-term">重修学期</label>
           <select id="retake-term" required></select>
-          <p class="muted">录入重修成绩前，累计绩点仍按原成绩计算。录入后仅计入重修成绩，原成绩保留在原学期。</p>
+          <p class="muted" id="retake-note"></p>
           <p id="retake-error" class="error" role="alert" hidden></p>
         </section>
       </div>
@@ -1645,7 +1645,7 @@ html body .tabbar>button[aria-current="page"]{
   <script src="./assets/ge-catalog.js?v=20261213-picker" defer></script>
   <script src="./assets/major-plans.js?v=20261203-course-zh" defer></script>
   <script src="./assets/minor-plans.js?v=20261203-course-zh" defer></script>
-  <script src="./assets/guide.js?v=12" defer></script><script src="./assets/core-bundle.js?v=20261217-retake" defer></script>
+  <script src="./assets/guide.js?v=12" defer></script><script src="./assets/core-bundle.js?v=20261217-retake2" defer></script>
   <script src="./assets/liquid-glass-auth.js?v=20261212-actions" defer></script>
   <script src="./assets/compliance-auth-patch.js?v=routes4" defer></script>
   <script src="./assets/user-totp.js?v=portal-device5" defer></script>

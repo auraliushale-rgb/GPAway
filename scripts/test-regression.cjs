@@ -118,3 +118,28 @@ test('retake registration preserves the original, rejects duplicates and uses th
   model.save(data,'c','2-春季',{grade:'',credit:0})
   assert.equal(model.view(record).grade,'F')
 })
+
+test('non-GPA grades can be retaken without changing course credit rules', () => {
+  const model = retakeModel()
+  const record = {status:2, grade:'0', letterGrade:'F', countsGpa:false, countsCredits:false}
+  assert.ok(model.eligible(record,[],()=>null))
+  const data = {US:{records:{esl:record}},registrations:{'0-秋季':['esl']}}
+  model.schedule(data,'esl','0-秋季','0-春季')
+  model.save(data,'esl','0-春季',{grade:'P',credit:2})
+  assert.equal(model.view(record).countsGpa,false)
+  assert.equal(model.view(record).countsCredits,false)
+  assert.equal(model.view(record,'0-秋季').grade,'0')
+})
+
+test('China retakes keep a separate term and never register in US', () => {
+  const model = retakeModel()
+  const record = {grade:'C+',status:2}
+  const data = {China:{records:{course:record}},registrations:{}}
+  model.schedule(data,'course',undefined,'1-秋季','China')
+  assert.equal(model.options(data,'course',undefined,'China').length,0)
+  assert.equal(model.view(record).grade,'C+')
+  model.save(data,'course','1-秋季',{grade:'A',credit:0},'China')
+  assert.equal(model.view(record).grade,'A')
+  assert.equal(model.view(record,'original').grade,'C+')
+  assert.deepEqual(data.registrations,{})
+})

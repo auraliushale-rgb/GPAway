@@ -5163,11 +5163,25 @@ button.email-resend[data-login-spinner]::after {
   .registration-source > .button { padding-inline: 2px; font-size: 13px; }
 }
 
-#retake-dialog { width: min(460px, calc(100% - 32px)); height: auto; }
-#retake-form .form-section { display: grid; gap: 12px; }
-#retake-course { overflow-wrap: anywhere; }
-#retake-term { width: 100%; min-height: 44px; font: inherit; }
-#retake-form .muted { margin: 0; font-size: 14px; line-height: 1.7; }
-.course-button.registered-course > .course-actions:has([data-retake]) {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+#retake-dialog {
+  width: min(440px, calc(100% - 32px));
+  height: fit-content;
+  min-height: 0;
 }
+#retake-form .dialog-body { padding: 18px 24px; }
+.retake-fields { display: grid; gap: 8px; }
+.retake-fields label { margin: 10px 0 0; }
+#retake-course { display: block; overflow-wrap: anywhere; }
+#retake-meta { display: block; margin-top: 4px; }
+#retake-term { width: 100%; min-height: 44px; font: inherit; margin: 0; }
+#retake-note { margin: 4px 0 0; font-size: 13px; line-height: 1.65; }
+.course-actions .retake-action {
+  cursor: pointer;
+  color: #804915;
+  background: #faf2e7;
+  border-color: #ead4b8;
+  transition: background .18s ease, border-color .18s ease;
+}
+.retake-action::before { background: #ae6825; }
+.retake-action:hover { background: #f6e6d2; border-color: #d7b388; }
+.retake-action:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
