@@ -258,3 +258,9 @@ test('offline PDF routes and retired providers are not linked',()=>{
  assert.ok(!source('assets/liquid-glass-auth.js').includes('PLUGIN_CRX_B64'))
  assert.ok(!source('api/user-totp.js').includes('detectClientDeviceLabel'))
 })
+
+test('portal can request a challenge and account deletion is server-only',()=>{
+ assert.ok(source('api/user-totp.js').includes("['status','privacy-status']"))
+ assert.ok(!source('assets/cloud-account-entry.js').includes('gpaway_delete_own_account'))
+ assert.ok(source('api/account-status.js').includes('select=id,status'))
+})

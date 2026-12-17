@@ -544,14 +544,15 @@ module.exports = async function adminHandler(request, response) {
 
       entries[matchedIndex] = { ...entries[matchedIndex], last_step: matchedStep };
       await clearFailedLogin(env, bfKey);
-      await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}`, {
-        method: 'PATCH',
+      const used=await supabaseRest(env,'/rest/v1/gpaway_admins?id=eq.'+encodeURIComponent(admin.id)+'&auth_revision=eq.'+admin.auth_revision,{
+        method: 'PATCH',headers:{Prefer:'return=representation'},
         body: {
           totp_secrets: entries,
           totp_last_step: matchedStep,
           last_login_at: new Date().toISOString()
         }
-      }).catch(() => {});
+      })
+      if (!used.ok || (await used.json()).length!==1) throw Error('Authenticator changed')
 
       const sessionToken = await createAdminSession(env, admin);
       setAdminSessionCookie(response, sessionToken);

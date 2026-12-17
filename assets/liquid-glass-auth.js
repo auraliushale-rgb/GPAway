@@ -2075,18 +2075,7 @@
       }
     }));
 
-    openDeleteAcctBtn?.addEventListener('click', () => {
-      const account = window.__gpawayActiveAccount;
-      if (!account?.cloud) return;
-      delAcctForm.reset();
-      delAcctLabel.textContent = account.username;
-      window.__gpawayOpenDialog(delAcctDialog);
-    });
-    bindSensitiveEmail(delAcctForm, delAcctDialog, 'delete-account', delAcctError, async code => {
-      await window.__gpawayCloud.deleteAccount(code);
-      await window.__gpawayCloseDialog(delAcctDialog);
-      leaveToAuthPage();
-    });
+    openDeleteAcctBtn?.addEventListener('click', () => location.assign('https://privacy.gpaway.cn/portal/delete'));
 
     if (window.__gpawayActiveAccount) {
       syncAccountBadge();

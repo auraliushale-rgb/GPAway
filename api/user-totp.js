@@ -184,7 +184,7 @@ module.exports = async function userTotpHandler(request, response) {
     return response.status(405).end();
   }
 
-  const challenge = request.method === 'GET' ? (request.query?.action || 'status') === 'status' :
+  const challenge = request.method === 'GET' ? ['status','privacy-status'].includes(request.query?.action || 'status') :
     ['verify-login','verify-login-email','confirm-rebind-login'].includes(request.body?.action) ||
     (request.body?.action === 'send-code' && request.body?.purpose === 'login_fallback')
   const authResult = await getAuthenticatedUser(request,{challenge,allowSuspended:challenge});
@@ -200,7 +200,7 @@ module.exports = async function userTotpHandler(request, response) {
       }
     }
     if (request.method === 'GET' && action === 'privacy-status') {
-      return response.json({ required: await privacyVerificationRequired(request, authResult), email: user.email });
+      return response.json({ required: !authResult.verified || await privacyVerificationRequired(request, authResult), email: user.email });
     }
 
     // 1. 查询当前用户的动态验证器状态与已绑定列表
@@ -209,6 +209,7 @@ module.exports = async function userTotpHandler(request, response) {
       const entries = getNormalizedEntries(row);
       const enabled = Boolean(row?.enabled);
       if (enabled && !entries.length) throw Error('Missing authenticators')
+      if (!enabled && !authResult.verified) return response.status(401).json({error:'请重新登录'})
       if (!authResult.verified) return response.json({ok:true,enabled,verified:false})
       return response.json({
         ok: true,
@@ -368,8 +369,8 @@ module.exports = async function userTotpHandler(request, response) {
         created_at: nowIso
       });
 
-      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_user_totp?user_id=eq.${encodeURIComponent(user.id)}`, {
-        method: 'PATCH',
+      const patchRes = await supabaseRest(env,'/rest/v1/gpaway_user_totp?user_id=eq.'+encodeURIComponent(user.id)+'&auth_revision=eq.'+row.auth_revision,{
+        method: 'PATCH', headers:{Prefer:'return=representation'},
         body: {
           enabled: true,
           totp_secrets: entries,
@@ -379,7 +380,7 @@ module.exports = async function userTotpHandler(request, response) {
           updated_at: nowIso
         }
       });
-      if (!patchRes.ok) throw new Error('Failed to save bound TOTP');
+      if (!patchRes.ok || (await patchRes.json()).length!==1) throw new Error('Failed to save bound TOTP');
       await proveSession(authResult)
 
       await sendUserTotpEmail({
@@ -503,10 +504,10 @@ module.exports = async function userTotpHandler(request, response) {
         });
       }
       entries[matchedIndex].last_step = matchedStep;
-      await supabaseRest(env, `/rest/v1/gpaway_user_totp?user_id=eq.${encodeURIComponent(user.id)}`, {
-        method: 'PATCH',
-        body: { totp_secrets: entries, updated_at: new Date().toISOString() }
-      }).catch(() => {});
+      const used=await supabaseRest(env,'/rest/v1/gpaway_user_totp?user_id=eq.'+encodeURIComponent(user.id)+'&auth_revision=eq.'+row.auth_revision,{
+        method:'PATCH',headers:{Prefer:'return=representation'},body:{totp_secrets:entries,updated_at:new Date().toISOString()}
+      })
+      if (!used.ok || (await used.json()).length!==1) throw Error('Authenticator changed')
       await clearFailedLogin(env, bfKey);
       await proveSession(authResult)
       setPrivacyProof(request, response, authResult);
@@ -589,8 +590,8 @@ module.exports = async function userTotpHandler(request, response) {
         created_at: nowIso
       }];
 
-      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_user_totp?user_id=eq.${encodeURIComponent(user.id)}`, {
-        method: 'PATCH',
+      const patchRes = await supabaseRest(env,'/rest/v1/gpaway_user_totp?user_id=eq.'+encodeURIComponent(user.id)+'&auth_revision=eq.'+row.auth_revision,{
+        method: 'PATCH', headers:{Prefer:'return=representation'},
         body: {
           enabled: true,
           totp_secrets: nextEntries,
@@ -600,7 +601,7 @@ module.exports = async function userTotpHandler(request, response) {
           updated_at: nowIso
         }
       });
-      if (!patchRes.ok) throw new Error('Failed to save rebound TOTP');
+      if (!patchRes.ok || (await patchRes.json()).length!==1) throw new Error('Failed to save rebound TOTP');
 
       // 仅在用户扫码并确认重置完毕之后，才发送安全变更通知邮件
       await sendUserTotpEmail({

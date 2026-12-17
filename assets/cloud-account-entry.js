@@ -795,25 +795,6 @@ async function initialize() {
       account.revision = data.revision;
       return 'saved';
     },
-    async deleteAccount(token) {
-      const account = active;
-      await this.verifySensitiveEmail(token);
-      clearTimeout(pushTimer);
-      await saveInFlight;
-      const { error } = await client.rpc('gpaway_delete_own_account');
-      if (error) throw error;
-      active = undefined;
-      try {
-        localStorage.removeItem(account.storageKey);
-        localStorage.removeItem(account.syncKey);
-        localStorage.removeItem('gpaway.profile.v1:cloud-' + account.id);
-        sessionStorage.removeItem('gpaway.email-change.v1:cloud-' + account.id);
-      } finally {
-        window.__gpawayClearUserTotpCache?.();
-        clearSharedCookie('gpaway_at');
-        await client.auth.signOut({ scope: 'local' });
-      }
-    },
     async logout() {
       clearTimeout(pushTimer);
       await saveInFlight;

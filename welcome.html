@@ -10,12 +10,12 @@
     return;
   }
   try {
-    if (localStorage.getItem('gpaway.pending-email-verification') || sessionStorage.getItem('gpaway.pending-2fa') === '1') return;
+    if (sessionStorage.getItem('gpaway.pending-email-verification') || sessionStorage.getItem('gpaway.pending-2fa') === '1') return;
     var hasSession = false;
-    for (var i = 0; i < localStorage.length; i++) {
-      var k = localStorage.key(i);
+    for (var i = 0; i < sessionStorage.length; i++) {
+      var k = sessionStorage.key(i);
       if (k && /^sb-.*-auth-token$/.test(k)) {
-        var parsed = JSON.parse(localStorage.getItem(k) || 'null');
+        var parsed = JSON.parse(sessionStorage.getItem(k) || 'null');
         if (parsed && (parsed.access_token || parsed.refresh_token)) { hasSession = true; break; }
       }
     }

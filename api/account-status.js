@@ -156,7 +156,7 @@ module.exports = async function accountStatus(request, response) {
       ),
       request.query?.view === 'suspension' ? null : supabaseRest(
         env,
-        `/rest/v1/gpaway_appeals?user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=5`
+        `/rest/v1/gpaway_appeals?select=id,status,created_at,handled_at,decision_reason&user_id=eq.${encodeURIComponent(user.id)}&order=created_at.desc&limit=5`
       )
     ]);
 
