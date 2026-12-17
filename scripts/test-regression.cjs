@@ -308,3 +308,43 @@ test('stale local writes and changed sync account are rejected',()=>{
  assert.ok(source('assets/core-app.js').includes('loadedSnapshot'))
  assert.ok(source('assets/plugin/popup.js').includes('scanAccount'))
 })
+
+test('compiled core: all majors, state recovery, stale snapshot, policy and repeat',()=>{
+ const read=source
+const str=['major-plans','minor-plans','core-bundle'].map(x=>read('assets/'+x+'.js')).join(';\n')
+const mem=new Map(),ctx={window:{},GPAwayGE:{find:()=>null},localStorage:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)}}
+const m=vm.runInNewContext(str.slice(0,str.indexOf('\n(() => {',str.indexOf('const Core =')))+'\nCore',ctx)
+  const d=m.load();
+ for(const major of vm.runInNewContext('Object.keys(GPAwayMajors)',ctx)){
+   m.useMajor(major)
+   const stats=m.summarize(m.courseViews(d,'US'))
+   assert.ok(Number.isFinite(stats.total)&&stats.total>0)
+   assert.equal(stats.gpa,null)
+ }
+ m.useMajor('finance')
+ const id='MATH 2400'
+ d.US.records[id]={...m.getRecord(d,'US',id),status:2,grade:'F'}
+ d.registrations={'0-秋季':[id],'0-春季':[id]}
+ d.US.records[id].retakes=[{term:'0-春季',grade:'B',credit:0}]
+ const stats=m.summarize(m.courseViews(d,'US'))
+ assert.equal(stats.completed,3)
+ assert.equal(stats.gpa,3)
+ mem.set('gpaway.v1:guest','{')
+ m.load()
+ assert.equal(m.storage.readFailed,true)
+ assert.throws(()=>m.save(d))
+ assert.equal(mem.get(m.storage.corruptKey),'{')
+ m.storage.recover(d)
+ m.save(d)
+ assert.equal(m.load().US.records[id].grade,'F')
+ mem.set('gpaway.v1:guest','{}')
+ assert.throws(()=>m.save(d))
+ const policy={...m.getRecord(d,'China','policy'),status:2,grade:'A',visits:1,minutes:15}
+ d.China.records.policy=policy
+ assert.notEqual(m.courseViews(d,'China').find(c=>c.id==='policy').status,2)
+})
+test('P2 pass requirement and non-GPA exclusions cannot be overridden by custom rules',()=>{
+ const result=coreFunction('courseResult',{Retakes:retakeModel(),courseFlags:coreFunction('courseFlags'),matchGrade:()=>({point:4,earnsCredit:true})})
+ assert.equal(result({status:2,grade:'B'},[],{requirement:'P'}).requirementMet,false)
+ assert.equal(result({status:2,grade:'P'},[],{}).point,null)
+})

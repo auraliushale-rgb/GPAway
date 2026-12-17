@@ -1250,7 +1250,10 @@ module.exports = { statuses, creditOptions, getRecord, load, save, decode, clear
     ? Math.floor(data.currentTerm / 2) + (data.currentTerm % 2 ? '-春季' : '-秋季')
     : data.currentTerm
   const courseStatus = (data, system, id, record) => {
-    if (system === 'China') return record.status
+    if (system === 'China') {
+      if (id === 'policy' && !(record.visits >= 12 && record.minutes >= 1350)) return record.status ? 1 : 0
+      return hasCourseGrade(record) ? 2 : record.status
+    }
     if (hasCourseGrade(record)) return 2
     const term = data.registrations
       ? Object.keys(data.registrations).find(key => data.registrations[key].includes(id))
@@ -1291,9 +1294,9 @@ function courseResult(record, rules, course = {}) {
   const policyOK = course.id !== 'policy' || (record.visits >= 12 && record.minutes >= 1350)
   const valid = Boolean(grade && (rule || ['D-','D+','C-'].includes(grade)))
   const passed = valid && !['F','W','NP','I'].includes(grade) && letter !== 'F' && rule?.earnsCredit !== false
-  const requirementMet = passed && policyOK && (!minimum || order.indexOf(letter) >= order.indexOf(minimum))
+  const requirementMet = passed && policyOK && ((course.minimum || course.requirement || record.requirement) !== 'P' || letter === 'P') && (!minimum || order.indexOf(letter) >= order.indexOf(minimum))
   return {
-    point: course.countsCredits === false || course.countsGpa === false || ['W','NP','I'].includes(grade) ? null : rule?.point ?? null,
+    point: course.countsCredits === false || course.countsGpa === false || ['P','W','NP','I'].includes(grade) ? null : rule?.point ?? null,
     earnsCredit: course.countsCredits !== false && passed && policyOK,
     requirementMet,
     needsRetake: Boolean(grade && (Retakes.eligible(record,rules,matchGrade) || (passed && !requirementMet))),
@@ -1924,7 +1927,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const letter = course.letterGrade ?? (legacyScore ? conversion.grade : raw)
       const effective = legacyScore && !conversion.configured ? conversion.grade : raw
       const point = Core.matchGrade(rules, effective)?.point
-      const displayedPoint = creditNote ? 'P' : point == null ? '—' : point.toFixed(2)
+      const displayedPoint = creditNote || letter === 'P' ? '—' : point == null ? (effective && !['W','NP','I'].includes(letter) ? '未匹配绩点规则' : '—') : point.toFixed(2)
       gradeLine = gradeSummary('成绩', score, letter, displayedPoint)
     }
     return `<span><span class="course-title">${escape(name).replace(/([（(][^）)]*学分[^）)]*[）)])/g, '<span class="credit-paren">$1</span>')}</span><span class="course-meta${boxed ? ' course-meta-paired' : ''}">${meta}
