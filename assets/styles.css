@@ -865,7 +865,7 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
   z-index: 2;
 }
 
-@media (min-width: 960px) {
+@media (min-width: 960px), (min-width: 761px) and (pointer: fine) {
   #courses-page:not([hidden]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
@@ -2596,7 +2596,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 @media (min-width: 761px) {
   html:has(#auth-page:not([hidden])) { scrollbar-gutter: stable both-edges; }
 }
-@media (min-width: 961px) and (orientation: landscape), (min-width: 1181px) {
+@media (min-width: 961px) and (orientation: landscape), (min-width: 1181px), (min-width: 761px) and (pointer: fine) {
   .auth-stage > .auth-editorial { padding-block-start: clamp(32px, 9vh, 96px); }
 }
 
@@ -3259,7 +3259,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   .sk-m3 { opacity: 1; }
 }
 
-@media (max-width: 920px) {
+@media (max-width: 760px), (max-width: 920px) and (pointer: coarse) {
   .auth-stage {
     grid-template-columns: 1fr;
     max-width: 440px;
@@ -3274,9 +3274,9 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
 /* ============================================================================
    RESPONSIVE BREAKPOINTS
    ============================================================================ */
-@media (max-width: 1120px) { .group-body { grid-template-columns: 1fr; } }
+@media (max-width: 760px), (max-width: 1120px) and (pointer: coarse) { .group-body { grid-template-columns: 1fr; } }
 
-@media (max-width: 820px) {
+@media (max-width: 760px), (max-width: 820px) and (pointer: coarse) {
   .masthead { inset: 14px auto 14px 14px; width: 176px; }
   .masthead .masthead-inner { padding: 18px 10px 16px; }
   main.wrap { margin-left: 206px; margin-right: 20px; width: calc(100% - 226px); }
@@ -3284,12 +3284,12 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   .start-card { flex-direction: column; align-items: stretch; }
 }
 
-@media (min-width: 561px) and (max-width: 780px) {
+@media (min-width: 561px) and (max-width: 760px), (min-width: 761px) and (max-width: 780px) and (pointer: coarse) {
   .registration-toolbar { grid-template-columns: 1fr; }
   .course-button > .course-actions { grid-column: 1 / -1; justify-content: flex-end; flex-wrap: wrap; }
 }
 
-@media (min-width: 561px) and (max-height: 680px) {
+@media (min-width: 561px) and (max-height: 680px) and (max-width: 760px), (min-width: 761px) and (max-height: 680px) and (pointer: coarse) {
   .masthead .masthead-inner { padding-block: 12px; }
   .wordmark .brand-crop { flex-basis: 88px; width: 88px; }
   .tabbar { margin-top: 12px; }
@@ -4519,8 +4519,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
    - Portrait stacks Auth & Overview cleanly; Landscape uses 2-column split
    - Touch iPadOS Safari: 60fps zero-square-box clipping & text-selection lock
    ============================================================================ */
-@media (min-width: 761px) and (max-width: 1180px),
-       (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse) {
+@media (min-width: 761px) and (max-width: 1400px) and (pointer: coarse) {
   .masthead {
     inset: 16px auto 16px 16px;
     width: 196px;
@@ -4708,8 +4707,7 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   }
 
 }
-@media (min-width: 761px) and (max-width: 1180px),
-       (min-width: 1181px) and (max-width: 1400px) and (any-pointer: coarse) {
+@media (min-width: 761px) and (max-width: 1400px) and (pointer: coarse) {
   :root {
     --ease-out: cubic-bezier(.21, .78, .28, 1);
     --dialog-exit-duration: 170ms;
@@ -5202,7 +5200,7 @@ button.email-resend[data-login-spinner]::after {
     box-shadow:0 6px 24px #1721340a;
   }
 }
-@media(min-width:761px) and (max-width:1180px),(min-width:1181px) and (max-width:1400px) and (any-pointer:coarse){
+@media(min-width:761px) and (max-width:1400px) and (pointer:coarse){
   #analysis-page {--dock-gap:16px}
 }
 .study-chat {

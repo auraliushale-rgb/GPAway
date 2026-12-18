@@ -1,8 +1,10 @@
-// Preserve the design width on desktop, with a height cap for ultrawide screens.
+// Reference desktop: 2560 physical pixels at 150% Windows display scaling.
+// Keep horizontal geometry stable. The usable height varies with browser chrome.
 (function () {
   const root = document.documentElement
-  const desktop = matchMedia('(min-width: 761px) and (any-pointer: fine)')
+  const desktop = matchMedia('(min-width: 761px) and (pointer: fine)')
   const print = matchMedia('print')
+  const referenceWidth = 2560 / 1.5
   let ratio = devicePixelRatio
   let scale = 1
   function fit() {
@@ -14,10 +16,8 @@
       root.style.removeProperty('--desktop-height')
       return
     }
-    // Keep the user's own browser zoom when it changes.
-    if (!zoomChanged) {
-      scale = Math.max(.85, Math.min(innerWidth / 1440, innerHeight / 740))
-    }
+    // Do not counteract a manual browser zoom action.
+    if (!zoomChanged) scale = innerWidth / referenceWidth
     root.style.zoom = String(scale)
     root.style.setProperty('--desktop-height', innerHeight / scale + 'px')
   }
