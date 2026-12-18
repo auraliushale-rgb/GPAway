@@ -1894,10 +1894,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           const label=document.createElement('summary')
           label.className='study-sources'
           sources.append(label)
-          let count=0
+          const links=new Set()
           for(const source of result.sources||[]){
-            if(source.url||source.text) count++
-            const item=document.createElement(source.url?'a':source.text?'details':'div')
+            if(!source.url&&!source.text) continue
+            if(source.url){
+              if(links.has(source.url)) continue
+              links.add(source.url)
+            }
+            const item=document.createElement(source.url?'a':'details')
             item.className='study-source'
             if(source.url){
               item.href=source.url
@@ -1910,9 +1914,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
               item.append(label,document.createTextNode(source.text))
             }else item.textContent=source.title
             if(source.url) item.textContent+=' · '+new URL(source.url).hostname
-            if(source.url||source.text) sources.append(item)
-            else reply.prepend(item)
+            sources.append(item)
           }
+          const count=sources.childElementCount-1
           if(count){
             label.textContent='参考资料 · '+count
             reply.prepend(sources)

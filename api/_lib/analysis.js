@@ -96,7 +96,6 @@ async function ask(input,options,part,online,sources) {
   if(online){
     ctx.互联网资料=await search(ctx).catch(()=>null)
     if(!ctx.互联网资料?.length){
-      sources.push({title:ctx.互联网资料?'未找到相关网页，本次使用站内资料':'联网暂不可用，仅依据站内资料回答'})
       ctx.联网状态='无可用的联网结果，不可声称已查证'
     }else for(const {title,url} of ctx.互联网资料) sources.push({title,url})
   }
