@@ -663,3 +663,19 @@ test('Developer identity replies are scoped to public introduction questions',()
  }
  assert.equal(answer('黄兴翊的成绩是多少',[]),'')
 })
+
+test('GPAway AI gives distinct local identity, support and privacy answers',()=>{
+ const answer=loadFunction('assets/core-app.js','studyLocalAnswer',{})
+ for(const online of [true,false]){
+   const reply=q=>answer(q,[],online)
+   assert.match(reply('你好！'),/GPAway AI/)
+   assert.match(reply('请问你是谁？'),/我是 GPAway AI/)
+   assert.match(reply('你能帮我做什么'),/先修要求/)
+   assert.match(reply('GPAway 是学校官方平台吗？'),/非学校官方平台/)
+   assert.match(reply('GPAway是什么'),/学生个人开发/)
+   assert.match(reply('如何联系开发者？'),/support@gpaway.cn/)
+   assert.match(reply('隐私问题找谁？'),/privacy@gpaway.cn/)
+   assert.equal(reply('GPAway 是永久免费的吗？'),'')
+   assert.equal(reply('你好，我现在的绩点是多少？'),'')
+ }
+})
