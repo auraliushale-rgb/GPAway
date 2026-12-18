@@ -53,11 +53,24 @@ const Retakes = (() => {
       data[system].records[id] = draft
       return
     }
-    const {grade,score,letterGrade,gradeMode,credit} = draft
-    Object.assign(entry,{grade,score,letterGrade,gradeMode,credit})
+    const {grade,score,letterGrade,gradeMode,credit,syncTerm} = draft
+    Object.assign(entry,{grade,score,letterGrade,gradeMode,credit,syncTerm})
   }
   return {terms, history, latest, graded, view, eligible, options, schedule, save}
 })()
+
+function canSyncAttempt(attempt,term) {
+  return Boolean(term && attempt?.term === term && (!attempt.grade || attempt.syncTerm === term))
+}
+
+function syncedGrade(raw,convert) {
+  const input = String(raw).trim().toUpperCase()
+  if (!/^\d+(?:\.\d+)?$/.test(input)) {
+    return {grade:input,letterGrade:input,gradeMode:'letter',score:''}
+  }
+  const {grade,configured}=convert(input)
+  return {grade:configured ? input : grade || input,score:input,letterGrade:grade,gradeMode:'score'}
+}
 
 function syncRoute(record,term,state,registered) {
   if (registered && term && registered !== term) return 'hold'
@@ -585,7 +598,7 @@ function parseRules(source) {
     if (!key || key.length > 32) fail('请填写 1–32 字符的成绩')
     if (credit !== '是' && credit !== '否') fail('学分列只能填「是」或「否」')
     if (point !== '-' && (!/^\d+(?:\.\d+)?$/.test(point) || Number(point)>4 || !Number.isFinite(Number(point)))) {
-      fail('绩点请填写非负数字，或填 - 排除该成绩')
+      fail('绩点请填写 0–4 之间的数字，或填 - 排除该成绩')
     }
     const match = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/.exec(key)
     const lessThan = /^<(\d+(?:\.\d+)?)$/.exec(key)
@@ -601,14 +614,14 @@ function parseRules(source) {
       (upperExclusive !== null && (rule.upperExclusive !== null || (rule.range && rule.range[0] < upperExclusive))) ||
       (range && rule.upperExclusive !== null && range[0] < rule.upperExclusive)
     )) fail('分数区间重叠')
-    rules.push({ key, range, upperExclusive, point: point === '-' ? null : Number(point), earnsCredit: credit === '是' })
+    rules.push({ key, range, upperExclusive, point: point === '-' || ['P','W','I','NP'].includes(key) ? null : Number(point), earnsCredit: credit === '是' })
   })
   return rules
 }
 
 function matchGrade(rules, grade) {
   const key = normalize(grade)
-  const exact = rules.find(rule => !rule.range && rule.key === key)
+  const exact = rules.find(rule => !rule.range && rule.upperExclusive == null && rule.key === key)
   if (exact) return exact
   if (!/^\d+(?:\.\d+)?$/.test(key)) return null
   const score = Number(key)
@@ -890,7 +903,7 @@ function decode(source, persistRepair) {
               typeof item.grade !== 'string' || item.grade.length > 32 || ![0,1,2].includes(item.credit)) {
             throw new Error('重修记录无效')
           }
-          return { term:item.term, ...gradeFields(item) }
+          return { term:item.term, ...gradeFields(item), ...(item.syncTerm===item.term ? {syncTerm:item.term} : {}) }
         })
       }
       restored[system].records[id] = clean
@@ -2931,7 +2944,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       score,
       letterGrade,
       gradeMode,
-      grade: gradeMode === 'score' ? (configured ? score : grade) : letterGrade,
+      grade: gradeMode === 'score' ? (configured ? score : grade || score) : letterGrade,
       credit: activeCourse.countsCredits === false ? 2 : 0,
       confirmed: true,
       visits: Number($('edit-visits').value),
@@ -3554,19 +3567,20 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const syncTerm = parsed && Number.isFinite(data.enrollmentYear) ? (parsed.acadYear-data.enrollmentYear)+'-'+parsed.season : ''
       const registered = hit.system==='US' && Retakes.terms.find(term=>data.registrations[term]?.includes(hit.id))
       if (syncTerm && !Retakes.terms.includes(syncTerm)) { deferred.push(item); continue }
+      const cleanGrade = String(item.grade || '').trim()
+      const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')
+      const marks = hasFinal && syncedGrade(cleanGrade,score=>scoreConversion(score,hit.system))
       if (rec.retakes?.length && syncTerm !== registered) {
-        const pt=parsedTerms[i]
-        const key=pt && Number.isFinite(data.enrollmentYear) ? (pt.acadYear-data.enrollmentYear)+'-'+pt.season : ''
-        const rule=Core.matchGrade(parseRules(data[hit.system].rules),String(item.grade || ''))
-        if(!rec.retakes.some(r=>r.term===key) || rule?.point==null) {
+        const attempt=rec.retakes.find(r=>r.term===syncTerm)
+        if (!hasFinal || !canSyncAttempt(attempt,syncTerm)) {
           deferred.push(item)
           continue
         }
-        Retakes.save(data,hit.id,key,{grade:String(item.grade).toUpperCase(),credit:0,gradeMode:'letter'},hit.system)
+        Retakes.save(data,hit.id,syncTerm,{...marks,credit:0,syncTerm},hit.system)
         count++
         continue
       }
-      const route = syncRoute(rec,syncTerm,item.grade ? 'COMPLETED' : item.state,registered)
+      const route = syncRoute(rec,syncTerm,hasFinal ? 'COMPLETED' : item.state,registered)
       if (route === 'hold') { deferred.push(item); continue }
       if (route === 'remove') {
         if (hit.system==='US') data.registrations[syncTerm]=(data.registrations[syncTerm]||[]).filter(id=>id!==hit.id)
@@ -3579,13 +3593,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
       rec.syncTerm=syncTerm
       rec.confirmed = true
-      const cleanGrade = String(item.grade || '').trim()
-      const hasFinal = Boolean(cleanGrade && cleanGrade !== '-')
       if (hasFinal) {
         delete rec.unlinkedGrade
         delete rec.standaloneGrade
-        rec.grade = hit.system === 'US' ? cleanGrade.toUpperCase() : cleanGrade
-        rec.letterGrade = rec.grade
+        Object.assign(rec,marks)
         rec.status = 2
       } else if (!(rec.status === 2 && rec.grade)) {
         rec.status = (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') ? 0 : 1
@@ -3604,7 +3615,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
       if (hit.system === 'US') {
         if (registered === syncTerm || !rec.retakes?.length || (pt && typeof data.enrollmentYear === "number" && data.registrations[targetKey]?.includes(hit.id) && hasFinal)) {
-          if (hasFinal) { delete rec.score; rec.gradeMode = 'letter' }
           Retakes.save(data, hit.id, targetKey, rec)
         }
         const alreadyRegistered = Object.values(data.registrations).some(arr => Array.isArray(arr) && arr.includes(hit.id))

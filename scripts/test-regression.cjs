@@ -470,3 +470,27 @@ test('Logout waits for pending portal ticket writes and clears corrupt snapshots
  assert.equal(store['gpaway.v1:cloud-b.corrupt.1'],'other')
  assert.ok(source('assets/subpage-auth.js').includes('await clearSessionCookies()'))
 })
+
+test('Grade matching excludes rule labels and non-GPA markers even with custom points',()=>{
+ const normalize=x=>x.trim().toUpperCase()
+ const parse=coreFunction('parseRules',{normalize}),match=coreFunction('matchGrade',{normalize})
+ const rules=parse('P | 4 | 是\nW | 3 | 是\n<60 | 0 | 否\n60-100 | 4 | 是')
+ assert.equal(match(rules,'<60'),null)
+ assert.equal(match(rules,'P').point,null)
+ assert.equal(match(rules,'W').point,null)
+ assert.equal(match(rules,'59.99').point,0)
+})
+test('Only matching synchronized retakes accept corrections after reload',()=>{
+ const can=coreFunction('canSyncAttempt')
+ assert.equal(can({term:'b',grade:'B'},'b'),false)
+ assert.equal(can({term:'b',grade:'B',syncTerm:'b'},'b'),true)
+ assert.equal(can({term:'b',grade:''},'b'),true)
+ assert.equal(can({term:'a',grade:''},'b'),false)
+})
+test('New sync rows preserve raw numeric marks and use the same conversion as editing',()=>{
+ const fields=coreFunction('syncedGrade')
+ assert.equal(fields('88',()=>({grade:'B+',configured:false})).grade,'B+')
+ assert.equal(fields('88',()=>({grade:'B+',configured:true})).score,'88')
+ assert.equal(fields('88',()=>({grade:'',configured:false})).grade,'88')
+ assert.equal(fields('a-').letterGrade,'A-')
+})
