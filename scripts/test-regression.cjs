@@ -494,3 +494,25 @@ test('New sync rows preserve raw numeric marks and use the same conversion as ed
  assert.equal(fields('88',()=>({grade:'',configured:false})).grade,'88')
  assert.equal(fields('a-').letterGrade,'A-')
 })
+
+test('Pending authenticator must match purpose and session and have a valid future expiry',()=>{
+ const s=source('api/user-totp.js')
+ const i=s.indexOf('function pendingMatches')
+ const matches=vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')')
+ const row={pending_secret:true,pending_label:'device|one',pending_expires_at:new Date(Date.now()+90000).toISOString()}
+ assert.equal(matches(row,'device|one'),true)
+ assert.equal(matches(row,'rebind|one'),false)
+ assert.equal(matches(row,'device|two'),false)
+ assert.equal(matches({...row,pending_expires_at:null},'device|one'),false)
+})
+test('Authenticator updates reject database failures and lost updates',async()=>{
+ const s=source('api/user-totp.js')
+ const i=s.indexOf('async function saveAuthenticator')
+ for(const response of [new Response(null,{status:503}),Response.json([]),Response.json([{}])]){
+  const save=vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')',{supabaseRest:async(_,path)=>{assert.ok(path.includes('auth_revision=eq.2'));return response}})
+  const success=response.ok && (await response.clone().json()).length
+  const result=save({},'self',{auth_revision:2},{enabled:false})
+  if(success) await result
+  else await assert.rejects(result)
+ }
+})

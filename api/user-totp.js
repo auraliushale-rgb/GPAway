@@ -59,6 +59,25 @@ function hashUserTotpEmailCode(userId, purpose, code) {
  * @param {string} userId 用户 UUID
  * @returns {Promise<object|null>} 用户 TOTP 配置行或 null
  */
+function pendingLabel(auth,purpose) {
+  const claims=JSON.parse(Buffer.from(auth.bearer.split('.')[1],'base64url').toString())
+  if (!claims.session_id || claims.sub !== auth.user.id) throw Error('Invalid session')
+  return purpose+'|'+require('node:crypto').createHash('sha256').update(claims.session_id).digest('hex')
+}
+
+function pendingMatches(row,label) {
+  return Boolean(row?.pending_secret && row.pending_label===label && Date.parse(row.pending_expires_at)>Date.now())
+}
+
+async function saveAuthenticator(env,id,row,values) {
+  const path='/rest/v1/gpaway_user_totp'
+  const result=await supabaseRest(env,row ? path+'?user_id=eq.'+encodeURIComponent(id)+'&auth_revision=eq.'+row.auth_revision : path,{
+    method:row?'PATCH':'POST', headers:{Prefer:'return=representation'},
+    body:{...(row?{}:{user_id:id,enabled:false,totp_secrets:[]}),...values,updated_at:new Date().toISOString()}
+  })
+  if (!result.ok || (await result.json())?.length!==1) throw Error('Authenticator update failed or stale')
+}
+
 async function proveSession({bearer,env,user}) {
   // The bearer was authenticated by Auth /user and PostgREST before reading its claims.
   const claims = JSON.parse(Buffer.from(bearer.split('.')[1],'base64url').toString())
@@ -306,20 +325,9 @@ module.exports = async function userTotpHandler(request, response) {
       const encryptedSecret = encryptTotpSecret(plainSecret);
       const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
 
-      const upsertRes = await supabaseRest(env, '/rest/v1/gpaway_user_totp', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates' },
-        body: {
-          user_id: user.id,
-          enabled: Boolean(existingRow?.enabled),
-          totp_secrets: entries,
-          pending_secret: encryptedSecret,
-          pending_label: `device|${deviceLabel}`,
-          pending_expires_at: expiresAt,
-          updated_at: new Date().toISOString()
-        }
-      });
-      if (!upsertRes.ok) throw new Error('Failed to store pending TOTP secret');
+      await saveAuthenticator(env,user.id,existingRow,{
+        pending_secret:encryptedSecret,pending_label:pendingLabel(authResult,'device'),pending_expires_at:expiresAt
+      })
 
       const otpauthUri = buildOtpAuthUri({
         issuer: 'GPAway',
@@ -345,7 +353,7 @@ module.exports = async function userTotpHandler(request, response) {
     if (action === 'confirm-bind') {
       const { totpCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
-      if (!row?.pending_secret || (row.pending_expires_at && new Date(row.pending_expires_at).getTime() <= Date.now())) {
+      if (!pendingMatches(row,pendingLabel(authResult,'device'))) {
         return response.status(400).json({ error: '绑定会话已过期，请重新发送邮箱验证码并扫码。' });
       }
       const plainSecret = decryptTotpSecret(row.pending_secret);
@@ -404,11 +412,7 @@ module.exports = async function userTotpHandler(request, response) {
       if (!entries.length) {
         return response.status(400).json({ error: '请先添加至少一个动态验证器后再开启登录动态验证。' });
       }
-      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_user_totp?user_id=eq.${encodeURIComponent(user.id)}`, {
-        method: 'PATCH',
-        body: { enabled: true, updated_at: new Date().toISOString() }
-      });
-      if (!patchRes.ok) throw new Error('Failed to enable TOTP');
+      await saveAuthenticator(env,user.id,row,{enabled:true})
       return response.json({ ok: true, enabled: true, count: entries.length, authenticators: toPublicAuthenticators(entries) });
     }
 
@@ -435,10 +439,7 @@ module.exports = async function userTotpHandler(request, response) {
 
       const nowIso = new Date().toISOString();
       if (row) {
-        await supabaseRest(env, `/rest/v1/gpaway_user_totp?user_id=eq.${encodeURIComponent(user.id)}`, {
-          method: 'PATCH',
-          body: { enabled: false, totp_secrets: entries, updated_at: nowIso }
-        });
+        await saveAuthenticator(env,user.id,row,{enabled:false,totp_secrets:entries,pending_secret:null,pending_label:null,pending_expires_at:null})
       }
       await sendUserTotpEmail({
         to: user.email,
@@ -468,10 +469,7 @@ module.exports = async function userTotpHandler(request, response) {
         }
         nextEnabled = false;
       }
-      await supabaseRest(env, `/rest/v1/gpaway_user_totp?user_id=eq.${encodeURIComponent(user.id)}`, {
-        method: 'PATCH',
-        body: { totp_secrets: nextEntries, enabled: nextEnabled, updated_at: new Date().toISOString() }
-      });
+      await saveAuthenticator(env,user.id,row,{totp_secrets:nextEntries,enabled:nextEnabled,pending_secret:null,pending_label:null,pending_expires_at:null})
       return response.json({
         ok: true,
         enabled: nextEnabled,
@@ -529,19 +527,10 @@ module.exports = async function userTotpHandler(request, response) {
       const encryptedSecret = encryptTotpSecret(plainSecret);
       const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
 
-      await supabaseRest(env, '/rest/v1/gpaway_user_totp', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates' },
-        body: {
-          user_id: user.id,
-          enabled: true,
-          totp_secrets: entries,
-          pending_secret: encryptedSecret,
-          pending_label: `rebind|${gpDeviceName(request)}`,
-          pending_expires_at: expiresAt,
-          updated_at: new Date().toISOString()
-        }
-      });
+      if (!existingRow?.enabled || !entries.length) throw Error('Authenticator unavailable')
+      await saveAuthenticator(env,user.id,existingRow,{
+        pending_secret:encryptedSecret,pending_label:pendingLabel(authResult,'rebind'),pending_expires_at:expiresAt
+      })
 
       const otpauthUri = buildOtpAuthUri({
         issuer: 'GPAway',
@@ -567,7 +556,7 @@ module.exports = async function userTotpHandler(request, response) {
     if (action === 'confirm-rebind-login') {
       const { totpCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
-      if (!row?.pending_secret || (row.pending_expires_at && new Date(row.pending_expires_at).getTime() <= Date.now())) {
+      if (!pendingMatches(row,pendingLabel(authResult,'rebind'))) {
         return response.status(400).json({ error: '二维码已过期，请重新发送邮箱验证码。' });
       }
       const plainSecret = decryptTotpSecret(row.pending_secret);
