@@ -5533,6 +5533,14 @@ button.email-resend[data-login-spinner]::after {
   }
   .study-intro strong {font-size:24px;margin-bottom:14px}
   .study-intro button {font-size:12.5px;padding:6px 11px;margin:2px;min-height:0;height:32px;border-radius:999px}
+  /* Composer polish: light uniform outlines, sans text, send only with text. */
+  .study-compose, .study-compose textarea, .study-tools button {font-family:system-ui,-apple-system,sans-serif}
+  .study-tools .study-add {border:1px solid #e2e6ee;color:#4a5160;font-size:19px;font-weight:300}
+  .study-tools .study-web {color:#4a5160}
+  .study-tools .study-web svg {stroke-width:1.5}
+  .study-tools .study-model > button {color:#333a46}
+  #analysis-page .study-compose .button.primary {width:34px;height:34px;min-width:34px;min-height:34px}
+  #analysis-page .study-compose:has(textarea:placeholder-shown) .study-tools button[type=submit] {display:none}
 }
 
 .study-chat .study-mine {width:fit-content;max-width:85%;box-sizing:border-box;background:#e6e9ee;color:var(--ink-strong);border-radius:20px;padding:9px 16px;margin:20px 4px 18px auto}
