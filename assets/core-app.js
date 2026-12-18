@@ -1575,7 +1575,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     const prompts=panel.querySelectorAll('.study-intro button')
     const history=[]
-    let busy=false,remaining=null
+    let busy=false,remaining=null,unlimited=false
     function snapshot(){
       const summaries=['US','China'].map(key=>{
         const courses=courseViews(data,key)
@@ -1592,7 +1592,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       model.disabled=busy
       for(const prompt of prompts) prompt.disabled=busy || remaining===0
       field.readOnly=busy
-      counter.textContent=remaining===null?'':remaining?'今日剩余 '+remaining+' / 5':'今日已用完 · 零点恢复'
+      counter.textContent=unlimited?'不限次数':remaining===null?'':remaining?'今日剩余 '+remaining+' / 5':'今日已用完 · 零点恢复'
     }
     function bubble(text,kind){
       const el=document.createElement('div')
@@ -1637,6 +1637,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         })
         const result=await response.json()
         if(!current()) return
+        if(typeof result.unlimited==='boolean') unlimited=result.unlimited
         if(Number.isInteger(result.remaining)) remaining=result.remaining
         if(!response.ok||question&&!result.answer) {
           if(reply) reply.textContent=result.error||'暂时无法分析，请重试'
