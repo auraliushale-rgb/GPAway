@@ -1509,7 +1509,80 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     </section>`
   }
 
+  function renderStudyAnalysis() {
+    const host=$('study-analysis')
+    const owner=window.__gpawayActiveAccount?.keyId
+    host.replaceChildren()
+    if (!owner?.startsWith('cloud-')) return
+    host.innerHTML = `<details class="card study-analysis">
+      <summary><strong>智能学业分析</strong><span>每日 5 次</span></summary>
+      <div class="study-body">
+        <label>分析范围 <select aria-label="分析范围"><option value="US">美方课程</option><option value="China">中方课程</option></select></label>
+        <p class="study-data"></p>
+        <p class="field-hint">点击分析即同意将以上汇总数据发送给 DeepSeek 生成建议。输入与输出可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">了解数据处理方式</a></p>
+        <div class="study-action"><button type="button" disabled class="button primary">开始分析</button><span class="field-hint">中美方共用次数 · 北京时间零点重置</span></div>
+        <div class="study-answer" role="status" aria-live="polite"></div>
+        <p class="field-hint">AI 生成的建议仅供参考，不会修改课程或成绩。</p>
+      </div></details>`
+    const panel=host.firstElementChild
+    const select=panel.querySelector('select')
+    const button=panel.querySelector('button')
+    const counter=panel.querySelector('summary span')
+    const answer=panel.querySelector('.study-answer')
+    const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
+    let input,ready=false,busy=false,remaining=0,lastAnswer=''
+    function preview() {
+      const key=select.value
+      const courses=courseViews(data,key)
+      const planStats=summarize(courses)
+      const stats=summarize(withRegisteredGrades(key,courses))
+      const round=n=>Number.isFinite(n)?Number(n.toFixed(2)):null
+      input={system:key,gpa:round(stats.gpa),minimum:key==='US'?round(Core.getMajor(data.major).minimum):null,
+        completed:round(stats.completed),remaining:round(planStats.remaining),inProgress:round(planStats.inProgress),unmatched:stats.unmatched}
+      const labels=['累计绩点 '+stats.gpaText,'已获 '+input.completed+' 学分','在修 '+input.inProgress+' 学分','计划尚缺 '+input.remaining+' 学分','待核对 '+input.unmatched+' 项']
+      if(input.minimum!==null) labels.push('专业最低绩点 '+input.minimum.toFixed(2))
+      panel.querySelector('.study-data').textContent=labels.join(' · ')
+      answer.textContent=lastAnswer=''
+    }
+    async function request(analyze) {
+      if(!current()||busy||analyze&&(!ready||!remaining)) return
+      busy=true
+      select.disabled=button.disabled=true
+      answer.textContent=analyze?'正在分析学业进度…':lastAnswer||'正在查询剩余次数…'
+      try {
+        const token=await window.__gpawayGetAccessToken?.()
+        if(!current()) return
+        if(!token) throw Error()
+        const response=await fetch('/api/account-status?action=analysis',{
+          method:analyze?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
+          headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
+          body:analyze?JSON.stringify({consent:true,summary:input}):undefined
+        })
+        const result=await response.json()
+        if(!current()) return
+        if(Number.isInteger(result.remaining)){
+          remaining=result.remaining
+          counter.textContent='今日剩余 '+remaining+' / 5 次'
+        }
+        if(!analyze) ready=response.ok && result.available===true
+        if(analyze) lastAnswer=result.answer||''
+        answer.textContent=result.error || lastAnswer || (!ready?'智能分析暂未开放':!remaining?'今日次数已用完，北京时间零点恢复':'')
+      } catch {
+        ready=false
+        answer.textContent='暂时无法连接，请重新展开此栏查看剩余次数。'
+      } finally {
+        busy=false
+        select.disabled=false
+        button.disabled=!ready || remaining===0
+      }
+    }
+    select.onchange=preview
+    panel.ontoggle=()=>{if(panel.open && !busy){if(!input) preview();request(false)}}
+    button.onclick=()=>request(true)
+  }
+
   function renderHome() {
+    renderStudyAnalysis()
     const open = new Set(Array.from($('overview').querySelectorAll('details[open]'), item => item.dataset.overview))
     const us = courseViews(data, 'US')
     const china = courseViews(data, 'China')

@@ -527,3 +527,40 @@ test('Cloud writes and reads explicitly pin the account even during authenticati
  await save()
  assert.deepEqual(writes,['owner'])
 })
+
+test('Analysis only sends validated numeric summaries and refuses free text',()=>{
+ const {summary}=require('../api/_lib/analysis')
+ const input={system:'US',gpa:0,completed:0,remaining:120,inProgress:15,unmatched:1,minimum:2.3}
+ assert.deepEqual(summary(input),input)
+ assert.equal(summary({...input,email:'extra'}),null)
+ assert.equal(summary({...input,gpa:5}),null)
+ assert.equal(summary({...input,system:'other'}),null)
+ assert.equal(summary({...input,gpa:null}).gpa,null)
+})
+test('Daily analysis limit is server-only, per account and uses Shanghai midnight',()=>{
+ const sql=migrations()
+ for(const token of ['asia/shanghai','gpaway_analysis_quota','for update','used >= 5','to service_role']) assert.ok(sql.includes(token))
+})
+
+test('Analysis counts five successes, skips provider on sixth and releases on failure', async()=>{
+ const {run}=require('../api/_lib/analysis')
+ let used=0,pending=false,calls=0
+ async function quota(action){
+  if(action==='reserve'){
+   if(used===5) return {status:'limit'}
+   if(pending) return {status:'busy'}
+   pending=true
+  }else{
+   pending=false
+   if(action==='finish') used++
+  }
+  return {status:'ok',remaining:5-used}
+ }
+ assert.equal((await run({},quota,async()=>{throw Error()})).remaining,5)
+ const ask=async()=>{calls++;return '分析完成'}
+ const pair=await Promise.all([run({},quota,ask),run({},quota,ask)])
+ assert.equal(pair.filter(x=>x.status==='busy').length,1)
+ for(let i=1;i<5;i++) assert.equal((await run({},quota,ask)).remaining,4-i)
+ assert.equal((await run({},quota,ask)).status,'limit')
+ assert.equal(calls,5)
+})

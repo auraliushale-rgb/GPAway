@@ -103,6 +103,7 @@ module.exports = async function accountStatus(request, response) {
     return response.status(405).end();
   }
 
+  if (request.query?.action === 'analysis') return require('./_lib/analysis').handle(request,response)
   const ticket = request.method === 'POST' && request.body?.ticket
   if (ticket === 'clear' && request.headers.origin === 'https://' + request.headers.host) {
     response.setHeader('Set-Cookie',[
