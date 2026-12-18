@@ -18,4 +18,4 @@ const courseCatalog=Object.fromEntries(refs.map(code=>{
  return [code,row]
 }))
 const minors=JSON.parse(fs.readFileSync('assets/kean-minors.json','utf8'))
-fs.writeFileSync('assets/core-bundle.js', 'const courseCatalog = '+JSON.stringify(courseCatalog)+';\nconst minorCatalog = '+JSON.stringify(minorCatalog)+';\nconst keanMinors = '+JSON.stringify(minors)+';\n'+fs.readFileSync('assets/core-app.js','utf8'))
+fs.writeFileSync('assets/core-bundle.js', 'const courseCatalog = '+JSON.stringify(courseCatalog)+';\nconst minorCatalog = '+JSON.stringify(minorCatalog)+';\nconst keanMinors = '+JSON.stringify(minors)+';\n'+require('../api/_lib/study-privacy').toString()+';\n'+fs.readFileSync('assets/core-app.js','utf8'))

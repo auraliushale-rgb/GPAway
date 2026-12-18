@@ -1527,6 +1527,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return '如需咨询隐私问题，或申请查阅、更正、删除个人数据，请发邮件至 privacy@gpaway.cn。请勿在邮件中提供密码或验证码。'
     if(/^(?:GPAway的?)?(?:(?:我想|我要|可以)?(?:如何|怎么|怎样)?(?:联系|找到)(?:GPAway)?(?:平台|你们|你|开发者|作者|客服|技术支持|黄兴翊)(?:的)?(?:方式|邮箱)?|(?:你们的|开发者的|客服的|技术支持的)?(?:联系方式|联系邮箱|客服邮箱|支持邮箱|客服|技术支持)(?:是什么|是多少)?|(?:如何|怎么|在哪|我要)?(?:反馈问题|反馈Bug|提交建议|报告错误|反馈)|遇到问题找谁)$/i.test(intent))
       return '联系 GPAway 开发者或反馈问题，请发邮件至 support@gpaway.cn。'
+    if(/^(?:请问|帮我查一下|列出)?(?:我|本人|当前账号)(?:的)?(?:已)?注册(?:了|的)?(?:课程|课|科目)?(?:有|是)?(?:哪些|什么|哪几门)?(?:课程|课|科目)?$/.test(q)) return '当前账号的注册课程'
     if(online) return ''
     if(!/^(?:请问|帮我查一下|列出)?(?:我|现在|目前|本学期|这学期|的|正在|在|修读|修|上|选了|选修|有|哪些|什么|了|着|都|课程|科目|课|是|哪几门|美方|中方)+$/.test(q) ||
        !/(?:课程|科目|课)$/.test(q) || !/(在修|在上|现在|目前|学期|正在|我的)/.test(q)) return ''
@@ -1800,7 +1801,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return summaries
     }
     function sync(){
-      const localOnly=remaining===0&&!file&&studyLocalAnswer(field.value,[],web.getAttribute('aria-pressed')==='true')
+      const localOnly=remaining===0&&(studyPrivacyReply(field.value)||(!file&&studyLocalAnswer(field.value,[],web.getAttribute('aria-pressed')==='true')))
       send.disabled=busy||reading||(!file&&!field.value.trim())||(remaining===0&&!localOnly)
       web.disabled=toggle.disabled=slider.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
       model.disabled=busy
@@ -1819,9 +1820,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if(!question && (statusPending || Date.now()-lastStatus<60000)) return
       if(question) revision++
       const version=revision,submittedDraft=draftVersion
-      const rows=question?studyRows():[]
+      const privacyReply=studyPrivacyReply(question)
+      const rows=question&&!privacyReply?studyRows():[]
       const online=web.getAttribute("aria-pressed")==="true"
-      const local=!file&&question&&studyLocalAnswer(question,rows,online)
+      const local=privacyReply||(!file&&question&&studyLocalAnswer(question,rows,online))
       if(question&&!local&&remaining===0) return
       const academic={major:data.major,term:Core.currentTermKey(data),
         courses:rows.map(c=>[c.side,c.status,c.code||c.id,/成绩|绩点|重修|GPA|挂科|分数/i.test(question)?c.grade:null,
@@ -1855,13 +1857,20 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
       try {
         if(local){
-          if(/^[美中]方在修课程（|^暂时没有标记/.test(local)){
+          if(/^[美中]方在修课程（|^暂时没有标记|^当前账号的注册课程/.test(local)){
             await new Promise(resolve=>setTimeout(resolve,720))
             if(!current()) return
           }
           success=true
           reply.replaceChildren()
-          if(/^[美中]方在修课程（/.test(local)){
+          if(local==='当前账号的注册课程'){
+            history.push({question,answer:'已展示当前账号的注册课程，详见本次个人记录。'})
+            for(const side of ['美方','中方']) for(const status of [1,2,3]){
+              const courses=rows.filter(c=>c.side===side&&c.status===status)
+              studyCardGroup(reply,side+['','在修','已修','计划'][status]+'课程（'+courses.length+' 门）',courses)
+            }
+            if(!rows.length) reply.textContent='当前账号暂无注册课程。'
+          }else if(/^[美中]方在修课程（/.test(local)){
             history.push({question,answer:'已展示在修课程，具体清单以本次个人课程记录为准。'})
             for(const side of ['美方','中方']){
               if(!local.includes(side+'在修课程（')) continue

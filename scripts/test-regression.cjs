@@ -765,3 +765,40 @@ test('Admin pagination stays in the work area and portal navigation reuses verif
  assert.ok(source('index.html').includes('<title>GPAway</title>'))
  assert.ok(source('welcome.html').includes('/assets/fonts/welcome-400.woff2'))
 })
+
+test('Named student lookups stop before local course rendering and provider calls',()=>{
+ const privacy=require('../api/_lib/study-privacy')
+ for(const q of ['student@example.invalid这个账号的注册课程是哪些','请问黄兴翊的注册的课程有哪些','黄 兴 翊 的 GPA','张三的注册课程','李四选了什么课','学号123456的成绩','那他的呢','她的课呢','王小明这学期上什么课','What are Alice’s courses?'])
+   assert.match(privacy(q),/只能分析当前登录账号/,q)
+ for(const q of ['我注册了哪些课程','黄兴翊是谁','我想辅修经济学','金融学的课程有哪些','解读当前绩点','帮我分析自己的成绩','我的课表','ECON 3300 的先修课程是什么']) assert.equal(privacy(q),'',q)
+ const local=loadFunction('assets/core-app.js','studyLocalAnswer',{})
+ assert.equal(local('我注册了哪些课程？',[],true),'当前账号的注册课程')
+ const browser=source('assets/core-app.js')
+ assert.ok(browser.includes('question&&!privacyReply?studyRows():[]'))
+ assert.ok(browser.includes('const local=privacyReply||'))
+})
+test('Analysis API refuses mismatched account and private lookups without any remote call',async()=>{
+ const entry=require.resolve('../api/_lib/analysis')
+ const portal=require.resolve('../api/_lib/portal-user')
+ const saved=require.cache[entry],auth=require.cache[portal],key=process.env.DEEPSEEK_API_KEY
+ try{
+   require.cache[portal]={exports:async()=>({user:{id:'session-owner'}})}
+   delete require.cache[entry]
+   process.env.DEEPSEEK_API_KEY='test'
+   const {handle}=require(entry)
+   const summary={system:'US',gpa:null,minimum:null,completed:0,remaining:10,inProgress:3,unmatched:0}
+   const res={status(n){this.code=n;return this},json(x){return x}}
+   const req={headers:{authorization:'Bearer test','x-gpaway-account':'different'},method:'POST',body:{question:'请问黄兴翊的注册的课程有哪些',online:true,consent:true,history:[],summaries:[summary,{...summary,system:'China'}]}}
+   await handle(req,res)
+   assert.equal(res.code,409)
+   req.headers['x-gpaway-account']='session-owner'
+   const reply=await handle(req,res)
+   assert.match(reply.answer,/只能分析当前登录账号/)
+   assert.deepEqual(reply.sources,[])
+ }finally{
+   require.cache[entry]=saved
+   require.cache[portal]=auth
+   if(key===undefined) delete process.env.DEEPSEEK_API_KEY
+   else process.env.DEEPSEEK_API_KEY=key
+ }
+})
