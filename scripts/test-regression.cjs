@@ -646,3 +646,12 @@ test('Study sources keep private grades and user text out of search queries',asy
    function queryProgress(){return context({question:'分析学分进度',history:[],summaries:[]})}
  }finally{global.fetch=original}
 })
+
+test('Chat renders known course rows without swallowing advice or exposing PDF labels',()=>{
+ const parse=loadFunction('assets/core-app.js','studyCourseLine',{courseCatalog:{'ACCT 2400J':['会计学概论',3]},minorCatalog:{}})
+ assert.equal(parse('ACCT 2400J',[]).name,'会计学概论')
+ assert.equal(parse('建议先修 ACCT 2400J',[]),null)
+ assert.equal(parse('PE 2005',[{code:'PE 2005',name:'太极拳'}]).name,'太极拳')
+ const {cleanAnswer}=require('../api/_lib/analysis')
+ assert.equal(cleanAnswer('依据《Finance-4Year-Plan.pdf》第1页，建议先修数学。'),'建议先修数学。')
+})

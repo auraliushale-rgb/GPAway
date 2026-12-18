@@ -1523,6 +1523,49 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return groups.filter(Boolean).join('\n\n') || '暂时没有标记为在修的课程。可以在「注册课程」或中方「课程记录」里核对修读状态。'
   }
 
+  function studyCardGroup(reply,title,courses){
+    if(!courses.length) return
+    const group=document.createElement('section')
+    group.className='study-courses'
+    if(title){
+      const h=document.createElement('h3')
+      h.textContent=title
+      group.append(h)
+    }
+    for(const c of courses){
+      const card=document.createElement('label')
+      const check=document.createElement('input')
+      check.type='checkbox'
+      check.title='标记此课程，仅在本条回复中有效'
+      const body=document.createElement('span')
+      const name=document.createElement('strong')
+      name.textContent=c.name||c.code
+      body.append(name)
+      if(c.code){
+        const badge=document.createElement('span')
+        badge.textContent=c.code
+        body.append(badge)
+      }
+      if(c.credits!=null) body.append(document.createTextNode(' '+c.credits+' 学分'))
+      card.append(check,body)
+      group.append(card)
+    }
+    reply.append(group)
+  }
+
+  function studyCourseLine(line,rows){
+    const match=line.match(/\b([A-Z]{2,6})[\s*-]*(\d{4}[A-Z]?)\b/i)
+    if(!match) return null
+    const code=match[1].toUpperCase()+' '+match[2].toUpperCase()
+    const own=rows.find(c=>String(c.code).replace(/[\s*-]/g,'').toUpperCase()===code.replace(' ',''))
+    const entry=courseCatalog[code]||minorCatalog[code]
+    if(!own&&!entry) return null
+    const rest=line.replace(match[0],'').replace(/^\s*\d+[.、)]/,'').replace(/\d+(?:\.\d+)?\s*学分/g,'')
+      .replace(own?.name||entry?.[0]||'','').replace(/[\s·：:，,。()（）\-*【】[\]]/g,'')
+    if(rest) return null
+    return own||{code,name:entry[0],credits:entry[1]}
+  }
+
   function studyRows() {
     const rows=[]
     function add(side,c){
@@ -1751,9 +1794,18 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       try {
         if(local){
           success=true
-          const p=document.createElement('p')
-          p.textContent=local
-          reply.replaceChildren(p)
+          reply.replaceChildren()
+          if(/^[美中]方在修课程（/.test(local)){
+            for(const side of ['美方','中方']){
+              if(!local.includes(side+'在修课程（')) continue
+              const courses=rows.filter(c=>c.status===1&&c.side===side)
+              studyCardGroup(reply,side+'在修课程（'+courses.length+' 门）',courses)
+            }
+          }else{
+            const p=document.createElement('p')
+            p.textContent=local
+            reply.append(p)
+          }
           return
         }
         const token=await window.__gpawayGetAccessToken?.()
@@ -1781,16 +1833,28 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         if(question){
           success=true
           reply.replaceChildren()
+          let cards=[]
           result.answer.trim().split(/\n+/).forEach((line,index)=>{
+            const course=studyCourseLine(line,rows)
+            if(course){cards.push(course);return}
+            studyCardGroup(reply,'',cards)
+            cards=[]
             const paragraph=document.createElement('p')
             paragraph.textContent=line
             paragraph.style.animationDelay=Math.min(6,index)*90+'ms'
             reply.append(paragraph)
           })
-          const sources=document.createElement('details')
-          sources.className='study-sources'
-          const label=document.createElement('summary')
-          sources.append(label)
+          studyCardGroup(reply,'',cards)
+          const sources=document.createElement('div')
+          sources.className='study-source-list'
+          sources.popover='auto'
+          sources.setAttribute('aria-label','参考资料')
+          const label=document.createElement('button')
+          label.type='button'
+          label.className='study-sources'
+          label.popoverTargetElement=sources
+          label.setAttribute('aria-expanded','false')
+          sources.ontoggle=()=>label.setAttribute('aria-expanded',String(sources.matches(':popover-open')))
           let count=0
           for(const source of result.sources||[]){
             if(source.url||source.text) count++
@@ -1812,7 +1876,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           }
           if(count){
             label.textContent='参考资料 · '+count
-            reply.prepend(sources)
+            reply.prepend(label,sources)
           }
           if(online) keywords.value=''
           if(file) clearFile()
