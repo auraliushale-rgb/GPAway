@@ -13,6 +13,7 @@ const source={
  minors:extract('minor-plans','const minorPlans',null,'minorPlans'),
  china:extract('guide','const norm=', 'const chinaState','chinaRows'),
  ge:extract('ge-catalog','const groups =','const catalogByCode','Array.from(catalog.values())'),
+ chinaCodes:extract('core-app','const courseMetadata =',"for (const system of ['US', 'China'])",'courseMetadata.China'),
  chinaPlan:extract('core-app','const chinaGroups','const semesters','chinaGroups'),
  grades:extract('core-app','const letterPoints','function importProgress','referenceRules'),
  caps:extract('core-app','const termCaps =','\n','termCaps')

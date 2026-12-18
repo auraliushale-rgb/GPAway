@@ -162,7 +162,10 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         const susp = data.suspension;
         const timeStr = susp.suspendedAtFormatted || susp.suspendedAt;
 
-        if (susp.type === 'manual_admin') {
+        if (susp.type?.startsWith('ai_')) {
+          document.getElementById('suspended-body').textContent = timeStr+'，系统自动暂停了你的账号。暂停原因是'+susp.reason
+          document.getElementById('suspended-step1-desc').textContent = '如有异议，请说明提问背景并申请人工复核。'
+        } else if (susp.type === 'manual_admin') {
           const bodyEl = document.getElementById('suspended-body');
           bodyEl.innerHTML =
             '经 GPAway 安全与合规团队人工核查，我们检测到您的账号存在违反<a href="/legal/terms">《服务条款》</a>的使用行为或安全风险，因此已于 <strong></strong> 暂停了您的账号访问权限。暂停期间您将暂时无法使用主站学业规划功能，但您原有保存的云端课程与成绩数据依然安全，不会被自动删除。';

@@ -688,3 +688,55 @@ test('Web toggle extracts public topics without a second input or manual keyword
  assert.doesNotMatch(q,/3\.7|example|@/)
  assert.doesNotMatch(readFileSync('assets/core-app.js','utf8'),/study-keywords|公开搜索词/)
 })
+
+test('AI resolves every published catalog and compares program requirements',()=>{
+ const {context,comparePrograms,guideMatches}=require('../api/_lib/study')
+ const d=require('../api/_lib/study-public.json'),us=require('../assets/kean-minors.json')
+ const query=(question,courses=[])=>context({question,history:[],summaries:[],academic:{major:'finance',courses}})
+ for(const [k,items,task] of [['培养方案',Object.values(d.majors),'四年计划'],['温肯辅修',d.minors,'辅修'],['美肯辅修',us,'辅修']])
+   for(const a of items) assert.ok(query(a.name+task).平台资料[k]?.some(x=>x.name===a.name),a.name)
+ for(const a of Object.values(d.majors)) for(const b of [...d.minors,...us]) assert.equal(comparePrograms(a,b,[],new Set()).辅修,b.name)
+ for(const c of require('../assets/course-data.json')) assert.ok(guideMatches(c.id.replace(/[ *-]/g,'')).some(x=>x.row.id===c.id),c.id)
+ for(const q of ['作为金融学生我如果想要辅修经济学需要额外加什么课程','我主修金融学，经济学辅修还差什么']){
+   const compare=query(q).平台资料.主辅修对照[0]
+   assert.deepEqual(compare.主修未列出且个人未安排的必修,['ECON 3300'])
+   assert.deepEqual(compare.选修及其他条件[0].主修同号候选,['ECON 3200'])
+   assert.deepEqual(query(q,[['美方',1,'ECON 3300']]).平台资料.主辅修对照[0].主修未列出且个人未安排的必修,[])
+ }
+ const rows=query('我的课程',[['中方',1,'CNCC 2503'],['中方',1,'PE 2005',null,1,true,false,'0-秋季','pe','太极拳']]).个人课程
+ assert.deepEqual(rows.map(r=>r[3]),['古与今','太极拳'])
+ assert.equal(rows[1][7],false)
+})
+test('Admissions clarification, follow-up and unsolicited email suppression',()=>{
+ const {admissions,searchQuery}=require('../api/_lib/study-search')
+ const {cleanAnswer}=require('../api/_lib/analysis')
+ const question='我想申请香港大学'
+ assert.equal(admissions(question),'待确认')
+ assert.equal(admissions('我想申请香港大学本科'),'本科新生')
+ const q=searchQuery({问题:'读研',最近对话:[{question}],平台资料:{课程导览:[]}})
+ assert.match(q,/香港大学/)
+ assert.match(q,/研究生/)
+ assert.equal(cleanAnswer('请说明你想查的课号。平台问题可发到 support@gpaway.cn。'),'请说明你想查的课号。')
+})
+test('Only isolated provider input blocks trigger suspension, never ordinary refusal or generated text',async()=>{
+ const {review,suspend}=require('../api/_lib/analysis-safety')
+ const risk=()=>Response.json({error:{message:'Content Exists Risk'}},{status:400})
+ const ok=choice=>Response.json({choices:[choice]})
+ const filtered=e=>e.message==='filtered'&&!e.reason
+ await assert.rejects(review(ok({finish_reason:'content_filter'}),'q'),filtered)
+ await assert.rejects(review(risk(),'q',null,async()=>ok({})),filtered)
+ await assert.rejects(review(risk(),'q',null,async()=>{throw Error('timeout')}),filtered)
+ assert.equal((await review(ok({message:{content:'Content Exists Risk'}}),'q')).message.content,'Content Exists Risk')
+ let payload
+ await assert.rejects(review(risk(),'q',null,async(_,opts)=>{payload=JSON.parse(opts.body);return risk()}),e=>e.reason==='ai_input_risk')
+ assert.deepEqual(payload.messages,[{role:'user',content:'q'}])
+ let mail,record
+ await suspend({user:{id:'u',email:'test@example.invalid'}},'ai_input_risk','id',async(_,path,o)=>{
+   if(o.method==='POST') record=o.body
+   return Response.json([{id:'sid'}])
+ },async(_,msg)=>{mail=msg;return {sent:true}})
+ assert.equal(record.user_id,'u')
+ assert.match(mail.variables.ai_reason,/复核/)
+ assert.ok(mail.variables.suspended_at)
+ assert.equal(mail.to,'test@example.invalid')
+})

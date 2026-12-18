@@ -564,7 +564,10 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
   }
   let submitted = false;
   try {
-    const tpl = await resolveTemplate(env, eventType);
+    const tpl = eventType==='account_suspended' && variables.ai_reason ? {
+      subject:'GPAway 账号暂停通知',
+      html_body:wrapEmailLayout('账号已暂停','<p>暂停时间（北京时间） {{suspended_at}}</p><p>暂停原因　{{ai_reason}}</p><p>本次暂停由系统自动执行。如有异议，可<a href="{{appeal_url}}">提交申诉并申请人工复核</a>。请勿发送密码或验证码。</p>',{rawBody:true})
+    } : await resolveTemplate(env, eventType);
     const vars = { appeal_url: 'https://gpaway.cn/account/appeal',
       download_url: 'https://privacy.gpaway.cn/portal/history', ...variables };
     const message = { to, from: tpl.from_address || FROM_NO_REPLY, replyTo,

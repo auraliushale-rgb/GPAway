@@ -1526,7 +1526,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if(/^(?:GPAway)?(?:隐私(?:问题|相关问题|保护|政策)?|个人信息|数据删除|个人数据)(?:怎么处理|找谁|联系谁|怎么联系|如何联系|联系邮箱|邮箱|邮箱是什么|如何反馈|怎么反馈)?$/i.test(intent))
       return '如需咨询隐私问题，或申请查阅、更正、删除个人数据，请发邮件至 privacy@gpaway.cn。请勿在邮件中提供密码或验证码。'
     if(/^(?:GPAway的?)?(?:(?:我想|我要|可以)?(?:如何|怎么|怎样)?(?:联系|找到)(?:GPAway)?(?:平台|你们|你|开发者|作者|客服|技术支持|黄兴翊)(?:的)?(?:方式|邮箱)?|(?:你们的|开发者的|客服的|技术支持的)?(?:联系方式|联系邮箱|客服邮箱|支持邮箱|客服|技术支持)(?:是什么|是多少)?|(?:如何|怎么|在哪|我要)?(?:反馈问题|反馈Bug|提交建议|报告错误|反馈)|遇到问题找谁)$/i.test(intent))
-      return '使用中遇到问题或想给开发者提建议，请联系 support@gpaway.cn。反馈故障时，可以附上操作步骤和隐去个人信息的截图。\n\n涉及隐私或个人数据的请求，请联系 privacy@gpaway.cn。'
+      return '联系 GPAway 开发者或反馈问题，请发邮件至 support@gpaway.cn。'
     if(online) return ''
     if(!/^(?:请问|帮我查一下|列出)?(?:我|现在|目前|本学期|这学期|的|正在|在|修读|修|上|选了|选修|有|哪些|什么|了|着|都|课程|科目|课|是|哪几门|美方|中方)+$/.test(q) ||
        !/(?:课程|科目|课)$/.test(q) || !/(在修|在上|现在|目前|学期|正在|我的)/.test(q)) return ''
@@ -1581,12 +1581,15 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   function studyRows() {
     const rows=[]
-    function add(side,c){
+    function add(side,c,term){
       if(!c || ![1,2,3].includes(c.status)) return
-      rows.push({side,status:c.status,name:c.courseName||c.name,code:c.courseCode||c.code,credits:c.credits,id:c.id,grade:c.status===2?(c.letterGrade||c.grade||c.score):undefined})
+      const flags=courseFlags(c)
+      rows.push({side,status:c.status,name:c.courseName||c.name,code:c.courseCode||c.code,
+        credits:c.credits,id:c.id,term,countsCredits:flags.countsCredits,countsGpa:flags.countsGpa,
+        grade:c.status===2?(c.letterGrade??c.grade??c.score):undefined})
     }
     for(const [term,ids] of Object.entries(registrationData()))
-      for(const id of new Set(ids)) add('美方',registrationCourse(id,term))
+      for(const id of new Set(ids)) add('美方',registrationCourse(id,term),term)
     for(const c of courseViews(data,'China')) add('中方',c)
     return rows
   }
@@ -1815,7 +1818,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const local=!file&&question&&studyLocalAnswer(question,rows,online)
       if(question&&!local&&remaining===0) return
       const academic={major:data.major,term:Core.currentTermKey(data),
-        courses:rows.map(c=>[c.side,c.status,c.code||c.id,/成绩|绩点|重修|GPA|挂科|分数/i.test(question)?c.grade:null])}
+        courses:rows.map(c=>[c.side,c.status,c.code||c.id,/成绩|绩点|重修|GPA|挂科|分数/i.test(question)?c.grade:null,
+          c.credits,c.countsCredits,c.countsGpa,c.term,c.side==='中方'?c.id:null,
+          c.side==='中方'?c.name?.replace(/^(体育|艺术)\s*[：:·]\s*/, ''):null])}
       const summaries=question&&!local?snapshot():[]
       if(question) busy=true
       else statusPending=true
@@ -1851,6 +1856,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           success=true
           reply.replaceChildren()
           if(/^[美中]方在修课程（/.test(local)){
+            history.push({question,answer:'已展示在修课程，具体清单以本次个人课程记录为准。'})
             for(const side of ['美方','中方']){
               if(!local.includes(side+'在修课程（')) continue
               const courses=rows.filter(c=>c.status===1&&c.side===side)
@@ -1873,6 +1879,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         })
         const result=await response.json()
         if(!current()) return
+        if(response.status===403&&result.suspended===true){
+          try{sessionStorage.setItem('gpaway.suspension-confirmed-at',String(Date.now()))}catch{}
+          location.replace('/account/suspended')
+          return
+        }
         if(!question && version!==revision){
           if(response.ok) setPro(result.pro===true)
           return

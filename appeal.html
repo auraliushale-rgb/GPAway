@@ -152,7 +152,10 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
 
       function formatReason(raw) {
         const s = String(raw || '');
-        if (s === 'repeat_major_change') return '1个月内频繁更换专业三次';
+        if (s === 'ai_input_risk') return '学业助手消息单独复核仍触发内容安全拦截';
+  if (s === 'ai_attachment_risk') return '学业助手消息和附件单独复核仍触发内容安全拦截';
+  if (s === 'ai_image_risk') return '学业助手上传图片触发图片安全拦截';
+  if (s === 'repeat_major_change') return '1个月内频繁更换专业三次';
         if (s.startsWith('manual_admin:')) {
           const detail = s.slice('manual_admin:'.length).trim();
           return detail ? `人工核查暂停（${detail}）` : '经人工核查违反服务条款';

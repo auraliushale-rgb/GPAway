@@ -26,8 +26,21 @@ function documents(ctx){
   return hits.sort((a,b)=>b.score-a.score).slice(0,4)
 }
 // Only public dictionary terms and catalog identifiers may reach the search endpoint.
+function admissions(question,history=[]){
+  const stage=q=>/转学|转校|transfer/i.test(q)?'转学':/交换|访学|exchange/i.test(q)?'交换':
+    /博士|PhD/i.test(q)?'博士':/硕士|研究生|读研|申研|master|postgraduate/i.test(q)?'研究生':
+    /高考|本科新生|申请本科|本科申请|重读本科|申请.+本科(?!生)|本科入学/.test(q)?'本科新生':''
+  const last=history.at(-1)?.question||''
+  const target=q=>/大学|港大|港中文|港科大|牛津|剑桥|HKU|UCL|MIT|留学/i.test(q)
+  const direct=q=>target(q)&&/申请|想去|报考|录取|入学|留学|申研/.test(q)&&!/辅修|转专业|奖学金|宿舍/.test(q)
+  if(direct(question)) return stage(question)||'待确认'
+  if(direct(last)&&(/条件|要求|截止|材料|费用|那我|分数|绩点/.test(question)||stage(question))) return stage(question)||stage(last)||'待确认'
+  return ''
+}
 function searchQuery(ctx){
-  const q=ctx.问题
+  const goal=ctx.申请方向||admissions(ctx.问题,ctx.最近对话)
+  if(goal==='待确认') return ''
+  const q=(ctx.问题+' '+(goal&&!/大学|港大|HKU/i.test(ctx.问题)?ctx.最近对话?.at(-1)?.question||'':'')).replace(/港大|\bHKU\b/gi,'香港大学').replace(/港中文/g,'香港中文大学').replace(/港科大/g,'香港科技大学')
   const terms=[...new Set([...programs.map(p=>p.name.split('（')[0]),...vocabulary])]
     .filter(t=>t&&q.toUpperCase().includes(t.toUpperCase()))
   for(const c of ctx.平台资料.课程导览){
@@ -36,7 +49,7 @@ function searchQuery(ctx){
     else if(name&&name.length>=2&&q.includes(name)) terms.unshift(name)
   }
   const school=/美肯|美国肯恩/.test(q)?'Kean University':/温肯|温州肯恩|本校|学校|校历|教务/.test(q)?'温州肯恩大学':''
-  return [school,...terms.slice(0,8),...(q.match(/\b20[2-3]\d\b/g)||[]).slice(0,1)].filter(Boolean).join(' ')
+  return [school,goal,...terms.slice(0,8),...(q.match(/\b20[2-3]\d\b/g)||[]).slice(0,1)].filter(Boolean).join(' ')
 }
 async function search(ctx){
   const query=searchQuery(ctx)
@@ -51,7 +64,9 @@ async function search(ctx){
     if(typeof r.url!=='string'||!URL.canParse(r.url)) return []
     const u=new URL(r.url)
     if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.hostname.endsWith('.invalid')) return []
+    const goal=admissions(ctx.问题,ctx.最近对话)
+    if(goal&&goal!=='本科新生'&&/高考|本科新生|内地本科|freshman/i.test([r.title,r.summary].join(' '))) return []
     return [{title:String(r.title||u.hostname).slice(0,100),url:u.href,text:String(r.content||r.summary||'').slice(0,1800)}]
   })
 }
-module.exports={search,searchQuery,documents}
+module.exports={search,searchQuery,documents,admissions}

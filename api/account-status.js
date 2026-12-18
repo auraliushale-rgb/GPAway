@@ -12,6 +12,8 @@ const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime, getCli
  */
 function parseSuspensionReason(rawReason) {
   const raw = String(rawReason || '');
+  const reasons=require('./_lib/analysis-safety').reasons
+  if(Object.hasOwn(reasons,raw)) return {type:raw,detail:reasons[raw]}
   if (raw === 'repeat_major_change') {
     return { type: 'repeat_major_change', detail: null };
   }
@@ -194,6 +196,7 @@ module.exports = async function accountStatus(request, response) {
             suspended: true,
             id: activeSuspension.id,
             type: parsed.type,
+            ...(parsed.type.startsWith('ai_')&&{reason:parsed.detail}),
             suspendedAt: activeSuspension.suspended_at,
             suspendedAtFormatted: formatBeijingTime(activeSuspension.suspended_at)
           }

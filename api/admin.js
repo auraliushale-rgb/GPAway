@@ -254,6 +254,9 @@ function formatLogProvider(p) {
 /** 将账号暂停原因转成可读说明。 */
 function formatSuspensionReasonLabel(raw) {
   const s = String(raw || '');
+  if (s === 'ai_input_risk') return '学业助手消息单独复核仍触发内容安全拦截';
+  if (s === 'ai_attachment_risk') return '学业助手消息和附件单独复核仍触发内容安全拦截';
+  if (s === 'ai_image_risk') return '学业助手上传图片触发图片安全拦截';
   if (s === 'repeat_major_change') return '1个月内频繁更换专业三次（自动）';
   if (s.startsWith('manual_admin:')) {
     const detail = s.slice('manual_admin:'.length).trim();
