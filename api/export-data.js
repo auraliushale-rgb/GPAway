@@ -21,6 +21,7 @@ function downloadStatus(item) {
   if (!item) return 404;
   if (approvalStatus(item) !== 'approved') return 403;
   if (item.status !== 'completed' || !item.storage_path) return 404;
+  if (!item.user_id || !item.id || item.storage_path !== item.user_id+'/'+item.id+'.json') return 404;
   const validUntil = Date.parse(item.expires_at);
   return Number.isFinite(validUntil) && validUntil - Date.now() >= 1000 ? 200 : 410;
 }

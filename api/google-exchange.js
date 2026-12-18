@@ -2,6 +2,7 @@
  * Google OAuth 2.0 PKCE 授权码换取接口（POST /api/google-exchange）
  * 严格校验请求 Origin，用授权码和 PKCE verifier 换取 id_token，并将短期 access_token 写入 HttpOnly Cookie。
  */
+const grant = require('./_lib/google-grant');
 const { applyCors, parseCookies } = require('./_lib/supabase');
 
 const redirectUri = 'https://gpaway.cn/';
@@ -22,8 +23,8 @@ module.exports = async function googleExchange(request, response) {
 
   response.setHeader('Cache-Control', 'no-store');
   if (request.body?.action === 'revoke') {
-    const token = parseCookies(request.headers.cookie).gpaway_google_at;
-    response.setHeader('Set-Cookie', 'gpaway_google_at=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+    const token = grant.current(parseCookies(request.headers.cookie)[grant.name],request.headers.host);
+    response.setHeader('Set-Cookie', grant.cookie(''));
     if (!token) return response.status(409).end();
     try {
       const result = await fetch('https://oauth2.googleapis.com/revoke', {
@@ -67,14 +68,14 @@ module.exports = async function googleExchange(request, response) {
     if (typeof idToken !== 'string' || !idToken) return response.status(502).end();
 
     if (typeof accessToken === 'string' && accessToken.length > 10 && accessToken.length < 4096) {
-      response.setHeader(
-        'Set-Cookie',
-        `gpaway_google_at=${encodeURIComponent(accessToken)}; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax`
-      );
+      const subject = JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url').toString()).sub;
+      const sealed = grant.seal(accessToken,subject,request.headers.host);
+      response.setHeader('Set-Cookie', [grant.cookie(sealed.length < 3800 ? sealed : ''),
+        'gpaway_google_at=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0']);
     }
 
     else {
-      response.setHeader('Set-Cookie', 'gpaway_google_at=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+      response.setHeader('Set-Cookie', grant.cookie(''));
     }
     return response.json({ idToken });
   } catch {

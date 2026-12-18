@@ -435,3 +435,20 @@ test('Admin setup fails on unavailable credentials and dashboard limits database
  await assert.rejects(get({}))
  assert.ok(s.includes('per_page=25') && s.includes('limit=26&offset='))
 })
+
+test('Google grant is short-lived, host-bound and belongs to the linked identity',()=>{
+ const grant=require('../api/_lib/google-grant')
+ const key=require('node:crypto').randomBytes(32),host='privacy.example.org'
+ const cookie=grant.seal('sample','one',host,key)
+ assert.equal(grant.read(cookie,host,'one',key),'sample')
+ assert.equal(grant.read(cookie,host,'two',key),null)
+ assert.equal(grant.read(cookie,'other.example.org','one',key),null)
+ assert.equal(grant.read(cookie,host,'',key),null)
+})
+test('Private exports cannot sign paths outside the matching account and request',()=>{
+ const s=source('api/export-data.js')
+ const status=vm.runInNewContext(s.slice(s.indexOf('function approvalStatus'),s.indexOf('async function createSignedDownloadUrl'))+';downloadStatus')
+ const row={id:'one',user_id:'owner',status:'completed',handled_status:'processed',handled_note:'approved',handled_at:true,handled_by:true,expires_at:new Date(Date.now()+100000).toISOString()}
+ assert.equal(status({...row,storage_path:'owner/one.json'}),200)
+ assert.notEqual(status({...row,storage_path:'other/one.json'}),200)
+})

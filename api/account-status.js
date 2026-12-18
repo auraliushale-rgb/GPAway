@@ -105,7 +105,10 @@ module.exports = async function accountStatus(request, response) {
 
   const ticket = request.method === 'POST' && request.body?.ticket
   if (ticket === 'clear' && request.headers.origin === 'https://' + request.headers.host) {
-    response.setHeader('Set-Cookie','__Host-gpaway=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0')
+    response.setHeader('Set-Cookie',[
+      ...['__Host-gpaway','__Host-gpaway-privacy','__Host-gpaway-google'].map(name=>name+'=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0'),
+      ...['gpaway_google_at','gpaway_privacy_verified'].map(name=>name+'=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0')
+    ])
     return response.json({ok:true})
   }
   const authResult = await getAuthenticatedUser(request,{allowSuspended:!ticket || ticket === 'issue',challenge:ticket === 'issue'});

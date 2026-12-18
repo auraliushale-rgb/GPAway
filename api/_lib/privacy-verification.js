@@ -1,7 +1,7 @@
 const { createHmac, timingSafeEqual } = require('node:crypto');
 const { parseCookies, supabaseRest } = require('./supabase');
 
-const cookieName = 'gpaway_privacy_verified';
+const cookieName = '__Host-gpaway-privacy';
 
 function signature(auth, expires) {
   const token = auth.bearer.slice(7);
@@ -22,9 +22,7 @@ function hasPrivacyProof(request, auth) {
 
 function setPrivacyProof(request, response, auth) {
   const expires = String(Date.now() + 12 * 3600_000);
-  const host = String(request.headers.host || '').split(':')[0];
-  const domain = ['gpaway.cn', 'www.gpaway.cn', 'privacy.gpaway.cn'].includes(host) ? '; Domain=.gpaway.cn' : '';
-  response.setHeader('Set-Cookie', `${cookieName}=${expires}.${signature(auth, expires)}; Path=/; HttpOnly; Secure; SameSite=Lax${domain}`);
+  response.setHeader('Set-Cookie', `${cookieName}=${expires}.${signature(auth, expires)}; Path=/; HttpOnly; Secure; SameSite=Strict`);
 }
 
 async function privacyVerificationRequired(request, auth) {

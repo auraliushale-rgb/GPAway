@@ -31,11 +31,12 @@ function hashDeleteCode(secret, userId, email, code) {
  * @param {Record<string, string>} cookies 解析后的请求 Cookie
  * @returns {Promise<{status: string, detail: string}>} 撤销结果与说明
  */
-async function attemptGoogleRevocation(googleLinked, cookies) {
+const grant = require('./_lib/google-grant');
+async function attemptGoogleRevocation(googleLinked, cookies, host, subject) {
   if (!googleLinked) {
     return { status: 'not_applicable', detail: '账号未绑定 Google 登录。' };
   }
-  const googleAccessToken = cookies.gpaway_google_at;
+  const googleAccessToken = grant.read(cookies[grant.name],host,subject);
   if (!googleAccessToken) {
     return {
       status: 'not_held_or_expired',
@@ -215,7 +216,8 @@ module.exports = async function deleteAccountHandler(request, response) {
     if(!checked.ok || !(await checked.json()).length) throw Error("Code already used or changed")
 
     const googleLinked = Boolean(user.identities?.some(i => i.provider === 'google'));
-    const googleRevoke = await attemptGoogleRevocation(googleLinked, cookies);
+    const identity = user.identities?.find(i=>i.provider==='google');
+    const googleRevoke = await attemptGoogleRevocation(googleLinked, cookies, request.headers.host, identity?.identity_data?.sub || identity?.id);
 
     await cleanupUserExportFiles(env, user.id);
 
@@ -242,6 +244,8 @@ module.exports = async function deleteAccountHandler(request, response) {
     }).catch(() => {});
 
     response.setHeader('Set-Cookie', [
+      grant.cookie(''),
+      '__Host-gpaway=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0',
       'gpaway_google_at=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
       'gpaway_at=; Path=/; Domain=.gpaway.cn; Secure; SameSite=Lax; Max-Age=0'
     ]);
