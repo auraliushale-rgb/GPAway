@@ -4392,6 +4392,8 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
   .course-button.course-row > :not(.course-mobile) { display: none !important; }
   .course-button.course-row > .course-mobile {
     display: flex;
+    flex-direction: row;
+    gap: 0;
     align-items: center;
     min-height: 72px;
     padding: 8px 16px;
