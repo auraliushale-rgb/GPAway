@@ -108,7 +108,8 @@ async function notifyPasswordChange(target) {
 function clearLocalAccount(account) {
   for (const storage of [localStorage,sessionStorage]) {
     for (const key of Object.keys(storage)) {
-      if (key.startsWith('gpaway.') && (key.endsWith(':guest') || key.endsWith(':cloud-'+account.id))) storage.removeItem(key);
+      const base = key.split('.corrupt.')[0];
+      if (key.startsWith('gpaway.') && (base.endsWith(':guest') || base.endsWith(':cloud-'+account.id))) storage.removeItem(key);
     }
   }
 }
@@ -303,7 +304,11 @@ async function attach(user, session, consentBeforeRegistration = false, oauthPro
   const cloud = await (statePromise || readState());
   const remote = cloud ? JSON.stringify(cloud.state) : null;
   const dirty = local !== null && local !== synced;
-  const equivalent = remote && synced && sameState(JSON.parse(remote), JSON.parse(synced));
+  let equivalent = false;
+  if (remote && synced) {
+    try { equivalent = sameState(cloud.state,JSON.parse(synced)); }
+    catch { notify('上次同步的缓存无法读取，已保留本机和云端记录。'); }
+  }
   active = {
     id: user.id,
     isThirdParty: isThirdPartyAuthUser(user),
@@ -333,7 +338,9 @@ async function attach(user, session, consentBeforeRegistration = false, oauthPro
     }).catch(() => {});
   }
   if (!('gpaway_display_name' in metadata || 'gpaway_avatar' in metadata)) {
-    const profile = JSON.parse(localStorage.getItem(profileKey) || '{}');
+    let profile;
+    try { profile = JSON.parse(localStorage.getItem(profileKey) || '{}') || {}; }
+    catch { profile = {}; notify('本机个人资料缓存无法读取，请在设置中重新保存。'); }
     if (profile.displayName || profile.avatar) window.__gpawayCloud.saveProfile(profile);
   }
   if (active.conflict) resolveConflict(active);

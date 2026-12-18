@@ -90,6 +90,8 @@ async function getAuthenticatedUser(request, {challenge = false, allowSuspended 
   if (!env) return { error: '服务配置暂不可用。', status: 503 };
   let bearer = request.headers.authorization;
   if (!bearer?.startsWith('Bearer ')) {
+    if (request.headers.origin && request.headers.origin !== 'https://'+request.headers.host)
+      return {status:403,error:'请在当前站点重新登录。'}
     const cookies = parseCookies(request.headers.cookie);
     const ticket = cookies['__Host-gpaway'] && require('./ticket').open(cookies['__Host-gpaway'],request.headers.host);
     if (ticket) bearer = 'Bearer ' + ticket;
@@ -107,6 +109,8 @@ async function getAuthenticatedUser(request, {challenge = false, allowSuspended 
     if (!user?.id || !user?.email) {
       return { error: '无法验证当前账号身份。', status: 401 };
     }
+    const expected = request.headers['x-gpaway-account']
+    if (expected && expected !== user.id) return {status:409,error:'登录账号已更换，请刷新页面。'}
     const gate = await supabaseRest(env, '/rest/v1/rpc/gpaway_session_allowed', {
       method:'POST', body:{}, headers:{apikey:env.publicKey, Authorization:bearer}
     })

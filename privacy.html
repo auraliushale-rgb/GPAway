@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/assets/subpages.css?v=1600e4f8ef34">
   <script src="/assets/auth-sketch.js?v=670e78c86479" defer></script>
   <script src="/assets/oauth-request.js?v=0e3adebb7ee3" defer></script>
-  <script src="/assets/subpage-auth.js?v=f071c69b92ef" defer></script>
+  <script src="/assets/subpage-auth.js?v=b8bdb1ccf48e" defer></script>
   <script src="/assets/user-totp.js?v=659098abab70" defer></script>
   <link rel="stylesheet" href="/assets/privacy-portal.css?v=c8c774bf00d0">
   <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
@@ -303,6 +303,11 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         const url = new URL(path, location.origin);
         if (url.origin !== location.origin || !url.pathname.startsWith('/api/')) throw new Error('请求地址无效');
         const headers = new Headers(options.headers);
+        const owner = currentUser?.id;
+        if (/^\/api\/(?:delete-account|export-data|account-login-log)$/.test(url.pathname)) {
+          if (!owner) throw Error('请重新登录');
+          headers.set('X-GPAway-Account',owner);
+        }
         const token = passwordToken;
         if (token) headers.set('Authorization', 'Bearer ' + token);
         return fetch(path, { ...options, headers, redirect: 'error' });
@@ -591,6 +596,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
       }
 
       async function loadAccountLog() {
+        const owner=currentUser?.id;
         const status = document.getElementById('account-log-status');
         const list = document.getElementById('account-log-list');
         const table = list.closest('.login-log-scroll');
@@ -601,6 +607,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           const res = await portalFetch('/api/account-login-log', { method: 'POST', credentials: 'include' });
           if (!res.ok) throw new Error('Login log unavailable');
           const data = await res.json();
+          if (!owner || owner!==currentUser?.id) return;
           for (const entry of data.entries) {
             const row = list.insertRow();
             row.insertCell().textContent = entry.time;
@@ -619,6 +626,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           status.textContent = data.entries.length ? '' : '暂无登录记录。';
           logLoaded = true;
         } catch {
+          if (owner!==currentUser?.id) return;
           status.textContent = '暂时无法读取登录日志。';
           const retry = document.createElement('button');
           retry.type = 'button';
@@ -644,7 +652,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
               historyLoaded=false;
               document.getElementById('history-export-list').replaceChildren();
               document.getElementById('account-log-list').replaceChildren();
-              if(historyRequest) await historyRequest;
+              await Promise.allSettled([historyRequest,logRequest]);
             }
             if (!currentUser && justSignedIn) throw new Error('登录凭据已失效，请重新登录。'); }
           catch (error) {
@@ -653,7 +661,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
             return;
           }
         }
-        if (currentUser && passwordToken) { window.GPAwaySubpageLogin.setSessionCookie(passwordToken); }
+        if (currentUser && passwordToken) { await window.GPAwaySubpageLogin.setSessionCookie(passwordToken).catch(()=>{}); }
         const user = currentUser;
         if (!user) {
           openLoginGate(targetView, targetTab, push);
@@ -817,12 +825,23 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           delFormEl.hidden = true;
           btnNavLogout.hidden = true;
           showAlert(null, 'success', '您的 GPAway 账号已永久删除。');
-          let html = '<strong>您的 GPAway 账号已永久删除。</strong>';
+          delDoneEl.replaceChildren();
+          const heading=document.createElement('strong');
+          heading.textContent='您的 GPAway 账号已永久删除。';
+          delDoneEl.append(heading);
           if (data.googleLinked) {
-            if (data.googleRevoke?.status === 'revoked') html += '<br><br><strong>Google 授权状态：</strong>已通过 Google 官方接口自动撤销授权。';
-            else html += `<br><br><strong>Google 授权状态：</strong>${data.googleRevoke?.detail || '未能自动撤销。'}<br>请前往 <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 第三方应用授权管理</a> 手动移除 GPAway。`;
+            const note=document.createElement('p');
+            note.textContent='Google 授权状态：'+(data.googleRevoke?.status==='revoked'?'已通过官方接口撤销授权。':'请在 Google 账号中确认是否已移除授权。');
+            delDoneEl.append(note);
+            if (data.googleRevoke?.status!=='revoked') {
+              const link=document.createElement('a');
+              link.href='https://myaccount.google.com/connections';
+              link.textContent='管理 Google 授权';
+              link.rel='noopener noreferrer';
+              link.target='_blank';
+              delDoneEl.append(link);
+            }
           }
-          delDoneEl.innerHTML = html;
           delDoneEl.hidden = false;
         } catch {
           showAlert(delFeedbackEl, 'error', '网络异常，未能完成删除操作。');

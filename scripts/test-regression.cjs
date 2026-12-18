@@ -452,3 +452,21 @@ test('Private exports cannot sign paths outside the matching account and request
  assert.equal(status({...row,storage_path:'owner/one.json'}),200)
  assert.notEqual(status({...row,storage_path:'other/one.json'}),200)
 })
+
+test('Privacy requests stop if a different account replaced the session',async()=>{
+ const src=source('api/_lib/supabase.js')
+ const fn=src.slice(src.indexOf('async function getAuthenticatedUser')).split('\n}')[0]+'\n}'
+ const check=vm.runInNewContext('('+fn+')',{URL,AbortSignal,isAllowedOrigin:()=>true,getSupabaseEnv:()=>({url:'https://example.invalid'}),fetch:async()=>Response.json({id:'new',email:'mock'}),supabaseRest:async(_,path)=>Response.json(path.includes('rpc/')?true:[])})
+ const req={method:'POST',headers:{authorization:'Bearer ','x-gpaway-account':'previous'}}
+ assert.equal((await check(req)).status,409)
+ req.headers['x-gpaway-account']='new'
+ assert.equal((await check(req)).user.id,'new')
+})
+test('Logout waits for pending portal ticket writes and clears corrupt snapshots only for the owner',async()=>{
+ const s=source('assets/cloud-account-entry.js')
+ const store={'gpaway.v1:cloud-a.corrupt.1':'broken','gpaway.v1:cloud-b.corrupt.1':'other',removeItem(k){delete this[k]}}
+ vm.runInNewContext(s.slice(s.indexOf('function clearLocalAccount'),s.indexOf('function resolveConflict'))+';clearLocalAccount({id:"a"})',{localStorage:store,sessionStorage:store})
+ assert.equal(store['gpaway.v1:cloud-a.corrupt.1'],undefined)
+ assert.equal(store['gpaway.v1:cloud-b.corrupt.1'],'other')
+ assert.ok(source('assets/subpage-auth.js').includes('await clearSessionCookies()'))
+})

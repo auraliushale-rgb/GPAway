@@ -22,13 +22,22 @@
     return data;
   }
 
+  let ticketQueue = Promise.resolve();
+  function updateTicket(ticket,accessToken) {
+    ticketQueue=ticketQueue.catch(()=>{}).then(async()=>{
+      const headers={'Content-Type':'application/json'};
+      if(accessToken) headers.Authorization='Bearer '+accessToken;
+      const response=await fetch('/api/account-status',{method:'POST',headers,body:JSON.stringify({ticket}),keepalive:true,signal:AbortSignal.timeout(8000)});
+      if(!response.ok) throw Error('会话更新失败');
+    });
+    return ticketQueue;
+  }
   function setSessionCookie(accessToken) {
-    return fetch('/api/account-status',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+accessToken},body:JSON.stringify({ticket:'issue'})}).catch(()=>{});
+    return updateTicket('issue',accessToken);
   }
 
-  /** 清除跨子域登录 Cookie 与标签页存活标记。 */
-  function clearSessionCookies() {
-    fetch('/api/account-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:'clear'})}).catch(()=>{});
+  async function clearSessionCookies() {
+    await updateTicket('clear');
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
     document.cookie = `gpaway_at=; Path=/${domain}${secure}; SameSite=Lax; Max-Age=0`;
@@ -37,8 +46,9 @@
   }
 
   /** 退出当前子页面登录状态并跳转至指定目标地址。 */
-  function logout(redirectUrl) {
-    clearSessionCookies();
+  async function logout(redirectUrl) {
+    try { await clearSessionCookies(); }
+    catch { window.alert('退出未完成，请检查网络后重试。'); return; }
     try {
       for (const store of [localStorage, sessionStorage]) {
         for (let i = store.length - 1; i >= 0; i--) {
@@ -284,7 +294,7 @@
         if (!res.ok || !data?.access_token) {
           throw new Error('登录失败');
         }
-        if (sketchTheme !== 'privacy') setSessionCookie(data.access_token);
+        if (sketchTheme !== 'privacy') await setSessionCookie(data.access_token);
         if (stopSketch) { stopSketch(); stopSketch = null; }
         host.hidden = true;
         host.innerHTML = '';
