@@ -5508,6 +5508,16 @@ button.email-resend[data-login-spinner]::after {
     border-radius:50%;font-size:20px;line-height:1;
   }
   #analysis-page .study-tools button[type=submit] {order:4}
+  /* Fit the toolbar: model pill shrinks with ellipsis, send appears once
+     there is text (DeepSeek behaviour), options panel stays on screen. */
+  #analysis-page .study-tools {width:100%;box-sizing:border-box}
+  .study-tools .study-model {flex:1 1 auto;min-width:0}
+  .study-tools .study-model > button {width:100%;box-sizing:border-box}
+  .study-tools .study-model > button span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .study-tools .study-web {padding:7px 10px}
+  .study-tools .study-add {margin-left:0;flex:none}
+  .study-compose:has(textarea:placeholder-shown) .study-tools button[type=submit] {display:none}
+  #study-options {left:0;width:min(292px,calc(100vw - 48px))}
 }
 
 .study-chat .study-mine {width:fit-content;max-width:85%;box-sizing:border-box;background:#e6e9ee;color:var(--ink-strong);border-radius:20px;padding:9px 16px;margin:20px 4px 18px auto}
