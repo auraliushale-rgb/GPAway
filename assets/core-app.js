@@ -1526,7 +1526,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <div class="study-intro"><strong>今天想了解什么？</strong>
         <button type="button">分析学分进度</button><button type="button">解读当前绩点</button><button type="button">规划下一步</button></div>
       </div>
-      <form><div class="study-compose"><textarea rows="2" maxlength="500" aria-label="学业问题" placeholder="输入你的学业问题…"></textarea>
+      <form><div class="study-compose"><textarea rows="1" maxlength="500" aria-label="学业问题" placeholder="输入你的学业问题…"></textarea>
       <div class="study-tools">
         <label class="study-model"><select aria-label="选择模型">
           <option value="flash">DeepSeek Flash · 快速</option>
@@ -1535,8 +1535,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         </select><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></label>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
-      <details><summary>发送即同意 DeepSeek 处理对话及学业汇总</summary>
-      <p></p>输入与输出可能用于模型改进，请勿填写个人身份信息。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></details></form>
+      <p class="study-notice">发送即同意 DeepSeek 处理对话和学业汇总，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
     </div>`
     const panel=host.firstElementChild
     panel.studyOwner=owner
@@ -1555,7 +1554,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         return {system:key,gpa:round(stats.gpa),minimum:key==='US'?round(Core.getMajor(data.major).minimum):null,
           completed:round(stats.completed),remaining:round(planStats.remaining),inProgress:round(planStats.inProgress),unmatched:stats.unmatched}
       })
-      find('details p').textContent=summaries.map(s=>(s.system==='US'?'美方':'中方')+' · 绩点 '+(s.gpa??'—')+' · 已获 '+s.completed+' · 在修 '+s.inProgress+' · 尚缺 '+s.remaining+' 学分 · 待核对 '+s.unmatched+' 项'+(s.minimum==null?'':' · 专业最低绩点 '+s.minimum)).join('\n')
       return summaries
     }
     function sync(){
@@ -1577,13 +1575,24 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const summaries=snapshot()
       busy=true
       sync()
-      let reply,mine,success=false
+      let reply,mine,success=false,waitingScroll=0
       if(question){
+        const form=find('form')
+        const top=form.getBoundingClientRect().top
         find('.study-intro').hidden=true
         field.style.height='auto'
         mine=bubble(question,'mine')
-        reply=bubble(model.value==='flash-thinking'?'正在思考…':'正在分析…','reply')
+        reply=bubble(model.value==='flash-thinking'?'正在思考':'正在分析','reply')
+        reply.dataset.pending=''
+        for(let i=0;i<3;i++) reply.append(document.createElement('i'))
         field.value=''
+        log.scrollTop=log.scrollHeight
+        waitingScroll=log.scrollTop
+        const dy=top-form.getBoundingClientRect().top
+        if(dy && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          form.animate([{transform:'translateY('+dy+'px)'},{transform:'translateY(0)'}],
+            {duration:380,easing:'cubic-bezier(.2,.75,.25,1)'})
+        }
       }
       try {
         const token=await window.__gpawayGetAccessToken?.()
@@ -1603,18 +1612,26 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         }
         if(question){
           success=true
-          reply.textContent=result.answer
+          reply.replaceChildren()
+          result.answer.trim().split(/\n+/).forEach((line,index)=>{
+            const paragraph=document.createElement('p')
+            paragraph.textContent=line
+            paragraph.style.animationDelay=Math.min(6,index)*90+'ms'
+            reply.append(paragraph)
+          })
           history.push({question,answer:result.answer.slice(0,1200)})
         }
       } catch {
         if(reply) reply.textContent='连接失败，请稍后重试'
       } finally {
         if(reply){
+          delete reply.dataset.pending
           if(!success){
             field.value=question
             mine.remove()
+            field.oninput()
           }
-          log.scrollTop=Math.max(0,reply.offsetTop-16)
+          if(log.scrollTop>=waitingScroll-8) log.scrollTop=Math.max(0,reply.offsetTop-16)
         }
         busy=false
         sync()
