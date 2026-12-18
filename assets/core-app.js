@@ -1424,7 +1424,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     window.scrollTo(0, 0)
     if (next !== 'analysis') enter($(next + '-page'))
-    else if (!reducedMotion.matches) $('analysis-page').animate([{opacity:.75},{opacity:1}],{duration:160,easing:'ease-out'})
   }
 
   // Include completed registrations in GPA only. Degree progress stays plan-based.
@@ -1544,7 +1543,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return
     }
     if(host.firstElementChild?.studyOwner===owner) {
-      host.firstElementChild.refresh()
+      host.firstElementChild.refresh() // Background only, keep the composer interactive.
       return
     }
     host.innerHTML=`<div class="study-chat">
@@ -1638,6 +1637,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const prompts=panel.querySelectorAll('.study-intro button')
     const history=[]
     let busy=false,remaining=null,unlimited=false
+    let statusPending=false,lastStatus=0,revision=0
     function snapshot(){
       const summaries=['US','China'].map(key=>{
         const courses=courseViews(data,key)
@@ -1666,13 +1666,17 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     async function request(question,shortcut=false){
       if(!current()||busy) return
+      if(!question && (statusPending || Date.now()-lastStatus<60000)) return
+      if(question) revision++
+      const version=revision
       const rows=question?studyRows():[]
       const local=!file&&question&&studyLocalAnswer(question,rows)
       if(question&&!local&&remaining===0) return
       const academic={major:data.major,term:Core.currentTermKey(data),
         courses:rows.map(c=>[c.side,c.status,c.code||c.id])}
       const summaries=question&&!local?snapshot():[]
-      busy=true
+      if(question) busy=true
+      else statusPending=true
       sync()
       let reply,mine,success=false,waitingScroll=0
       if(question){
@@ -1711,7 +1715,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         })
         const result=await response.json()
         if(!current()) return
-        if(!question || response.status===403) setPro(result.pro===true)
+        if(!question && version!==revision){
+          if(response.ok) setPro(result.pro===true)
+          return
+        }
+        if(response.ok) lastStatus=Date.now()
+        if((!question && response.ok) || response.status===403) setPro(result.pro===true)
         if(typeof result.unlimited==='boolean') unlimited=result.unlimited
         if(Number.isInteger(result.remaining)) remaining=result.remaining
         if(!response.ok||question&&!result.answer) {
@@ -1744,7 +1753,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             log.scrollTo({top:Math.max(0,mine.offsetTop-12),behavior:reducedMotion.matches?'instant':'smooth'})
           }
         }
-        busy=false
+        if(question) busy=false
+        else statusPending=false
         sync()
       }
     }
@@ -1762,6 +1772,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     find('form').onsubmit=e=>{e.preventDefault();if(!send.disabled) request(field.value.trim()||"请分析附件中的学业信息")}
     for(const b of prompts) b.onclick=()=>request(b.textContent,true)
     panel.refresh=()=>request('')
+    sync()
     panel.refresh()
   }
 
@@ -3065,7 +3076,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   })
 
   function preparePage(target) {
-    if (target === 'analysis') return renderStudyAnalysis()
     if (preparedPages.has(target)) return
     if (target === 'home') renderHome()
     else {
@@ -3083,6 +3093,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (!window.__gpawayActiveAccount || warmPending) return
     warmPending = true
     const jobs = [
+      () => { if (!$('analysis-page').firstElementChild && window.__gpawayActiveAccount?.keyId?.startsWith('cloud-')) renderStudyAnalysis() },
       () => preparePage('home'),
       () => preparePage('settings'),
       () => {
@@ -3110,6 +3121,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function render() {
+    if (page === 'analysis') return renderStudyAnalysis()
     if (page === 'courses') renderCourses()
     else preparePage(page)
     warmPages()
