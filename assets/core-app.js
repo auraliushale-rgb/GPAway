@@ -1509,8 +1509,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     </section>`
   }
 
-  function studyLocalAnswer(question,rows) {
+  function studyLocalAnswer(question,rows,online=false) {
     const q=question.replace(/[\s，。？！?!]/g,'')
+    if(/^(?:请问|你好)?(?:(?:你|您)?(?:知道|认识|了解|介绍一下|介绍下|能介绍一下)?黄兴翊(?:是谁|是干什么的|是做什么的|是哪个专业的|是几级的|是哪个学校的|吗|么|嘛|呢)?|(?:谁|哪位)(?:开发|制作|创建|设计)(?:了|的)?GPAway(?:平台)?|(?:GPAway|这个平台|你们平台|你)(?:平台)?(?:是由谁开发的|是谁开发的|谁开发的|的?开发者(?:是谁)?|的?作者是谁))$/i.test(q))
+      return '黄兴翊是 GPAway 平台的开发者，就读于温州肯恩大学，是 2026 级金融学（国际金融方向）学生。'
+    if(online) return ''
     if(/^(你好|您好|嗨|你是谁|你能做什么|你会干什么|介绍一下你自己|hi|hello)$/i.test(q))
       return '你好，我是 GPAway 学业助手。可以帮你查课程、看学分进度，也可以一起规划下学期的选课。'
     if(!/^(?:请问|帮我查一下|列出)?(?:我|现在|目前|本学期|这学期|的|正在|在|修读|修|上|选了|选修|有|哪些|什么|了|着|都|课程|科目|课|是|哪几门|美方|中方)+$/.test(q) ||
@@ -1743,7 +1746,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return summaries
     }
     function sync(){
-      send.disabled=busy||reading||(!file&&!field.value.trim())||(remaining===0&&(web.getAttribute('aria-pressed')==='true'||!!file||!studyLocalAnswer(field.value,[])))
+      const localOnly=remaining===0&&!file&&studyLocalAnswer(field.value,[],web.getAttribute('aria-pressed')==='true')
+      send.disabled=busy||reading||(!file&&!field.value.trim())||(remaining===0&&!localOnly)
       web.disabled=toggle.disabled=slider.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
       model.disabled=busy
       for(const prompt of prompts) prompt.disabled=busy || reading || remaining===0
@@ -1764,7 +1768,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const version=revision,submittedDraft=draftVersion
       const rows=question?studyRows():[]
       const online=web.getAttribute("aria-pressed")==="true"
-      const local=!online&&!file&&question&&studyLocalAnswer(question,rows)
+      const local=!file&&question&&studyLocalAnswer(question,rows,online)
       if(question&&!local&&remaining===0) return
       const academic={major:data.major,term:Core.currentTermKey(data),
         courses:rows.map(c=>[c.side,c.status,c.code||c.id,/成绩|绩点|重修|GPA|挂科|分数/i.test(question)?c.grade:null])}

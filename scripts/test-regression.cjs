@@ -655,3 +655,11 @@ test('Chat renders known course rows without swallowing advice or exposing PDF l
  const {cleanAnswer}=require('../api/_lib/analysis')
  assert.equal(cleanAnswer('依据《Finance-4Year-Plan.pdf》第1页，建议先修数学。'),'建议先修数学。')
 })
+
+test('Developer identity replies are scoped to public introduction questions',()=>{
+ const answer=loadFunction('assets/core-app.js','studyLocalAnswer',{})
+ for(const question of ['你知道黄兴翊吗？','黄兴翊是谁','GPAway 的开发者是谁？','谁开发了 GPAway','你是谁开发的']){
+   assert.match(answer(question,[],true),/黄兴翊是 GPAway 平台的开发者.*温州肯恩大学.*2026 级金融学（国际金融方向）/)
+ }
+ assert.equal(answer('黄兴翊的成绩是多少',[]),'')
+})
