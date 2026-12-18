@@ -1411,7 +1411,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (page === 'courses') rememberGroups()
     page = next
     render()
-    for (const name of ['home', 'courses', 'settings']) {
+    for (const name of ['home', 'courses', 'analysis', 'settings']) {
       $(name + '-page').hidden = name !== next
     }
     for (const button of document.querySelectorAll('nav [data-page]')) {
@@ -1510,79 +1510,120 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   function renderStudyAnalysis() {
-    const host=$('study-analysis')
+    const host=$('analysis-page')
     const owner=window.__gpawayActiveAccount?.keyId
-    host.replaceChildren()
-    if (!owner?.startsWith('cloud-')) return
-    host.innerHTML = `<details class="card study-analysis">
-      <summary><strong>智能学业分析</strong><span>每日 5 次</span></summary>
-      <div class="study-body">
-        <label>分析范围 <select aria-label="分析范围"><option value="US">美方课程</option><option value="China">中方课程</option></select></label>
-        <p class="study-data"></p>
-        <p class="field-hint">点击分析即同意将以上汇总数据发送给 DeepSeek 生成建议。输入与输出可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">了解数据处理方式</a></p>
-        <div class="study-action"><button type="button" disabled class="button primary">开始分析</button><span class="field-hint">中美方共用次数 · 北京时间零点重置</span></div>
-        <div class="study-answer" role="status" aria-live="polite"></div>
-        <p class="field-hint">AI 生成的建议仅供参考，不会修改课程或成绩。</p>
-      </div></details>`
-    const panel=host.firstElementChild
-    const select=panel.querySelector('select')
-    const button=panel.querySelector('button')
-    const counter=panel.querySelector('summary span')
-    const answer=panel.querySelector('.study-answer')
-    const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
-    let input,ready=false,busy=false,remaining=0,lastAnswer=''
-    function preview() {
-      const key=select.value
-      const courses=courseViews(data,key)
-      const planStats=summarize(courses)
-      const stats=summarize(withRegisteredGrades(key,courses))
-      const round=n=>Number.isFinite(n)?Number(n.toFixed(2)):null
-      input={system:key,gpa:round(stats.gpa),minimum:key==='US'?round(Core.getMajor(data.major).minimum):null,
-        completed:round(stats.completed),remaining:round(planStats.remaining),inProgress:round(planStats.inProgress),unmatched:stats.unmatched}
-      const labels=['累计绩点 '+stats.gpaText,'已获 '+input.completed+' 学分','在修 '+input.inProgress+' 学分','计划尚缺 '+input.remaining+' 学分','待核对 '+input.unmatched+' 项']
-      if(input.minimum!==null) labels.push('专业最低绩点 '+input.minimum.toFixed(2))
-      panel.querySelector('.study-data').textContent=labels.join(' · ')
-      answer.textContent=lastAnswer=''
+    if(!owner?.startsWith('cloud-')) {
+      host.textContent='请先登录后使用智能学业分析'
+      return
     }
-    async function request(analyze) {
-      if(!current()||busy||analyze&&(!ready||!remaining)) return
+    if(host.firstElementChild?.studyOwner===owner) {
+      host.firstElementChild.refresh()
+      return
+    }
+    host.innerHTML=`<div class="card study-chat">
+      <header><h1 id="study-title">智能学业分析</h1><small></small></header>
+      <div class="study-log" role="log" aria-label="学业对话">
+        <div class="study-intro"><strong>想了解哪方面的学业情况？</strong>
+        <button type="button">分析我的学分进度</button><button type="button">下一步该优先关注什么？</button></div>
+      </div>
+      <form><div class="study-compose"><textarea rows="2" maxlength="500" aria-label="学业问题" placeholder="输入你的学业问题…"></textarea>
+      <button class="button primary" aria-label="发送" disabled>↑</button></div>
+      <details><summary>发送即同意 DeepSeek 处理对话及学业汇总</summary>
+      <p></p>输入与输出可能用于模型改进，请勿填写个人身份信息。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></details></form>
+    </div>`
+    const panel=host.firstElementChild
+    panel.studyOwner=owner
+    const find=s=>panel.querySelector(s)
+    const field=find('textarea'),log=find('.study-log'),send=find('form button'),counter=find('small')
+    const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
+    const history=[]
+    let busy=false,remaining=null
+    function snapshot(){
+      const summaries=['US','China'].map(key=>{
+        const courses=courseViews(data,key)
+        const planStats=summarize(courses)
+        const stats=summarize(withRegisteredGrades(key,courses))
+        const round=n=>Number.isFinite(n)?Number(n.toFixed(2)):null
+        return {system:key,gpa:round(stats.gpa),minimum:key==='US'?round(Core.getMajor(data.major).minimum):null,
+          completed:round(stats.completed),remaining:round(planStats.remaining),inProgress:round(planStats.inProgress),unmatched:stats.unmatched}
+      })
+      find('details p').textContent=summaries.map(s=>(s.system==='US'?'美方':'中方')+' · 绩点 '+(s.gpa??'—')+' · 已获 '+s.completed+' · 在修 '+s.inProgress+' · 尚缺 '+s.remaining+' 学分 · 待核对 '+s.unmatched+' 项'+(s.minimum==null?'':' · 专业最低绩点 '+s.minimum)).join('\n')
+      return summaries
+    }
+    function sync(){
+      send.disabled=busy||remaining===0||!field.value.trim()
+      field.readOnly=busy
+      counter.textContent=remaining===null?'':remaining?'今日剩余 '+remaining+' / 5':'今日已用完 · 零点恢复'
+    }
+    function bubble(text,kind){
+      const el=document.createElement('div')
+      el.className='study-'+kind
+      el.textContent=text
+      log.append(el)
+      log.scrollTop=log.scrollHeight
+      return el
+    }
+    async function request(question){
+      if(!current()||busy||question&&remaining===0) return
+      const summaries=snapshot()
       busy=true
-      select.disabled=button.disabled=true
-      answer.textContent=analyze?'正在分析学业进度…':lastAnswer||'正在查询剩余次数…'
+      sync()
+      let reply,mine,success=false
+      if(question){
+        find('.study-intro').hidden=true
+        mine=bubble(question,'mine')
+        reply=bubble('正在分析…','reply')
+        field.value=''
+      }
       try {
         const token=await window.__gpawayGetAccessToken?.()
         if(!current()) return
         if(!token) throw Error()
         const response=await fetch('/api/account-status?action=analysis',{
-          method:analyze?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
+          method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
-          body:analyze?JSON.stringify({consent:true,summary:input}):undefined
+          body:question?JSON.stringify({consent:true,summaries,question,history:history.slice(-2)}):undefined
         })
         const result=await response.json()
         if(!current()) return
-        if(Number.isInteger(result.remaining)){
-          remaining=result.remaining
-          counter.textContent='今日剩余 '+remaining+' / 5 次'
+        if(Number.isInteger(result.remaining)) remaining=result.remaining
+        if(!response.ok||question&&!result.answer) {
+          if(reply) reply.textContent=result.error||'暂时无法分析，请重试'
+          return
         }
-        if(!analyze) ready=response.ok && result.available===true
-        if(analyze) lastAnswer=result.answer||''
-        answer.textContent=result.error || lastAnswer || (!ready?'智能分析暂未开放':!remaining?'今日次数已用完，北京时间零点恢复':'')
+        if(question){
+          success=true
+          reply.textContent=result.answer
+          history.push({question,answer:result.answer.slice(0,1200)})
+        }
       } catch {
-        ready=false
-        answer.textContent='暂时无法连接，请重新展开此栏查看剩余次数。'
+        if(reply) reply.textContent='连接失败，请稍后重试'
       } finally {
+        if(reply){
+          if(!success){
+            field.value=question
+            mine.remove()
+          }
+          log.scrollTop=Math.max(0,reply.offsetTop-16)
+        }
         busy=false
-        select.disabled=false
-        button.disabled=!ready || remaining===0
+        sync()
       }
     }
-    select.onchange=preview
-    panel.ontoggle=()=>{if(panel.open && !busy){if(!input) preview();request(false)}}
-    button.onclick=()=>request(true)
+    field.oninput=sync
+    field.onkeydown=e=>{
+      if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+        e.preventDefault()
+        if(!send.disabled) request(field.value.trim())
+      }
+    }
+    find('form').onsubmit=e=>{e.preventDefault();if(!send.disabled) request(field.value.trim())}
+    for(const b of panel.querySelectorAll('.study-intro button')) b.onclick=()=>{if(!busy){field.value=b.textContent;sync();field.focus()}}
+    panel.refresh=()=>request('')
+    panel.refresh()
   }
 
   function renderHome() {
-    renderStudyAnalysis()
     const open = new Set(Array.from($('overview').querySelectorAll('details[open]'), item => item.dataset.overview))
     const us = courseViews(data, 'US')
     const china = courseViews(data, 'China')
@@ -2882,6 +2923,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   })
 
   function preparePage(target) {
+    if (target === 'analysis') return renderStudyAnalysis()
     if (preparedPages.has(target)) return
     if (target === 'home') renderHome()
     else {
@@ -3356,8 +3398,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     courseDisclosure.China = new Set(defaultGroups.China)
     if ($('course-search')) $('course-search').value = ''
     if ($('china-course-search')) $('china-course-search').value = ''
+    $('analysis-page').replaceChildren()
     page = 'home'
-    for (const name of ['home', 'courses', 'settings']) {
+    for (const name of ['home', 'courses', 'analysis', 'settings']) {
       $(name + '-page').hidden = name !== 'home'
     }
     for (const button of document.querySelectorAll('nav [data-page]')) {
@@ -3452,7 +3495,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     render()
   }
   window.__gpawayNavigatePage = targetPage => {
-    if (['home', 'courses', 'settings'].includes(targetPage)) openPage(targetPage)
+    if (['home', 'courses', 'analysis', 'settings'].includes(targetPage)) openPage(targetPage)
   }
   window.__gpawayNavigateCourses = (sys, view) => {
     const nextSystem = sys === 'China' ? 'China' : 'US'

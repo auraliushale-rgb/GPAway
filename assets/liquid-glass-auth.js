@@ -3118,8 +3118,8 @@
     function syncMobileNavState() {
       const coursesVisible = !document.getElementById('courses-page')?.hidden;
       const settingsVisible = !document.getElementById('settings-page')?.hidden;
-      const activeTab = coursesVisible ? 'courses' : (settingsVisible ? 'settings' : 'home');
-      const idx = activeTab === 'courses' ? 1 : (activeTab === 'settings' ? 2 : 0);
+      const activeTab = coursesVisible ? 'courses' : settingsVisible ? 'settings' : !document.getElementById('analysis-page').hidden ? 'analysis' : 'home';
+      const idx = mobileDockTabs.findIndex(btn=>btn.dataset.mTab===activeTab);
       if (mobileDock) mobileDock.dataset.activeIdx = String(idx);
       mobileDockTabs.forEach(btn => {
         if (btn.dataset.mTab === activeTab) btn.setAttribute('aria-current', 'page');
@@ -3156,6 +3156,8 @@
         if (tab === 'home') {
           if (window.__gpawayNavigatePage) window.__gpawayNavigatePage('home');
           else document.querySelector('nav [data-page="home"]')?.click();
+        } else if (tab === 'analysis') {
+          window.__gpawayNavigatePage(tab);
         } else if (tab === 'settings') {
           if (window.__gpawayNavigatePage) window.__gpawayNavigatePage('settings');
           else document.querySelector('nav [data-page="settings"]')?.click();
@@ -3185,7 +3187,7 @@
 
     /* Keep mobile dock & segmented control in sync whenever desktop/app logic switches views */
     const navSyncObs = new MutationObserver(syncMobileNavState);
-    ['home-page', 'courses-page', 'settings-page'].forEach(id => {
+    ['home-page', 'courses-page', 'analysis-page', 'settings-page'].forEach(id => {
       const el = document.getElementById(id);
       if (el) navSyncObs.observe(el, { attributes: true, attributeFilter: ['hidden'] });
     });
@@ -3294,7 +3296,7 @@
       const { position, dragged } = dockGesture;
       mobileDock.style.setProperty('--dock-light-x', `${position * 100}%`);
       if (dragged) {
-        const offset = Math.max(0, Math.min(2, position * 3 - .5)) * 100;
+        const offset = Math.max(0, Math.min(mobileDockTabs.length-1, position * mobileDockTabs.length - .5)) * 100;
         dockLens.style.transform = `translate3d(${offset}%, 0, 0) scale(1.04, .92)`;
       }
     }
@@ -3332,7 +3334,7 @@
       mobileDock.classList.remove('is-pressed', 'is-dragging');
       dockLens.style.transform = '';
       if (dragged && event.type === 'pointerup') {
-        mobileDockTabs[Math.min(2, Math.floor(position * 3))].click();
+        mobileDockTabs[Math.min(mobileDockTabs.length-1, Math.floor(position * mobileDockTabs.length))].click();
       }
     }
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {

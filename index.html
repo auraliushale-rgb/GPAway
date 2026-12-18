@@ -61,7 +61,7 @@ html.portal-callback #auth-boot-overlay .auth-boot-spinner{border-color:#454549!
   <title>GPAway · 我的学业</title>
   <link rel="preload" href="./assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./assets/styles.css?v=f7e9046b9f5e">
+  <link rel="stylesheet" href="./assets/styles.css?v=7e1e9e3e05e3">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20261204-brand">
   <link rel="icon" type="image/png" href="./favicon.png?v=20261204-brand">
     <meta name="theme-color" content="#F5F6F8">
@@ -776,6 +776,7 @@ html body .tabbar>button[aria-current="page"]{
             <div class="nav-branch"><div class="nav-branch-label">中方课程</div><div class="course-navigation-views" role="group" aria-label="中方课程分类"><button data-system="China">课程记录</button><button data-system="China" data-cn-guide="1">课程导览</button><button data-system="China" data-cn-forecast="1">预设成绩</button></div></div>
           </div>
         </div>
+        <button data-page="analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9H3l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 14v-2m4 2V8m4 6v-4"/></svg>智能学业分析</button>
         <button data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg>设置</button>
       </nav>
 
@@ -794,7 +795,7 @@ html body .tabbar>button[aria-current="page"]{
         <button class="button primary" data-start="US">开始录入</button>
       </div>
       <div id="overview" class="overview-grid"></div>
-      <div id="study-analysis"></div>
+
     </section>
 
     <section id="courses-page" aria-labelledby="courses-title" hidden>
@@ -845,6 +846,7 @@ html body .tabbar>button[aria-current="page"]{
       <div id="course-list" class="course-list"></div>
     </section>
 
+    <section id="analysis-page" aria-labelledby="study-title" hidden></section>
     <section id="settings-page" aria-labelledby="settings-title" hidden>
       <header class="page-heading">
         <h1 id="settings-title">设置</h1>
@@ -1607,6 +1609,7 @@ html body .tabbar>button[aria-current="page"]{
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h11.5A2.5 2.5 0 0 1 19 7v12.5H7.5A2.5 2.5 0 0 0 5 22z"/><path d="M5 4.5v15A2.5 2.5 0 0 1 7.5 17H19"/></svg>
       <span>课程</span>
     </button>
+    <button type="button" class="mobile-dock-tab" data-m-tab="analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9H3l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 14v-2m4 2V8m4 6v-4"/></svg><span>分析</span></button>
     <button type="button" class="mobile-dock-tab" data-m-tab="settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>设置</span>
@@ -1643,8 +1646,8 @@ html body .tabbar>button[aria-current="page"]{
   <script src="./assets/ge-catalog.js?v=976a4ca67ba0" defer></script>
   <script src="./assets/major-plans.js?v=5bdb0b9b4e20" defer></script>
   <script src="./assets/minor-plans.js?v=5271f93ca7a2" defer></script>
-  <script src="./assets/guide.js?v=c378cca21564" defer></script><script src="./assets/core-bundle.js?v=235771dca3bf" defer></script>
-  <script src="./assets/liquid-glass-auth.js?v=c427f216554d" defer></script>
+  <script src="./assets/guide.js?v=c378cca21564" defer></script><script src="./assets/core-bundle.js?v=4894f182ccbc" defer></script>
+  <script src="./assets/liquid-glass-auth.js?v=2eb8d9f3d904" defer></script>
   <script src="./assets/compliance-auth-patch.js?v=60e5c1d91d75" defer></script>
   <script src="./assets/user-totp.js?v=659098abab70" defer></script>
   <script src="/assets/oauth-request.js?v=0e3adebb7ee3" defer></script>

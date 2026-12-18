@@ -528,7 +528,7 @@ test('Cloud writes and reads explicitly pin the account even during authenticati
  assert.deepEqual(writes,['owner'])
 })
 
-test('Analysis only sends validated numeric summaries and refuses free text',()=>{
+test('Study summaries only contain validated numeric data',()=>{
  const {summary}=require('../api/_lib/analysis')
  const input={system:'US',gpa:0,completed:0,remaining:120,inProgress:15,unmatched:1,minimum:2.3}
  assert.deepEqual(summary(input),input)
@@ -563,4 +563,15 @@ test('Analysis counts five successes, skips provider on sixth and releases on fa
  for(let i=1;i<5;i++) assert.equal((await run({},quota,ask)).remaining,4-i)
  assert.equal((await run({},quota,ask)).status,'limit')
  assert.equal(calls,5)
+})
+
+test('Study chat uses both systems and bounded conversation history',()=>{
+ const {conversation}=require('../api/_lib/analysis')
+ const us={system:'US',gpa:null,completed:0,remaining:120,inProgress:10,unmatched:0,minimum:2.3}
+ const body={consent:true,summaries:[us,{...us,system:'China',minimum:null}],question:'学分进度',history:[{question:'绩点',answer:'暂无'}]}
+ const {consent,...payload}=body
+ assert.deepEqual(conversation(body),payload)
+ for(const change of [{consent:false},{summaries:[us,us]},{question:' '},{question:'a'.repeat(501)},{history:Array(3).fill(body.history[0])}]){
+   assert.equal(conversation({...body,...change}),null)
+ }
 })
