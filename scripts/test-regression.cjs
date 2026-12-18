@@ -583,3 +583,18 @@ test('Study model selector allows Flash modes and blocks Pro and unknown models'
  assert.equal(modelOptions('flash-thinking').model,'deepseek-flash')
  for(const id of ['pro','deepseek-v4-pro',null,'other',{}]) assert.equal(modelOptions(id),null)
 })
+
+test('Pro is independent of quota and requires a matching server grant',async()=>{
+ const {modelOptions,hasPro}=require('../api/_lib/analysis')
+ const auth={user:{id:'verified'},env:{}}
+ for(const id of ['verified','another',null]){
+   const enabled=await hasPro(auth,async(_,path)=>{
+     assert.match(path,/user_id=eq.verified&limit=1/)
+     return {ok:true,json:async()=>id?[{user_id:id}]:[]}
+   })
+   assert.equal(modelOptions('pro',enabled)?.model,id==='verified'?'deepseek-v4-pro':undefined)
+ }
+ assert.equal(modelOptions('pro',{unlimited:true}),null)
+ assert.equal(modelOptions('unknown',true),null)
+ await assert.rejects(hasPro(auth,async()=>({ok:false})))
+})

@@ -46,7 +46,15 @@ async function run(input,quota,ask) {
   return done.status==='ok'?{...done,answer:answer.trim()}:done
 }
 
-function modelOptions(model='flash') {
+async function hasPro(auth,read=supabaseRest) {
+  const id=auth.user.id
+  const response=await read(auth.env,'/rest/v1/gpaway_analysis_pro?select=user_id&user_id=eq.'+encodeURIComponent(id)+'&limit=1')
+  if(!response.ok) throw Error('Model access unavailable')
+  return (await response.json())[0]?.user_id===id
+}
+
+function modelOptions(model='flash',pro=false) {
+  if(model==='pro' && pro===true) return {model:'deepseek-v4-pro',thinking:{type:'disabled'},max_tokens:650}
   if(model!=='flash' && model!=='flash-thinking') return null
   const thinking=model==='flash-thinking'
   return {model:'deepseek-flash',thinking:{type:thinking?'enabled':'disabled'},max_tokens:thinking?2400:650}
@@ -88,11 +96,14 @@ async function handle(req,res) {
     return state
   }
   try {
-    if(req.method==='GET') return res.json({...await quota('status'),available:Boolean(process.env.DEEPSEEK_API_KEY)})
+    if(req.method==='GET') {
+      const [status,pro]=await Promise.all([quota('status'),hasPro(auth).catch(()=>false)])
+      return res.json({...status,pro,available:Boolean(process.env.DEEPSEEK_API_KEY)})
+    }
     if(!process.env.DEEPSEEK_API_KEY) return res.status(503).json({error:'智能分析尚未开放'})
     const input=conversation(req.body)
     if(!input||req.body?.consent!==true) return res.status(400).json({error:'请核对汇总数据并确认发送'})
-    const options=modelOptions(req.body.model)
+    const options=modelOptions(req.body.model,req.body.model==='pro' && await hasPro(auth))
     if(!options) return res.status(403).json({error:'该模型暂未开放'})
     const result=await run(input,quota,data=>ask(data,options))
     if(result.status==='ok') return res.json(result)
@@ -102,4 +113,4 @@ async function handle(req,res) {
     return res.status(503).json({...result,error:'暂时无法完成分析，未扣次数'})
   } catch {return res.status(503).json({error:'暂时无法确认分析状态，请稍后刷新'})}
 }
-module.exports={handle,run,summary,conversation,modelOptions}
+module.exports={handle,run,summary,conversation,modelOptions,hasPro}

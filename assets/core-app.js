@@ -1533,7 +1533,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           <div id="study-options" role="group" aria-label="选择模型" hidden>
             <button type="button" value="flash" aria-pressed="true">DeepSeek Flash · 快速</button>
             <button type="button" value="flash-thinking" aria-pressed="false">DeepSeek Flash · 思考</button>
-            <button type="button" disabled aria-label="DeepSeek Pro 暂未开放">DeepSeek Pro<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
+            <button type="button" value="pro" aria-pressed="false" disabled aria-label="DeepSeek Pro 暂未开放">DeepSeek Pro<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
           </div>
         </div>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
@@ -1546,7 +1546,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),counter=find('small')
     const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
     const picker=find('.study-model'),model=find('.study-model > button'),menu=find('#study-options')
-    const choices=Array.from(menu.querySelectorAll('button:not(:disabled)'))
+    const choices=Array.from(menu.querySelectorAll('button'))
+    const proButton=find('#study-options [value="pro"]')
+    function setPro(enabled){
+      proButton.disabled=!enabled
+      proButton.querySelector('svg').style.display=enabled?'none':''
+      proButton.setAttribute('aria-label',enabled?'DeepSeek Pro':'DeepSeek Pro 暂未开放')
+      if(!enabled && model.value==='pro') choices[0].click()
+    }
     function showModels(open){
       menu.hidden=!open
       model.setAttribute('aria-expanded',String(open))
@@ -1569,8 +1576,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if(['ArrowDown','ArrowUp'].includes(e.key)){
         e.preventDefault()
         if(menu.hidden) return showModels(true)
-        const index=choices.indexOf(document.activeElement)
-        choices[(index+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length].focus()
+        const available=choices.filter(b=>!b.disabled)
+        const index=available.indexOf(document.activeElement)
+        available[(index+(e.key==='ArrowDown'?1:-1)+available.length)%available.length].focus()
       }
     }
     const prompts=panel.querySelectorAll('.study-intro button')
@@ -1637,6 +1645,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         })
         const result=await response.json()
         if(!current()) return
+        if(!question || response.status===403) setPro(result.pro===true)
         if(typeof result.unlimited==='boolean') unlimited=result.unlimited
         if(Number.isInteger(result.remaining)) remaining=result.remaining
         if(!response.ok||question&&!result.answer) {
