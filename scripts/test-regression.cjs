@@ -754,3 +754,14 @@ test('Web references prefer the requested university and respect Japan intent',(
  assert.deepEqual(rankSources(list,{问题:'港大硕士申请'},'香港大学 硕士').map(r=>r.title),['HKU','香港大学申请'])
  assert.ok(rankSources(list,{问题:'日本大学'},'日本').some(r=>r.url.includes('.jp/')))
 })
+
+test('Admin pagination stays in the work area and portal navigation reuses verified state',()=>{
+ const admin=source('admin.html'),portal=source('privacy.html')
+ assert.ok(admin.includes("dashSection.querySelector('.ad-main').append(pager)"))
+ assert.ok(!admin.includes('dashSection.prepend(pager)'))
+ assert.ok(portal.includes('entering || justSignedIn || !currentUser?.id || Date.now()>=verifiedUntil'))
+ assert.ok(portal.includes("headers.set('X-GPAway-Account',owner)"))
+ assert.ok(portal.includes('if(document.hidden) verifiedUntil=0'))
+ assert.ok(source('index.html').includes('<title>GPAway</title>'))
+ assert.ok(source('welcome.html').includes('/assets/fonts/welcome-400.woff2'))
+})

@@ -349,7 +349,7 @@
       grid-template-columns: 236px minmax(0, 1fr);
       line-height: 1.6;
     }
-    #admin-dashboard-section[hidden] { display: none !important; }
+    #admin-dashboard-section .ad-main > .ad-toolbar[hidden], #admin-dashboard-section[hidden] { display: none !important; }
     #admin-dashboard-section button,
     #admin-dashboard-section input,
     #admin-dashboard-section textarea {
@@ -1283,6 +1283,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           if (tab === 'inbox') { selectedEmailId = null; inboxDetailView.hidden = true; inboxListView.hidden = false; }
           syncPath(tab === 'overview' ? '/overview' : '/' + tab, push);
         }
+        updatePager();
         if (tab === 'legal') window.GPAwayAdminLegalLoad?.();
         if (tab === 'authenticators') window.GPAwayAdminAuthenticatorsLoad?.();
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -2063,7 +2064,14 @@ let inboxVersion = 0;
 
       let dashboardPage=0;
       const pager=document.createElement('div');
-      dashSection.prepend(pager);
+      pager.className='ad-toolbar';
+      pager.hidden=true;
+      dashSection.querySelector('.ad-main').append(pager);
+      function updatePager(){
+        const panel=dashSection.querySelector('[data-dash-panel]:not([hidden])');
+        pager.hidden=!pager.childElementCount || !['overview','users','appeals','exports','inbox'].includes(panel?.dataset.dashPanel) ||
+          (panel.id==='panel-users' && usersListView.hidden) || (panel.id==='panel-inbox' && inboxListView.hidden);
+      }
       async function loadDashboard(syncRoute = true) {
         detailRequests.clear();
         const res = await fetch('/api/admin?action=dashboard&page='+dashboardPage, { credentials: 'include' });
@@ -2074,7 +2082,7 @@ let inboxVersion = 0;
         if(dashboardPage || dashData.hasMore) for(const step of [-1,1]) {
           const btn=document.createElement('button'); btn.type='button'; btn.textContent=step<0?'上一页':'下一页';
           btn.disabled=step<0?!dashboardPage:!dashData.hasMore;
-          btn.onclick=()=>{ dashboardPage+=step; loadDashboard(false); }; pager.append(btn);
+          btn.onclick=()=>{ dashboardPage+=step; loadDashboard(false); }; btn.className='ad-btn ad-btn-ghost ad-btn-sm'; pager.append(btn);
         }
         detailRequests.clear();
 
@@ -2095,6 +2103,7 @@ let inboxVersion = 0;
         if (stopSketch) { stopSketch(); stopSketch = null; }
         authSection.hidden = true; dashSection.hidden = false;
         if (syncRoute) await applyDashRouteFromPath();
+        updatePager();
       }
 
       async function showAuthView(push = true) {

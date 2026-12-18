@@ -335,6 +335,9 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
       const btnNavLogout = document.getElementById('btn-nav-logout');
 
       let currentUser = null;
+      let verifiedUntil = 0;
+      let navigation = 0;
+      document.addEventListener("visibilitychange", () => { if(document.hidden) verifiedUntil=0; });
       let activeView = 'policy';
       let activeReqTab = 'export';
       let cooldownTimer = 0;
@@ -405,6 +408,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
       }
 
       function showPolicyView(push = true) {
+        navigation++;
         activeView = 'policy';
         setCurrentNavigation('policy');
         bootEl.hidden = true;
@@ -472,6 +476,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           : ('/portal/' + (targetTab === 'delete' ? 'delete' : 'export'));
         const returnUrl = location.origin + destPath;
         passwordToken = ''; activeView = 'login';
+        verifiedUntil=0; currentUser=null; historyLoaded=false; logLoaded=false;
         setCurrentNavigation(activeView);
         bootEl.hidden = true;
         portalShell.hidden = true;
@@ -519,7 +524,8 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
 
         try {
           const res = await portalFetch('/api/export-data', { credentials: 'include' });
-          if (res.status === 401) { currentUser = null; historyLoaded = false; return; }
+          if (owner!==currentUser?.id) return;
+          if (res.status === 401 || res.status === 403) { openLoginGate(activeView,activeReqTab,false); return; }
           if (!res.ok) { if (activeView === 'history') showAlert(feedbackEl, 'error', '无法加载历史请求记录，请稍后重试。'); return; }
           const data = await res.json();
           if (!owner || owner!==currentUser?.id) return;
@@ -607,6 +613,8 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         list.replaceChildren();
         try {
           const res = await portalFetch('/api/account-login-log', { method: 'POST', credentials: 'include' });
+          if (owner!==currentUser?.id) return;
+          if (res.status===401 || res.status===403) { openLoginGate(activeView,activeReqTab,false); return; }
           if (!res.ok) throw new Error('Login log unavailable');
           const data = await res.json();
           if (!owner || owner!==currentUser?.id) return;
@@ -643,27 +651,37 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         if (!logRequest) logRequest = loadAccountLog().finally(() => { logRequest = null; });
       }
 
-      async function openProtectedView(targetView, targetTab, push = true, justSignedIn = fromAuth) {
-        {
+      async function openProtectedView(targetView, targetTab, push = true, justSignedIn = fromAuth && !currentUser) {
+        const sequence=++navigation;
+        const entering=portalShell.hidden || activeView==='policy' || activeView==='login';
+        if (entering || justSignedIn || !currentUser?.id || Date.now()>=verifiedUntil) {
           const previous=currentUser?.id;
           setCurrentNavigation('checking');
           portalShell.hidden = true;
           bootEl.hidden = false;
-          try { currentUser = await checkSession();
+          try { const checked=await checkSession();
+            if(sequence!==navigation) return;
+            currentUser=checked;
+            verifiedUntil=Date.now()+60000;
+            historyLoaded=false; logLoaded=false;
             if (!previous || previous!==currentUser?.id) {
-              historyLoaded=false;
+              document.getElementById('del-code').value='';
+              document.getElementById('del-confirm-check').checked=false;
               document.getElementById('history-export-list').replaceChildren();
               document.getElementById('account-log-list').replaceChildren();
               await Promise.allSettled([historyRequest,logRequest]);
+              if(sequence!==navigation) return;
             }
             if (!currentUser && justSignedIn) throw new Error('登录凭据已失效，请重新登录。'); }
           catch (error) {
+            if(sequence!==navigation) return;
             openLoginGate(targetView, targetTab, push);
             showAlert(null, 'error', error.name === 'TimeoutError' ? '验证登录状态超时，请重试。' : error.message);
             return;
           }
         }
-        if (currentUser && passwordToken) { await window.GPAwaySubpageLogin.setSessionCookie(passwordToken).catch(()=>{}); }
+        if ((entering || justSignedIn) && currentUser && passwordToken) { await window.GPAwaySubpageLogin.setSessionCookie(passwordToken).catch(()=>{}); }
+        if(sequence!==navigation) return;
         const user = currentUser;
         if (!user) {
           openLoginGate(targetView, targetTab, push);
@@ -697,7 +715,6 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           btnNavHistory.classList.add('is-active');
           btnNavSubmit.classList.remove('is-active');
           syncUrl('/portal/history', push);
-          historyLoaded = false;
           loadHistoryOnce();
         } else {
           activeView = 'submit';
@@ -709,7 +726,6 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           document.getElementById('privacy-request-title').textContent = targetTab === 'delete' ? '删除账号' : '导出数据';
           switchReqTab(targetTab || activeReqTab, false);
           syncUrl('/portal/' + activeReqTab, push);
-          loadHistoryOnce();
         }
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
