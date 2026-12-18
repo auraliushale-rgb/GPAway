@@ -1641,7 +1641,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     panel.studyOwner=owner
     const find=s=>panel.querySelector(s)
     const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),counter=find('small')
-    if(matchMedia('(max-width: 760px)').matches) find('.study-intro').append(find('.study-notice'))
+    find('.study-intro').append(find('.study-notice'))
     if(matchMedia('(max-width: 760px)').matches && window.visualViewport) {
       const vv=window.visualViewport
       const setKb=()=>{
