@@ -1,0 +1,52 @@
+'use strict'
+const pages=require('./study-pages.json')
+const db=require('./study-public.json')
+const programs=[...Object.values(db.majors),...db.minors,...require('../../assets/kean-minors.json')]
+const vocabulary=('学费 奖学金 招生 申请 截止日期 申请条件 转专业 辅修 专业 绩点 学分 重修 选课 注册 退课 培养方案 学历认证 校历 学历 放假 开学 毕业 课程 先修 考试 实习 交换 留学 研究生 保研 宿舍 图书馆 教务 成绩单 语言要求 托福 雅思 转学 暑期 寒假 秋季 春季 夏季 冬季 通识 体育 免修 缓考 补考 学术诚信 学术警告 排名 校区 竞赛 社团 校车 通知 政策 计算机 金融 数学 物理 化学 人工智能').split(' ')
+const normalized=s=>s.toUpperCase().replace(/[\s*-]/g,'')
+function documents(ctx){
+  const refs=ctx.平台资料
+  const names=new Set([refs.培养方案,refs.温肯辅修,refs.美肯辅修].flat().map(x=>x?.document).filter(Boolean))
+  const codes=refs.课程导览.map(c=>normalized(c.课号)).filter(c=>c&&normalized(ctx.问题).includes(c))
+  const keywords=['prerequisite','elective','internship','capstone','gpa','minimum','credits','transfer','residency','writing','calculus','statistics','laboratory'].filter((word,i)=>
+    ctx.问题.toLowerCase().includes(word)||ctx.问题.includes(['先修','选修','实习','毕业设计','绩点','最低','学分','转学','驻校','写作','微积分','统计','实验'][i]))
+  const hits=[]
+  for(const item of programs){
+    const file=item.document
+    if(!file||!pages[file]) continue
+    pages[file].forEach((text,i)=>{
+      const pos=codes.map(c=>normalized(text).indexOf(c)).find(n=>n>=0)
+      const relevant=names.has(file)||pos!=null
+      const score=(names.has(file)?5:0)+(pos!=null?3:0)+(relevant||(!names.size&&!codes.length)?keywords.filter(k=>text.toLowerCase().includes(k)).length:0)
+      if(!score) return
+      const start=Math.max(0,(pos||0)-300)
+      hits.push({score,文件:file,页码:i+1,名称:item.name,摘录:text?text.slice(start,start+1700):'扫描件，参见平台已整理的对应辅修课程要求'})
+    })
+  }
+  return hits.sort((a,b)=>b.score-a.score).slice(0,4)
+}
+// Only public dictionary terms and catalog identifiers may reach the search endpoint.
+function searchQuery(ctx){
+  const q=ctx.问题
+  const terms=[...new Set([...programs.map(p=>p.name.split('（')[0]),...vocabulary])]
+    .filter(t=>t&&q.includes(t))
+  for(const c of ctx.平台资料.课程导览)
+    if(c.课号&&normalized(q).includes(normalized(c.课号))) terms.push(c.课号)
+  const school=/美肯|美国肯恩/.test(q)?'Kean University site:kean.edu':'温州肯恩大学 site:wku.edu.cn'
+  return [school,...terms.slice(0,8),...(q.match(/\b20[2-3]\d\b/g)||[]).slice(0,1)].join(' ')
+}
+async function search(ctx){
+  const res=await fetch('https://api.deepseek.com/v1/tools/search',{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(6500),
+    headers:{Authorization:'Bearer '+process.env.DEEPSEEK_API_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify({query:searchQuery(ctx),count:5,need_content:true})
+  })
+  if(!res.ok) throw Error('Search unavailable')
+  return (await res.json()).results.flatMap(r=>{
+    if(typeof r.url!=='string'||!URL.canParse(r.url)) return []
+    const u=new URL(r.url)
+    if(u.protocol!=='https:'||!/(^|\.)(wku\.edu\.cn|kean\.edu|kean\.smartcatalogiq\.com)$/.test(u.hostname)) return []
+    return [{title:String(r.title||u.hostname).slice(0,100),url:u.href,text:String(r.content||r.summary||'').slice(0,1800)}]
+  })
+}
+module.exports={search,searchQuery,documents}

@@ -629,3 +629,17 @@ test('Reasoning and file validation preserve Pro gate and reject remote URLs',()
  assert.equal(attachmentPart({type:'text',data:'课程'}).type,'text')
  assert.equal(attachmentPart({type:'image',data:'data:image/png;base64,iVBORw0KGgo='}).type,'image_url')
 })
+
+test('Study sources keep private grades and user text out of search queries',async()=>{
+ const {documents,searchQuery,search}=require('../api/_lib/study-search')
+ const {context}=require('../api/_lib/study')
+ const ctx=context({question:'我的化学辅修和成绩 78.5 someone@example.com',history:[],summaries:[],academic:{courses:[['美方',2,'MATH 2400',78.5]]}})
+ assert.equal(ctx.个人课程[0][4],78.5)
+ assert.ok(documents(ctx).some(d=>d.文件==='Minor-Chemistry.pdf'&&d.摘录))
+ assert.doesNotMatch(searchQuery(ctx),/example|78|MATH/)
+ const original=global.fetch
+ try{
+   global.fetch=async()=>({ok:true,json:async()=>({results:[{url:'https://www.wku.edu.cn/a',title:'校历',summary:'学校'},{url:'https://wku.edu.cn.invalid'}]})})
+   assert.equal((await search(ctx)).length,1)
+ }finally{global.fetch=original}
+})

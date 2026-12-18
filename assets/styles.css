@@ -5237,6 +5237,11 @@ button.email-resend[data-login-spinner]::after {
 #study-options select {width:145px;min-height:36px;padding:4px;border:none;background:transparent;color:var(--muted);text-align:right;font:inherit;box-shadow:none}
 .study-add,.study-file button {border:0;background:transparent;color:inherit;font-size:20px;padding:4px;cursor:pointer}
 .study-tools .study-model {margin-right:auto}
+.study-web {display:flex;align-items:center;gap:5px;border:0;padding:7px;border-radius:12px;background:transparent;color:var(--muted);font-size:13px}
+.study-web[aria-pressed=true] {background:#e1ecfa;color:#235c9b}
+.study-source {display:block;font-size:12px;line-height:1.6;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}
+.study-source summary {cursor:pointer}
+@media(max-width:620px){.study-web span {display:none}.study-web {padding:4px}.study-tools{flex-wrap:wrap}}
 .study-quota {white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:430px){
   .study-tools {gap:3px}

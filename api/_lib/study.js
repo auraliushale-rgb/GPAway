@@ -24,7 +24,7 @@ function context({question,history,summaries,academic={}}){
   const refs={}
   const out={问题:question,最近对话:history,平台资料:refs}
   const plan=/规划|下学期|选课|培养|专业|毕业|计划|大[一二三四]/.test(q)
-  const personal=plan||/我|目前|当前|现在|进度|在修|这些|还差|解读|下一步/.test(q)
+  const personal=plan||/成绩|绩点|重修|GPA|挂科|分数/.test(q)||/我|目前|当前|现在|进度|在修|这些|还差|解读|下一步/.test(q)
   const major=typeof academic.major==='string'&&Object.hasOwn(db.majors,academic.major)?db.majors[academic.major]:null
   const ids=new Set()
   if(personal){
@@ -34,13 +34,14 @@ function context({question,history,summaries,academic={}}){
     out.个人课程=[]
     for(const entry of Array.isArray(academic.courses)?academic.courses.slice(0,160):[]){
       if(!Array.isArray(entry)) continue
-      const [side,status,id]=entry
+      const [side,status,id,grade]=entry
       if(!['美方','中方'].includes(side)||![1,2,3].includes(status)||typeof id!=='string'||id.length>40) continue
       const row=byCode.get(norm(id))
       if(row&&db.china.includes(row)!==(side==='中方')) continue
       const name=row?.w?.cn||row?.u?.cn||(side==='中方'&&chinaNames.get(id))
       if(!name) continue
-      out.个人课程.push([side,['','在修','已修','计划'][status],row?.id,name])
+      out.个人课程.push([side,['','在修','已修','计划'][status],row?.id,name,
+        status===2&&/成绩|绩点|重修|GPA|挂科|分数/.test(q)&&['string','number'].includes(typeof grade)&&/^(?:[A-FP][+-]?|100|\d{1,2}(?:\.\d{1,2})?)$/.test(String(grade))?grade:null])
       if(status===1&&row) ids.add(row)
     }
   }

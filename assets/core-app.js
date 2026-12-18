@@ -1527,7 +1527,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const rows=[]
     function add(side,c){
       if(!c || ![1,2,3].includes(c.status)) return
-      rows.push({side,status:c.status,name:c.courseName||c.name,code:c.courseCode||c.code,credits:c.credits,id:c.id})
+      rows.push({side,status:c.status,name:c.courseName||c.name,code:c.courseCode||c.code,credits:c.credits,id:c.id,grade:c.status===2?(c.letterGrade||c.grade||c.score):undefined})
     }
     for(const [term,ids] of Object.entries(registrationData()))
       for(const id of new Set(ids)) add('美方',registrationCourse(id,term))
@@ -1564,10 +1564,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             <label>推理强度<select aria-label="推理强度"><option value="off">快速</option><option value="low">低</option><option value="high">高</option><option value="max">最高</option></select></label>
           </div>
         </div>
+        <button type="button" class="study-web" aria-label="联网搜索" title="联网搜索学校官网" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>联网搜索</span></button>
         <small class="study-quota" aria-live="polite" title="每日北京时间零点重置"></small>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
-      <p class="study-notice">使用 AI 即同意 DeepSeek 处理对话、附件、专业、课程与学业汇总，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
+      <p class="study-notice">使用 AI 即同意 DeepSeek 处理对话、附件、专业、课程及成绩，联网仅搜索学校公开信息，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
     </div>`
     const panel=host.firstElementChild
     panel.studyOwner=owner
@@ -1576,6 +1577,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
     const picker=find('.study-model'),toggle=find('.study-model > button'),menu=find('#study-options')
     const [model,effort]=menu.querySelectorAll('select')
+    const web=find('.study-web')
+    web.onclick=()=>{web.setAttribute('aria-pressed',String(web.getAttribute('aria-pressed')!=='true'));sync()}
     const input=find('input[type=file]'),add=find('.study-add'),chip=find('.study-file')
     let file=null,reading=false,pro=false
     function setPro(enabled){
@@ -1650,8 +1653,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return summaries
     }
     function sync(){
-      send.disabled=busy||reading||(!file&&!field.value.trim())||(remaining===0&&(!!file||!studyLocalAnswer(field.value,[])))
-      toggle.disabled=effort.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
+      send.disabled=busy||reading||(!file&&!field.value.trim())||(remaining===0&&(web.getAttribute('aria-pressed')==='true'||!!file||!studyLocalAnswer(field.value,[])))
+      web.disabled=toggle.disabled=effort.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
       model.disabled=busy
       for(const prompt of prompts) prompt.disabled=busy || reading || remaining===0
       field.readOnly=busy
@@ -1670,10 +1673,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if(question) revision++
       const version=revision
       const rows=question?studyRows():[]
-      const local=!file&&question&&studyLocalAnswer(question,rows)
+      const online=web.getAttribute("aria-pressed")==="true"
+      const local=!online&&!file&&question&&studyLocalAnswer(question,rows)
       if(question&&!local&&remaining===0) return
       const academic={major:data.major,term:Core.currentTermKey(data),
-        courses:rows.map(c=>[c.side,c.status,c.code||c.id])}
+        courses:rows.map(c=>[c.side,c.status,c.code||c.id,/成绩|绩点|重修|GPA|挂科|分数/i.test(question)?c.grade:null])}
       const summaries=question&&!local?snapshot():[]
       if(question) busy=true
       else statusPending=true
@@ -1685,7 +1689,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         find('.study-intro').hidden=true
         if(!shortcut) field.style.height='auto'
         mine=bubble((file?(file.type==='image'?'已附图片':'已附文本文件')+'\n':'')+question,'mine')
-        reply=bubble(effort.value!=='off'?'正在思考':'正在分析','reply')
+        reply=bubble(online?'正在搜索学校官网':effort.value!=='off'?'正在思考':'正在分析','reply')
         reply.dataset.pending=''
         for(let i=0;i<3;i++) reply.append(document.createElement('i'))
         if(!shortcut) field.value=''
@@ -1711,7 +1715,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const response=await fetch('/api/account-status?action=analysis',{
           method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
-          body:question?JSON.stringify({consent:true,model:model.value,effort:effort.value,file,summaries,academic,question,history:history.slice(-2)}):undefined
+          body:question?JSON.stringify({consent:true,model:model.value,effort:effort.value,online,file,summaries,academic,question,history:history.slice(-2)}):undefined
         })
         const result=await response.json()
         if(!current()) return
@@ -1736,6 +1740,21 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             paragraph.style.animationDelay=Math.min(6,index)*90+'ms'
             reply.append(paragraph)
           })
+          for(const source of result.sources||[]){
+            const item=document.createElement(source.url?'a':source.text?'details':'div')
+            item.className='study-source'
+            if(source.url){
+              item.href=source.url
+              item.target='_blank'
+              item.rel='noopener noreferrer'
+            }
+            if(source.text){
+              const label=document.createElement('summary')
+              label.textContent=source.title
+              item.append(label,document.createTextNode(source.text))
+            }else item.textContent=source.title
+            reply.append(item)
+          }
           if(file) clearFile()
           history.push({question,answer:result.answer.slice(0,1200)})
         }
