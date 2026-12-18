@@ -1641,6 +1641,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     panel.studyOwner=owner
     const find=s=>panel.querySelector(s)
     const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),counter=find('small')
+    if(matchMedia('(max-width: 760px)').matches) find('.study-intro').append(find('.study-notice'))
     const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
     const picker=find('.study-model'),toggle=find('.study-model > button'),menu=find('#study-options')
     const model=find('.study-version'),versions=find('#study-versions'),slider=find('.study-track input')

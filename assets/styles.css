@@ -5451,12 +5451,12 @@ button.email-resend[data-login-spinner]::after {
 @media(max-width:760px){
   main.wrap:has(#analysis-page:not([hidden])) {
     padding-top:calc(20px + env(safe-area-inset-top));
-    padding-bottom:calc(104px + env(safe-area-inset-bottom));
+    padding-bottom:calc(92px + env(safe-area-inset-bottom));
   }
   #analysis-page {padding-block:0}
   #analysis-page .study-chat {
     border:0;border-radius:0;padding:0 2px;background:transparent;
-    height:max(320px,calc(100dvh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    height:max(320px,calc(100dvh - 120px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
     min-height:320px;
   }
   .study-chat header {padding:6px 2px 2px}
@@ -5518,6 +5518,7 @@ button.email-resend[data-login-spinner]::after {
   .study-tools .study-add {margin-left:0;flex:none}
   .study-compose:has(textarea:placeholder-shown) .study-tools button[type=submit] {display:none}
   #study-options {left:0;width:min(292px,calc(100vw - 48px))}
+  .study-intro .study-notice {margin:18px auto 0;max-width:330px;font-size:11px;line-height:1.6;color:#8a919e}
 }
 
 .study-chat .study-mine {width:fit-content;max-width:85%;box-sizing:border-box;background:#e6e9ee;color:var(--ink-strong);border-radius:20px;padding:9px 16px;margin:20px 4px 18px auto}
