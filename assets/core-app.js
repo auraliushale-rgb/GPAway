@@ -1511,7 +1511,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   function studyLocalAnswer(question,rows) {
     const q=question.replace(/[\s，。？！?!]/g,'')
-    if(/^(你好|您好|嗨|你是谁|你能做什么|介绍一下你自己|hi|hello)$/i.test(q))
+    if(/^(你好|您好|嗨|你是谁|你能做什么|你会干什么|介绍一下你自己|hi|hello)$/i.test(q))
       return '你好，我是 GPAway 学业助手。可以帮你查课程、看学分进度，也可以一起规划下学期的选课。'
     if(!/^(?:请问|帮我查一下|列出)?(?:我|现在|目前|本学期|这学期|的|正在|在|修读|修|上|选了|选修|有|哪些|什么|了|着|都|课程|科目|课|是|哪几门|美方|中方)+$/.test(q) ||
        !/(?:课程|科目|课)$/.test(q) || !/(在修|在上|现在|目前|学期|正在|我的)/.test(q)) return ''
@@ -1553,6 +1553,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <button type="button">分析学分进度</button><button type="button">解读当前绩点</button><button type="button">规划下一步</button></div>
       </div>
       <form><div class="study-compose"><textarea rows="1" maxlength="500" aria-label="学业问题" placeholder="输入你的学业问题…"></textarea>
+      <input class="study-keywords" type="search" maxlength="100" hidden aria-label="公开搜索词" placeholder="公开搜索词（选填，留空自动提取，请勿填写个人信息）">
       <div class="study-file" role="status" hidden><span></span><button type="button" aria-label="移除附件">×</button></div>
       <div class="study-tools">
         <input type="file" hidden accept="image/jpeg,image/png,image/webp,.txt,.md,.csv">
@@ -1560,15 +1561,26 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <div class="study-model">
           <button type="button" aria-expanded="false" aria-controls="study-options"><span>DeepSeek Flash · 快速</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
           <div id="study-options" hidden>
-            <label>模型<select aria-label="模型"><option value="flash">DeepSeek Flash</option><option value="pro" disabled>Pro · 未开放</option></select></label>
-            <label>推理强度<select aria-label="推理强度"><option value="off">快速</option><option value="low">低</option><option value="high">高</option><option value="max">最高</option></select></label>
+            <div class="study-level">
+              <button type="button" data-reset aria-label="恢复快速模式" title="恢复快速模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-8z"/></svg></button>
+              <strong>快速</strong>
+              <button type="button" data-default aria-label="恢复默认设置" title="恢复默认设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg></button>
+            </div>
+            <button type="button" class="study-version" aria-expanded="false" aria-controls="study-versions"><span>DeepSeek V4.1 Flash</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button>
+            <div id="study-versions" hidden>
+              <button type="button" value="flash">DeepSeek V4.1 Flash</button>
+              <button type="button" value="pro" disabled>DeepSeek V4 Pro</button>
+            </div>
+            <div class="study-track">
+              <input type="range" aria-label="推理强度" min="0" max="3" value="0" step="1">
+            </div>
           </div>
         </div>
-        <button type="button" class="study-web" aria-label="联网搜索" title="联网搜索学校官网" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>联网搜索</span></button>
+        <button type="button" class="study-web" aria-label="联网搜索" title="搜索公开互联网" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>联网搜索</span></button>
         <small class="study-quota" aria-live="polite" title="每日北京时间零点重置"></small>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
-      <p class="study-notice">使用 AI 即同意 DeepSeek 处理对话、附件、专业、课程及成绩，联网仅搜索学校公开信息，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
+      <p class="study-notice">使用 AI 即同意 DeepSeek 处理对话、附件、专业、课程及成绩，联网时使用公开关键词，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
     </div>`
     const panel=host.firstElementChild
     panel.studyOwner=owner
@@ -1576,27 +1588,62 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),counter=find('small')
     const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
     const picker=find('.study-model'),toggle=find('.study-model > button'),menu=find('#study-options')
-    const [model,effort]=menu.querySelectorAll('select')
+    const model=find('.study-version'),versions=find('#study-versions'),slider=find('.study-track input')
+    const models=Array.from(versions.querySelectorAll('button'))
+    const levels=['快速','轻度','高','最高']
+    const effort=()=>['off','low','high','max'][slider.valueAsNumber]
+    model.value='flash'
+    function expandVersions(open){
+      versions.hidden=!open
+      model.setAttribute('aria-expanded',String(open))
+    }
+    function updatePicker(){
+      const label=levels[slider.valueAsNumber]
+      const name=model.value==='flash'?'DeepSeek V4.1 Flash':'DeepSeek V4 Pro'
+      find('.study-level strong').textContent=label
+      slider.setAttribute('aria-valuetext',label)
+      model.querySelector('span').textContent=name
+      toggle.querySelector('span').textContent=name+' · '+label
+      toggle.setAttribute('aria-label',name+'，推理强度'+label)
+      models.forEach(b=>b.setAttribute('aria-pressed',String(b.value===model.value)))
+    }
+    slider.oninput=updatePicker
+    model.onclick=()=>expandVersions(versions.hidden)
+    for(const b of models) b.onclick=()=>{
+      model.value=b.value
+      updatePicker()
+      model.focus({preventScroll:true})
+      expandVersions(false)
+    }
+    find('[data-reset]').onclick=()=>{slider.value='0';updatePicker()}
+    find('[data-default]').onclick=()=>{model.value='flash';slider.value='0';updatePicker();expandVersions(false)}
     const web=find('.study-web')
-    web.onclick=()=>{web.setAttribute('aria-pressed',String(web.getAttribute('aria-pressed')!=='true'));sync()}
+    const keywords=find('.study-keywords')
+    web.onclick=()=>{
+      keywords.hidden=!keywords.hidden
+      web.setAttribute('aria-pressed',String(!keywords.hidden))
+      sync()
+    }
     const input=find('input[type=file]'),add=find('.study-add'),chip=find('.study-file')
     let file=null,reading=false,pro=false
     function setPro(enabled){
       pro=enabled
       const image=file?.type==='image'
-      model.options[1].disabled=!enabled||image
-      model.options[1].textContent=!enabled?'Pro · 未开放':image?'Pro · 不支持图片':'DeepSeek Pro'
-      if(model.options[1].disabled) model.value='flash'
-      toggle.querySelector('span').textContent=model.selectedOptions[0].textContent+' · '+effort.selectedOptions[0].textContent
+      models[1].disabled=!enabled||image
+      models[1].textContent='DeepSeek V4 Pro'+(!enabled?' · 未开放':image?' · 仅文本':'')
+      if(models[1].disabled) model.value='flash'
+      updatePicker()
     }
     function showModels(open){
       menu.hidden=!open
       toggle.setAttribute('aria-expanded',String(open))
-      if(open) model.focus({preventScroll:true})
+      if(open) toggle.focus({preventScroll:true})
+      else expandVersions(false)
     }
     toggle.onclick=()=>showModels(menu.hidden)
-    model.onchange=effort.onchange=()=>setPro(pro)
+    updatePicker()
     picker.onfocusout=e=>{if(!picker.contains(e.relatedTarget)) showModels(false)}
+    picker.onmousedown=e=>{if(e.target.closest('button')) e.preventDefault()}
     picker.onkeydown=e=>{if(e.key==='Escape'){showModels(false);toggle.focus({preventScroll:true})}}
     function clearFile(){
       file=null
@@ -1654,10 +1701,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     function sync(){
       send.disabled=busy||reading||(!file&&!field.value.trim())||(remaining===0&&(web.getAttribute('aria-pressed')==='true'||!!file||!studyLocalAnswer(field.value,[])))
-      web.disabled=toggle.disabled=effort.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
+      web.disabled=toggle.disabled=slider.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
       model.disabled=busy
       for(const prompt of prompts) prompt.disabled=busy || reading || remaining===0
-      field.readOnly=busy
+      keywords.readOnly=field.readOnly=busy
       counter.textContent=unlimited?'不限次数':remaining===null?'':remaining?'剩余 '+remaining+'/5':'今日已用完'
     }
     function bubble(text,kind){
@@ -1689,7 +1736,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         find('.study-intro').hidden=true
         if(!shortcut) field.style.height='auto'
         mine=bubble((file?(file.type==='image'?'已附图片':'已附文本文件')+'\n':'')+question,'mine')
-        reply=bubble(online?'正在搜索学校官网':effort.value!=='off'?'正在思考':'正在分析','reply')
+        reply=bubble(online?'正在联网搜索':effort()!=='off'?'正在思考':'正在分析','reply')
         reply.dataset.pending=''
         for(let i=0;i<3;i++) reply.append(document.createElement('i'))
         if(!shortcut) field.value=''
@@ -1715,7 +1762,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const response=await fetch('/api/account-status?action=analysis',{
           method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
-          body:question?JSON.stringify({consent:true,model:model.value,effort:effort.value,online,file,summaries,academic,question,history:history.slice(-2)}):undefined
+          body:question?JSON.stringify({consent:true,model:model.value,effort:effort(),online,keywords:online?keywords.value.trim():undefined,file,summaries,academic,question,history:history.slice(-2)}):undefined
         })
         const result=await response.json()
         if(!current()) return
@@ -1740,7 +1787,13 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             paragraph.style.animationDelay=Math.min(6,index)*90+'ms'
             reply.append(paragraph)
           })
+          const sources=document.createElement('details')
+          sources.className='study-sources'
+          const label=document.createElement('summary')
+          sources.append(label)
+          let count=0
           for(const source of result.sources||[]){
+            if(source.url||source.text) count++
             const item=document.createElement(source.url?'a':source.text?'details':'div')
             item.className='study-source'
             if(source.url){
@@ -1753,8 +1806,15 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
               label.textContent=source.title
               item.append(label,document.createTextNode(source.text))
             }else item.textContent=source.title
-            reply.append(item)
+            if(source.url) item.textContent+=' · '+new URL(source.url).hostname
+            if(source.url||source.text) sources.append(item)
+            else reply.prepend(item)
           }
+          if(count){
+            label.textContent='参考资料 · '+count
+            reply.prepend(sources)
+          }
+          if(online) keywords.value=''
           if(file) clearFile()
           history.push({question,answer:result.answer.slice(0,1200)})
         }

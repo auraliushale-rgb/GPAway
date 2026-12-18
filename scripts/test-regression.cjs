@@ -639,7 +639,10 @@ test('Study sources keep private grades and user text out of search queries',asy
  assert.doesNotMatch(searchQuery(ctx),/example|78|MATH/)
  const original=global.fetch
  try{
-   global.fetch=async()=>({ok:true,json:async()=>({results:[{url:'https://www.wku.edu.cn/a',title:'校历',summary:'学校'},{url:'https://wku.edu.cn.invalid'}]})})
-   assert.equal((await search(ctx)).length,1)
+   global.fetch=async()=>({ok:true,json:async()=>({results:[{url:'https://www.wku.edu.cn/a',title:'校历',summary:'学校'},{url:'https://example.org/article'},{url:'javascript:alert(1)'}]})})
+   assert.equal((await search(ctx)).length,2)
+   assert.doesNotMatch(searchQuery(ctx),/site:/)
+   assert.equal(documents(queryProgress()).length,0)
+   function queryProgress(){return context({question:'分析学分进度',history:[],summaries:[]})}
  }finally{global.fetch=original}
 })
