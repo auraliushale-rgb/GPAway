@@ -1528,11 +1528,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       </div>
       <form><div class="study-compose"><textarea rows="1" maxlength="500" aria-label="学业问题" placeholder="输入你的学业问题…"></textarea>
       <div class="study-tools">
-        <label class="study-model"><select aria-label="选择模型">
-          <option value="flash">DeepSeek Flash · 快速</option>
-          <option value="flash-thinking">DeepSeek Flash · 思考</option>
-          <option value="pro" disabled>🔒 DeepSeek Pro · 暂未开放</option>
-        </select><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></label>
+        <div class="study-model">
+          <button type="button" value="flash" aria-expanded="false" aria-controls="study-options"><span>DeepSeek Flash · 快速</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+          <div id="study-options" role="group" aria-label="选择模型" hidden>
+            <button type="button" value="flash" aria-pressed="true">DeepSeek Flash · 快速</button>
+            <button type="button" value="flash-thinking" aria-pressed="false">DeepSeek Flash · 思考</button>
+            <button type="button" disabled aria-label="DeepSeek Pro 暂未开放">DeepSeek Pro<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
+          </div>
+        </div>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
       <p class="study-notice">发送即同意 DeepSeek 处理对话和学业汇总，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
@@ -1540,9 +1543,37 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const panel=host.firstElementChild
     panel.studyOwner=owner
     const find=s=>panel.querySelector(s)
-    const field=find('textarea'),log=find('.study-log'),send=find('form button'),counter=find('small')
+    const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),counter=find('small')
     const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
-    const model=find('select')
+    const picker=find('.study-model'),model=find('.study-model > button'),menu=find('#study-options')
+    const choices=Array.from(menu.querySelectorAll('button:not(:disabled)'))
+    function showModels(open){
+      menu.hidden=!open
+      model.setAttribute('aria-expanded',String(open))
+      if(open) choices.find(b=>b.value===model.value).focus({preventScroll:true})
+    }
+    picker.onmousedown=e=>{if(e.target.closest('button')) e.preventDefault()}
+    model.onclick=()=>showModels(menu.hidden)
+    choices.forEach(b=>b.onclick=()=>{
+      model.value=b.value
+      model.querySelector('span').textContent=b.textContent
+      choices.forEach(item=>item.setAttribute('aria-pressed',String(item===b)))
+      showModels(false)
+      model.focus({preventScroll:true})
+    })
+    picker.onfocusout=e=>{
+      if(!picker.contains(e.relatedTarget)) showModels(false)
+    }
+    picker.onkeydown=e=>{
+      if(e.key==='Escape'){showModels(false);model.focus();e.preventDefault()}
+      if(['ArrowDown','ArrowUp'].includes(e.key)){
+        e.preventDefault()
+        if(menu.hidden) return showModels(true)
+        const index=choices.indexOf(document.activeElement)
+        choices[(index+(e.key==='ArrowDown'?1:-1)+choices.length)%choices.length].focus()
+      }
+    }
+    const prompts=panel.querySelectorAll('.study-intro button')
     const history=[]
     let busy=false,remaining=null
     function snapshot(){
@@ -1559,6 +1590,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     function sync(){
       send.disabled=busy||remaining===0||!field.value.trim()
       model.disabled=busy
+      for(const prompt of prompts) prompt.disabled=busy || remaining===0
       field.readOnly=busy
       counter.textContent=remaining===null?'':remaining?'今日剩余 '+remaining+' / 5':'今日已用完 · 零点恢复'
     }
@@ -1570,7 +1602,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       log.scrollTop=log.scrollHeight
       return el
     }
-    async function request(question){
+    async function request(question,shortcut=false){
       if(!current()||busy||question&&remaining===0) return
       const summaries=snapshot()
       busy=true
@@ -1580,12 +1612,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const form=find('form')
         const top=form.getBoundingClientRect().top
         find('.study-intro').hidden=true
-        field.style.height='auto'
+        if(!shortcut) field.style.height='auto'
         mine=bubble(question,'mine')
         reply=bubble(model.value==='flash-thinking'?'正在思考':'正在分析','reply')
         reply.dataset.pending=''
         for(let i=0;i<3;i++) reply.append(document.createElement('i'))
-        field.value=''
+        if(!shortcut) field.value=''
         log.scrollTop=log.scrollHeight
         waitingScroll=log.scrollTop
         const dy=top-form.getBoundingClientRect().top
@@ -1627,7 +1659,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         if(reply){
           delete reply.dataset.pending
           if(!success){
-            field.value=question
+            if(!shortcut||!field.value) field.value=question
             mine.remove()
             field.oninput()
           }
@@ -1649,7 +1681,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
     }
     find('form').onsubmit=e=>{e.preventDefault();if(!send.disabled) request(field.value.trim())}
-    for(const b of panel.querySelectorAll('.study-intro button')) b.onclick=()=>{if(!busy){field.value=b.textContent;field.oninput();field.focus()}}
+    for(const b of prompts) b.onclick=()=>request(b.textContent,true)
     panel.refresh=()=>request('')
     panel.refresh()
   }
