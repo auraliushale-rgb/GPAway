@@ -88,15 +88,15 @@ function cleanAnswer(text){
     .replace(/[\w.-]+\.pdf(?:\s*第\s*\d+\s*页)?/gi,'').trim()
 }
 
-async function ask(input,options,part,online,sources,keywords) {
+async function ask(input,options,part,online,sources) {
   const ctx=require('./study').context(input)
   const {documents,search}=require('./study-search')
   ctx.文档=documents(ctx)
   for(const d of ctx.文档) sources.push({title:d.名称+' · '+d.文件+' 第'+d.页码+'页',text:d.摘录})
   if(online){
-    ctx.互联网资料=await search(ctx,keywords).catch(()=>null)
+    ctx.互联网资料=await search(ctx).catch(()=>null)
     if(!ctx.互联网资料?.length){
-      sources.push({title:ctx.互联网资料?'未找到网页，可填写公开搜索词后重试':'联网暂不可用，仅依据站内资料回答'})
+      sources.push({title:ctx.互联网资料?'未找到相关网页，本次使用站内资料':'联网暂不可用，仅依据站内资料回答'})
       ctx.联网状态='无可用的联网结果，不可声称已查证'
     }else for(const {title,url} of ctx.互联网资料) sources.push({title,url})
   }
@@ -149,7 +149,7 @@ async function handle(req,res) {
     if(req.body.file && (!part || (part.type==='image_url'&&req.body.model==='pro')))
       return res.status(400).json({error:'请检查附件格式和大小，图片请使用 Flash'})
     const sources=[]
-    const result=await run(input,quota,data=>ask(data,options,part,req.body.online===true,sources,req.body.keywords))
+    const result=await run(input,quota,data=>ask(data,options,part,req.body.online===true,sources))
     if(result.status==='ok') return res.json({...result,sources})
     if(result.status==='funds') return res.status(503).json({...result,error:'平台分析额度不足，未扣个人次数'})
     if(result.status==='limit') return res.status(429).json({...result,error:'今日次数已用完，北京时间零点恢复'})

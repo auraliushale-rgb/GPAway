@@ -679,3 +679,12 @@ test('GPAway AI gives distinct local identity, support and privacy answers',()=>
    assert.equal(reply('你好，我现在的绩点是多少？'),'')
  }
 })
+
+test('Web toggle extracts public topics without a second input or manual keywords',()=>{
+ const {searchQuery}=require('../api/_lib/study-search')
+ const q=searchQuery({问题:'2027 香港大学金融硕士申请要求，我的绩点3.7，联系方式 me@example.com',平台资料:{课程导览:[]}})
+ assert.match(q,/香港大学/)
+ assert.match(q,/硕士/)
+ assert.doesNotMatch(q,/3\.7|example|@/)
+ assert.doesNotMatch(readFileSync('assets/core-app.js','utf8'),/study-keywords|公开搜索词/)
+})

@@ -5333,8 +5333,6 @@ button.email-resend[data-login-spinner]::after {
 @keyframes study-source-in {from{opacity:0}to{opacity:1}}
 .study-source-list .study-source {margin:0;padding:9px 0;font-size:13px;line-height:1.65}
 .study-source-list .study-source + .study-source {border-top:1px solid #20253012}
-#analysis-page input.study-keywords {font-size:13px;width:100%;min-height:34px;margin-bottom:8px;padding:6px 10px;border-radius:10px}
-#analysis-page .study-keywords[hidden]{display:none}
 .study-reply p {margin:0 0 .75em;white-space:pre-line}
 .study-reply[data-pending] {display:flex;align-items:center;gap:5px;min-height:32px;color:var(--muted);font-size:13px}
 .study-reply[data-pending] i {width:5px;height:5px;border-radius:50%;background:currentColor}

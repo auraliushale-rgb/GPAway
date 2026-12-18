@@ -1609,7 +1609,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <button type="button">分析学分进度</button><button type="button">解读当前绩点</button><button type="button">规划下一步</button></div>
       </div>
       <form><div class="study-compose"><textarea rows="1" maxlength="500" aria-label="学业问题" placeholder="输入你的学业问题…"></textarea>
-      <input class="study-keywords" type="search" maxlength="100" hidden aria-label="公开搜索词" placeholder="公开搜索词（选填，留空自动提取，请勿填写个人信息）">
       <div class="study-file" role="status" hidden><span></span><button type="button" aria-label="移除附件">×</button></div>
       <div class="study-tools">
         <input type="file" hidden accept="image/jpeg,image/png,image/webp,.txt,.md,.csv">
@@ -1636,7 +1635,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <small class="study-quota" aria-live="polite" title="每日北京时间零点重置"></small>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
-      <p class="study-notice">使用 AI 即同意 DeepSeek 处理对话、附件、专业、课程及成绩，联网时使用公开关键词，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
+      <p class="study-notice">使用 AI 即同意 DeepSeek 处理对话、附件、专业、课程及成绩，联网时自动提取公开关键词，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
     </div>`
     const panel=host.firstElementChild
     panel.studyOwner=owner
@@ -1682,10 +1681,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     find('[data-back]').onclick=()=>expandVersions(false)
     find('[data-default]').onclick=()=>{model.value='flash';slider.value='0';updatePicker();expandVersions(false)}
     const web=find('.study-web')
-    const keywords=find('.study-keywords')
     web.onclick=()=>{
-      keywords.hidden=!keywords.hidden
-      web.setAttribute('aria-pressed',String(!keywords.hidden))
+      web.setAttribute('aria-pressed',String(web.getAttribute('aria-pressed')!=='true'))
       sync()
     }
     const input=find('input[type=file]'),add=find('.study-add'),chip=find('.study-file')
@@ -1788,7 +1785,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       web.disabled=toggle.disabled=slider.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
       model.disabled=busy
       for(const prompt of prompts) prompt.disabled=busy || reading || remaining===0
-      keywords.readOnly=busy
       counter.textContent=unlimited?'不限次数':remaining===null?'':remaining?'剩余 '+remaining+'/5':'今日已用完'
     }
     function bubble(text,kind){
@@ -1862,7 +1858,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const response=await fetch('/api/account-status?action=analysis',{
           method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
-          body:question?JSON.stringify({consent:true,model:model.value,effort:effort(),online,keywords:online?keywords.value.trim():undefined,file,summaries,academic,question,history:history.slice(-2)}):undefined
+          body:question?JSON.stringify({consent:true,model:model.value,effort:effort(),online,file,summaries,academic,question,history:history.slice(-2)}):undefined
         })
         const result=await response.json()
         if(!current()) return
@@ -1921,7 +1917,6 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             label.textContent='参考资料 · '+count
             reply.prepend(sources)
           }
-          if(online) keywords.value=''
           if(file) clearFile()
           history.push({question,answer:result.answer.slice(0,1200)})
         }
