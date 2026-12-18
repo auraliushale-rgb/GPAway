@@ -1408,6 +1408,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   function openPage(next) {
     if (page === next) return
+    if(page==='analysis') $('analysis-page').firstElementChild?.closePicker?.()
     if (page === 'courses') rememberGroups()
     page = next
     render()
@@ -1547,10 +1548,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       group.append(h)
     }
     for(const c of courses){
-      const card=document.createElement('label')
-      const check=document.createElement('input')
-      check.type='checkbox'
-      check.title='标记此课程，仅在本条回复中有效'
+      const card=document.createElement('div')
+      card.className='study-course-card'
       const body=document.createElement('span')
       const name=document.createElement('strong')
       name.textContent=c.name||c.code
@@ -1561,7 +1560,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         body.append(badge)
       }
       if(c.credits!=null) body.append(document.createTextNode(' '+c.credits+' 学分'))
-      card.append(check,body)
+      card.append(body)
       group.append(card)
     }
     reply.append(group)
@@ -1619,16 +1618,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           <button type="button" aria-expanded="false" aria-controls="study-options"><span>DeepSeek Flash · 快速</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
           <div id="study-options" hidden>
             <div class="study-level">
-              <button type="button" data-reset aria-label="恢复快速模式" title="恢复快速模式"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-8z"/></svg></button>
               <strong>快速</strong>
               <button type="button" data-default aria-label="恢复默认设置" title="恢复默认设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg></button>
             </div>
             <button type="button" class="study-version" aria-expanded="false" aria-controls="study-versions"><span>DeepSeek V4.1 Flash</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button>
-            <div id="study-versions" hidden>
+            <div id="study-versions" hidden role="group" aria-label="选择模型">
+              <button type="button" data-back aria-label="返回推理强度"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg>选择模型</button>
               <button type="button" value="flash">DeepSeek V4.1 Flash</button>
               <button type="button" value="pro" disabled>DeepSeek V4 Pro</button>
             </div>
-            <div class="study-track">
+            <div class="study-track"><span class="study-thumb" aria-hidden="true"></span>
               <input type="range" aria-label="推理强度" min="0" max="3" value="0" step="1">
             </div>
           </div>
@@ -1646,18 +1645,27 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
     const picker=find('.study-model'),toggle=find('.study-model > button'),menu=find('#study-options')
     const model=find('.study-version'),versions=find('#study-versions'),slider=find('.study-track input')
-    const models=Array.from(versions.querySelectorAll('button'))
+    const models=Array.from(versions.querySelectorAll('button[value]'))
     const levels=['快速','轻度','高','最高']
     const effort=()=>['off','low','high','max'][slider.valueAsNumber]
     model.value='flash'
     function expandVersions(open){
+      if(open===!versions.hidden) return
+      if(!menu.hidden) toggle.focus({preventScroll:true})
       versions.hidden=!open
+      for(const part of menu.children) if(part!==versions) part.hidden=open
+      if(!menu.hidden){
+        if(open) find('[data-back]').focus({preventScroll:true})
+        else model.focus({preventScroll:true})
+        if(!reducedMotion.matches) menu.animate([{opacity:.6,transform:'translateX('+(open?6:-6)+'px)'},{opacity:1,transform:'none'}],{duration:160,easing:'ease-out'})
+      }
       model.setAttribute('aria-expanded',String(open))
     }
     function updatePicker(){
       const label=levels[slider.valueAsNumber]
       const name=model.value==='flash'?'DeepSeek V4.1 Flash':'DeepSeek V4 Pro'
       find('.study-level strong').textContent=label
+      slider.parentElement.style.setProperty('--level',slider.value)
       slider.setAttribute('aria-valuetext',label)
       model.querySelector('span').textContent=name
       toggle.querySelector('span').textContent=name+' · '+label
@@ -1669,10 +1677,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     for(const b of models) b.onclick=()=>{
       model.value=b.value
       updatePicker()
-      model.focus({preventScroll:true})
       expandVersions(false)
     }
-    find('[data-reset]').onclick=()=>{slider.value='0';updatePicker()}
+    find('[data-back]').onclick=()=>expandVersions(false)
     find('[data-default]').onclick=()=>{model.value='flash';slider.value='0';updatePicker();expandVersions(false)}
     const web=find('.study-web')
     const keywords=find('.study-keywords')
@@ -1691,17 +1698,36 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if(models[1].disabled) model.value='flash'
       updatePicker()
     }
-    function showModels(open){
-      menu.hidden=!open
-      toggle.setAttribute('aria-expanded',String(open))
-      if(open) toggle.focus({preventScroll:true})
-      else expandVersions(false)
+    let menuAnimation
+    function outside(e){
+      if(!picker.contains(e.target)) showModels(false)
     }
-    toggle.onclick=()=>showModels(menu.hidden)
+    function showModels(open){
+      if(open===(toggle.getAttribute('aria-expanded')==='true')) return
+      menuAnimation?.cancel()
+      toggle.setAttribute('aria-expanded',String(open))
+      if(open){
+        menu.hidden=false
+        toggle.focus({preventScroll:true})
+        document.addEventListener('pointerdown',outside,true)
+        document.addEventListener('focusin',outside,true)
+      }else{
+        document.removeEventListener('pointerdown',outside,true)
+        document.removeEventListener('focusin',outside,true)
+      }
+      const finish=()=>{
+        if(!open){menu.hidden=true;expandVersions(false)}
+      }
+      if(reducedMotion.matches) return finish()
+      menuAnimation=menu.animate([{opacity:0,transform:'translateY(5px) scale(.97)'},{opacity:1,transform:'none'}],
+        {duration:open?170:120,direction:open?'normal':'reverse',easing:'ease-out'})
+      menuAnimation.onfinish=finish
+    }
+    panel.closePicker=()=>showModels(false)
+    toggle.onclick=()=>showModels(toggle.getAttribute('aria-expanded')!=='true')
     updatePicker()
-    picker.onfocusout=e=>{if(!picker.contains(e.relatedTarget)) showModels(false)}
     picker.onmousedown=e=>{if(e.target.closest('button')) e.preventDefault()}
-    picker.onkeydown=e=>{if(e.key==='Escape'){showModels(false);toggle.focus({preventScroll:true})}}
+    picker.onkeydown=e=>{if(e.key==='Escape'){if(!versions.hidden) expandVersions(false);else {showModels(false);toggle.focus({preventScroll:true})}}}
     function clearFile(){
       file=null
       chip.hidden=true
@@ -1794,7 +1820,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         find('.study-intro').hidden=true
         if(!shortcut) field.style.height='auto'
         mine=bubble((file?(file.type==='image'?'已附图片':'已附文本文件')+'\n':'')+question,'mine')
-        reply=bubble(online?'正在联网搜索':effort()!=='off'?'正在思考':'正在分析','reply')
+        reply=bubble(local?'正在整理课程':online?'正在联网搜索':effort()!=='off'?'正在思考':'正在分析','reply')
         reply.dataset.pending=''
         for(let i=0;i<3;i++) reply.append(document.createElement('i'))
         if(!shortcut){
@@ -1811,6 +1837,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
       try {
         if(local){
+          if(/^[美中]方在修课程（|^暂时没有标记/.test(local)){
+            await new Promise(resolve=>setTimeout(resolve,720))
+            if(!current()) return
+          }
           success=true
           reply.replaceChildren()
           if(/^[美中]方在修课程（/.test(local)){
@@ -3716,6 +3746,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     courseDisclosure.China = new Set(defaultGroups.China)
     if ($('course-search')) $('course-search').value = ''
     if ($('china-course-search')) $('china-course-search').value = ''
+    $('analysis-page').firstElementChild?.closePicker?.()
     $('analysis-page').replaceChildren()
     page = 'home'
     for (const name of ['home', 'courses', 'analysis', 'settings']) {
