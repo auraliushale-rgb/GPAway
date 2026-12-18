@@ -1730,7 +1730,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const prompts=panel.querySelectorAll('.study-intro button')
     const history=[]
     let busy=false,remaining=null,unlimited=false
-    let statusPending=false,lastStatus=0,revision=0
+    let statusPending=false,lastStatus=0,revision=0,draftVersion=0
     function snapshot(){
       const summaries=['US','China'].map(key=>{
         const courses=courseViews(data,key)
@@ -1747,7 +1747,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       web.disabled=toggle.disabled=slider.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
       model.disabled=busy
       for(const prompt of prompts) prompt.disabled=busy || reading || remaining===0
-      keywords.readOnly=field.readOnly=busy
+      keywords.readOnly=busy
       counter.textContent=unlimited?'不限次数':remaining===null?'':remaining?'剩余 '+remaining+'/5':'今日已用完'
     }
     function bubble(text,kind){
@@ -1761,7 +1761,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if(!current()||busy) return
       if(!question && (statusPending || Date.now()-lastStatus<60000)) return
       if(question) revision++
-      const version=revision
+      const version=revision,submittedDraft=draftVersion
       const rows=question?studyRows():[]
       const online=web.getAttribute("aria-pressed")==="true"
       const local=!online&&!file&&question&&studyLocalAnswer(question,rows)
@@ -1782,7 +1782,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         reply=bubble(online?'正在联网搜索':effort()!=='off'?'正在思考':'正在分析','reply')
         reply.dataset.pending=''
         for(let i=0;i<3;i++) reply.append(document.createElement('i'))
-        if(!shortcut) field.value=''
+        if(!shortcut){
+          field.value=''
+          if(!window.__gpawayIsMobile?.()) field.focus({preventScroll:true})
+        }
         log.scrollTop=log.scrollHeight
         waitingScroll=log.scrollTop
         const dy=top-form.getBoundingClientRect().top
@@ -1888,9 +1891,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         if(reply){
           delete reply.dataset.pending
           if(!success){
-            if(!shortcut||!field.value) field.value=question
-            mine.remove()
-            field.oninput()
+            if(!field.value&&submittedDraft===draftVersion){
+              field.value=question
+              mine.remove()
+              field.oninput()
+            }
           }
           if(success && !host.hidden && Math.abs(log.scrollTop-waitingScroll)<8) {
             log.scrollTo({top:Math.max(0,mine.offsetTop-12),behavior:reducedMotion.matches?'instant':'smooth'})
@@ -1902,6 +1907,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
     }
     field.oninput=()=>{
+      draftVersion++
       field.style.height='auto'
       field.style.height=Math.min(140,field.scrollHeight)+'px'
       sync()
