@@ -2062,6 +2062,47 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       ${creditNote ? `<span class="course-credit-note">${creditNote}</span>` : ''}</span>${gradeLine}${note ? '<span class="course-meta">' + escape(note) + '</span>' : ''}</span>`
   }
 
+  // Mobile-only course row summary (hidden on desktop by CSS): code, English
+  // name, Chinese name, grade, status badge and credits, matching the
+  // academic-planning space layout. Desktop markup below is unchanged.
+  function mobileCourseRow(course, label, badgeClass, note) {
+    const { name, code } = courseIdentity(course, course)
+    const catalog = catalogByCode.get(courseKey(code)) || []
+    const cleanEnglish = value => String(value || '')
+      .replace(/\([^)]*\)/g, '')
+      .replace(/\s+/g, ' ')
+      .replace(/\s*&\s*/g, ' and ')
+      .replace(/\b(I{1,3}|IV|V)\s+\1$/, '$1')
+      .trim()
+    let english = cleanEnglish(catalog[2])
+    let chinese = catalog[0] || majorCourseByCode.get(courseKey(code)) || ''
+    if (!english && !/[㐀-鿿]/.test(name)) english = cleanEnglish(name)
+    if (!chinese && /[㐀-鿿]/.test(name)) chinese = name
+    const heading = code || name
+    if (english === heading || english === chinese) english = ''
+    if (chinese === heading) chinese = ''
+    let grade = ''
+    const rules = parseRules(data[course.system].rules)
+    if (course.gradeParts?.length) {
+      grade = course.gradeParts.map(part => part.letter ||
+        (part.score !== '' && part.score != null ? scoreConversion(part.score, course.system, rules).grade : ''))
+        .filter(Boolean).join('、')
+    } else if (course.letterGrade || course.grade || course.score) {
+      const raw = course.grade || ''
+      grade = course.letterGrade ?? (/^\d+(?:\.\d+)?$/.test(raw)
+        ? scoreConversion(recordedScore(course), course.system, rules).grade : raw)
+    }
+    const detail = [note, courseCreditNote(course)].filter(Boolean).join(' · ')
+    return `<span class="course-mobile" aria-hidden="true"><span class="course-mobile-main">` +
+      `<span class="course-mobile-code">${escape(heading)}</span>` +
+      (english ? `<span class="course-mobile-english">${escape(english)}</span>` : '') +
+      (chinese ? `<span class="course-mobile-chinese">${escape(chinese)}</span>` : '') +
+      (detail ? `<span class="course-mobile-note">${escape(detail)}</span>` : '') +
+      `</span><span class="course-mobile-grade">${escape(grade || '—')}</span>` +
+      `<span class="badge course-mobile-badge${badgeClass}">${escape(label)}</span>` +
+      `<span class="course-mobile-credits">${Number.isFinite(course.credits) ? escape(course.credits) : '—'}</span></span>`
+  }
+
   function retakeOptions(course) {
     if (!course || (!/^(W|NP)$/i.test(course.grade || '') && !Core.courseResult(course, parseRules(data[course.system].rules), course).needsRetake)) return []
     const from = course.system === 'China' ? course.retakeTerm : registrationTerm
@@ -2135,12 +2176,13 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       ? '<button type="button" class="badge retake-action" data-retake="' + escape(course.id) + '">重修</button>' : ''
     const label = Core.courseResult(course,parseRules(data[course.system].rules),course).needsRetake ? '重修' : course.statusText
     const status = `<span class="badge${badge}">${label}</span>`
+    const mobile = mobileCourseRow(course, label, badge, note)
     const attributes = `data-course="${escape(course.id)}" data-curriculum="${course.system}"`
     if (readOnly) {
-      return `<div class="course-button planned-course" ${attributes}>${content}<span class="course-actions">${status}</span></div>`
+      return `<div class="course-button course-row planned-course" ${attributes}>${mobile}${content}<span class="course-actions">${status}</span></div>`
     }
     if (course.system === 'US') {
-      return `<div class="course-button registered-course" ${attributes}>${content}
+      return `<div class="course-button course-row registered-course" ${attributes}>${mobile}${content}
         <div class="course-actions">
           <button class="edit-label" data-course="${escape(course.id)}" data-curriculum="US">编辑</button>
           ${retry || status}
@@ -2151,11 +2193,55 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (retry || attempt) {
       const cancel = course.retakeTerm && latest?.term === attempt && !Retakes.graded(latest)
         ? '<button type="button" class="remove-label" data-cancel-retry="' + escape(course.id) + '">取消重修</button>' : ''
-      return '<div class="course-button">' + content + '<div class="course-actions">' + (retry || status) +
+      return '<div class="course-button course-row">' + mobile + content + '<div class="course-actions">' + (retry || status) +
         '<button class="edit-label" ' + attributes + ' data-attempt="' + escape(attempt) + '">编辑</button>' + cancel + '</div></div>'
     }
-    return `<button class="course-button" ${attributes}>${content}<span class="course-actions"><span class="edit-label">编辑</span>${status}</span></button>`
+    return `<button class="course-button course-row" ${attributes}>${mobile}${content}<span class="course-actions"><span class="edit-label">编辑</span>${status}</span></button>`
   }
+
+  // Mobile only: tapping a course row opens an action popup (edit / retake /
+  // delete) instead of showing those buttons inline. Each option reuses the
+  // row's original button, so desktop behaviour and flows are unchanged.
+  let pendingCourseActions = []
+  function openCourseActions(row) {
+    const edit = row.matches('button[data-course]') ? row : row.querySelector('button.edit-label[data-course]')
+    const options = []
+    if (edit) options.push({ label: '编辑课程', target: edit })
+    const retry = row.querySelector('button[data-retake]')
+    if (retry) options.push({ label: '安排重修', target: retry })
+    const cancelRetry = row.querySelector('button[data-cancel-retry]')
+    if (cancelRetry) options.push({ label: '取消重修', target: cancelRetry, danger: true })
+    const remove = row.querySelector('button[data-unregister]')
+    if (remove) options.push({ label: '删除课程', target: remove, danger: true })
+    if (!options.length) return false
+    pendingCourseActions = options
+    $('course-action-title').textContent = row.querySelector('.course-mobile-code')?.textContent || '课程操作'
+    $('course-action-meta').textContent = [
+      row.querySelector('.course-mobile-english')?.textContent,
+      row.querySelector('.course-mobile-chinese')?.textContent
+    ].filter(Boolean).join(' · ')
+    $('course-action-list').innerHTML = options.map((option, index) =>
+      `<button type="button" class="course-action-option${option.danger ? ' danger' : ''}" data-course-action="${index}">${option.label}</button>`).join('')
+    openDialog($('course-action-dialog'))
+    return true
+  }
+  document.addEventListener('click', async event => {
+    const option = event.target.closest('[data-course-action]')
+    if (option) {
+      const target = pendingCourseActions[Number(option.dataset.courseAction)]?.target
+      pendingCourseActions = []
+      await closeDialog($('course-action-dialog'))
+      target?.click()
+      return
+    }
+    if (!event.isTrusted || !phoneLayout.matches) return
+    const row = event.target.closest('.course-row')
+    if (!row || row.classList.contains('planned-course')) return
+    if (openCourseActions(row)) {
+      event.preventDefault()
+      event.stopPropagation()
+    }
+  }, true)
 
   function group(key, title, credits, contents) {
     return `<details class="card group" data-group="${key}">

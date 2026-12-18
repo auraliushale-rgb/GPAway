@@ -1066,6 +1066,25 @@ button:disabled { opacity: 0.50; cursor: not-allowed; }
 }
 .course-actions > .badge { order: -1; margin-inline-end: 4px; }
 
+/* Mobile course-row layout and its action popup; the row summary is only
+   shown inside the max-width: 760px block below, so desktop is unchanged. */
+.course-mobile { display: none; }
+.course-action-list { display: grid; gap: 10px; }
+.course-action-option {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--separator-strong);
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink-strong);
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+.course-action-option:hover { background: rgba(255, 255, 255, 0.92); }
+.course-action-option.danger { color: #B3261E; }
+
 /* Consistent-width non-clickable status badge (soft Apple semantic glass tints) */
 .badge {
   display: inline-flex;
@@ -4337,6 +4356,103 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     border-radius: 12px;
     font-size: 12.5px;
     box-sizing: border-box;
+  }
+
+  /* Course rows like the academic-planning space: code / English / Chinese
+     on the left, grade, status pill and credits on the right. Edit, retake
+     and delete move into the tap popup, so inline actions are hidden here.
+     Existing transitions and dialog animations are untouched. */
+  .registration-panel .registration-list,
+  #course-list[data-system="China"] .group-body {
+    padding: 0;
+  }
+  .course-button.course-row,
+  .course-button.course-row.registered-course,
+  .registration-list .course-button.course-row,
+  #course-list[data-system="China"] .course-button.course-row,
+  .term .course-button.course-row:nth-of-type(even) {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--separator);
+    border-radius: 0;
+    background: rgb(255 255 255 / 88%);
+    cursor: pointer;
+  }
+  .course-button.course-row.planned-course { cursor: default; }
+  .registration-panel .registration-list .course-button.course-row:first-child,
+  #course-list[data-system="China"] .course-button.course-row:first-child {
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+  .registration-panel .registration-list .course-button.course-row:last-child,
+  #course-list[data-system="China"] .course-button.course-row:last-child {
+    border-bottom-color: transparent;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+  }
+  .course-button.course-row > :not(.course-mobile) { display: none !important; }
+  .course-mobile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    column-gap: clamp(8px, 3vw, 16px);
+    padding: 16px 18px;
+  }
+  .course-mobile-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .course-mobile-code {
+    font-size: clamp(18px, 5.2vw, 21px);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--ink-strong);
+    overflow-wrap: anywhere;
+  }
+  .course-mobile-english {
+    margin-top: 3px;
+    font-size: 16px;
+    line-height: 1.35;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .course-mobile-chinese {
+    margin-top: 2px;
+    font-size: 15px;
+    line-height: 1.35;
+    color: var(--ink-secondary);
+    overflow-wrap: anywhere;
+  }
+  .course-mobile-note {
+    margin-top: 3px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--ink-secondary);
+  }
+  .course-mobile-grade,
+  .course-mobile-credits {
+    min-width: 24px;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--ink-strong);
+    font-variant-numeric: tabular-nums;
+  }
+  .course-button.course-row .course-mobile-badge {
+    min-width: clamp(64px, 19vw, 80px);
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--radius-capsule);
+    font-size: 15px;
+  }
+  .course-button.course-row .course-mobile-badge.complete {
+    border-color: transparent;
+    background: #EDF1EC;
+    color: #3E5C4B;
+  }
+  .course-button.course-row .course-mobile-badge.complete::before {
+    background: #3E5C4B;
   }
 
   .doc-download-pill {
