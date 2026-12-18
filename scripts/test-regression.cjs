@@ -575,3 +575,11 @@ test('Study chat uses both systems and bounded conversation history',()=>{
    assert.equal(conversation({...body,...change}),null)
  }
 })
+
+test('Study model selector allows Flash modes and blocks Pro and unknown models',()=>{
+ const {modelOptions}=require('../api/_lib/analysis')
+ assert.equal(modelOptions().thinking.type,'disabled')
+ assert.equal(modelOptions('flash-thinking').thinking.type,'enabled')
+ assert.equal(modelOptions('flash-thinking').model,'deepseek-flash')
+ for(const id of ['pro','deepseek-v4-pro',null,'other',{}]) assert.equal(modelOptions(id),null)
+})

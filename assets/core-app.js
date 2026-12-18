@@ -1520,14 +1520,21 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       host.firstElementChild.refresh()
       return
     }
-    host.innerHTML=`<div class="card study-chat">
+    host.innerHTML=`<div class="study-chat">
       <header><h1 id="study-title">智能学业分析</h1><small></small></header>
       <div class="study-log" role="log" aria-label="学业对话">
-        <div class="study-intro"><strong>想了解哪方面的学业情况？</strong>
-        <button type="button">分析我的学分进度</button><button type="button">下一步该优先关注什么？</button></div>
+        <div class="study-intro"><strong>今天想了解什么？</strong>
+        <button type="button">分析学分进度</button><button type="button">解读当前绩点</button><button type="button">规划下一步</button></div>
       </div>
       <form><div class="study-compose"><textarea rows="2" maxlength="500" aria-label="学业问题" placeholder="输入你的学业问题…"></textarea>
-      <button class="button primary" aria-label="发送" disabled>↑</button></div>
+      <div class="study-tools">
+        <label class="study-model"><select aria-label="选择模型">
+          <option value="flash">DeepSeek Flash · 快速</option>
+          <option value="flash-thinking">DeepSeek Flash · 思考</option>
+          <option value="pro" disabled>🔒 DeepSeek Pro · 暂未开放</option>
+        </select><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></label>
+        <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+      </div></div>
       <details><summary>发送即同意 DeepSeek 处理对话及学业汇总</summary>
       <p></p>输入与输出可能用于模型改进，请勿填写个人身份信息。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></details></form>
     </div>`
@@ -1536,6 +1543,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const find=s=>panel.querySelector(s)
     const field=find('textarea'),log=find('.study-log'),send=find('form button'),counter=find('small')
     const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
+    const model=find('select')
     const history=[]
     let busy=false,remaining=null
     function snapshot(){
@@ -1552,6 +1560,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     function sync(){
       send.disabled=busy||remaining===0||!field.value.trim()
+      model.disabled=busy
       field.readOnly=busy
       counter.textContent=remaining===null?'':remaining?'今日剩余 '+remaining+' / 5':'今日已用完 · 零点恢复'
     }
@@ -1571,8 +1580,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       let reply,mine,success=false
       if(question){
         find('.study-intro').hidden=true
+        field.style.height='auto'
         mine=bubble(question,'mine')
-        reply=bubble('正在分析…','reply')
+        reply=bubble(model.value==='flash-thinking'?'正在思考…':'正在分析…','reply')
         field.value=''
       }
       try {
@@ -1582,7 +1592,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const response=await fetch('/api/account-status?action=analysis',{
           method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
-          body:question?JSON.stringify({consent:true,summaries,question,history:history.slice(-2)}):undefined
+          body:question?JSON.stringify({consent:true,model:model.value,summaries,question,history:history.slice(-2)}):undefined
         })
         const result=await response.json()
         if(!current()) return
@@ -1610,7 +1620,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         sync()
       }
     }
-    field.oninput=sync
+    field.oninput=()=>{
+      field.style.height='auto'
+      field.style.height=Math.min(140,field.scrollHeight)+'px'
+      sync()
+    }
     field.onkeydown=e=>{
       if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
         e.preventDefault()
@@ -1618,7 +1632,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
     }
     find('form').onsubmit=e=>{e.preventDefault();if(!send.disabled) request(field.value.trim())}
-    for(const b of panel.querySelectorAll('.study-intro button')) b.onclick=()=>{if(!busy){field.value=b.textContent;sync();field.focus()}}
+    for(const b of panel.querySelectorAll('.study-intro button')) b.onclick=()=>{if(!busy){field.value=b.textContent;field.oninput();field.focus()}}
     panel.refresh=()=>request('')
     panel.refresh()
   }
