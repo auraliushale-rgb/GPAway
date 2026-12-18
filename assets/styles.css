@@ -5479,6 +5479,34 @@ button.email-resend[data-login-spinner]::after {
   .study-chat .study-quota {display:none}
   #analysis-page .study-tools button[type=submit] {width:34px;height:34px;min-width:34px;min-height:34px;flex:none}
   .study-chat .study-notice {margin-top:8px;font-size:11px;line-height:1.5}
+  /* DeepSeek-style mobile chat: plain assistant text, light user bubble,
+     pill chips in the composer toolbar. */
+  .study-chat .study-log {padding-inline:2px}
+  .study-chat .study-mine {
+    background:#e9effd;border-radius:20px;padding:10px 15px;
+    margin:18px 0 14px auto;max-width:82%;font-size:16px;line-height:1.6;
+  }
+  .study-chat .study-reply {
+    background:transparent;border:0;border-radius:0;box-shadow:none;
+    padding:2px;margin:0 0 22px;max-width:100%;font-size:16px;line-height:1.75;
+  }
+  .study-compose {border-radius:28px;padding:14px 14px 10px;box-shadow:0 4px 20px #1721340d}
+  #analysis-page .study-tools {gap:8px}
+  .study-tools .study-model {order:1;flex:none}
+  .study-tools .study-model > button {
+    border:1px solid #e2e6ee;border-radius:999px;padding:7px 12px;font-size:13px;background:#fff;
+  }
+  .study-tools .study-web {
+    order:2;flex:none;display:flex;align-items:center;gap:5px;
+    border:1px solid #e2e6ee;border-radius:999px;padding:7px 12px;font-size:13px;background:#fff;color:inherit;
+  }
+  .study-tools .study-web span {display:inline}
+  .study-tools .study-web[aria-pressed=true] {background:#e8f0fe;border-color:#c9dbfb;color:#2f6fe4}
+  .study-tools .study-add {
+    order:3;margin-left:auto;width:34px;height:34px;border:1.5px solid #3c4350;
+    border-radius:50%;font-size:20px;line-height:1;
+  }
+  #analysis-page .study-tools button[type=submit] {order:4}
 }
 
 .study-chat .study-mine {width:fit-content;max-width:85%;box-sizing:border-box;background:#e6e9ee;color:var(--ink-strong);border-radius:20px;padding:9px 16px;margin:20px 4px 18px auto}
