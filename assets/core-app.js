@@ -2092,12 +2092,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       grade = course.letterGrade ?? (/^\d+(?:\.\d+)?$/.test(raw)
         ? scoreConversion(recordedScore(course), course.system, rules).grade : raw)
     }
-    const detail = [note, courseCreditNote(course)].filter(Boolean).join(' · ')
     return `<span class="course-mobile" aria-hidden="true"><span class="course-mobile-main">` +
       `<span class="course-mobile-code">${escape(heading)}</span>` +
       (english ? `<span class="course-mobile-english">${escape(english)}</span>` : '') +
       (chinese ? `<span class="course-mobile-chinese">${escape(chinese)}</span>` : '') +
-      (detail ? `<span class="course-mobile-note">${escape(detail)}</span>` : '') +
       `</span><span class="course-mobile-grade">${escape(grade || '—')}</span>` +
       `<span class="badge course-mobile-badge${badgeClass}">${escape(label)}</span>` +
       `<span class="course-mobile-credits">${Number.isFinite(course.credits) ? escape(course.credits) : '—'}</span></span>`

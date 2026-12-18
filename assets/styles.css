@@ -4390,17 +4390,20 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     border-radius: 0 0 var(--radius-md) var(--radius-md);
   }
   .course-button.course-row > :not(.course-mobile) { display: none !important; }
-  .course-mobile {
+  .course-button.course-row > .course-mobile {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto auto;
     align-items: center;
     column-gap: clamp(8px, 3vw, 16px);
     padding: 16px 18px;
+    text-align: left;
   }
   .course-mobile-main {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     min-width: 0;
+    text-align: left;
   }
   .course-mobile-code {
     font-size: clamp(18px, 5.2vw, 21px);
@@ -4422,12 +4425,6 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     line-height: 1.35;
     color: var(--ink-secondary);
     overflow-wrap: anywhere;
-  }
-  .course-mobile-note {
-    margin-top: 3px;
-    font-size: 12.5px;
-    line-height: 1.4;
-    color: var(--ink-secondary);
   }
   .course-mobile-grade,
   .course-mobile-credits {
