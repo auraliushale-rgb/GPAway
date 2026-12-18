@@ -2096,9 +2096,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       `<span class="course-mobile-code">${escape(heading)}</span>` +
       (english ? `<span class="course-mobile-english">${escape(english)}</span>` : '') +
       (chinese ? `<span class="course-mobile-chinese">${escape(chinese)}</span>` : '') +
-      `</span><span class="course-mobile-grade">${escape(grade || '—')}</span>` +
+      `</span>` + (grade ? `<span class="course-mobile-grade">${escape(grade)}</span>` : '') +
       `<span class="badge course-mobile-badge${badgeClass}">${escape(label)}</span>` +
-      `<span class="course-mobile-credits">${Number.isFinite(course.credits) ? escape(course.credits) : '—'}</span></span>`
+      `<span class="course-mobile-credits">${Number.isFinite(course.credits) ? escape(course.credits) : ''}</span></span>`
   }
 
   function retakeOptions(course) {
