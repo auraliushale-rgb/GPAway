@@ -1,6 +1,7 @@
 const esbuild = require('esbuild')
 require('./sync-legal-static.cjs')
 require('./build-catalog.cjs')
+require('./build-study.cjs')
 require('./build-plugin.cjs')
 esbuild.buildSync({
   entryPoints: ['assets/cloud-account-entry.js'], bundle: true, minify: true,

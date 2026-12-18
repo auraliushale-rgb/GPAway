@@ -14,3 +14,5 @@ Thumbs.db
 /assets/course-data.json
 /assets/GPAway-course-sync-plugin.zip
 /api/_lib/legal-sanitizer.cjs
+
+/api/_lib/study-public.json

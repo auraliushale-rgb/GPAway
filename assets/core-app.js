@@ -1423,7 +1423,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       $('course-navigation').querySelector('[aria-current="page"]')?.removeAttribute('aria-current')
     }
     window.scrollTo(0, 0)
-    enter($(next + '-page'))
+    if (next !== 'analysis') enter($(next + '-page'))
+    else if (!reducedMotion.matches) $('analysis-page').animate([{opacity:.75},{opacity:1}],{duration:160,easing:'ease-out'})
   }
 
   // Include completed registrations in GPA only. Degree progress stays plan-based.
@@ -1509,6 +1510,32 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     </section>`
   }
 
+  function studyLocalAnswer(question,rows) {
+    const q=question.replace(/[\s，。？！?!]/g,'')
+    if(/^(你好|您好|嗨|你是谁|你能做什么|介绍一下你自己|hi|hello)$/i.test(q))
+      return '你好，我是 GPAway 学业助手。可以帮你查课程、看学分进度，也可以一起规划下学期的选课。'
+    if(!/^(?:请问|帮我查一下|列出)?(?:我|现在|目前|本学期|这学期|的|正在|在|修读|修|上|选了|选修|有|哪些|什么|了|着|都|课程|科目|课|是|哪几门|美方|中方)+$/.test(q) ||
+       !/(?:课程|科目|课)$/.test(q) || !/(在修|在上|现在|目前|学期|正在|我的)/.test(q)) return ''
+    const groups=['美方','中方'].filter(k=>!/[美中]方/.test(q)||q.includes(k)).map(k=>{
+      const list=rows.filter(c=>c.side===k&&c.status===1)
+      return list.length ? k+'在修课程（'+list.length+' 门）\n'+list.map(c=>
+        [c.name,c.code,c.credits!=null?c.credits+' 学分':''].filter(Boolean).join(' · ')).join('\n') : ''
+    })
+    return groups.filter(Boolean).join('\n\n') || '暂时没有标记为在修的课程。可以在「注册课程」或中方「课程记录」里核对修读状态。'
+  }
+
+  function studyRows() {
+    const rows=[]
+    function add(side,c){
+      if(!c || ![1,2,3].includes(c.status)) return
+      rows.push({side,status:c.status,name:c.courseName||c.name,code:c.courseCode||c.code,credits:c.credits,id:c.id})
+    }
+    for(const [term,ids] of Object.entries(registrationData()))
+      for(const id of new Set(ids)) add('美方',registrationCourse(id,term))
+    for(const c of courseViews(data,'China')) add('中方',c)
+    return rows
+  }
+
   function renderStudyAnalysis() {
     const host=$('analysis-page')
     const owner=window.__gpawayActiveAccount?.keyId
@@ -1521,65 +1548,92 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return
     }
     host.innerHTML=`<div class="study-chat">
-      <header><h1 id="study-title">智能学业分析</h1><small></small></header>
+      <header><h1 id="study-title">智能学业分析</h1></header>
       <div class="study-log" role="log" aria-label="学业对话">
         <div class="study-intro"><strong>今天想了解什么？</strong>
         <button type="button">分析学分进度</button><button type="button">解读当前绩点</button><button type="button">规划下一步</button></div>
       </div>
       <form><div class="study-compose"><textarea rows="1" maxlength="500" aria-label="学业问题" placeholder="输入你的学业问题…"></textarea>
+      <div class="study-file" role="status" hidden><span></span><button type="button" aria-label="移除附件">×</button></div>
       <div class="study-tools">
+        <input type="file" hidden accept="image/jpeg,image/png,image/webp,.txt,.md,.csv">
+        <button type="button" class="study-add" aria-label="添加图片或文件" title="添加图片或文件">＋</button>
         <div class="study-model">
-          <button type="button" value="flash" aria-expanded="false" aria-controls="study-options"><span>DeepSeek Flash · 快速</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
-          <div id="study-options" role="group" aria-label="选择模型" hidden>
-            <button type="button" value="flash" aria-pressed="true">DeepSeek Flash · 快速</button>
-            <button type="button" value="flash-thinking" aria-pressed="false">DeepSeek Flash · 思考</button>
-            <button type="button" value="pro" aria-pressed="false" disabled aria-label="DeepSeek Pro 暂未开放">DeepSeek Pro<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></button>
+          <button type="button" aria-expanded="false" aria-controls="study-options"><span>DeepSeek Flash · 快速</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+          <div id="study-options" hidden>
+            <label>模型<select aria-label="模型"><option value="flash">DeepSeek Flash</option><option value="pro" disabled>Pro · 未开放</option></select></label>
+            <label>推理强度<select aria-label="推理强度"><option value="off">快速</option><option value="low">低</option><option value="high">高</option><option value="max">最高</option></select></label>
           </div>
         </div>
+        <small class="study-quota" aria-live="polite" title="每日北京时间零点重置"></small>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
-      <p class="study-notice">发送即同意 DeepSeek 处理对话和学业汇总，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
+      <p class="study-notice">使用 AI 即同意 DeepSeek 处理对话、附件、专业、课程与学业汇总，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
     </div>`
     const panel=host.firstElementChild
     panel.studyOwner=owner
     const find=s=>panel.querySelector(s)
     const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),counter=find('small')
     const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
-    const picker=find('.study-model'),model=find('.study-model > button'),menu=find('#study-options')
-    const choices=Array.from(menu.querySelectorAll('button'))
-    const proButton=find('#study-options [value="pro"]')
+    const picker=find('.study-model'),toggle=find('.study-model > button'),menu=find('#study-options')
+    const [model,effort]=menu.querySelectorAll('select')
+    const input=find('input[type=file]'),add=find('.study-add'),chip=find('.study-file')
+    let file=null,reading=false,pro=false
     function setPro(enabled){
-      proButton.disabled=!enabled
-      proButton.querySelector('svg').style.display=enabled?'none':''
-      proButton.setAttribute('aria-label',enabled?'DeepSeek Pro':'DeepSeek Pro 暂未开放')
-      if(!enabled && model.value==='pro') choices[0].click()
+      pro=enabled
+      const image=file?.type==='image'
+      model.options[1].disabled=!enabled||image
+      model.options[1].textContent=!enabled?'Pro · 未开放':image?'Pro · 不支持图片':'DeepSeek Pro'
+      if(model.options[1].disabled) model.value='flash'
+      toggle.querySelector('span').textContent=model.selectedOptions[0].textContent+' · '+effort.selectedOptions[0].textContent
     }
     function showModels(open){
       menu.hidden=!open
-      model.setAttribute('aria-expanded',String(open))
-      if(open) choices.find(b=>b.value===model.value).focus({preventScroll:true})
+      toggle.setAttribute('aria-expanded',String(open))
+      if(open) model.focus({preventScroll:true})
     }
-    picker.onmousedown=e=>{if(e.target.closest('button')) e.preventDefault()}
-    model.onclick=()=>showModels(menu.hidden)
-    choices.forEach(b=>b.onclick=()=>{
-      model.value=b.value
-      model.querySelector('span').textContent=b.textContent
-      choices.forEach(item=>item.setAttribute('aria-pressed',String(item===b)))
-      showModels(false)
-      model.focus({preventScroll:true})
-    })
-    picker.onfocusout=e=>{
-      if(!picker.contains(e.relatedTarget)) showModels(false)
+    toggle.onclick=()=>showModels(menu.hidden)
+    model.onchange=effort.onchange=()=>setPro(pro)
+    picker.onfocusout=e=>{if(!picker.contains(e.relatedTarget)) showModels(false)}
+    picker.onkeydown=e=>{if(e.key==='Escape'){showModels(false);toggle.focus({preventScroll:true})}}
+    function clearFile(){
+      file=null
+      chip.hidden=true
+      input.value=''
+      setPro(pro)
+      sync()
     }
-    picker.onkeydown=e=>{
-      if(e.key==='Escape'){showModels(false);model.focus();e.preventDefault()}
-      if(['ArrowDown','ArrowUp'].includes(e.key)){
-        e.preventDefault()
-        if(menu.hidden) return showModels(true)
-        const available=choices.filter(b=>!b.disabled)
-        const index=available.indexOf(document.activeElement)
-        available[(index+(e.key==='ArrowDown'?1:-1)+available.length)%available.length].focus()
-      }
+    chip.querySelector('button').onclick=clearFile
+    add.onclick=()=>input.click()
+    input.onchange=async()=>{
+      const f=input.files[0]
+      if(!f||busy) return
+      reading=true
+      clearFile()
+      let note=f.name
+      try{
+        if(['image/png','image/jpeg','image/webp'].includes(f.type)){
+          if(f.size>2097152) throw Error('请选择 2 MB 以内的图片')
+          const data=await new Promise((resolve,reject)=>{
+            const reader=new FileReader()
+            reader.onload=()=>resolve(reader.result)
+            reader.onerror=()=>reject(Error('无法读取图片'))
+            reader.readAsDataURL(f)
+          })
+          file={type:'image',data}
+          if(model.value==='pro') note+=' · 已切换到 Flash'
+        }else{
+          if(!/\.(txt|md|csv)$/i.test(f.name)||f.size>48000) throw Error('支持 JPG、PNG、WebP 或 12000 字以内的 TXT、MD、CSV')
+          const data=await f.text()
+          if(!data.trim()||data.length>12000||data.includes('\0')) throw Error('请选择 1 至 12000 字的文本文件')
+          file={type:'text',data}
+        }
+      }catch(e){note=e.message}
+      reading=false
+      chip.hidden=false
+      chip.querySelector('span').textContent=note
+      setPro(pro)
+      sync()
     }
     const prompts=panel.querySelectorAll('.study-intro button')
     const history=[]
@@ -1596,23 +1650,28 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return summaries
     }
     function sync(){
-      send.disabled=busy||remaining===0||!field.value.trim()
+      send.disabled=busy||reading||(!file&&!field.value.trim())||(remaining===0&&(!!file||!studyLocalAnswer(field.value,[])))
+      toggle.disabled=effort.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
       model.disabled=busy
-      for(const prompt of prompts) prompt.disabled=busy || remaining===0
+      for(const prompt of prompts) prompt.disabled=busy || reading || remaining===0
       field.readOnly=busy
-      counter.textContent=unlimited?'不限次数':remaining===null?'':remaining?'今日剩余 '+remaining+' / 5':'今日已用完 · 零点恢复'
+      counter.textContent=unlimited?'不限次数':remaining===null?'':remaining?'剩余 '+remaining+'/5':'今日已用完'
     }
     function bubble(text,kind){
       const el=document.createElement('div')
       el.className='study-'+kind
       el.textContent=text
       log.append(el)
-      log.scrollTop=log.scrollHeight
       return el
     }
     async function request(question,shortcut=false){
-      if(!current()||busy||question&&remaining===0) return
-      const summaries=snapshot()
+      if(!current()||busy) return
+      const rows=question?studyRows():[]
+      const local=!file&&question&&studyLocalAnswer(question,rows)
+      if(question&&!local&&remaining===0) return
+      const academic={major:data.major,term:Core.currentTermKey(data),
+        courses:rows.map(c=>[c.side,c.status,c.code||c.id])}
+      const summaries=question&&!local?snapshot():[]
       busy=true
       sync()
       let reply,mine,success=false,waitingScroll=0
@@ -1621,8 +1680,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const top=form.getBoundingClientRect().top
         find('.study-intro').hidden=true
         if(!shortcut) field.style.height='auto'
-        mine=bubble(question,'mine')
-        reply=bubble(model.value==='flash-thinking'?'正在思考':'正在分析','reply')
+        mine=bubble((file?(file.type==='image'?'已附图片':'已附文本文件')+'\n':'')+question,'mine')
+        reply=bubble(effort.value!=='off'?'正在思考':'正在分析','reply')
         reply.dataset.pending=''
         for(let i=0;i<3;i++) reply.append(document.createElement('i'))
         if(!shortcut) field.value=''
@@ -1635,13 +1694,20 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         }
       }
       try {
+        if(local){
+          success=true
+          const p=document.createElement('p')
+          p.textContent=local
+          reply.replaceChildren(p)
+          return
+        }
         const token=await window.__gpawayGetAccessToken?.()
         if(!current()) return
         if(!token) throw Error()
         const response=await fetch('/api/account-status?action=analysis',{
           method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
-          body:question?JSON.stringify({consent:true,model:model.value,summaries,question,history:history.slice(-2)}):undefined
+          body:question?JSON.stringify({consent:true,model:model.value,effort:effort.value,file,summaries,academic,question,history:history.slice(-2)}):undefined
         })
         const result=await response.json()
         if(!current()) return
@@ -1661,6 +1727,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             paragraph.style.animationDelay=Math.min(6,index)*90+'ms'
             reply.append(paragraph)
           })
+          if(file) clearFile()
           history.push({question,answer:result.answer.slice(0,1200)})
         }
       } catch {
@@ -1673,7 +1740,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             mine.remove()
             field.oninput()
           }
-          if(log.scrollTop>=waitingScroll-8) log.scrollTop=Math.max(0,reply.offsetTop-16)
+          if(success && !host.hidden && Math.abs(log.scrollTop-waitingScroll)<8) {
+            log.scrollTo({top:Math.max(0,mine.offsetTop-12),behavior:reducedMotion.matches?'instant':'smooth'})
+          }
         }
         busy=false
         sync()
@@ -1687,10 +1756,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     field.onkeydown=e=>{
       if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
         e.preventDefault()
-        if(!send.disabled) request(field.value.trim())
+        if(!send.disabled) request(field.value.trim()||"请分析附件中的学业信息")
       }
     }
-    find('form').onsubmit=e=>{e.preventDefault();if(!send.disabled) request(field.value.trim())}
+    find('form').onsubmit=e=>{e.preventDefault();if(!send.disabled) request(field.value.trim()||"请分析附件中的学业信息")}
     for(const b of prompts) b.onclick=()=>request(b.textContent,true)
     panel.refresh=()=>request('')
     panel.refresh()
@@ -2200,7 +2269,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if (interactive) {
         enter(kean ? $('kean-requirements') : $('minor-requirements'), 0)
         back.focus({ preventScroll: true })
-        heading.scrollIntoView({ block: 'start' })
+        window.scrollTo({top:0,behavior:'instant'})
       }
       back.onclick = () => {
         selectedMinor = ''
