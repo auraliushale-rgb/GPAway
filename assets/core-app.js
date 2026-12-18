@@ -1566,17 +1566,23 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     reply.append(group)
   }
 
+  const studyCatalog=new Map(minorCatalog.map(c=>[courseKey(c.code),[c.title,c.credits,c.en]]))
   function studyCourseLine(line,rows){
-    const match=line.match(/\b([A-Z]{2,6})[\s*-]*(\d{4}[A-Z]?)\b/i)
+    const match=line.match(/\b([A-Z]{2,6})[\s*-]*(\d{3,4}[A-Z]?)\b/i)
     if(!match) return null
-    const code=match[1].toUpperCase()+' '+match[2].toUpperCase()
-    const own=rows.find(c=>String(c.code).replace(/[\s*-]/g,'').toUpperCase()===code.replace(' ',''))
-    const entry=courseCatalog[code]||minorCatalog[code]
-    if(!own&&!entry) return null
-    const rest=line.replace(match[0],'').replace(/^\s*\d+[.、)]/,'').replace(/\d+(?:\.\d+)?\s*学分/g,'')
-      .replace(own?.name||entry?.[0]||'','').replace(/[\s·：:，,。()（）\-*【】[\]]/g,'')
-    if(rest) return null
-    return own||{code,name:entry[0],credits:entry[1]}
+    const key=courseKey(match[1]+match[2])
+    const code=key.replace(/^([A-Z]+)(\d)/,'$1 $2')
+    const own=rows.find(c=>courseKey(c.code)===key)
+    const entry=catalogByCode.get(key)
+    const guide=studyCatalog.get(key)
+    const minor=minorCourseByCode.get(key)
+    const names=[own?.name,entry?.[0],guide?.[0],minor?.[0],majorCourseByCode.get(key),entry?.[2],guide?.[2]].filter(Boolean)
+    if(!names.length&&!guide) return null
+    const clean=s=>s.replace(/[\s·：:，,。.;；()（）\-*【】「」\x60[\]]/g,'').toUpperCase()
+    const rest=clean(line.replace(match[0],'').replace(/^\s*\d+[.、)]/,'').replace(/\d+(?:\.\d+)?\s*学分/g,''))
+    if(rest&&!names.some(name=>clean(name)===rest)) return null
+    const credits=own?.credits??entry?.[1]??guide?.[1]??minor?.[1]
+    return {code,name:names[0]||'课程名称待核实',credits:Number.isFinite(credits)?credits:null}
   }
 
   function studyRows() {
@@ -1598,7 +1604,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const host=$('analysis-page')
     const owner=window.__gpawayActiveAccount?.keyId
     if(!owner?.startsWith('cloud-')) {
-      host.textContent='请先登录后使用智能学业分析'
+      host.textContent='请先登录后使用GPAway AI'
       return
     }
     if(host.firstElementChild?.studyOwner===owner) {
@@ -1606,7 +1612,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return
     }
     host.innerHTML=`<div class="study-chat">
-      <header><h1 id="study-title">智能学业分析</h1></header>
+      <header><h1 id="study-title">GPAway AI</h1></header>
       <div class="study-log" role="log" aria-label="学业对话">
         <div class="study-intro"><strong>今天想了解什么？</strong>
         <button type="button">分析学分进度</button><button type="button">解读当前绩点</button><button type="button">规划下一步</button></div>
@@ -1901,8 +1907,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           reply.replaceChildren()
           let cards=[]
           result.answer.trim().split(/\n+/).forEach((line,index)=>{
-            const course=studyCourseLine(line,rows)
-            if(course){cards.push(course);return}
+            if(!line.trim()) return
+            const single=studyCourseLine(line,rows)
+            if(single){cards.push(single);return}
+            const courses=line.split(/[、，,;；]/).filter(s=>s.trim()).map(s=>studyCourseLine(s,rows))
+            if(courses.length&&courses.every(Boolean)){cards.push(...courses);return}
             studyCardGroup(reply,'',cards)
             cards=[]
             const paragraph=document.createElement('p')

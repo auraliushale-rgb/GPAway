@@ -648,7 +648,14 @@ test('Study sources keep private grades and user text out of search queries',asy
 })
 
 test('Chat renders known course rows without swallowing advice or exposing PDF labels',()=>{
- const parse=loadFunction('assets/core-app.js','studyCourseLine',{courseCatalog:{'ACCT 2400J':['会计学概论',3]},minorCatalog:{}})
+ const courseKey=s=>String(s).toUpperCase().replace(/\s/g,'')
+ const guide=require('../assets/course-data.json')
+ const studyCatalog=new Map(guide.map(({id,w,u})=>[courseKey(id),[(w||u).cn||(w||u).en,parseFloat((w||u).credit)]]))
+ const parse=loadFunction('assets/core-app.js','studyCourseLine',{courseKey,studyCatalog,catalogByCode:new Map([['ACCT2400J',['会计学概论',3]]]),minorCourseByCode:new Map(),majorCourseByCode:new Map()})
+ for(const row of guide) assert.ok(parse(row.id,[])?.name,row.id)
+ for(const code of ['1020','1021','3020','3021','3300']) assert.equal(parse('ECON '+code,[]).credits,3)
+ assert.equal(parse('5. **ECON-3300**（3 学分）',[]).name,'货币银行学')
+ assert.equal(parse('ECON 3300 需要先修 ECON 1020',[]),null)
  assert.equal(parse('ACCT 2400J',[]).name,'会计学概论')
  assert.equal(parse('建议先修 ACCT 2400J',[]),null)
  assert.equal(parse('PE 2005',[{code:'PE 2005',name:'太极拳'}]).name,'太极拳')
@@ -739,4 +746,11 @@ test('Only isolated provider input blocks trigger suspension, never ordinary ref
  assert.match(mail.variables.ai_reason,/复核/)
  assert.ok(mail.variables.suspended_at)
  assert.equal(mail.to,'test@example.invalid')
+})
+
+test('Web references prefer the requested university and respect Japan intent',()=>{
+ const {rankSources}=require('../api/_lib/study-search')
+ const list=[{url:'https://example.jp/a',title:'香港大学'},{url:'https://example.org/ja/home',title:'香港大学の入試'},{url:'https://example.org/a',title:'香港大学申请'},{url:'https://www.hku.hk/',title:'HKU'},{url:'https://www.hku.hk/#x',title:'HKU'}]
+ assert.deepEqual(rankSources(list,{问题:'港大硕士申请'},'香港大学 硕士').map(r=>r.title),['HKU','香港大学申请'])
+ assert.ok(rankSources(list,{问题:'日本大学'},'日本').some(r=>r.url.includes('.jp/')))
 })

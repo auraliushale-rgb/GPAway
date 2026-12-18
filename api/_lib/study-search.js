@@ -2,7 +2,7 @@
 const pages=require('./study-pages.json')
 const db=require('./study-public.json')
 const programs=[...Object.values(db.majors),...db.minors,...require('../../assets/kean-minors.json')]
-const vocabulary=('香港大学 香港中文大学 香港科技大学 新加坡国立大学 南洋理工大学 伦敦大学学院 伦敦政治经济学院 牛津大学 剑桥大学 哥伦比亚大学 纽约大学 耶鲁大学 哈佛大学 斯坦福大学 麻省理工学院 GPA 雅思 托福 截止时间 入学要求 录取要求 申请要求 研究生申请 硕士 博士 学士 学院 申请材料 先修课 保持学籍 双学位 科研 留学费用 交换生 考研 GRE GMAT IELTS TOEFL SAT QS MBA CFA FRM CPA 英国 美国 香港 新加坡 留学申请 学费 奖学金 招生 申请 截止日期 申请条件 转专业 辅修 专业 绩点 学分 重修 选课 注册 退课 培养方案 学历认证 校历 学历 放假 开学 毕业 课程 先修 考试 实习 交换 留学 研究生 保研 宿舍 图书馆 教务 成绩单 语言要求 托福 雅思 转学 暑期 寒假 秋季 春季 夏季 冬季 通识 体育 免修 缓考 补考 学术诚信 学术警告 排名 校区 竞赛 社团 校车 通知 政策 计算机 金融 数学 物理 化学 人工智能').split(' ')
+const vocabulary=('日本 东京大学 京都大学 大阪大学 早稻田大学 日本留学 日语 香港大学 香港中文大学 香港科技大学 新加坡国立大学 南洋理工大学 伦敦大学学院 伦敦政治经济学院 牛津大学 剑桥大学 哥伦比亚大学 纽约大学 耶鲁大学 哈佛大学 斯坦福大学 麻省理工学院 GPA 雅思 托福 截止时间 入学要求 录取要求 申请要求 研究生申请 硕士 博士 学士 学院 申请材料 先修课 保持学籍 双学位 科研 留学费用 交换生 考研 GRE GMAT IELTS TOEFL SAT QS MBA CFA FRM CPA 英国 美国 香港 新加坡 留学申请 学费 奖学金 招生 申请 截止日期 申请条件 转专业 辅修 专业 绩点 学分 重修 选课 注册 退课 培养方案 学历认证 校历 学历 放假 开学 毕业 课程 先修 考试 实习 交换 留学 研究生 保研 宿舍 图书馆 教务 成绩单 语言要求 托福 雅思 转学 暑期 寒假 秋季 春季 夏季 冬季 通识 体育 免修 缓考 补考 学术诚信 学术警告 排名 校区 竞赛 社团 校车 通知 政策 计算机 金融 数学 物理 化学 人工智能').split(' ')
 const normalized=s=>s.toUpperCase().replace(/[\s*-]/g,'')
 function documents(ctx){
   const refs=ctx.平台资料
@@ -51,22 +51,39 @@ function searchQuery(ctx){
   const school=/美肯|美国肯恩/.test(q)?'Kean University':/温肯|温州肯恩|本校|学校|校历|教务/.test(q)?'温州肯恩大学':''
   return [school,goal,...terms.slice(0,8),...(q.match(/\b20[2-3]\d\b/g)||[]).slice(0,1)].filter(Boolean).join(' ')
 }
+function rankSources(results,ctx,query){
+  const ja=/日本|日语|日文|东京|京都|大阪|早稻田|庆应|北海道|名古屋|横滨|神户|九州|Japan|[\u3040-\u30ff]/i.test(ctx.问题+' '+query)
+  const schools=[['温州肯恩大学','wku.edu.cn'],['Kean University','kean.edu'],['香港大学','hku.hk'],['香港中文大学','cuhk.edu.hk'],['香港科技大学','hkust.edu.hk'],['新加坡国立大学','nus.edu.sg'],['南洋理工大学','ntu.edu.sg']]
+    .filter(([school])=>query.includes(school))
+  const seen=new Set()
+  const goal=admissions(ctx.问题,ctx.最近对话)
+  return results.flatMap(r=>{
+    if(typeof r?.url!=='string'||!URL.canParse(r.url)) return []
+    const u=new URL(r.url)
+    if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.hostname.endsWith('.invalid')) return []
+    u.hash=''
+    const title=String(r.title||u.hostname).slice(0,100)
+    const text=String(r.content||r.summary||'').slice(0,1800)
+    const sample=title+' '+text.slice(0,600)
+    if(!ja&&(/\.jp$/i.test(u.hostname)||/\/ja(?:-jp)?\//i.test(u.pathname)||/[\u3040-\u30ff]/.test(title)||(sample.match(/[\u3040-\u30ff]/g)||[]).length>=5)) return []
+    if(goal&&goal!=='本科新生'&&/高考|本科新生|内地本科|freshman/i.test([title,r.summary].join(' '))) return []
+    const official=schools.some(([,domain])=>u.hostname===domain||u.hostname.endsWith('.'+domain))
+    if(schools.length&&!official&&!schools.some(([name])=>sample.includes(name))) return []
+    if(seen.has(u.href)) return []
+    seen.add(u.href)
+    const score=(official?20:0)+(/[\u4e00-\u9fff]/.test(title)?3:0)+query.split(/\s+/).filter(t=>sample.includes(t)).length
+    return [{score,source:{title,url:u.href,text}}]
+  }).sort((a,b)=>b.score-a.score).slice(0,5).map(r=>r.source)
+}
 async function search(ctx){
   const query=searchQuery(ctx)
   if(!query||/@|\d{7,}/.test(query)) return []
   const res=await fetch('https://api.deepseek.com/v1/tools/search',{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(6500),
     headers:{Authorization:'Bearer '+process.env.DEEPSEEK_API_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({query,count:5,need_content:true})
+    body:JSON.stringify({query,count:10,need_content:true})
   })
   if(!res.ok) throw Error('Search unavailable')
-  return (await res.json()).results.flatMap(r=>{
-    if(typeof r.url!=='string'||!URL.canParse(r.url)) return []
-    const u=new URL(r.url)
-    if(!['https:','http:'].includes(u.protocol)||u.username||u.password||u.hostname.endsWith('.invalid')) return []
-    const goal=admissions(ctx.问题,ctx.最近对话)
-    if(goal&&goal!=='本科新生'&&/高考|本科新生|内地本科|freshman/i.test([r.title,r.summary].join(' '))) return []
-    return [{title:String(r.title||u.hostname).slice(0,100),url:u.href,text:String(r.content||r.summary||'').slice(0,1800)}]
-  })
+  return rankSources((await res.json()).results,ctx,query)
 }
-module.exports={search,searchQuery,documents,admissions}
+module.exports={rankSources,search,searchQuery,documents,admissions}
