@@ -1642,6 +1642,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const find=s=>panel.querySelector(s)
     const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),counter=find('small')
     if(matchMedia('(max-width: 760px)').matches) find('.study-intro').append(find('.study-notice'))
+    if(matchMedia('(max-width: 760px)').matches && window.visualViewport) {
+      const vv=window.visualViewport
+      const setKb=()=>{
+        const kb=panel.isConnected?Math.max(0,innerHeight-vv.height-vv.offsetTop):0
+        panel.style.setProperty('--kb',kb+'px')
+        panel.classList.toggle('kb-open',kb>80)
+        document.body.classList.toggle('study-typing',kb>80)
+      }
+      vv.addEventListener('resize',setKb);vv.addEventListener('scroll',setKb)
+    }
     const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
     const picker=find('.study-model'),toggle=find('.study-model > button'),menu=find('#study-options')
     const model=find('.study-version'),versions=find('#study-versions'),slider=find('.study-track input')

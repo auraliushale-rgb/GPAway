@@ -5525,6 +5525,12 @@ button.email-resend[data-login-spinner]::after {
   .study-tools .study-web span {display:none}
   .study-tools .study-web svg {width:19px;height:19px}
   .study-tools .study-model {order:3}
+  /* Keyboard open: composer sticks right above the keyboard, dock hides. */
+  body.study-typing .mobile-dock {display:none}
+  .study-chat.kb-open form {
+    position:fixed;left:16px;right:16px;z-index:60;margin:0;
+    bottom:calc(var(--kb,0px) + 8px);
+  }
 }
 
 .study-chat .study-mine {width:fit-content;max-width:85%;box-sizing:border-box;background:#e6e9ee;color:var(--ink-strong);border-radius:20px;padding:9px 16px;margin:20px 4px 18px auto}
