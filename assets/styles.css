@@ -5320,13 +5320,19 @@ button.email-resend[data-login-spinner]::after {
 .study-reply p:last-child {margin-bottom:0}
 .study-sources {display:flex;align-items:center;gap:9px;font-size:13px;color:#526579;margin:0 0 10px;white-space:nowrap;cursor:pointer;background:none;border:0;padding:2px 0}
 .study-sources::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin-top:-3px}
-.study-sources[aria-expanded=true]::after {transform:rotate(225deg);margin-top:3px}
-.study-source-list {box-sizing:border-box;width:min(420px,85vw);max-height:min(360px,42dvh);overflow:auto;overscroll-behavior:contain;background:#fff;color:var(--ink-strong);border:1px solid #20253018;border-radius:16px;box-shadow:0 12px 40px #17213424;padding:9px 16px;white-space:normal}
+.study-source-list[open] > .study-sources::after {transform:rotate(225deg);margin-top:3px}
+.study-chat .study-reply:has(> .study-source-list) {width:94%}
+.study-source-list {margin:0 0 10px;white-space:normal;overflow-wrap:anywhere}
+.study-source-list > .study-sources {margin:0;list-style:none}
+.study-sources::-webkit-details-marker {display:none}
+.study-source-list[open] {border-bottom:1px solid #20253018;padding-bottom:5px}
+@media(prefers-reduced-motion:no-preference){
+  .study-sources::after {transition:transform .18s ease}
+  .study-source-list[open] > .study-source {animation:study-source-in .18s ease-out}
+}
+@keyframes study-source-in {from{opacity:0}to{opacity:1}}
 .study-source-list .study-source {margin:0;padding:9px 0;font-size:13px;line-height:1.65}
 .study-source-list .study-source + .study-source {border-top:1px solid #20253012}
-@supports (position-area:bottom) {
-  .study-source-list {position:fixed;inset:auto;margin:6px 0;position-area:bottom span-right;position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;justify-self:start}
-}
 #analysis-page input.study-keywords {font-size:13px;width:100%;min-height:34px;margin-bottom:8px;padding:6px 10px;border-radius:10px}
 #analysis-page .study-keywords[hidden]{display:none}
 .study-reply p {margin:0 0 .75em;white-space:pre-line}

@@ -1893,16 +1893,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             reply.append(paragraph)
           })
           studyCardGroup(reply,'',cards)
-          const sources=document.createElement('div')
+          const sources=document.createElement('details')
           sources.className='study-source-list'
-          sources.popover='auto'
-          sources.setAttribute('aria-label','参考资料')
-          const label=document.createElement('button')
-          label.type='button'
+          const label=document.createElement('summary')
           label.className='study-sources'
-          label.popoverTargetElement=sources
-          label.setAttribute('aria-expanded','false')
-          sources.ontoggle=()=>label.setAttribute('aria-expanded',String(sources.matches(':popover-open')))
+          sources.append(label)
           let count=0
           for(const source of result.sources||[]){
             if(source.url||source.text) count++
@@ -1924,7 +1919,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           }
           if(count){
             label.textContent='参考资料 · '+count
-            reply.prepend(label,sources)
+            reply.prepend(sources)
           }
           if(online) keywords.value=''
           if(file) clearFile()
