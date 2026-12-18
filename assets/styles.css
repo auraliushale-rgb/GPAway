@@ -5487,8 +5487,9 @@ button.email-resend[data-login-spinner]::after {
     margin:18px 0 14px auto;max-width:82%;font-size:16px;line-height:1.6;
   }
   .study-chat .study-reply {
-    background:transparent;border:0;border-radius:0;box-shadow:none;
-    padding:2px;margin:0 0 22px;max-width:100%;font-size:16px;line-height:1.75;
+    background:#fff;border:1px solid #20253010;border-radius:6px 20px 20px 20px;
+    box-shadow:0 1px 4px #17213408;
+    padding:12px 15px;margin:0 auto 20px 0;max-width:94%;font-size:16px;line-height:1.75;
   }
   .study-compose {border-radius:28px;padding:14px 14px 10px;box-shadow:0 4px 20px #1721340d}
   #analysis-page .study-tools {gap:8px}
