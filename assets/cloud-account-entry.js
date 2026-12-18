@@ -35,16 +35,27 @@ function readCookie(name) {
 }
 
 /** 清除主域与子域共享的指定 Cookie。 */
+let ticketQueue = Promise.resolve();
+function queueTicket(ticket, accessToken) {
+  ticketQueue = ticketQueue.then(async () => {
+    const headers = {'Content-Type':'application/json'};
+    if (accessToken) headers.Authorization = 'Bearer '+accessToken;
+    const result = await fetch('/api/account-status',{method:'POST',headers,body:JSON.stringify({ticket}),keepalive:true,signal:AbortSignal.timeout(8000)});
+    return result.ok;
+  }).catch(()=>false);
+  return ticketQueue;
+}
 function clearSharedCookie(name) {
-  if (name==='gpaway_at') fetch('/api/account-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:'clear'})}).catch(()=>{});
+  const cleared = name==='gpaway_at' ? queueTicket('clear') : undefined;
   const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
   const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `${name}=; Path=/${domainAttr}${secureAttr}; SameSite=Lax; Max-Age=0`;
+  return cleared;
 }
 
 function syncSessionCookie(session) {
   if (!session?.access_token) return clearSharedCookie('gpaway_at');
-  return fetch('/api/account-status',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({ticket:'issue'})}).catch(()=>{});
+  return queueTicket('issue',session.access_token);
 }
 
 /** 向 /api/account-status 上报登录或注册审计事件（同会话去重）。 */
@@ -87,8 +98,8 @@ function redirectToSuspended() {
 }
 
 /** 从云端 gpaway_account_state 表读取当前用户的课程与 GPA 规划数据。 */
-async function readState() {
-  const { data, error } = await client.from(table).select('state,revision').maybeSingle();
+async function readState(userId) {
+  const { data, error } = await client.from(table).select('state,revision').eq('user_id',userId).maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -140,8 +151,8 @@ async function flushSave() {
       try {
         const payload = { state: JSON.parse(raw) };
         const query = account.revision === null
-          ? client.from(table).insert(payload)
-          : client.from(table).update(payload).eq('revision', account.revision);
+          ? client.from(table).insert({...payload,user_id:account.id})
+          : client.from(table).update(payload).eq('user_id',account.id).eq('revision', account.revision);
         const { data, error } = await query.select('revision').maybeSingle();
         if (error && error.code !== '23505') throw error;
         if (!data) {
@@ -233,7 +244,7 @@ async function attach(user, session, consentBeforeRegistration = false, oauthPro
     .eq('user_id',user.id).eq('terms_version',agreementVersion).eq('privacy_version',privacyVersion).limit(1);
   if (consent.error) throw consent.error;
   const needsAgreement = !consent.data.length;
-  const statePromise = needsAgreement ? null : readState();
+  const statePromise = needsAgreement ? null : readState(user.id);
   statePromise?.catch(() => {});
   const { data: rpcSuspended, error: suspensionError } = await client
     .rpc('gpaway_is_suspended')
@@ -301,7 +312,7 @@ async function attach(user, session, consentBeforeRegistration = false, oauthPro
   const syncKey = 'gpaway.synced.v1:' + keyId;
   const local = localStorage.getItem(storageKey);
   const synced = localStorage.getItem(syncKey);
-  const cloud = await (statePromise || readState());
+  const cloud = await (statePromise || readState(user.id));
   const remote = cloud ? JSON.stringify(cloud.state) : null;
   const dirty = local !== null && local !== synced;
   let equivalent = false;
@@ -449,30 +460,12 @@ async function initialize() {
     window.__gpawaySetAuthBootLoading?.(true, '正在完成登录验证');
   }
 
-  let config = null;
-  try {
-    const cached = JSON.parse(localStorage.getItem(cloudConfigCacheKey) || 'null');
-    if (cached?.url && cached?.key) config = cached;
-  } catch {}
-  const fetchFreshConfig = () => fetch('/api/cloud-config').then(async (res) => {
-    if (!res.ok) return null;
-    const fresh = await res.json();
-    if (fresh?.url && fresh?.key) {
-      try { localStorage.setItem(cloudConfigCacheKey, JSON.stringify({ ...fresh, _ts: Date.now() })); } catch {}
-      return fresh;
-    }
-    return null;
-  }).catch(() => null);
-  if (config) {
-    if (!config._ts || Date.now() - config._ts > 300_000) void fetchFreshConfig();
-  } else {
-    config = await fetchFreshConfig();
-    if (!config) {
-      window.__gpawaySetAuthBootLoading?.(false);
-      window.__gpawayRevealAuthPage?.();
-      return;
-    }
-  }
+  // Only the same-origin configuration endpoint may choose the authentication server.
+  try { localStorage.removeItem(cloudConfigCacheKey); } catch {}
+  const response = await fetch('/api/cloud-config', {redirect:'error',signal:AbortSignal.timeout(12000)});
+  if (!response.ok) throw Error('登录配置暂不可用');
+  const config = await response.json();
+  if (!config?.key || new URL(config.url).protocol !== 'https:') throw Error('登录配置无效');
   const authOrigin = new URL(config.url).origin;
   try {
     for (const key of Object.keys(localStorage)) if (/^sb-.*-auth-token$/.test(key)) localStorage.removeItem(key);
@@ -770,7 +763,7 @@ async function initialize() {
         if (!confirm('仍有未同步的数据。继续退出会清除本机记录，请先备份。确定退出？')) throw Error('Cancelled');
       }
       window.__gpawayClearUserTotpCache?.();
-      clearSharedCookie('gpaway_at');
+      await clearSharedCookie('gpaway_at');
       const { error } = await client.auth.signOut({ scope: 'local' });
       if (error) throw error;
       if (account) clearLocalAccount(account);

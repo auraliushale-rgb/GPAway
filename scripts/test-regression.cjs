@@ -17,14 +17,14 @@ test('slow saves drain new edits, stop on conflict and never follow an account s
   for (const mode of ['normal', 'conflict', 'switch', 'offline']) {
     let raw = '1'
     const writes = []
-    const account = { revision: null }
+    const account = { id:'owner', revision: null }
     const ctx = { active: account, saveInFlight: null, table: 'mock', notify() {},
       localStorage: {getItem: () => raw, setItem() {}},
       client: {from: () => query} }
     const query = {
       insert({state}) { writes.push(state); return query },
       update({state}) { writes.push(state); return query },
-      eq(key, value) { assert.equal(value, 1); return query },
+      eq(key, value) { assert.equal(value, key==='user_id'?'owner':1); return query },
       select() { return query },
       async maybeSingle() {
         assert.ok(writes.length <= 2)
@@ -515,4 +515,15 @@ test('Authenticator updates reject database failures and lost updates',async()=>
   if(success) await result
   else await assert.rejects(result)
  }
+})
+
+test('Cloud writes and reads explicitly pin the account even during authentication changes',async()=>{
+ const s=source('assets/cloud-account-entry.js')
+ assert.ok(!s.includes('config = cached'))
+ assert.ok(s.includes("select('state,revision').eq('user_id',userId)"))
+ const writes=[]
+ const q={insert(row){writes.push(row.user_id);return this},select(){return this},maybeSingle:async()=>({data:{revision:1}})}
+ const save=loadFunction('assets/cloud-account-entry.js','flushSave',{active:{id:'owner',revision:null},table:'mock',saveInFlight:null,client:{from:()=>q},localStorage:{getItem:()=>'{}',setItem(){}},notify(){}})
+ await save()
+ assert.deepEqual(writes,['owner'])
 })
