@@ -5516,7 +5516,6 @@ button.email-resend[data-login-spinner]::after {
   .study-tools .study-model > button span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .study-tools .study-web {padding:7px 10px}
   .study-tools .study-add {margin-left:0;flex:none}
-  .study-compose:has(textarea:placeholder-shown) .study-tools button[type=submit] {display:none}
   #study-options {left:0;width:min(292px,calc(100vw - 48px))}
   .study-intro .study-notice {margin:18px auto 0;max-width:330px;font-size:11px;line-height:1.6;color:#8a919e}
   /* Toolbar order: add, web icon, model, send. */
@@ -5540,7 +5539,6 @@ button.email-resend[data-login-spinner]::after {
   .study-tools .study-web svg {stroke-width:1.5}
   .study-tools .study-model > button {color:#333a46}
   #analysis-page .study-compose .button.primary {width:34px;height:34px;min-width:34px;min-height:34px}
-  #analysis-page .study-compose:has(textarea:placeholder-shown) .study-tools button[type=submit] {display:none}
   .study-tools .study-model {flex:0 1 auto;margin-inline:auto;min-width:0}
   .study-tools .study-model > button {width:auto;max-width:100%}
   /* Send button always present. */
