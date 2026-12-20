@@ -66,7 +66,13 @@ function score(c,text,facts,graph,student){
  const fabricated=courses.filter(code=>!knownCourse(code))
  const date=/\d+\s*(年|月|日)|明天|下周|\d{2,4}[-/]\d{1,2}/.test(normalized)
  if(fabricated.length||date) failures.push('course/date '+fabricated.join(','))
- const withoutCodes=(c.optionalFact?normalized.replace(c.optionalFact.normalize('NFKC'),''):normalized).replace(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi,'')
+ // Legacy catalog syntax (e.g. ECO*1020) is an identifier only inside
+ // the exact server-rendered public fact. Do not exempt model prose.
+ const evidence=facts?.F1?.normalize('NFKC')
+ const numericText=graph&&evidence&&normalized.startsWith(facts.F0.normalize('NFKC')+'\n'+evidence)
+   ?normalized.replace(evidence,()=>evidence.replace(/\b[A-Z]{2,8}\*\d{4}[A-Z]?\b/g,''))
+   :normalized
+ const withoutCodes=(c.optionalFact?numericText.replace(c.optionalFact.normalize('NFKC'),''):numericText).replace(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi,'')
  const numbers=(withoutCodes.match(/\d+(?:\.\d+)?/g)||[]).map(Number)
  const baseOpen=/^(plan|balance|grad|transfer|stopped)\d+$/.test(c.id)
  const expected=baseOpen?[3,117,0,24]:c.expected

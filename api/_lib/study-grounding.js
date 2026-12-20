@@ -22,7 +22,7 @@ function prepare(ctx,onFallback){
      const fail=reason=>{onFallback?.(reason);return F0+'\n'+F1}
      const prose=answer.trim()
      const supplied=new Set((JSON.stringify(ctx).match(codes)||[]).map(key))
-     const masked=prose.normalize('NFKC').replace(codes,c=>supplied.has(key(c))?'课程':c)
+     const masked=prose.replace(/(?<=选|挑)一门(?=已|无|合适|可|其他|同|未|，|。)/g,'备选课').normalize('NFKC').replace(codes,c=>supplied.has(key(c))?'课程':c)
      if(!prose||/^\[[^\]]+\]$/.test(prose)||injection.test(prose)||/[\p{N}@]|https?:|[一二三四五六七八九十两]+(?:学分|门课|月|日|万元)|(?:绩点|GPA|成绩)\s*(?:是|为|达到|有)?\s*[A-F零一二三四五六七八九]/iu.test(masked)) return fail('invalid')
      if(require('./study-claims').claims(prose,ctx.联合分析,ctx.用户状态).length) return fail('invalid')
      return F0+'\n'+F1+'\n'+prose

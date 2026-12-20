@@ -81,3 +81,11 @@ test('Permission alternative is present without certifying eligibility',()=>{
  assert.ok(claims('FIN 4300 已确认开课').length)
  for(const lang of ['Respond in English','使用繁體中文']) assert.ok(messages(ctx,lang)[0].content.endsWith(lang))
 })
+
+test('An optional choice is not a numerical graduation requirement',()=>{
+ const {verify,reasons}=make('经济学辅修怎么安排')
+ verify('建议从已解锁的同号必修中选一门，先向教务核实。')
+ assert.deepEqual(reasons,[])
+ verify('毕业要求为一门课。')
+ assert.deepEqual(reasons,['invalid'])
+})
