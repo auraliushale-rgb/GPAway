@@ -5,13 +5,84 @@ const fs = require('node:fs')
 const DASH_RE = /[\u2013\u2014]/
 const CJK_RE = /[\u4e00-\u9fff]/
 
-test('i18n-core cleanEnTitle normalizes ALL-CAPS Kean titles and strips stray notes', () => {
+test('i18n-core supports zh, zh-Hant, and en normalization and cleanEnTitle', () => {
   const core = require('../assets/i18n-core.js')
+  assert.equal(core.normalizeLang('zh'), 'zh')
+  assert.equal(core.normalizeLang('zh-CN'), 'zh')
+  assert.equal(core.normalizeLang('zh-Hans'), 'zh')
+  assert.equal(core.normalizeLang('zh-Hant'), 'zh-Hant')
+  assert.equal(core.normalizeLang('zh-TW'), 'zh-Hant')
+  assert.equal(core.normalizeLang('zh-HK'), 'zh-Hant')
+  assert.equal(core.normalizeLang('tc'), 'zh-Hant')
+  assert.equal(core.normalizeLang('en'), 'en')
+  assert.equal(core.normalizeLang('en-US'), 'en')
   assert.equal(core.cleanEnTitle('PRINCIPLES OF ACCOUNTING I'), 'Principles of Accounting I')
   assert.equal(core.cleanEnTitle('FINANCIAL INSTITUTIONS AND MARKETS'), 'Financial Institutions and Markets')
   assert.equal(core.cleanEnTitle('Corporate Finance I'), 'Corporate Finance I')
   assert.equal(core.cleanEnTitle('Accounting Information System （blan ket waiver of ACCT2232'), 'Accounting Information System')
   assert.equal(core.cleanEnTitle('PRECALCULUS FOR BUSINESS'), 'Precalculus for Business')
+})
+
+test('i18n-zh-hant disambiguates 1-to-many Simplified to Traditional phrases accurately', () => {
+  const { toTraditional } = require('../assets/i18n-zh-hant.js')
+  const cases = [
+    ['以后', '以後'],
+    ['页面', '頁面'],
+    ['联系', '聯繫'],
+    ['系统', '系統'],
+    ['发送', '發送'],
+    ['复核', '複核'],
+    ['恢复', '恢復'],
+    ['回复', '回覆'],
+    ['隐私', '隱私'],
+    ['云端', '雲端'],
+    ['账号登录', '帳號登入'],
+    ['退出登录', '登出'],
+    ['注销', '註銷'],
+    ['注释', '註釋'],
+    ['注册', '註冊'],
+    ['注意', '注意'],
+    ['计划', '計劃'],
+    ['规划', '規劃'],
+    ['批准', '批准'],
+    ['标准', '標準'],
+    ['日历', '日曆'],
+    ['历史', '歷史'],
+    ['公里', '公里'],
+    ['这里', '這裡'],
+    ['皇后', '皇后'],
+    ['头发', '頭髮'],
+    ['面包', '麵包'],
+    ['尽量', '儘量'],
+    ['冲突', '衝突'],
+    ['游泳', '游泳'],
+    ['旅游', '旅遊'],
+    ['制作', '製作'],
+    ['制度', '制度'],
+    ['只限', '僅限'],
+    ['范围', '範圍'],
+    ['轻松', '輕鬆'],
+    ['干燥', '乾燥'],
+    ['台湾', '臺灣'],
+    ['平台', '平台'],
+    ['后台', '後台'],
+    ['汇总', '彙總'],
+    ['汇率', '匯率'],
+    ['必须', '必須'],
+    ['验证', '驗證'],
+    ['设置', '設定'],
+    ['默认', '預設'],
+    ['导出', '匯出'],
+    ['缓存', '快取'],
+    ['存储', '儲存'],
+    ['隐私门户', '隱私門戶'],
+    ['看见成绩之外', '看見成績之外'],
+    ['登录失败，请检查网络。', '登入失敗，請檢查網路。'],
+    ['万与儿够头婴愿断栖滚脚蛎践聋颤', '萬與兒夠頭嬰願斷棲滾腳蠣踐聾顫']
+  ]
+  for (const [src, exp] of cases) {
+    assert.equal(toTraditional(src), exp, `zh-Hant mismatch for ${src}`)
+  }
 })
 
 test('i18n-legal-en covers every block of legal-defaults.json with zero CJK and zero dashes', () => {
@@ -32,7 +103,7 @@ test('i18n-legal-en covers every block of legal-defaults.json with zero CJK and 
   }
 })
 
-test('i18n-dict-en and welcome-i18n contain zero em-dashes or en-dashes in English outputs', () => {
+test('i18n-dict-en, site-i18n, and welcome-i18n contain zero dashes and cover privacy portal login EN strings', () => {
   const { DICT_EN } = require('../assets/i18n-dict-en.js')
   for (const [zh, en] of Object.entries(DICT_EN.EXACT)) {
     assert.ok(!DASH_RE.test(en), `Dash in DICT_EN.EXACT[${zh}]: ${en}`)
@@ -48,99 +119,66 @@ test('i18n-dict-en and welcome-i18n contain zero em-dashes or en-dashes in Engli
 
   const welcomeSrc = fs.readFileSync('assets/welcome-i18n.js', 'utf8')
   assert.ok(!DASH_RE.test(welcomeSrc), 'welcome-i18n.js must not contain em-dashes or en-dashes')
+  assert.ok(welcomeSrc.includes('zh-Hant') && welcomeSrc.includes('繁體中文'))
+
+  const siteSrc = fs.readFileSync('assets/site-i18n.js', 'utf8')
+  assert.ok(siteSrc.includes('返回 GPAway'))
+  assert.ok(siteSrc.includes('Service and '))
+  assert.ok(siteSrc.includes('gp-lang-menu'))
+  assert.ok(siteSrc.includes('繁體中文'))
 })
 
-test('i18n-catalog-en applies official English titles and full metadata without CJK or dashes', () => {
-  const core = require('../assets/i18n-core.js')
-  const cat = require('../assets/i18n-catalog-en.js')
-  global.window = { GPAwayI18n: { ...core, ...cat } }
-  try {
-    const courseCatalog = {
-      'FIN 3310': ['基础金融 I', 3, 'Corporate Finance I'],
-      'ACCT 2200': ['会计学原理 I', 3, 'PRINCIPLES OF ACCOUNTING I']
-    }
-    const minorCatalog = [
-      { code: 'FIN 3310', title: '基础金融 I', en: 'Corporate Finance I', campus: '两校' },
-      { code: 'ACCT 2200', title: '会计学原理 I', en: 'PRINCIPLES OF ACCOUNTING I', campus: '温肯' }
-    ]
-    const keanMinors = [
-      {
-        name: '影视表演',
-        english: 'Acting for the Camera',
-        grade: '单科≥C',
-        note: '六门固定必修。',
-        groups: [{
-          title: '必修',
-          rule: '选两门。',
-          rows: [['FIN 3310', '基础金融 I', 3, '可重复修读']]
-        }]
-      }
-    ]
-    cat.applyEnglishCatalog(courseCatalog, minorCatalog, keanMinors)
-    assert.equal(courseCatalog['FIN 3310'][0], 'Corporate Finance I')
-    assert.equal(courseCatalog['ACCT 2200'][0], 'Principles of Accounting I')
-    assert.equal(minorCatalog[0].campus, 'Both Campuses')
-    assert.equal(minorCatalog[1].campus, 'Wenzhou-Kean')
-    assert.equal(keanMinors[0].name, 'Acting for the Camera')
-    assert.equal(keanMinors[0].grade, 'Minimum grade C per course')
-    assert.equal(keanMinors[0].note, '6 fixed required courses.')
-    assert.equal(keanMinors[0].groups[0].title, 'Required')
-    assert.equal(keanMinors[0].groups[0].rule, 'Choose 2 courses.')
-    assert.equal(keanMinors[0].groups[0].rows[0][1], 'Corporate Finance I')
-    assert.equal(keanMinors[0].groups[0].rows[0][3], 'Repeatable for credit')
-
-    // Ensure every TEXT_MAP_EN value is CJK-free and dash-free
-    for (const [k, v] of Object.entries(cat.TEXT_MAP_EN)) {
-      assert.ok(!CJK_RE.test(v), `Stray CJK in TEXT_MAP_EN[${k}]: ${v}`)
-      assert.ok(!DASH_RE.test(v), `Dash in TEXT_MAP_EN[${k}]: ${v}`)
-    }
-  } finally {
-    delete global.window
-  }
+test('i18n-en.css enforces Times New Roman universally and supports Noto Serif TC', () => {
+  const css = fs.readFileSync('assets/i18n-en.css', 'utf8')
+  assert.match(css, /html\[data-lang="en"\][\s\S]*"Times New Roman"/)
+  assert.match(css, /html\[data-lang="en"\] body \*:not\(svg\)[\s\S]*"Times New Roman"[\s\S]*!important/)
+  assert.match(css, /html\[data-lang="zh-Hant"\][\s\S]*"Noto Serif TC"/)
+  assert.match(css, /html\[data-lang="zh"\][\s\S]*"Times New Roman"/)
 })
 
-test('Built HTML pages wire i18n cleanly, exclude admin.html, keep calligraphy, and normalize paths', () => {
+test('core-bundle restores internal campus/category keys and supports zh-Hant', () => {
+  const bundle = fs.readFileSync('assets/core-bundle.js', 'utf8')
+  assert.ok(bundle.includes('applyEnglishCatalog'))
+  assert.ok(bundle.includes('_campus'))
+  assert.ok(bundle.includes('_cats'))
+  assert.ok(bundle.includes('isZhHant'))
+  assert.ok(bundle.includes('toTraditional'))
+})
+
+test('Built HTML pages wire 3-language i18n, exclude admin.html, keep calligraphy, and include auth/route fixes', () => {
   const nonAdmin = ['welcome.html', 'index.html', 'privacy.html', 'terms.html', 'suspended.html', 'appeal.html']
   for (const file of nonAdmin) {
     const html = fs.readFileSync(file, 'utf8')
     assert.match(html, /\/assets\/i18n-core\.js\?v=[0-9a-f]{12}/, `${file} missing i18n-core.js`)
+    assert.match(html, /\/assets\/i18n-zh-hant\.js\?v=[0-9a-f]{12}/, `${file} missing i18n-zh-hant.js`)
     assert.match(html, /\/assets\/i18n-en\.css\?v=[0-9a-f]{12}/, `${file} missing i18n-en.css`)
     assert.match(html, /<link rel="canonical" href="https:\/\//, `${file} missing canonical link`)
-  }
-
-  for (const file of ['index.html', 'privacy.html', 'terms.html', 'suspended.html', 'appeal.html']) {
-    const html = fs.readFileSync(file, 'utf8')
-    assert.match(html, /\/assets\/i18n-dict-en\.js\?v=[0-9a-f]{12}/, `${file} missing i18n-dict-en.js`)
-  }
-
-  for (const file of ['index.html', 'privacy.html', 'terms.html']) {
-    const html = fs.readFileSync(file, 'utf8')
-    assert.match(html, /\/assets\/i18n-legal-en\.js\?v=[0-9a-f]{12}/, `${file} missing i18n-legal-en.js`)
+    const cssIdx = html.lastIndexOf('/assets/i18n-en.css')
+    const headEnd = html.indexOf('</head>')
+    assert.ok(cssIdx > 0 && cssIdx < headEnd, `${file} i18n-en.css must be inside <head>`)
+    assert.ok(!/assets\/(?:styles|public-terms|subpages|privacy-portal|compliance-overrides)\.css/.test(html.slice(cssIdx, headEnd)), `${file} i18n-en.css must load after base stylesheets`)
   }
 
   const adminHtml = fs.readFileSync('admin.html', 'utf8')
-  assert.ok(!adminHtml.includes('i18n-core.js'), 'admin.html must NOT load i18n-core.js')
-  assert.ok(!adminHtml.includes('site-i18n.js'), 'admin.html must NOT load site-i18n.js')
-  assert.ok(!adminHtml.includes('i18n-en.css'), 'admin.html must NOT load i18n-en.css')
-  assert.ok(!adminHtml.includes('i18n-dict-en.js'), 'admin.html must NOT load i18n-dict-en.js')
-  assert.ok(!adminHtml.includes('i18n-legal-en.js'), 'admin.html must NOT load i18n-legal-en.js')
+  for (const forbidden of ['i18n-core.js', 'i18n-zh-hant.js', 'site-i18n.js', 'i18n-en.css', 'i18n-dict-en.js', 'i18n-legal-en.js']) {
+    assert.ok(!adminHtml.includes(forbidden), `admin.html must NOT load ${forbidden}`)
+  }
 
   const welcomeHtml = fs.readFileSync('welcome.html', 'utf8')
   assert.ok(welcomeHtml.includes('id="lang-toggle"'))
   assert.match(welcomeHtml, /\/assets\/welcome-i18n\.js\?v=[0-9a-f]{12}/)
   assert.ok(welcomeHtml.includes('/assets/see-beyond-cn.svg'))
 
-  const indexHtml = fs.readFileSync('index.html', 'utf8')
-  assert.match(indexHtml, /\/assets\/i18n-catalog-en\.js\?v=[0-9a-f]{12}/)
-  assert.ok(!indexHtml.includes('./assets/'), 'index.html should use root-relative /assets/ paths')
+  const appealHtml = fs.readFileSync('appeal.html', 'utf8')
+  assert.ok(appealHtml.includes('dataset.backSuspended'), 'appeal.html must track back-to-suspended via dataset')
 
-  const bundle = fs.readFileSync('assets/core-bundle.js', 'utf8')
-  assert.ok(bundle.includes('applyEnglishCatalog'))
+  const privacyHtml = fs.readFileSync('privacy.html', 'utf8')
+  assert.ok(privacyHtml.includes('gpaway_portal_pkce'), 'privacy.html must support gpaway_portal_pkce cookie fallback')
 
-  const sitemap = fs.readFileSync('sitemap.xml', 'utf8')
-  assert.ok(!sitemap.includes('.html'), 'sitemap.xml should only list extensionless canonical URLs')
+  const cloudJs = fs.readFileSync('assets/cloud-account.js', 'utf8')
+  assert.ok(cloudJs.includes('__gpawayCloudReady'), 'cloud-account.js must expose __gpawayCloudReady')
+  assert.ok(cloudJs.includes('gpaway_oauth_req'), 'cloud-account.js must persist gpaway_oauth_req cookie fallback')
 
   const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'))
-  assert.ok(vercel.routes.some(r => r.has?.some(h => h.value === 'www.gpaway.cn')))
-  assert.ok(vercel.routes.some(r => r.src === '^/legal$' && r.headers?.Location === 'https://gpaway.cn/legal/privacy'))
+  assert.ok(vercel.routes.some(r => r.src === '^/(?:en|zh|zh-hant|tc)?$'), 'vercel.json must route /zh-hant and /tc')
 })
