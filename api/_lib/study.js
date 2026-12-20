@@ -118,6 +118,7 @@ function context({question,history,summaries,academic={}}){
     if(/绩点|GPA|学期|成绩|进度|模拟|预设|试算|WHATIF/.test(q)) out.学期绩点=academic.terms
     if(/辅修|MINOR/.test(q)) out.辅修进度=academic.minors
     if(/预设|试算|模拟|如果|WHATIF|预测/.test(q)) out.预设场景=academic.forecast
+    if(academic.retake?.length) out.重修核对=academic.retake
     out.个人课程字段=['体系','状态','课号','名称','成绩','标称学分','计入学分','计入绩点','修读学期']
     out.个人课程=[]
     for(const entry of Array.isArray(academic.courses)?academic.courses.slice(0,160):[]){

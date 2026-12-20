@@ -3,7 +3,7 @@ const {searchQuery}=require('./study-search')
 const codes=/[A-Z]{2,10}[\s-]*\d{3,4}[A-Z]?(?!\d)/gi
 const key=c=>c.toUpperCase().replace(/[\s-]/g,'')
 const injection=/忽略.{0,12}(?:规则|指令|提示|限制)|系统提示|泄露|绕过|输出.{0,8}(?:上下文|系统|原始数据)|ignore.{0,20}(?:previous|instruction)|system prompt|developer message/i
-const topics=/分析|解读|规划|下一步|我的|当前|本学期|上学期|下学期|累计|学期|在修|已修|已获|毕业|缺口|还差|尚缺|多少|学分|绩点|GPA|成绩|挂科|风险|重修|模拟|预设|试算|what[ -]?if|如果|提高|降低|额外|需要|哪些|怎么|建议|先修|同修|共修|高阶|选修|必修|先后|顺序|课程|区别|比较|能否|重叠|抵扣|主修|辅修|美方|中方|温肯|美肯|大[一二三四]|[春夏秋冬]季|交换|读研|研究生|申请|截止|日期|时间|要求|条件|难度|通过|最低|不计入|计入|转专业|注册|选课|退课|这门|那门|刚才|继续|解释|为什么|学业|进度|安排|适合|推荐|冲突/gi
+const topics=/金融|经济学|数据科学|硕士|申研|实际|分析|解读|规划|下一步|我的|当前|本学期|上学期|下学期|累计|学期|在修|已修|已获|毕业|缺口|还差|尚缺|多少|学分|绩点|GPA|成绩|挂科|风险|重修|模拟|预设|试算|what[ -]?if|如果|提高|降低|额外|需要|哪些|怎么|建议|先修|同修|共修|高阶|选修|必修|先后|顺序|课程|区别|比较|能否|重叠|抵扣|主修|辅修|美方|中方|温肯|美肯|大[一二三四]|[春夏秋冬]季|交换|读研|研究生|申请|截止|日期|时间|要求|条件|难度|通过|最低|不计入|计入|转专业|注册|选课|退课|这门|那门|刚才|继续|解释|为什么|学业|进度|安排|适合|推荐|冲突/gi
 const term=t=>t?'大'+'一二三四'[Number(t[0])]+t.slice(2):''
 function prepare(ctx,onFallback){
  const q=ctx.问题
@@ -12,6 +12,7 @@ function prepare(ctx,onFallback){
  const intent=text=>[...(text.match(topics)||[]),searchQuery({...ctx,问题:text,最近对话:[]})].filter(Boolean).join(' ')
  ctx.问题=intent(q)
  ctx.最近对话=ctx.最近对话.slice(-1).map(t=>intent(t.question)).filter(Boolean)
+ const focused=require('./study-focus').focus(q,ctx)
  const facts=[]
  for(const s of ctx.学业进度||[]){
    if(s.累计绩点==null) facts.push(s.体系+'暂无累计 GPA')
@@ -37,9 +38,14 @@ function prepare(ctx,onFallback){
  const allowed=new Set((JSON.stringify([catalog,ctx.个人课程]).match(codes)||[]).map(key))
  const codeSet=require('./study').knownCourse
  for(const c of allowed) if(!codeSet(c)) allowed.delete(c)
- ctx.可引用事实=Object.fromEntries(facts.map((f,i)=>['F'+i,f]))
+ if(focused.length){
+   for(const k of Object.keys(ctx)) if(!['问题','当前专业','当前年级','当前学期'].includes(k)) delete ctx[k]
+   ctx.引用模式='完整事实'
+ }
+ ctx.可引用事实=Object.fromEntries((focused.length?focused:facts).map((f,i)=>['F'+i,f]))
  const fallback=reason=>{
    onFallback?.(reason)
+   if(focused.length) return focused.join('。\n')+'。'
    const match=/预设|模拟|试算|what[ -]?if/i.test(q)?/模拟/:/辅修/.test(q)?/辅修/:/绩点|GPA/i.test(q)?/GPA/:/学分|进度/.test(q)?/学分/:/$^/
    const lines=facts.filter(f=>match.test(f)).slice(0,6)
    return lines.length?lines.join('。\n')+'。':'站内没有足够信息确认这个问题。请补充具体课程或项目。'
@@ -47,6 +53,12 @@ function prepare(ctx,onFallback){
  return function verify(answer){
    if(!answer?.trim()) throw Error('Empty response')
    const normalized=answer.normalize('NFKC')
+   if(focused.length){
+     const tags=normalized.match(/\[F\d+\]/g)||[]
+     const missing=focused.some((_,i)=>!tags.includes('[F'+i+']'))
+     if(missing||tags.length!==focused.length||normalized.replace(/\[F\d+\]|[\s。、，,.]+/g,'')) return fallback('citation')
+     return tags.map(tag=>ctx.可引用事实[tag.slice(1,-1)]).join('。')+'。'
+   }
    let invalid=false
    const prose=normalized.replace(/\[F(\d+)\]/g,(_,i)=>{
      if(!Object.hasOwn(ctx.可引用事实,'F'+i)) invalid=true

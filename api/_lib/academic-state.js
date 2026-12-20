@@ -23,6 +23,18 @@ function academicState(state,question,scenario={}){
    c.side==='中方'?c.id:null])
  const summaries=rows.length?snapshot():[]
  const rules=Core.parseRules(data.US.rules)
+ academic.retake=[]
+ if(/重修|挂科/.test(question)){
+   for(const c of rows){
+     if(c.status!==2||!grade.test(c.grade)||!require('./study').knownCourse(c.code)) continue
+     const system=c.side==='美方'?'US':'China'
+     const record=system==='US'?registrationCourse(c.id,c.term):Core.getRecord(data,system,c.id)
+     const course=Core.findCourse(system,c.id)
+     const result=Core.courseResult(record,Core.parseRules(data[system].rules),course)
+     academic.retake.push({side:c.side,code:c.code,grade:c.grade,retry:result.needsRetake,
+       earned:result.earnsCredit&&c.countsCredits&&Number.isFinite(c.credits)?c.credits:0})
+   }
+ }
  const terms={}
  for(const [key,ids] of Object.entries(data.registrations||{})){
    if(!/^[0-3]-[春夏秋冬]季$/.test(key)) continue

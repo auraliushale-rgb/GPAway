@@ -941,7 +941,7 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
    for(let i=0;i<5;i++){
      const result=await send(q+' 张某 88888888')
      assert.equal(result.remaining,4-i)
-     assert.equal(result.answer,'美方累计 GPA 4.00。美方大一秋季 GPA 4.00。美方模拟累计 GPA 3.50（预设 1 门，未计入实际成绩）。')
+     assert.equal(result.answer,'美方累计 GPA 4.00。美方大一秋季 GPA 4.00。美方模拟累计 GPA 3.50（预设成绩，未计入实际成绩）。')
      assert.equal(context.当前专业,'金融学（国际金融方向）')
      assert.equal(context.当前年级,'大一')
    }
