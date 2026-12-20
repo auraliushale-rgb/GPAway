@@ -29,7 +29,7 @@
 <title>GPAway</title>
 <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/welcome-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/welcome-ext.woff2?v=20261220" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/welcome-ext.woff2?v=20261220-2" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="在 GPAway 查阅两校课程与主辅修方案、通过浏览器插件自动同步课表与成绩、试算绩点，并使用由 DeepSeek 驱动的 GPAway AI 规划每个学期，最大限度保护个人隐私。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
@@ -40,7 +40,7 @@
 @font-face{font-family:EnTimes;font-weight:600 700;src:url(/assets/fonts/tinos-Bold.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
 @font-face{font-family:SourceHanSerif;font-weight:400 700;src:url(/assets/fonts/welcome-400.woff2) format("woff2");font-display:swap}
 @font-face{font-family:SourceHanSerifPrivacy;font-weight:400 700;src:url(/assets/fonts/privacy-ui-zh.woff2) format("woff2");font-display:swap}
-@font-face{font-family:SourceHanSerifExt;font-weight:400 700;src:url(/assets/fonts/welcome-ext.woff2?v=20261220) format("woff2");font-display:swap}
+@font-face{font-family:SourceHanSerifExt;font-weight:400 700;src:url(/assets/fonts/welcome-ext.woff2?v=20261220-2) format("woff2");font-display:swap}
 @font-face{font-family:SourceHanSerifFallback;font-weight:400;src:url(/assets/fonts/noto-serif-sc-Regular.woff2) format("woff2");font-display:swap}
 
 :root{
@@ -103,6 +103,10 @@ h1{font-size:min(5vw,72px)}
 h2{font-size:clamp(31px,3.5vw,52px)}
 h3{font-size:20px;font-weight:600;line-height:1.45}
 p{color:var(--ink-muted);max-width:34em;text-wrap:pretty}
+sup.fn{font-size:.6em;line-height:0;vertical-align:super;margin-left:1.5px;font-weight:400}
+sup.fn a{color:var(--ink-subtle);opacity:.85}
+sup.fn a:hover{opacity:1;text-decoration:underline;text-underline-offset:2px}
+.dark sup.fn a{color:var(--ink-dark-muted)}
 
 /* ===== Pure Liquid Glass Material System (Restrained Specular Sheen) ===== */
 .lg{
@@ -249,6 +253,7 @@ p{color:var(--ink-muted);max-width:34em;text-wrap:pretty}
   background:rgba(255,255,255,.3);
 }
 .floating-dock a.active{opacity:1}
+.dock-short{display:none}
 .floating-dock a.dock-cta{
   margin-left:4px;
   background:#191a1a;
@@ -755,6 +760,34 @@ small{display:block;font-size:13px}
 .end .wrap{position:relative;z-index:1}
 footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
 
+/* ===== Bottom Footnotes ===== */
+.footnotes{
+  border-top:1px solid var(--line-dark);
+  padding:36px 0 40px;
+}
+.footnotes-list{
+  margin:0;
+  padding:0;
+  list-style:none;
+  display:grid;
+  gap:10px;
+}
+.footnotes-list li{
+  display:grid;
+  grid-template-columns:20px 1fr;
+  gap:8px;
+  font-size:12px;
+  line-height:1.72;
+  color:#8b8f95;
+  scroll-margin-top:32px;
+}
+.footnotes-list .fn-num{
+  color:#a8acb2;
+  font-variant-numeric:tabular-nums;
+  text-align:right;
+}
+.footnotes-list a{color:#c9b7a1;text-decoration:underline;text-underline-offset:3px}
+
 /* ===== Responsive ===== */
 @media(max-width:760px),(max-width:900px) and (pointer:coarse){
   .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
@@ -771,11 +804,12 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .logo{width:100px}
   .wrap{width:87%}
   .floating-dock-wrap{width:auto;max-width:calc(100vw - 24px)}
-  .floating-dock{width:auto}
+  .floating-dock{width:auto;padding:4px}
   .floating-dock .lg-body{width:auto;justify-content:center}
-  .floating-dock a{padding:0 10px;font-size:12.5px}
-  .floating-dock a[href="#minor"],.floating-dock a[href="#calculator"],.floating-dock a[href="#privacy"]{display:none}
-  .floating-dock a.dock-cta{padding:0 14px}
+  .dock-full{display:none}
+  .dock-short{display:inline}
+  .floating-dock a{min-height:36px;padding:0 7px;font-size:11.5px}
+  .floating-dock a.dock-cta{margin-left:3px;padding:0 11px}
   .glass-panel{padding:6px 18px}
   .courses summary{grid-template-columns:74px 1fr auto;gap:10px}
   .course-credit{display:none}
@@ -791,6 +825,10 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .ai-meta{display:none}
   .end video{width:160%;margin-left:-30%;margin-top:-15vw}
   footer{padding-bottom:84px}
+}
+@media(max-width:355px){
+  .floating-dock a{padding:0 5px;font-size:11px}
+  .floating-dock a.dock-cta{padding:0 9px}
 }
 
 /* ===== Bidirectional Apple Keynote Scroll Choreography ===== */
@@ -1028,12 +1066,12 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   <nav class="floating-dock lg lg--clear" id="floating-dock" data-lg="pill" data-lg-blur="3" data-lg-dispersion="0.09" aria-label="快速导航">
     <div class="lg-body">
       <span class="dock-thumb" id="dock-thumb" aria-hidden="true"></span>
-      <a href="#courses">课程导览</a>
-      <a href="#minor">辅修方案</a>
-      <a href="#sync">课程同步</a>
-      <a href="#calculator">成绩试算</a>
-      <a href="#ai">GPAway AI</a>
-      <a href="#privacy">云端隐私</a>
+      <a href="#courses" aria-label="课程导览"><span class="dock-full">课程导览</span><span class="dock-short" aria-hidden="true">导览</span></a>
+      <a href="#minor" aria-label="辅修方案"><span class="dock-full">辅修方案</span><span class="dock-short" aria-hidden="true">辅修</span></a>
+      <a href="#sync" aria-label="课程同步"><span class="dock-full">课程同步</span><span class="dock-short" aria-hidden="true">同步</span></a>
+      <a href="#calculator" aria-label="成绩试算"><span class="dock-full">成绩试算</span><span class="dock-short" aria-hidden="true">绩点</span></a>
+      <a href="#ai" aria-label="GPAway AI"><span class="dock-full">GPAway AI</span><span class="dock-short" aria-hidden="true">AI</span></a>
+      <a href="#privacy" aria-label="云端隐私"><span class="dock-full">云端隐私</span><span class="dock-short" aria-hidden="true">隐私</span></a>
       <a class="dock-cta" href="/app">开始使用</a>
     </div>
   </nav>
@@ -1061,10 +1099,10 @@ still.addEventListener('change',updateFilm);
 
 <section class="intro wrap" id="features">
   <h1 class="kn"><img class="intro-calligraphy" src="/assets/see-beyond-cn.svg" width="937" height="196" alt="看见成绩之外"></h1>
-  <p class="kn" style="--kn-delay:calc(var(--step) * 1)">为温州肯恩大学学生打造的四年学业规划与 GPA 管理工具。把培养方案、两校课程、辅修要求、插件同步、绩点试算与 GPAway AI 放在一处，从选课到毕业掌握每一学分的去向。</p>
+  <p class="kn" style="--kn-delay:calc(var(--step) * 1)">为温州肯恩大学学生打造的四年学业规划与 GPA 管理工具<sup class="fn"><a href="#fn-1" aria-label="注释 1">1</a></sup>。把培养方案、两校课程、辅修要求、插件同步、绩点试算与 GPAway AI 放在一处，从选课到毕业掌握每一学分的去向。</p>
   <div class="metrics-bar lg kn" style="--kn-delay:calc(var(--step) * 2)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
     <div class="lg-body metrics-grid">
-      <div class="metric"><strong>21</strong><span>本科专业与方向</span><small>内置四年培养方案与原始 PDF</small></div>
+      <div class="metric"><strong>21</strong><span>本科专业与方向</span><small>内置四年培养方案与原始 PDF<sup class="fn"><a href="#fn-2" aria-label="注释 2">2</a></sup></small></div>
       <div class="metric"><strong>74</strong><span>两校辅修要求</span><small>温肯 20 项 · 美肯 54 项</small></div>
       <div class="metric"><strong>4,553</strong><span>美方独立课号</span><small>温州 471 门 · 美国 4,551 门</small></div>
       <div class="metric"><strong>68</strong><span>门中方课程</span><small>国情 20 · 体育 19 · 艺术 29</small></div>
@@ -1136,7 +1174,7 @@ still.addEventListener('change',updateFilm);
   <div class="copy-col kn">
     <span class="eyebrow">03　课程同步</span>
     <h2>配套浏览器插件，<br>自动识别并同步课表</h2>
-    <p>不必手动逐门录入，也无需复制粘贴文本。在主站「设置 → 课程同步」安装通用浏览器插件后，打开美方 KeanWISE 或温肯中方教务课表页，点击插件图标即可自动识别新增课程、成绩更新与退课变动，勾选确认后直接同步至 GPAway 与云端。</p>
+    <p>不必手动逐门录入，也无需复制粘贴文本。在主站「设置 → 课程同步」安装通用浏览器插件<sup class="fn"><a href="#fn-3" aria-label="注释 3">3</a></sup>后，打开美方 KeanWISE 或温肯中方教务课表页，点击插件图标即可自动识别新增课程、成绩更新与退课变动，勾选确认后直接同步至 GPAway 与云端。</p>
     <ul class="feature-list">
       <li><strong>状态校准</strong><span>结合你在 GPAway 设置的入学级数与当前学期，自动区分在读、已注册未开课、已出成绩与退课记录，仅展示有变更的课程供勾选。</span></li>
       <li><strong>无需密码</strong><span>同一插件同时支持 Chrome、Edge 与 Firefox，仅在你主动点击时读取当前已打开的教务页面，无需向 GPAway 提供学校账号或密码。</span></li>
@@ -1162,7 +1200,7 @@ still.addEventListener('change',updateFilm);
         <div class="sync-row"><span class="sync-row-code">CNCC 2406</span><span class="sync-row-name">形势与政策</span><span class="sync-row-meta">国情课 · 在读</span><span class="sync-tag">新增课程</span></div>
         <div class="sync-row"><span class="sync-row-code">CNCC 2402</span><span class="sync-row-name">我与社会</span><span class="sync-row-meta">国情课 · 已完成</span><span class="sync-tag sync-tag--keep">已是最新</span></div>
       </div>
-      <div class="sync-foot"><span>通用插件自动识别 · 无需粘贴文本</span><span>勾选确认即同步至云端</span></div>
+      <div class="sync-foot"><span>通用插件自动识别 · 无需粘贴文本<sup class="fn"><a href="#fn-8" aria-label="注释 8">8</a></sup></span><span>勾选确认即同步至云端</span></div>
     </div>
   </figure>
 </section>
@@ -1175,7 +1213,7 @@ still.addEventListener('change',updateFilm);
       <p>试着把基础金融 II 从 B 改成 A，看看这学期的绩点会升多少。</p>
       <ul class="feature-list">
         <li><strong>双轨与规则</strong><span>支持美方 4.0 与中方双轨加权 GPA、重修成绩替代及自定义绩点换算规则，实时汇总各学期与累计绩点。</span></li>
-        <li><strong>预设成绩模拟</strong><span>主站内置美方与中方「预设成绩」，可为在修与计划课程设定假设等第预览累计绩点变化，刷新即清空，不写入正式记录。</span></li>
+        <li><strong>预设成绩模拟</strong><span>主站内置美方与中方「预设成绩」<sup class="fn"><a href="#fn-4" aria-label="注释 4">4</a></sup>，可为在修与计划课程设定假设等第预览累计绩点变化，刷新即清空，不写入正式记录。</span></li>
       </ul>
     </div>
     <figure class="glass-panel glass-panel--dark lg lg--dark kn" style="--kn-delay:calc(var(--step) * 2)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.06">
@@ -1215,7 +1253,7 @@ still.addEventListener('change',updateFilm);
             <span class="ai-thumb" id="ai-thumb" aria-hidden="true"></span>
             <button type="button" class="ai-tab" role="tab" aria-selected="true" data-ai="progress">学分与绩点</button>
             <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="minor">主辅修对照</button>
-            <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="plan">选课与先修</button>
+            <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="grad">申研先修</button>
           </div>
           <span class="gpa-delta">DeepSeek 驱动</span>
         </div>
@@ -1229,10 +1267,10 @@ still.addEventListener('change',updateFilm);
           <div class="ai-a"><span class="ai-role">GPAway AI</span><p>已对照金融学四年方案与温肯数学辅修（20 学分）：微积分 I 已在主修计划中，尚需补修微积分 II 与 12 学分 MATH 2000+ 选修（其中至少 6 学分为 3000 级及以上）。课程是否可重复计入请以院系核定为准。</p></div>
           <div class="ai-tags"><span class="ai-tag">温肯数学辅修方案</span><span class="ai-tag">两校课程导览</span><span class="ai-tag">DeepSeek V4.1 Flash</span></div>
         </div>
-        <div class="ai-panel" id="ai-plan" hidden>
-          <div class="ai-q"><span class="ai-role">提问</span><p>下学期想选 FIN 4300 投资学，我现在满足先修条件吗？</p></div>
-          <div class="ai-a"><span class="ai-role">GPAway AI</span><p>FIN 4300 投资学（3 学分）要求先修 FIN 3311 基础金融 II。你的记录显示 FIN 3311 当前处于在修状态，待本学期顺利通过后即可选修；实际开课班次请以当期选课系统为准。</p></div>
-          <div class="ai-tags"><span class="ai-tag">FIN 4300 课程目录</span><span class="ai-tag">个人修读状态</span><span class="ai-tag">事实核验</span></div>
+        <div class="ai-panel" id="ai-grad" hidden>
+          <div class="ai-q"><span class="ai-role">提问</span><p>我想申请金融或数据科学硕士，对照目标项目的先修要求，在温肯应该提前补哪些课？</p></div>
+          <div class="ai-a"><span class="ai-role">GPAway AI</span><p>结合你已修与在修记录，建议优先修读微积分、线性代数、概率统计、计量经济学与编程相关课程，以覆盖常见的量化与数理先修方向；具体院校项目的硬性门槛可开启联网检索核对当期官网要求。</p></div>
+          <div class="ai-tags"><span class="ai-tag">申研先修对照</span><span class="ai-tag">公开联网检索</span><span class="ai-tag">DeepSeek V4 Pro</span></div>
         </div>
         <div class="calc-foot">
           <small>支持四档推理强度、联网检索与成绩截图离线识别。</small>
@@ -1243,9 +1281,9 @@ still.addEventListener('change',updateFilm);
     <div class="copy-col kn">
       <span class="eyebrow">05　GPAway AI</span>
       <h2>由 DeepSeek 驱动，<br>懂你课表的学业顾问</h2>
-      <p>内置由 DeepSeek 驱动的 GPAway AI，结合你的专业培养方案、已修与在修课程、两校课程导览及辅修要求提供针对性问答。支持 DeepSeek V4.1 Flash（含四档推理强度）与公开联网检索，帮你核对学分缺口、对照主辅修并规划下学期选课。</p>
+      <p>内置由 DeepSeek 驱动的 GPAway AI，支持 DeepSeek V4.1 Flash 与 DeepSeek V4 Pro<sup class="fn"><a href="#fn-5" aria-label="注释 5">5</a></sup>（均提供四档推理强度）及公开联网检索。结合你的专业培养方案、已修与在修课程、两校课程导览与辅修要求，帮你核对学分缺口、对照主辅修、规划选课，并可将目标研究生项目的先修条件对应到本校课程<sup class="fn"><a href="#fn-6" aria-label="注释 6">6</a></sup>。</p>
       <ul class="feature-list">
-        <li><strong>事实核验</strong><span>GPA、学分与先修结论均以服务端核算的个人学业快照和站内目录为依据，严格区分实际成绩与预设模拟，不凭空编造数字。</span></li>
+        <li><strong>事实与申研</strong><span>GPA 与学分结论均以服务端个人学业快照和站内目录为依据，严格区分实际成绩与预设模拟；面向申研规划可梳理目标项目先修方向并对应本校课程。</span></li>
         <li><strong>隐私隔离</strong><span>仅分析当前登录账号，拒绝按姓名或学号查询他人记录；课程成绩截图在站内离线识别课号与等第后再分析，原始图片不发给模型。</span></li>
       </ul>
     </div>
@@ -1261,7 +1299,7 @@ still.addEventListener('change',updateFilm);
       <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 3)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
           <h3>云端同步与 JSON 备份</h3>
-          <p>登录账号后，课表、成绩与学期设置在电脑、平板与手机间自动同步，同时支持随时导出标准 JSON 学业备份，便于离线留底与跨设备迁移。</p>
+          <p>登录账号后<sup class="fn"><a href="#fn-8" aria-label="注释 8">8</a></sup>，课表、成绩与学期设置在电脑、平板与手机间自动同步，同时支持随时导出标准 JSON 学业备份，便于离线留底与跨设备迁移。</p>
         </div>
       </article>
       <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 3)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
@@ -1273,7 +1311,7 @@ still.addEventListener('change',updateFilm);
       <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 4)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
           <h3>AI 对话与训练边界</h3>
-          <p>GPAway AI 完全可选。除非你主动同意并启用智能分析，否则你的学业记录与对话数据不会被用于训练 AI 模型；启用后也仅传输脱敏后的必要关键词与摘要，原始成绩截图仅在站内离线识别。</p>
+          <p>GPAway AI 完全可选。除非你主动同意并启用智能分析，否则你的学业记录与对话数据不会被用于训练 AI 模型<sup class="fn"><a href="#fn-7" aria-label="注释 7">7</a></sup>；启用后也仅传输脱敏后的必要关键词与摘要，原始成绩截图仅在站内离线识别。</p>
         </div>
       </article>
       <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 4)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
@@ -1289,6 +1327,19 @@ still.addEventListener('change',updateFilm);
 
   <section class="end"><div class="wrap kn"><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><h2>从现在开始</h2><a class="pill" href="/app">开始使用</a></div>
   <video class="kn" poster="/assets/astrolabe.webp" width="1600" height="900" style="height:auto;--kn-delay:calc(var(--step) * 3)" muted loop playsinline disablepictureinpicture aria-hidden="true"></video></section>
+
+  <section class="wrap footnotes" id="footnotes" aria-label="页面注释与说明">
+    <ol class="footnotes-list">
+      <li id="fn-1"><span class="fn-num">1.</span><span>GPAway 由温州肯恩大学学生独立开发与维护，与温州肯恩大学及美国肯恩大学无隶属、合作或官方背书关系。平台信息与测算结果仅供个人学业规划参考，正式选课、辅修认定、学分核算与毕业审核请以校方官方系统及学院通知为准。</span></li>
+      <li id="fn-2"><span class="fn-num">2.</span><span>专业培养方案、两校辅修要求与 4,553 门美方独立课号、68 门中方课程数据基于平台当前收录版本整理。不同入学年份的适用方案以及各学期实际开课班次、先修条件与名额可能调整，选课前请对照当期官方培养方案与选课系统核实。</span></li>
+      <li id="fn-3"><span class="fn-num">3.</span><span>课程同步插件目前处于持续完善阶段，支持桌面端 Chrome、Edge 与 Firefox 浏览器。受学校教务系统页面结构或接口不定期调整影响，如遇识别偏差，请在勾选确认前逐项核对，并建议同步前先导出 JSON 学业备份。</span></li>
+      <li id="fn-4"><span class="fn-num">4.</span><span>「预设成绩」及首页示例试算仅用于情景模拟，不会覆盖或写入个人正式成绩记录。默认美方 4.0 与中方绩点换算规则支持在主站自定义调整，特殊成绩标记、重修替代及转学分计入规则请以学校正式成绩单为准。</span></li>
+      <li id="fn-5"><span class="fn-num">5.</span><span>GPAway AI 当前默认向登录账号开放 DeepSeek V4.1 Flash（含四档推理强度）；DeepSeek V4 Pro 处于分阶段开放与测试中，实际可用模型、公开联网检索能力及每日请求额度以主站界面实时展示为准，并可能随版本迭代持续优化。</span></li>
+      <li id="fn-6"><span class="fn-num">6.</span><span>GPAway AI 提供的选课建议、主辅修对照及研究生项目先修条件对应分析功能仍在持续完善中，AI 回复可能存在遗漏或偏差，不构成官方录取或毕业认定依据。目标院校项目的先修门槛、申请截止时间与录取要求请以招生官网当期公告为准。</span></li>
+      <li id="fn-7"><span class="fn-num">7.</span><span>GPAway AI 为完全可选功能，不启用时不向任何 AI 服务商发送个人学业记录。当你主动同意并发送问题时，平台按最小必要原则将问题关键词、必要学业摘要及站内离线识别后的课号等第提交至 DeepSeek 生成回答；数据处理详情见<a href="/legal/privacy">《隐私政策》</a>与 DeepSeek 开放平台说明。</span></li>
+      <li id="fn-8"><span class="fn-num">8.</span><span>本页展示的课程信息、学分构成、插件同步状态、试算绩点与 AI 问答均为功能演示示例，不代表任何真实学生记录。云端同步、GPAway AI、TOTP 二步验证及隐私门户功能需登录云账号后使用。</span></li>
+    </ol>
+  </section>
 </div>
 </main>
 <footer><span>© GPAway</span><nav><a href="/legal/terms">服务条款</a><a href="/legal/privacy">隐私政策</a></nav></footer>
@@ -1642,7 +1693,7 @@ still.addEventListener('change',updateFilm);
  const panels={
   progress:document.querySelector('#ai-progress'),
   minor:document.querySelector('#ai-minor'),
-  plan:document.querySelector('#ai-plan')
+  grad:document.querySelector('#ai-grad')
  };
 
  function placeThumb(btn,instant=false){
