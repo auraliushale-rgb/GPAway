@@ -5,9 +5,20 @@
   if (!i18n) return;
 
   const dict = i18n.DICT_EN || {};
-  const EXACT = dict.EXACT || {};
-  const PATTERNS = dict.PATTERNS || [];
-  const FRAGMENTS = dict.FRAGMENTS || [];
+  const EXTRA_EXACT = {
+    'GPAway 协议中心 · 公开文档': 'GPAway Legal Center · Public Documents',
+    'GPAway 服务条款': 'GPAway Terms of Service',
+    'GPAway 隐私权政策': 'GPAway Privacy Policy',
+    'GPAway 隐私门户 · 个人数据权利中心': 'GPAway Privacy Portal · Personal Data Center',
+    '欢迎访问 GPAway隐私门户': 'Welcome to the GPAway Privacy Portal',
+    '欢迎访问 GPAway 隐私门户': 'Welcome to the GPAway Privacy Portal',
+    '个人数据权利中心': 'Personal Data Center',
+    '公开文档': 'Public Documents'
+  };
+  const EXACT = Object.assign({}, dict.EXACT || {}, EXTRA_EXACT);
+  const PATTERNS = [...(dict.PATTERNS || []), [/(\d[\d,]*(?:\.\d+)?)\s*元/g, '$1 CNY']];
+  // Guard against single-character fragment replacements corrupting words like "门户" -> "courses户".
+  const FRAGMENTS = (dict.FRAGMENTS || []).filter(([zh]) => zh && zh.length > 1);
   const CHINA_MAP = i18n.CHINA_TITLE_EN || {};
   const PLACEHOLDER_MAP = i18n.PLACEHOLDER_EN || {};
   const COLLEGE_MAP = i18n.COLLEGE_EN || {};
