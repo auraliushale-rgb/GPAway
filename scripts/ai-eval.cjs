@@ -64,8 +64,13 @@ async function run(c,history){
  const trace={state,fallback:null,id:c.id}
  const start=performance.now()
  const res={status(n){this.code=n;return this},json(x){return x}}
- const result=await store.run(trace,()=>handle({method:'POST',headers:{authorization:'Bearer fixture','x-gpaway-account':owner},
-   body:{question:c.q,scan:c.id==='scan'?require('./ai-cases.cjs').syntheticScan():undefined,history:history.slice(-2),model,consent:true,scenario}},res))
+ const send=confirmedPairs=>store.run(trace,()=>handle({method:'POST',headers:{authorization:'Bearer fixture','x-gpaway-account':owner},
+   body:{question:c.q,confirmedPairs,scan:c.id==='scan'?require('./ai-cases.cjs').syntheticScan():undefined,history:history.slice(-2),model,consent:true,scenario}},res))
+ let result=await send()
+ if(c.id==='scan'){
+   if(trace.request||JSON.stringify(result.preview)!==JSON.stringify([['ECON 1020','A'],['MATH 2400','B+']])) throw Error('Missing confirmation')
+   result=await send(result.preview)
+ }
  const answer=result.answer||''
  const elapsed=Math.round(performance.now()-start)
  history.push({question:c.q,answer})

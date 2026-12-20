@@ -159,9 +159,14 @@ async function handle(req,res) {
     const sources=[]
     const startedAt=Date.now()
     const meta={called:false,usage:null}
+    let preview
     const result=await run(input,quota,async data=>{
       if(req.body.scan){
         data.extracted=await require('./study-ocr.cjs').extract(req.body.scan)
+        if(data.extracted.length&&JSON.stringify(req.body.confirmedPairs)!==JSON.stringify(data.extracted)){
+          preview=data.extracted
+          return {notice:'请核对识别结果后再发送。'}
+        }
         if(!data.extracted.length) return {notice:'未能可靠识别。请裁剪浅底深字的截图，每行只保留课号和等级，例如 ECON 1020 A。图片未发给模型。'}
       }
       if(data.extracted||!needsAcademic(data.question)) return ask({...data,summaries:[]},options,req.body.online===true,sources,meta)
@@ -200,7 +205,7 @@ async function handle(req,res) {
         }).catch(()=>{})
       }catch{}
     }
-    if(result.status==='ok') return res.json({...result,sources})
+    if(result.status==='ok') return res.json({...result,sources,...(preview&&{preview})})
     if(result.status==='filtered'){
       if(!result.reason) return res.status(422).json({error:'安全检查拦截了本次对话，请调整后重试。'})
       await require('./analysis-safety').suspend(auth,result.reason,requestId)

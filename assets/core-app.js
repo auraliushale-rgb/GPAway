@@ -1901,13 +1901,26 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           reply.textContent='学业记录还未同步，请等同步完成后再试。'
           return
         }
-        const response=await fetch('/api/account-status?action=analysis',{
+        const submitAnalysis=confirmedPairs=>fetch('/api/account-status?action=analysis',{
           method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
-          body:question?JSON.stringify({consent:true,model:model.value,effort:effort(),online,scenario,revision:saved?.revision,scan:file?.scan,question:file?.codes?question+' '+file.codes.join(' '):question,history:history.slice(-2).map(t=>({question:t.question}))}):undefined
+          body:question?JSON.stringify({consent:true,model:model.value,effort:effort(),online,scenario,revision:saved?.revision,scan:file?.scan,confirmedPairs,question:file?.codes?question+' '+file.codes.join(' '):question,history:history.slice(-2).map(t=>({question:t.question}))}):undefined
         })
-        const result=await response.json()
+        let response=await submitAnalysis()
+        let result=await response.json()
         if(!current()) return
+        if(result.preview){
+          const list=result.preview.map(([c,g])=>c+'   '+g).join('\n')
+          if(!confirm('请核对图片识别结果。确认后仅将以下课号和等级发给 AI，不修改正式成绩。\n\n'+list+'\n\n有误请取消并重新裁剪。')){
+            reply.textContent='已取消，未发送给 AI，未扣次数。'
+            return
+          }
+          if(!current()) return
+          response=await submitAnalysis(result.preview)
+          result=await response.json()
+          if(!current()) return
+          if(result.preview){reply.textContent='识别结果有变化，已停止发送，请重新核对。';return}
+        }
         if(response.status===403&&result.suspended===true){
           try{sessionStorage.setItem('gpaway.suspension-confirmed-at',String(Date.now()))}catch{}
           location.replace('/account/suspended')
