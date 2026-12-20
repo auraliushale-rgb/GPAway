@@ -342,9 +342,13 @@
     bindGlobalMenuListeners();
     const cur = i18n.getLang?.() || 'zh';
     const curOpt = LANG_OPTIONS.find(([id]) => id === cur) || LANG_OPTIONS[0];
+    const isTopbar = variant === 'auth-topbar' || variant === 'terms-topbar';
+    const variantClass = variant === 'auth-topbar'
+      ? 'gp-auth-lang'
+      : (variant === 'terms-topbar' ? 'gp-topbar-lang' : 'gp-lang-switch-fixed');
 
     const wrap = document.createElement('div');
-    wrap.className = 'gp-lang-wrap ' + (variant === 'auth-topbar' ? 'gp-auth-lang' : 'gp-lang-switch-fixed');
+    wrap.className = 'gp-lang-wrap ' + variantClass;
     wrap.setAttribute('data-i18n-skip', 'true');
 
     const btn = document.createElement('button');
@@ -383,7 +387,7 @@
       btn.setAttribute('aria-expanded', String(open));
     });
 
-    if (variant === 'auth-topbar') {
+    if (isTopbar) {
       wrap.appendChild(btn);
       wrap.appendChild(menu);
     } else {
@@ -411,6 +415,28 @@
     }
   }
 
+  function mountTermsTopbarSwitchers() {
+    const topbars = document.querySelectorAll('header.terms-topbar');
+    for (const bar of topbars) {
+      if (bar.querySelector('.gp-topbar-lang')) continue;
+      const cta = bar.querySelector('a.terms-login-btn, a.privacy-public-enter');
+      let actions = bar.querySelector('.terms-topbar-actions');
+      if (!actions) {
+        actions = document.createElement('div');
+        actions.className = 'terms-topbar-actions';
+        if (cta && cta.parentNode === bar) {
+          bar.insertBefore(actions, cta);
+        } else {
+          bar.appendChild(actions);
+        }
+      }
+      actions.appendChild(createLangDropdown('terms-topbar'));
+      if (cta && cta.parentNode !== actions) {
+        actions.appendChild(cta);
+      }
+    }
+  }
+
   function isElementVisible(el) {
     if (!el || !el.isConnected) return false;
     let cur = el;
@@ -425,17 +451,17 @@
 
   function syncFloatingPillVisibility() {
     if (!fixedWrapRef) return;
-    const authSwitchers = document.querySelectorAll('header.auth-topbar .gp-auth-lang');
-    let hasVisibleAuthSwitcher = false;
-    for (const sw of authSwitchers) {
+    const topbarSwitchers = document.querySelectorAll('header.auth-topbar .gp-auth-lang, header.terms-topbar .gp-topbar-lang');
+    let hasVisibleTopbarSwitcher = false;
+    for (const sw of topbarSwitchers) {
       if (isElementVisible(sw)) {
-        hasVisibleAuthSwitcher = true;
+        hasVisibleTopbarSwitcher = true;
         break;
       }
     }
-    if (fixedWrapRef.hidden !== hasVisibleAuthSwitcher) {
-      fixedWrapRef.hidden = hasVisibleAuthSwitcher;
-      if (hasVisibleAuthSwitcher) {
+    if (fixedWrapRef.hidden !== hasVisibleTopbarSwitcher) {
+      fixedWrapRef.hidden = hasVisibleTopbarSwitcher;
+      if (hasVisibleTopbarSwitcher) {
         const menu = fixedWrapRef.querySelector('.gp-lang-menu');
         const btn = fixedWrapRef.querySelector('.gp-lang-switch');
         if (menu && !menu.hidden) {
@@ -516,6 +542,7 @@
     const run = () => {
       layoutSyncQueued = false;
       mountAuthTopbarSwitchers();
+      mountTermsTopbarSwitchers();
       mountProfileLanguageRow();
       syncFloatingPillVisibility();
     };
@@ -531,8 +558,8 @@
         if (m.type === 'childList') {
           for (const n of m.addedNodes) {
             if (n.nodeType !== 1) continue;
-            if (n.matches?.('header.auth-topbar, .auth-page, .profile-detail-card') ||
-                n.querySelector?.('header.auth-topbar, .auth-page, .profile-detail-card')) {
+            if (n.matches?.('header.auth-topbar, header.terms-topbar, .auth-page, .profile-detail-card') ||
+                n.querySelector?.('header.auth-topbar, header.terms-topbar, .auth-page, .profile-detail-card')) {
               needsSync = true;
               break;
             }
@@ -540,7 +567,8 @@
           if (!needsSync && m.removedNodes.length) {
             for (const n of m.removedNodes) {
               if (n.nodeType !== 1) continue;
-              if (n.matches?.('header.auth-topbar, .auth-page') || n.querySelector?.('header.auth-topbar')) {
+              if (n.matches?.('header.auth-topbar, header.terms-topbar, .auth-page') ||
+                  n.querySelector?.('header.auth-topbar, header.terms-topbar')) {
                 needsSync = true;
                 break;
               }
@@ -548,7 +576,12 @@
           }
         } else if (m.type === 'attributes') {
           const t = m.target;
-          if (t?.nodeType === 1 && (t.id === 'auth-page' || t.matches?.('.auth-page, header.auth-topbar') || t.closest?.('.auth-page') === null && t.querySelector?.('header.auth-topbar'))) {
+          if (t?.nodeType === 1 && (
+            t === document.body ||
+            t.id === 'auth-page' ||
+            t.matches?.('.auth-page, header.auth-topbar, header.terms-topbar') ||
+            (t.closest?.('.auth-page') === null && t.querySelector?.('header.auth-topbar, header.terms-topbar'))
+          )) {
             needsSync = true;
           }
         }
@@ -560,7 +593,7 @@
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['hidden', 'data-mobile-route', 'style', 'class']
+      attributeFilter: ['hidden', 'data-mobile-route', 'data-privacy-view', 'style', 'class']
     });
     window.addEventListener('resize', scheduleLayoutSync, { passive: true });
     window.__gpawayI18nLayoutObserver = obs;
@@ -569,6 +602,7 @@
   function boot() {
     mountSwitchButton();
     mountAuthTopbarSwitchers();
+    mountTermsTopbarSwitchers();
     mountProfileLanguageRow();
     syncFloatingPillVisibility();
     attachLayoutObserver();
