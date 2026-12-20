@@ -125,7 +125,7 @@ const GPAwayGE = (() => {
   }
 
   // Kean's approved GE distribution list, updated September 2019.
-  // Keep this slice pure and self-contained for scripts/build-study.cjs.
+  // Keep `groups`..`catalogByCode` pure for scripts/build-study.cjs and `catalogByCode`..`escapeText` pure for scripts/build-academics.cjs.
   const groups = [
     ['humanities', '人文学科', `
 AH 1700|艺术史：史前至中世纪
@@ -273,6 +273,11 @@ SUST 1000|可持续性科学导论
     }
   }
 
+  function escapeText(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+    return String(value).replace(/[&<>"']/g, character => entities[character])
+  }
+
   for (const [key, entry] of catalog) {
     if (isEn()) entry.name = GROUP_EN[key] || entry.name
     for (const course of entry.courses) {
@@ -286,11 +291,6 @@ SUST 1000|可持续性科学导论
         ? 'Essentials of Chemistry'
         : (pair.courses[0]?.title.replace(/ II?$/, '') || pair.title)
     }
-  }
-
-  function escapeText(value) {
-    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
-    return String(value).replace(/[&<>"']/g, character => entities[character])
   }
 
   function courseText({ code, title, credits }) {
