@@ -1,0 +1,70 @@
+'use strict'
+const {supabaseRest}=require('./supabase')
+const dashboard=require('./dashboard.cjs')
+const grade=/^(?:[A-F][+-]?|NP|W|P|I|100|\d{1,2}(?:\.\d{1,2})?)$/
+const number=n=>Number.isFinite(n)?Number(n.toFixed(2)):null
+function academicState(state,question,scenario={}){
+ const empty={summaries:[],academic:{}}
+ if(!state) return empty
+ const {Core,data,studyRows,snapshot,registrationCourse,estimate,minorPlans,courseKey}=dashboard(state)
+ const term=Core.currentTermKey(data)
+ const rows=studyRows()
+ // Include completed standalone and plan records without a registration term.
+ const seen=new Set(rows.filter(c=>c.side==='美方').map(c=>c.id))
+ for(const id of Object.keys(data.US.records)){
+   if(seen.has(id)) continue
+   const c=registrationCourse(id)
+   if(c?.status===2) rows.push({...c,side:'美方',id})
+ }
+ const academic={major:data.major,term}
+ if(!rows.length&&!data.major&&!term) return empty
+ academic.courses=rows.map(c=>[c.side,c.status,c.code||c.id,
+   grade.test(c.grade)?c.grade:null,c.credits,c.countsCredits,c.countsGpa,c.term,
+   c.side==='中方'?c.id:null])
+ const summaries=rows.length?snapshot():[]
+ const rules=Core.parseRules(data.US.rules)
+ const terms={}
+ for(const [key,ids] of Object.entries(data.registrations||{})){
+   if(!/^[0-3]-[春夏秋冬]季$/.test(key)) continue
+   const courses=[...new Set(ids)].map(id=>registrationCourse(id,key)).filter(Boolean)
+     .map(c=>({...c,...Core.courseResult(c,rules,c)}))
+   const gpa=number(Core.summarize(courses).gpa)
+   if(gpa!==null) terms[key]=gpa
+ }
+ academic.terms=terms
+ academic.minors=[]
+ for(const m of minorPlans){
+   if(!question.includes(m.name)&&!question.toLowerCase().includes(m.source.toLowerCase())&&m.source!==scenario?.minor) continue
+   const met=new Set()
+   for(const g of m.groups){
+     for(const id of [...(g.courses||[]).map(row=>row[0]),...(g.slotIds||[])]){
+       const record=Core.getRecord(data,'US',id)
+       const course=Core.findCourse('US',id)
+       if(Core.courseResult(record,rules,{...course,minimum:m.minimum}).requirementMet)
+         met.add(courseKey(record.courseCode||id))
+     }
+   }
+   academic.minors.push({方向:m.name,达到最低成绩门数:met.size})
+ }
+ academic.forecast=[]
+ for(const system of ['US','China']){
+   const pairs=scenario?.[system]
+   if(!Array.isArray(pairs)||!pairs.length||pairs.length>200) continue
+   const picks=new Map(pairs.filter(p=>Array.isArray(p)&&typeof p[0]==='string'&&p[0].length<256&&typeof p[1]==='string'&&grade.test(p[1])))
+   const {count,value,rows,letters}=estimate(system,picks)
+   if(!count) continue
+   const selected=rows.filter(r=>letters.some(l=>l.key===picks.get(r.key)))
+   academic.forecast.push({体系:system==='US'?'美方':'中方',预设门数:count,模拟累计绩点:value==='—'?null:Number(value),
+     假设:selected.map(r=>[Core.findCourse(system,r.part.id)?.code||null,picks.get(r.key)])})
+ }
+ return {academic,summaries}
+}
+async function loadAcademic(auth,question,scenario,revision,read=supabaseRest){
+ const result=await read(auth.env,'/rest/v1/gpaway_account_state?select=state,revision&user_id=eq.'+encodeURIComponent(auth.user.id)+'&limit=1',
+   {headers:{apikey:auth.env.publicKey,Authorization:auth.bearer}})
+ if(!result.ok) throw Error('Academic data unavailable')
+ const rows=await result.json()
+ if(!Array.isArray(rows)||rows.length>1||revision!=null&&revision!==rows[0]?.revision) throw Error('Academic state changed')
+ return academicState(rows[0]?.state,question,scenario)
+}
+module.exports={academicState,loadAcademic}

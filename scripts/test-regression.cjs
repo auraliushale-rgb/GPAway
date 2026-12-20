@@ -845,3 +845,36 @@ test('All accounts share a locked five-success limit and timeouts release reserv
  assert.equal(result.status,'timeout')
  assert.deepEqual(actions,['reserve','cancel'])
 })
+
+function studentFixture(){
+ const rules=require('../api/_lib/study-public.json').grades
+ const state={major:'finance',version:1,currentTerm:'0-秋季',registrations:{'0-秋季':['MATH 2400','ECON 1020']},US:{rules:rules.US,records:{}},China:{rules:rules.China,records:{}}}
+ state.US.records['ECON 1020']={status:2,grade:'A',credit:0,confirmed:true,visits:0,minutes:0,requirement:'',notes:'private'}
+ const scenario={US:[[JSON.stringify(['finance','MATH 2400','MATH 2400',null]),'B']]}
+ return {state,scenario}
+}
+test('Dashboard snapshot, term, minor and in-memory forecasts remain separate',async()=>{
+ const {academicState,loadAcademic}=require('../api/_lib/academic-state')
+ const {state,scenario}=studentFixture()
+ const {academic,summaries}=academicState(state,'经济学辅修',scenario)
+ assert.equal(academic.terms['0-秋季'],4)
+ assert.equal(academic.forecast[0].模拟累计绩点,3.5)
+ assert.equal(academic.minors[0].达到最低成绩门数,1)
+ assert.deepEqual([summaries[0].completed,summaries[0].inProgress,summaries[0].remaining,summaries[0].gpa],[3,3,117,4])
+ assert.doesNotMatch(JSON.stringify(academic),/private/)
+ assert.deepEqual(academicState(null,'学分').summaries,[])
+ const auth={user:{id:'owner'},env:{publicKey:'public'},bearer:'Bearer session'}
+ const read=async(env,url,{headers})=>{
+   assert.match(url,/user_id=eq.owner&/)
+   assert.deepEqual(headers,{apikey:'public',Authorization:'Bearer session'})
+   return {ok:true,json:async()=>[{state,revision:2}]}
+ }
+ await assert.rejects(loadAcademic(auth,'GPA',{},1,read))
+ assert.equal((await loadAcademic(auth,'GPA',{},2,read)).summaries[0].gpa,4)
+ for(const g of ['F','W','NP']){
+   state.US.records['ECON 1020'].grade=g
+   const s=academicState(state,'GPA').summaries[0]
+   assert.equal(s.completed,0)
+   assert.equal(s.gpa,g==='F'?0:null)
+ }
+})

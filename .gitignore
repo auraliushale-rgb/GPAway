@@ -16,3 +16,5 @@ Thumbs.db
 /api/_lib/legal-sanitizer.cjs
 
 /api/_lib/study-public.json
+
+/api/_lib/dashboard.cjs

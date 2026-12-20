@@ -19,3 +19,5 @@ const source={
  caps:extract('core-app','const termCaps =','\n','termCaps')
 }
 fs.writeFileSync('api/_lib/study-public.json',JSON.stringify(source))
+
+require('./build-academics.cjs')
