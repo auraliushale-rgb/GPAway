@@ -237,7 +237,7 @@ async function handle(req,res) {
         }
         if(!data.extracted.length) return {notice:'未能可靠识别。请裁剪浅底深字的截图，每行只保留课号和等级，例如 ECON 1020 A。图片未发给模型。'}
       }
-      if(data.layer==='general'||data.extracted||(data.layer!=='fact'&&!needsAcademic(data.question))) return ask({...data,summaries:[]},options,req.body.online===true,sources,meta)
+      if(data.layer==='general'||data.extracted||!needsAcademic(data.question)) return ask({...data,summaries:[]},options,req.body.online===true,sources,meta)
       const {loadAcademic}=require('./academic-state')
       const snapshot=await loadAcademic(auth,data.question,req.body.scenario,req.body.revision)
       if(snapshot.summaries.some(s=>!summary(s))) throw Error('Invalid computed summary')

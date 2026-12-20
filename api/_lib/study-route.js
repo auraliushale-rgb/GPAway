@@ -33,6 +33,7 @@ function sensitive(q){
 }
 function layer(q,history=[],scan=false){
  if(sensitive(q))return 'sensitive'
+ if(!scan&&/^[A-Z]{2,8} *[0-9]{4} *(?:几|多少)学分/i.test(q))return 'fact'
  if(scan||/成绩多少|成績多少|我的分|分数是多少|分數是多少|我.*(?:修了几门|修了多少|多少门课)|my (?:marks|score)|绩点|績點|gpa|学分进度|學分進度|已获|已獲|还差|還差|尚缺|学分缺口|學分缺口|预设|預設|模拟|模擬|试算|試算|what.if|辅修进度|輔修進度|我(?:的)?.*(?:已修|成绩|成績|分数|分數|修了|在修|已修|注册课程)|my (?:grades?|credits?|transcript)|credits? (?:left|earned|remaining)|重修.*(?:计入|显示)|(?:多少|几|缺|已修|在修|修够|我的|美方|中方).{0,8}(?:学分|學分)/i.test(q))return 'fact'
  if(intent.mode(q)||/学分|學分|课程|課程|申研|读研|研究生|申请|申請|留学|选课|選課|辅修|輔修|先修|重修|毕业|畢業|四年|大[一二三四]|学期|學期|修课|在修|已修|学费|學費|截止|最后期限|最後期限|tuition|deadline|prerequisite|major|minor|course|graduate school|[A-Z]{2,8}\s*\d{4}/i.test(q))return 'planning'
  if(history.length&&/^(那|再|如果|刚才|这|换成|what about|and )/i.test(q)&&q.length<25)return layer(history.at(-1).question)
