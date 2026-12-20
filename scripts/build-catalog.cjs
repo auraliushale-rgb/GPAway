@@ -69,4 +69,5 @@ coreApp=replaceOnce(
  'quota response update'
 )
 
-fs.writeFileSync('assets/core-bundle.js', 'const courseCatalog = '+JSON.stringify(courseCatalog)+';\nconst minorCatalog = '+JSON.stringify(minorCatalog)+';\nconst keanMinors = '+JSON.stringify(minors)+';\n'+require('../api/_lib/study-privacy').toString()+';\n'+coreApp)
+const i18nBootstrap = "if(typeof window!=='undefined'&&window.GPAwayI18n?.isEn?.()){window.GPAwayI18n.applyEnglishCatalog?.(courseCatalog,minorCatalog,keanMinors);window.GPAwayI18n.applyEnglishAppPlans?.();}\n"
+fs.writeFileSync('assets/core-bundle.js', 'const courseCatalog = '+JSON.stringify(courseCatalog)+';\nconst minorCatalog = '+JSON.stringify(minorCatalog)+';\nconst keanMinors = '+JSON.stringify(minors)+';\n'+i18nBootstrap+require('../api/_lib/study-privacy').toString()+';\n'+coreApp)
