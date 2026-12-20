@@ -92,6 +92,21 @@
   const visitedText = new WeakMap();
   const visitedAttrs = new WeakMap();
 
+  function translateAuthProviderLabels(root) {
+    if (!root || root.nodeType !== 1) return;
+    const nodes = root.matches?.('.auth-provider-label')
+      ? [root]
+      : [...(root.querySelectorAll?.('.auth-provider-label') || [])];
+    for (const el of nodes) {
+      const text = el.textContent.replace(/\s+/g, ' ').trim();
+      if (/^使用\s*Google\s*(?:继续|Continue|登录)?$/i.test(text) || /^Continue with Google\s+Continue$/i.test(text)) {
+        el.textContent = 'Continue with Google';
+      } else if (/^使用\s*Microsoft\s*(?:继续|Continue|登录)?$/i.test(text) || /^Continue with Microsoft\s+Continue$/i.test(text)) {
+        el.textContent = 'Continue with Microsoft';
+      }
+    }
+  }
+
   function translateAttrs(el) {
     if (!el || el.nodeType !== 1 || shouldSkip(el)) return;
     let cache = visitedAttrs.get(el);
@@ -144,6 +159,7 @@
     }
     if (root.nodeType !== 1 || shouldSkip(root)) return;
 
+    translateAuthProviderLabels(root);
     translateAttrs(root);
 
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
@@ -229,9 +245,9 @@
     }
 
     let pending = new Set();
-    let raf = 0;
+    let queued = false;
     const flush = () => {
-      raf = 0;
+      queued = false;
       const batch = [...pending];
       pending.clear();
       for (const node of batch) {
@@ -241,7 +257,10 @@
     const schedule = node => {
       if (!node) return;
       pending.add(node);
-      if (!raf) raf = requestAnimationFrame(flush);
+      if (!queued) {
+        queued = true;
+        queueMicrotask(flush);
+      }
     };
 
     const obs = new MutationObserver(mutations => {
