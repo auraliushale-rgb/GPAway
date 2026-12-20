@@ -207,10 +207,13 @@
   const refreshSection = picker(sectionSelect);
 
   const notice = document.createElement('div');
-  notice.innerHTML = '<label><input type="checkbox" style="width:auto"> 通知已有用户（生效日前首次登录时发送一次）</label>' +
+  notice.innerHTML = '<label><input type="checkbox"> 通知已有用户（生效日前首次登录时发送一次）</label>' +
     '<div hidden><label>生效日期（北京时间）<input type="date"></label>' +
     '<label>更新摘要<input type="text" maxlength="300"></label></div>';
-  form.querySelector('button[type=submit]').parentElement.before(notice);
+  const publish = form.querySelector('button[type=submit]').parentElement;
+  publish.classList.add('legal-publish');
+  notice.className = 'legal-notice';
+  publish.prepend(notice);
   const [notify, effective, summary] = notice.querySelectorAll('input');
   notify.onchange = () => {
     notice.lastElementChild.hidden = !notify.checked;

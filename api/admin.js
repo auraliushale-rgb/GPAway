@@ -562,8 +562,6 @@ module.exports = async function adminHandler(request, response) {
       return response.status(401).json({ error: '请先使用动态验证码登录。' });
     }
 
-    if (['suspend-user','unsuspend-user','review-appeal','handle-export'].includes(action) &&
-        Date.parse(session.created_at)<Date.now()-300000) return response.status(403).json({error:'敏感操作请重新使用动态验证码登录'})
     if (request.method === 'GET' && action === 'me') {
       return response.json({ ok: true, admin: { username: session.username } });
     }

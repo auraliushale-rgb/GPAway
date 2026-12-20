@@ -21,7 +21,7 @@ module.exports = async function adminAuthenticators(request, response) {
   if (!env) return response.status(503).json({ error: '管理服务暂不可用。' });
   try {
     const admin = await getAdminSession(env, request);
-    if (!admin || (request.method==='POST' && !(Date.parse(admin.created_at)>Date.now()-300000))) return response.status(401).json({ error: '管理员会话已失效。' });
+    if (!admin) return response.status(401).json({ error: '管理员登录已失效，请刷新页面并重新登录。本次操作未执行。' });
     if (request.method === 'GET') {
       const offset = Number(request.query?.offset || 0);
       if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000) {

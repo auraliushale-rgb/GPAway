@@ -54,7 +54,7 @@ module.exports = async function legalDocuments(request, response) {
       return response.status(403).json({ error: '请从管理员后台发布协议。' });
     }
     const session=await getAdminSession(env, request);
-    if (!(Date.parse(session?.created_at)>Date.now()-300000)) {
+    if (!session) {
       return response.status(401).json({ error: '请重新登录管理员后台。' });
     }
 

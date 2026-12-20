@@ -802,3 +802,32 @@ test('Analysis API refuses mismatched account and private lookups without any re
    else process.env.DEEPSEEK_API_KEY=key
  }
 })
+
+test('Admin authenticator actions accept older valid sessions and reject expired sessions', async () => {
+  let admin = { admin_id: 'a', created_at: new Date(Date.now() - 600000).toISOString() }
+  let writes = 0
+  const mod = { exports: {} }
+  vm.runInNewContext(readFileSync('api/admin-authenticators.js', 'utf8'), {
+    module: mod,
+    require: () => ({
+      getSupabaseEnv: () => ({}),
+      getAdminSession: async () => admin,
+      supabaseRest: async () => {
+        writes++
+        return { ok: true, json: async () => 'ok' }
+      }
+    })
+  })
+  const id = '00000000-0000-4000-8000-000000000001'
+  const req = {
+    method: 'POST',
+    headers: { host: 'admin.gpaway.cn', origin: 'https://admin.gpaway.cn', cookie: 'gpaway_admin_session=test' },
+    body: { userId: id, operation: 'remove', id, expectedAt: new Date().toISOString(), reason: 'mock test' }
+  }
+  const res = { setHeader() {}, status(n) { this.code = n; return this }, json(x) { return x } }
+  assert.equal((await mod.exports(req, res)).ok, true)
+  admin = null
+  await mod.exports(req, res)
+  assert.equal(res.code, 401)
+  assert.equal(writes, 1)
+})

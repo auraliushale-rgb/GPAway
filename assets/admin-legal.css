@@ -2,7 +2,7 @@
 #admin-dashboard-section #panel-legal .legal-fields[hidden] { display: none; }
 #panel-legal .legal-pickers { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; }
 #panel-legal label { display: grid; gap: 6px; }
-#admin-dashboard-section #panel-legal :is(input, select),
+#admin-dashboard-section #panel-legal :is(input:not([type=checkbox]), select),
 #admin-dashboard-section #panel-authenticators textarea {
   width: 100%;
   box-sizing: border-box;
@@ -142,3 +142,44 @@
 @media (max-width: 640px) {
   #admin-dashboard-section #panel-legal .legal-pickers { grid-template-columns: minmax(0, 1fr); }
 }
+
+#admin-dashboard-section #panel-legal .legal-publish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+#panel-legal .legal-publish > button { margin-inline-start: auto; }
+#panel-legal .legal-notice { flex: 1 1 320px; min-width: 0; }
+#admin-dashboard-section #panel-legal .legal-notice > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  cursor: pointer;
+}
+#admin-dashboard-section #panel-legal .legal-notice input[type=checkbox] {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+#panel-legal .legal-notice > div:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%,220px),1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+#admin-dashboard-section #panel-authenticators dialog :is(h2,label,textarea) {
+  color: var(--ad-ink) !important;
+  -webkit-text-fill-color: currentColor;
+}
+#admin-dashboard-section #panel-authenticators dialog p {
+  color: #cdced2;
+  overflow-wrap: anywhere;
+}
+#admin-dashboard-section #panel-authenticators dialog [role=alert] { color: #ffaaa6; }
+
+#panel-legal .legal-fields { grid-template-columns: minmax(0,1fr); }
