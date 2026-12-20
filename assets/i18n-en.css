@@ -1,8 +1,85 @@
-/* Dedicated English layout and typography adaptations.
-   Strictly scoped to html[data-lang="en"] so the Chinese layout stays untouched.
-   Preserves exact element positions across Chinese and English. */
+/* Dedicated multilingual layout and typography layer.
+   Enforces "Times New Roman" for ALL English text across the entire non-admin site,
+   adds crisp Traditional Chinese (Noto Serif TC) support, and preserves exact element positions. */
 
-/* Language toggle button on homepage header */
+@font-face {
+  font-family: "EnTimes";
+  font-weight: 400;
+  src: url("/assets/fonts/tinos-Regular.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+  font-display: swap;
+}
+@font-face {
+  font-family: "EnTimes";
+  font-weight: 600 700;
+  src: url("/assets/fonts/tinos-Bold.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F;
+  font-display: swap;
+}
+@font-face {
+  font-family: "GPAway Tinos";
+  font-weight: 400;
+  src: url("/assets/fonts/tinos-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "GPAway Tinos";
+  font-weight: 600 700;
+  src: url("/assets/fonts/tinos-Bold.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* Put Times New Roman first in ALL languages so embedded English always renders in Times New Roman */
+:root {
+  --gp-en-serif: "Times New Roman", "EnTimes", "GPAway Tinos", Times, Georgia, serif;
+}
+html[data-lang="zh"],
+html[data-lang="zh"] body,
+html[data-lang="zh"] body.terms-center-body,
+html[data-lang="zh"] body.gpaway-subpage {
+  --font-editorial: "Times New Roman", "EnTimes", "GPAway Tinos", "GPAway Privacy Chinese", "Noto Serif SC", "GPAway Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+  --font-serif: "Times New Roman", "EnTimes", "GPAway Tinos", SourceHanSerif, SourceHanSerifPrivacy, SourceHanSerifExt, SourceHanSerifFallback, "Source Han Serif SC", "Songti SC", serif;
+}
+html[data-lang="zh"] :is(.study-compose, .study-compose textarea, .study-tools button) {
+  font-family: var(--font-editorial) !important;
+}
+
+html[data-lang="zh-Hant"],
+html[data-lang="zh-Hant"] body,
+html[data-lang="zh-Hant"] body.terms-center-body,
+html[data-lang="zh-Hant"] body.gpaway-subpage {
+  --font-editorial: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Source Han Serif TC", "Songti TC", "PMingLiU", "PingFang TC", "Microsoft JhengHei", "Noto Serif SC", "GPAway Noto Serif SC", serif;
+  --font-serif: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Source Han Serif TC", "Songti TC", "PMingLiU", SourceHanSerif, SourceHanSerifExt, "Noto Serif SC", serif;
+}
+html[data-lang="zh-Hant"] body,
+html[data-lang="zh-Hant"] body.terms-center-body,
+html[data-lang="zh-Hant"] body.terms-center-body :is(button, a, code),
+html[data-lang="zh-Hant"] body.gpaway-subpage,
+html[data-lang="zh-Hant"] :is(.study-compose, .study-compose textarea, .study-tools button, button, input, select, textarea) {
+  font-family: var(--font-editorial) !important;
+}
+
+/* Force Times New Roman universally in English mode (overrides public-terms.css, styles.css, subpages.css, privacy-portal.css) */
+html[data-lang="en"],
+html[data-lang="en"] body,
+html[data-lang="en"] body.terms-center-body,
+html[data-lang="en"] body.gpaway-subpage {
+  --font-editorial: "Times New Roman", "EnTimes", "GPAway Tinos", Times, Georgia, serif;
+  --font-serif: "Times New Roman", "EnTimes", "GPAway Tinos", Times, Georgia, serif;
+  --font-sans: "Times New Roman", "EnTimes", "GPAway Tinos", Times, Georgia, serif;
+  font-family: "Times New Roman", "EnTimes", "GPAway Tinos", Times, Georgia, serif !important;
+}
+html[data-lang="en"] body *:not(svg):not(path):not(circle):not(rect):not(line):not(polyline):not(polygon) {
+  font-family: "Times New Roman", "EnTimes", "GPAway Tinos", Times, Georgia, serif !important;
+}
+
+/* ========== 3-Language Switcher: Homepage Header (welcome.html) ========== */
+header.site-header .lang-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
 header.site-header .lang-toggle {
   height: 40px;
   min-width: 48px;
@@ -14,20 +91,65 @@ header.site-header .lang-toggle {
   border-radius: 999px;
   font-size: 13px;
   line-height: 1;
-  font-family: var(--font-serif, "Times New Roman", Georgia, serif);
+  font-family: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif !important;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.88);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
-header.site-header .lang-toggle:hover {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.34);
+header.site-header .lang-toggle:hover,
+header.site-header .lang-toggle[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.36);
   color: #fff;
   opacity: 1;
+}
+header.site-header .lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 118px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(18, 19, 22, 0.92);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 120;
+}
+header.site-header .lang-menu[hidden] {
+  display: none !important;
+}
+header.site-header .lang-menu-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.84);
+  font-family: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif !important;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+header.site-header .lang-menu-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+header.site-header .lang-menu-item.is-active {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-weight: 700;
 }
 @media (max-width: 760px), (max-width: 780px) and (pointer: coarse) {
   header.site-header .lang-toggle {
@@ -38,44 +160,114 @@ header.site-header .lang-toggle:hover {
   }
 }
 
-/* Floating language switch pill mounted on subpages (never shifts header text) */
+/* ========== 3-Language Switcher: Floating Pill on Subpages ========== */
+.gp-lang-wrap {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
 .gp-lang-switch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 30px;
+  height: 32px;
+  min-width: 42px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid rgba(46, 48, 54, 0.16);
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   color: #22242a;
-  font-family: "Times New Roman", "GPAway Tinos", Georgia, serif;
+  font-family: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif !important;
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.03em;
   cursor: pointer;
   white-space: nowrap;
-  text-decoration: none;
-  vertical-align: middle;
+  box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.28);
   transition: background 0.18s ease, border-color 0.18s ease;
 }
-.gp-lang-switch:hover {
+.gp-lang-switch:hover,
+.gp-lang-switch[aria-expanded="true"] {
   background: #ffffff;
-  border-color: rgba(46, 48, 54, 0.32);
+  border-color: rgba(46, 48, 54, 0.34);
 }
-.gp-lang-switch-fixed {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 60;
-  box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.28);
+.gp-lang-menu {
+  min-width: 118px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(46, 48, 54, 0.14);
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: 0 14px 36px -12px rgba(15, 23, 42, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gp-lang-menu[hidden] {
+  display: none !important;
+}
+.gp-lang-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #2e3036;
+  font-family: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif !important;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.gp-lang-item:hover {
+  background: rgba(46, 48, 54, 0.08);
+  color: #14161a;
+}
+.gp-lang-item.is-active {
+  background: #1a1c20;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Dark theme subpage adjustment (privacy portal) */
+[data-theme="dark"] .gp-lang-switch {
+  background: rgba(28, 30, 36, 0.86);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f3f4f6;
+}
+[data-theme="dark"] .gp-lang-switch:hover,
+[data-theme="dark"] .gp-lang-switch[aria-expanded="true"] {
+  background: rgba(42, 45, 54, 0.94);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+[data-theme="dark"] .gp-lang-menu {
+  background: rgba(24, 26, 32, 0.95);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+[data-theme="dark"] .gp-lang-item {
+  color: rgba(255, 255, 255, 0.84);
+}
+[data-theme="dark"] .gp-lang-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+[data-theme="dark"] .gp-lang-item.is-active {
+  background: #ffffff;
+  color: #14161a;
 }
 
 /* ========== Homepage (welcome.html) English Adaptations ========== */
-html[data-lang="en"] body {
-  font-family: "Times New Roman", EnTimes, Georgia, serif;
-}
 html[data-lang="en"] h1,
 html[data-lang="en"] h2 {
   letter-spacing: -0.012em;
@@ -273,7 +465,8 @@ html[data-lang="en"] .terms-table td,
 html[data-lang="en"] .terms-table th {
   overflow-wrap: break-word;
 }
-html[data-lang="en"] .gp-lang-switch-fixed {
+html[data-lang="en"] .gp-lang-switch-fixed,
+html[data-lang="zh-Hant"] .gp-lang-switch-fixed {
   right: 14px;
   bottom: 14px;
 }
