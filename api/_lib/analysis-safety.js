@@ -6,7 +6,7 @@ const reasons={
   ai_image_risk:'智能学业分析中，你上传的图片被 DeepSeek 图片安全检查拦截。'
 }
 const risk=async res=>res.status===400&&/^Content Exists Risk[.!]?$/i.test((await res.json()).error?.message?.trim()||'')
-async function review(res,question,part,send=fetch){
+async function review(res,question,part,send=fetch,meta=null){
   const blocked=()=>{throw Error('filtered')}
   if(!res.ok){
     if(!await risk(res)) throw Object.assign(Error('Provider unavailable'),{status:res.status})
@@ -24,7 +24,9 @@ async function review(res,question,part,send=fetch){
     }catch(e){if(Object.hasOwn(reasons,e?.reason)) throw e}
     blocked()
   }
-  const choice=(await res.json()).choices?.[0]
+  const payload=await res.json()
+  if(meta && payload?.usage) meta.usage=payload.usage
+  const choice=payload?.choices?.[0]
   if(part?.type==='image_url'&&/^The following images were blocked by content moderation:\s*messages\.1\.content\.1\.?$/i.test(choice?.message?.refusal||''))
     throw Object.assign(Error('filtered'),{reason:'ai_image_risk'})
   if(choice?.finish_reason==='content_filter'||choice?.message?.refusal) blocked()
