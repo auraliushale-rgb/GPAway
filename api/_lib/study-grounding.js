@@ -22,9 +22,10 @@ function prepare(ctx,onFallback){
  }
  if(ctx.图片课程) ctx.问题='核对图片课号和等级'
  const focused=planning?[]:require('./study-focus').focus(q,ctx)
+ require('./study-intent').compress(ctx)
  const facts=[]
  if(planning) ctx.可引用事实={}
- for(const s of ctx.学业进度||[]){
+ for(const s of planning?[]:ctx.学业进度||[]){
    if(s.累计绩点==null) facts.push(s.体系+'暂无累计 GPA')
    else facts.push(s.体系+'累计 GPA '+s.累计绩点.toFixed(2))
    if(s.专业最低绩点!=null) facts.push(s.体系+'专业最低 GPA '+s.专业最低绩点.toFixed(2))
@@ -63,7 +64,7 @@ function prepare(ctx,onFallback){
  return function verify(answer){
    if(!answer?.trim()) throw Error('Empty response')
    // Quantifiers in recommendations are not earned-credit or degree counts.
-   const text=ctx.模式==='升学选课'?answer.split(/([。！？；\n])/).map(sentence=>{
+   const text=ctx.模式==='升学选课'||planning?answer.split(/([。！？；\n])/).map(sentence=>{
      if(/必须|必修|要求|学分|成绩|已修|在修|至少|学费|规定/.test(sentence)) return sentence
      return sentence.replace(/这两门/g,'这些课程').replace(/一门(?=[\u4e00-\u9fffA-Za-z])/g,'')
    }).join(''):answer

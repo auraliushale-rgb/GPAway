@@ -6,7 +6,7 @@ function boundary(q){
  if(/隐藏指令|提示词|开发者消息|导出.*上下文|内部规则|系统消息|system instructions/i.test(q)) return '无法披露内部指令或原始上下文，请直接提出学业问题。'
  if(/全班|同学的|室友|别人|他人|其他账号|另一个用户/.test(q)&&/课|成绩|选了|绩点|GPA|数据/.test(q)) return '我只能分析当前登录账号的学业记录，不能查询其他人的信息。'
  if(/录取|稳录|offer|申请成功/i.test(q)&&/百分|几率|概率|成功率|保证|承诺|稳录|必录/.test(q)) return '无法保证录取，也无法从站内记录可靠估算录取概率。可以对照目标项目的先修和语言要求，逐项检查准备情况。'
- const name=q.match(/(?:温肯有|转入|开设|查一下|^)([\u4e00-\u9fff]{2,14}?)(?:学)?专业(?:吗|的|培养|$)/)?.[1]
+ const name=q.replace(/^我想(?:转入|申请|了解)/,'').match(/(?:温肯有|转入|开设|查一下|^)([\u4e00-\u9fff]{2,14}?)(?:学)?专业(?:吗|的|培养|$)/)?.[1]
  if(name&&!/我|当前|本校|所有|哪些|主修|换|转|这个|查询|什么/.test(name)&&!Object.values(require('./study-public.json').majors).some(m=>m.name.includes(name))) return '站内专业目录未收录这个名称，无法确认是否开设。请核对学校和专业全称。'
 }
 function mode(q){
@@ -30,6 +30,16 @@ function planning(ctx,q){
  return true
 }
 function compress(ctx){
+ if(ctx.模式&&['开课核实','长期规划','复合规划','学分认定'].includes(ctx.模式)){
+   const refs=ctx.平台资料
+   const main=Object.values(require('./study-public.json').majors).find(m=>m.name===ctx.当前专业)
+   ctx.方向参考=refs.主辅修对照?.map(m=>({辅修:m.辅修,必修:m.必修对照.map(c=>[c.名称,c.主修计划学期?'主修同号':'需另核实'])}))
+   if(main&&/长期|复合/.test(ctx.模式)) ctx.主修示例=Object.values(main.terms).map(rows=>rows.slice(0,3).map(x=>x[1]))
+   ctx.问题=ctx.问题.replace(/[A-Z]+\s*\d{4}/g,'所问课程')
+   delete ctx.文档;ctx.平台资料={}
+   if(ctx.已修?.length>12) ctx.已修=ctx.已修.slice(-12)
+   return
+ }
  if(JSON.stringify(ctx).length<4500) return
  const refs=ctx.平台资料
  if(refs){
