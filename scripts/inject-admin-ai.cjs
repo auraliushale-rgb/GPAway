@@ -18,6 +18,22 @@ function replaceOnce(src, target, replacement, label) {
 
 const SCOPED_STYLE = `
   <style>
+    @font-face {
+      font-family: "GPAway Tinos";
+      font-weight: 400;
+      src: url(/assets/fonts/tinos-Regular.woff2) format("woff2");
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "GPAway Tinos";
+      font-weight: 600 700;
+      src: url(/assets/fonts/tinos-Bold.woff2) format("woff2");
+      font-display: swap;
+    }
+    body {
+      font-family: "GPAway Tinos", "Noto Serif SC", Georgia, serif;
+    }
+
     dialog.ad-modal,
     #admin-dashboard-section {
       color-scheme: dark;
@@ -102,6 +118,9 @@ const SCOPED_STYLE = `
     }
     #admin-dashboard-section #panel-ai #ai-reload-btn {
       height: 36px !important; padding: 0 14px !important; font-size: 13px !important; flex-shrink: 0;
+    }
+    #admin-dashboard-section #panel-ai #ai-detail-reload-btn {
+      height: 32px; padding: 0 12px; box-sizing: border-box;
     }
     #admin-dashboard-section #panel-ai .ad-list-del-slot .ad-btn-sm {
       height: 30px; white-space: nowrap;
@@ -231,6 +250,10 @@ const SCOPED_STYLE = `
     }
     #ai-quota-dialog .ad-modal-foot {
       padding: 14px 24px; gap: 10px;
+    }
+    #ai-quota-dialog .ad-modal-btn {
+      height: 36px; min-width: 84px; padding: 0 16px; box-sizing: border-box;
+      display: inline-flex; align-items: center; justify-content: center;
     }
     #ai-quota-dialog .ad-seg {
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
@@ -533,7 +556,7 @@ function injectAdminAi() {
   const dialogMarker = '  <!-- 网站自有深色确认弹窗 -->';
   html = replaceOnce(html, dialogMarker, `${MODAL_MARKUP}${dialogMarker}`, 'confirm dialog marker');
 
-  // 5. switchDashTab hook & global export
+  // 5. switchDashTab hook, global export, and stylesheet toggle to unload unused 185KB styles.css inside dashboard
   const switchAnchor = `          if (tab === 'inbox') { selectedEmailId = null; inboxDetailView.hidden = true; inboxListView.hidden = false; }
           syncPath(tab === 'overview' ? '/overview' : '/' + tab, push);
         }
@@ -552,7 +575,20 @@ function injectAdminAi() {
         if (tab === 'ai') window.GPAwayAdminAiLoad?.();
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
-      window.GPAwayAdminSwitchTab = switchDashTab;`;
+      window.GPAwayAdminSwitchTab = switchDashTab;
+      function syncAdminStylesheets() {
+        const disableStudentCss = Boolean(dashSection && !dashSection.hidden);
+        document.querySelectorAll('link[rel="stylesheet"]').forEach(link => {
+          const href = link.getAttribute('href') || '';
+          if (href.includes('/assets/styles.css') || href.includes('/assets/subpages.css')) {
+            link.disabled = disableStudentCss;
+          }
+        });
+      }
+      syncAdminStylesheets();
+      if (dashSection && 'MutationObserver' in window) {
+        new MutationObserver(syncAdminStylesheets).observe(dashSection, { attributes: true, attributeFilter: ['hidden'] });
+      }`;
   html = replaceOnce(html, switchAnchor, switchReplacement, 'switchDashTab hook');
 
   // 6. applyDashRouteFromPath routing for /ai and /ai/:userId
