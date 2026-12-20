@@ -17,7 +17,7 @@ function academicState(state,question,scenario={}){
    if(c?.status===2) rows.push({...c,side:'美方',id})
  }
  const academic={major:data.major,term}
- if(!rows.length&&!data.major&&!term) return empty
+ if(!rows.length&&!data.major&&!term&&!scenario?.US?.length&&!scenario?.China?.length) return empty
  academic.courses=rows.map(c=>[c.side,c.status,c.code||c.id,
    grade.test(c.grade)?c.grade:null,c.credits,c.countsCredits,c.countsGpa,c.term,
    c.side==='中方'?c.id:null])
@@ -34,7 +34,7 @@ function academicState(state,question,scenario={}){
  academic.terms=terms
  academic.minors=[]
  for(const m of minorPlans){
-   if(!question.includes(m.name)&&!question.toLowerCase().includes(m.source.toLowerCase())&&m.source!==scenario?.minor) continue
+   if(!question.includes(m.name.replace(/学$/,''))&&!question.toLowerCase().includes(m.source.toLowerCase())&&m.source!==scenario?.minor) continue
    const met=new Set()
    for(const g of m.groups){
      for(const id of [...(g.courses||[]).map(row=>row[0]),...(g.slotIds||[])]){
@@ -55,7 +55,7 @@ function academicState(state,question,scenario={}){
    if(!count) continue
    const selected=rows.filter(r=>letters.some(l=>l.key===picks.get(r.key)))
    academic.forecast.push({体系:system==='US'?'美方':'中方',预设门数:count,模拟累计绩点:value==='—'?null:Number(value),
-     假设:selected.map(r=>[Core.findCourse(system,r.part.id)?.code||null,picks.get(r.key)])})
+     假设:selected.map(r=>[require('./study').knownCourse(r.code)?r.code:null,picks.get(r.key)])})
  }
  return {academic,summaries}
 }

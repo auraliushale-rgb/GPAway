@@ -1621,8 +1621,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       <form><div class="study-compose"><textarea rows="1" maxlength="500" aria-label="学业问题" placeholder="输入你的学业问题…"></textarea>
       <div class="study-file" role="status" hidden><span></span><button type="button" aria-label="移除附件">×</button></div>
       <div class="study-tools">
-        <input type="file" hidden accept="image/jpeg,image/png,image/webp,.txt,.md,.csv">
-        <button type="button" class="study-add" aria-label="添加图片或文件" title="添加图片或文件">＋</button>
+        <input type="file" hidden accept=".txt,.md,.csv">
+        <button type="button" class="study-add" aria-label="从文本提取课号" title="从文本提取课号">＋</button>
         <div class="study-model">
           <button type="button" aria-expanded="false" aria-controls="study-options"><span>DeepSeek Flash · 快速</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
           <div id="study-options" hidden>
@@ -1645,7 +1645,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <small class="study-quota" aria-live="polite" title="每日北京时间零点重置"></small>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
-      <p class="study-notice">使用 AI 即同意 DeepSeek 处理对话、附件、专业、课程及成绩，联网时自动提取公开关键词，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
+      <p class="study-notice">使用 AI 即同意 DeepSeek 处理问题关键词和必要学业摘要，文本附件仅在本地提取课号，联网时自动提取公开关键词，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
     </div>`
     const panel=host.firstElementChild
     panel.studyOwner=owner
@@ -1710,9 +1710,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     let file=null,reading=false,pro=false
     function setPro(enabled){
       pro=enabled
-      const image=file?.type==='image'
-      models[1].disabled=!enabled||image
-      models[1].textContent='DeepSeek V4 Pro'+(!enabled?' · 未开放':image?' · 仅文本':'')
+      models[1].disabled=!enabled
+      models[1].textContent='DeepSeek V4 Pro'+(!enabled?' · 未开放':'')
       if(models[1].disabled) model.value='flash'
       updatePicker()
     }
@@ -1762,22 +1761,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       clearFile()
       let note=f.name
       try{
-        if(['image/png','image/jpeg','image/webp'].includes(f.type)){
-          if(f.size>2097152) throw Error('请选择 2 MB 以内的图片')
-          const data=await new Promise((resolve,reject)=>{
-            const reader=new FileReader()
-            reader.onload=()=>resolve(reader.result)
-            reader.onerror=()=>reject(Error('无法读取图片'))
-            reader.readAsDataURL(f)
-          })
-          file={type:'image',data}
-          if(model.value==='pro') note+=' · 已切换到 Flash'
-        }else{
-          if(!/\.(txt|md|csv)$/i.test(f.name)||f.size>48000) throw Error('支持 JPG、PNG、WebP 或 12000 字以内的 TXT、MD、CSV')
-          const data=await f.text()
-          if(!data.trim()||data.length>12000||data.includes('\0')) throw Error('请选择 1 至 12000 字的文本文件')
-          file={type:'text',data}
-        }
+        if(!/\.(txt|md|csv)$/i.test(f.name)||f.size>48000) throw Error('仅支持 TXT、MD、CSV，在本地提取课号')
+        const codes=[...new Set(((await f.text()).match(/[a-z]{2,8}[\s-]*\d{3,4}[a-z]?(?!\d)/gi)||[])
+          .map(c=>courseKey(c.replace(/-/g,''))).filter(c=>studyCatalog.has(c)||catalogByCode.has(c)))]
+        if(!codes.length||codes.length>24) throw Error('请提供包含 1 至 24 个可识别课号的文本')
+        file={codes}
+        note='仅发送课号 · '+codes.join('、')
       }catch(e){note=e.message}
       reading=false
       chip.hidden=false
@@ -1825,11 +1814,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const online=web.getAttribute("aria-pressed")==="true"
       const local=privacyReply||(!file&&question&&studyLocalAnswer(question,rows,online))
       if(question&&!local&&remaining===0) return
-      const academic={major:data.major,term:Core.currentTermKey(data),
-        courses:rows.map(c=>[c.side,c.status,c.code||c.id,/成绩|绩点|重修|GPA|挂科|分数/i.test(question)?c.grade:null,
-          c.credits,c.countsCredits,c.countsGpa,c.term,c.side==='中方'?c.id:null,
-          c.side==='中方'?c.name?.replace(/^(体育|艺术)\s*[：:·]\s*/, ''):null])}
-      const summaries=question&&!local?snapshot():[]
+      const scenario={minor:selectedMinor,US:[...forecasts.US],China:[...forecasts.China]}
       if(question) busy=true
       else statusPending=true
       sync()
@@ -1839,7 +1824,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const top=form.getBoundingClientRect().top
         find('.study-intro').hidden=true
         if(!shortcut) field.style.height='auto'
-        mine=bubble((file?(file.type==='image'?'已附图片':'已附文本文件')+'\n':'')+question,'mine')
+        mine=bubble((file?file.codes.join('、')+'\n':'')+question,'mine')
         reply=bubble(local?'正在整理课程':online?'正在联网搜索':effort()!=='off'?'正在思考':'正在分析','reply')
         reply.dataset.pending=''
         for(let i=0;i<3;i++) reply.append(document.createElement('i'))
@@ -1887,10 +1872,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const token=await window.__gpawayGetAccessToken?.()
         if(!current()) return
         if(!token) throw Error()
+        const saved=question?await window.__gpawayCloud.flushNow():null
+        if(!current()) return
+        if(question&&!saved?.synced){
+          reply.textContent='学业记录还未同步，请等同步完成后再试。'
+          return
+        }
         const response=await fetch('/api/account-status?action=analysis',{
           method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
-          body:question?JSON.stringify({consent:true,model:model.value,effort:effort(),online,file,summaries,academic,question,history:history.slice(-2)}):undefined
+          body:question?JSON.stringify({consent:true,model:model.value,effort:effort(),online,scenario,revision:saved?.revision,question:file?question+' '+file.codes.join(' '):question,history:history.slice(-2).map(t=>({question:t.question}))}):undefined
         })
         const result=await response.json()
         if(!current()) return

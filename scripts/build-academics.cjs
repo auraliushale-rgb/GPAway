@@ -8,12 +8,15 @@ function section(from,to){
  return src.slice(a,b)
 }
 const catalogs=fs.readFileSync('assets/core-bundle.js','utf8').split('const keanMinors =')[0]
+const geSource=fs.readFileSync('assets/ge-catalog.js','utf8')
+const pairSetup=geSource.slice(geSource.indexOf('const catalogByCode ='),geSource.indexOf('function escapeText'))
+if(!pairSetup.includes('course.pair =')) throw Error('Missing paired elective setup')
 fs.writeFileSync('api/_lib/dashboard.cjs',[
  "'use strict'",catalogs,
  "const {majors:GPAwayMajors,options:GPAwayMajorOptions,ge}=require('./study-public.json')",
- "const byCode=new Map(ge.flatMap(g=>g.courses.map(c=>[c.code,c])))",
- "const GPAwayGE={find:code=>byCode.get(code)}",
- "module.exports=function dashboard(state,scenario){",
+ "const catalog=structuredClone(ge)",pairSetup,
+ "const GPAwayGE={find:code=>catalogByCode.get(code)}",
+ "module.exports=function dashboard(state){",
  "const keanMinors=require('../../assets/kean-minors.json');const minorPlans=structuredClone(require('./study-public.json').minors)",
  section('function isKeanCourse','\n(() => {'),
  section('  const { plan, findCourse','  const $ ='),

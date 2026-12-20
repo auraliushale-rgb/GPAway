@@ -107,13 +107,17 @@ function context({question,history,summaries,academic={}}){
   const out={问题:question,最近对话:history,平台资料:refs}
   const plan=/主修|注册|规划|下学期|选课|培养|专业|毕业|计划|大[一二三四]/.test(q)
   const follow=/那门|高阶|还差|怎么选|怎么排|如果我|这门|那门|这些|它|其中|哪些|哪几门|还有呢|那先修|那学分|刚才|上面|第二门|第一门|那还|还要|还需|额外|那我|那如果|能抵|能算|能否抵/.test(q)
-  const personal=/申请|读研|申研|留学|转学|交换/.test(q)||plan||/辅修|MINOR/.test(q)||follow||/修读|计入|不计|已修|学分进度|课表/.test(q)||/成绩|绩点|重修|GPA|挂科|分数/.test(q)||/我|目前|当前|现在|进度|在修|这些|还差|解读|下一步/.test(q)
+  const personal=/模拟|试算|预设|WHATIF|学分|学期/.test(q)||/申请|读研|申研|留学|转学|交换/.test(q)||plan||/辅修|MINOR/.test(q)||follow||/修读|计入|不计|已修|学分进度|课表/.test(q)||/成绩|绩点|重修|GPA|挂科|分数/.test(q)||/我|目前|当前|现在|进度|在修|这些|还差|解读|下一步/.test(q)
   const major=typeof academic.major==='string'&&Object.hasOwn(db.majors,academic.major)?db.majors[academic.major]:null
   const ids=new Set()
   if(personal){
     out.当前专业=major?.name
     if(typeof academic.term==='string'&&/^[0-9]-[春夏秋冬]季$/.test(academic.term)) out.当前学期=academic.term
     out.学业进度=summaries.map(s=>({体系:s.system==='US'?'美方':'中方',累计绩点:s.gpa,专业最低绩点:s.minimum,已获学分:s.completed,在修学分:s.inProgress,计划尚缺学分:s.remaining,待核对:s.unmatched}))
+    if(out.当前学期) out.当前年级='大'+'一二三四'[Number(out.当前学期[0])]
+    if(/绩点|GPA|学期|成绩|进度|模拟|预设|试算|WHATIF/.test(q)) out.学期绩点=academic.terms
+    if(/辅修|MINOR/.test(q)) out.辅修进度=academic.minors
+    if(/预设|试算|模拟|如果|WHATIF|预测/.test(q)) out.预设场景=academic.forecast
     out.个人课程字段=['体系','状态','课号','名称','成绩','标称学分','计入学分','计入绩点','修读学期']
     out.个人课程=[]
     for(const entry of Array.isArray(academic.courses)?academic.courses.slice(0,160):[]){
@@ -131,7 +135,7 @@ function context({question,history,summaries,academic={}}){
       const units=Number.isFinite(credits)&&credits>=0&&credits<=30?credits:null
       const validTerm=typeof term==='string'&&/^[0-9]-[春夏秋冬]季$/.test(term)
       out.个人课程.push([side,['','在修','已修','计划'][status],code,name,
-        status===2&&/成绩|绩点|重修|GPA|挂科|分数/.test(q)&&['string','number'].includes(typeof grade)&&/^(?:[A-FP][+-]?|100|\d{1,2}(?:\.\d{1,2})?)$/.test(String(grade))?grade:null,
+        status===2&&/成绩|绩点|重修|GPA|挂科|分数/.test(q)&&['string','number'].includes(typeof grade)&&/^(?:NP|W|I|[A-FP][+-]?|100|\d{1,2}(?:\.\d{1,2})?)$/.test(String(grade))?grade:null,
         units,typeof creditFlag==='boolean'?creditFlag:null,typeof gpaFlag==='boolean'?gpaFlag:null,validTerm?term:null])
       if(status===1&&row) ids.add(row)
     }
@@ -186,4 +190,4 @@ function context({question,history,summaries,academic={}}){
   refs.课程导览=[...new Set([...priorityCourses,...hits.slice(0,10).map(x=>x.row),...ids])].slice(0,18).map(course)
   return out
 }
-module.exports={context,guideMatches,comparePrograms}
+module.exports={context,guideMatches,comparePrograms,knownCourse:code=>byCode.has(norm(code))||publicNames.has(norm(code))}
