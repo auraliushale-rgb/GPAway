@@ -7,18 +7,31 @@
   const ROMAN = new Set(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']);
   const ACRONYMS = new Set([
     'ESL', 'GPA', 'AI', 'IT', 'GIS', 'CPA', 'CAD', '3D', '2D', 'US', 'U.S.', 'PR', 'HR',
-    'UX', 'UI', 'SQL', 'HTML', 'CSS', 'JS', 'TV', 'STEM', 'MBA', 'PR', 'VR', 'AR', 'API',
+    'UX', 'UI', 'SQL', 'HTML', 'CSS', 'JS', 'TV', 'STEM', 'MBA', 'VR', 'AR', 'API',
     'PDF', 'WKU', 'USA', 'UN', 'EU', 'CNCC', 'MATH', 'FIN', 'ACCT', 'ECON', 'CPS', 'PSY',
     'B2B', 'B2C', 'NGO', 'GDP', 'ESG', 'SEO', 'ERP', 'CRM', 'IoT', 'ML', 'NLP', 'AWS',
-    'DNA', 'RNA', 'PCR', 'NMR', 'GIS', 'BIM', 'CFD', 'CNC', 'LAN', 'WAN', 'TCP', 'IP'
+    'DNA', 'RNA', 'PCR', 'NMR', 'BIM', 'CFD', 'CNC', 'LAN', 'WAN', 'TCP', 'IP'
   ]);
 
   function normalizeLang(v) {
     if (!v) return null;
-    const s = String(v).trim().toLowerCase();
+    const s = String(v).trim().toLowerCase().replace(/_/g, '-');
     if (s === 'en' || s.startsWith('en-')) return 'en';
-    if (s === 'zh' || s.startsWith('zh-')) return 'zh';
+    if (
+      s === 'zh-hant' || s.startsWith('zh-hant-') ||
+      s === 'zh-tw' || s === 'zh-hk' || s === 'zh-mo' ||
+      s === 'tc' || s === 'hant'
+    ) return 'zh-Hant';
+    if (s === 'zh' || s === 'zh-cn' || s === 'zh-hans' || s.startsWith('zh-hans-') || s === 'zh-sg' || s === 'sc' || s === 'hans' || s.startsWith('zh-')) {
+      return 'zh';
+    }
     return null;
+  }
+
+  function htmlLangAttr(lang) {
+    if (lang === 'en') return 'en';
+    if (lang === 'zh-Hant') return 'zh-Hant';
+    return 'zh-CN';
   }
 
   function readCookie(name) {
@@ -39,29 +52,51 @@
     } catch { /* ignore cookie restrictions */ }
   }
 
+  function isOAuthCallbackUrl(url) {
+    try {
+      if (url.searchParams.has('code') || url.searchParams.has('state') || url.searchParams.has('error')) return true;
+      if (/access_token=|#portal-return/.test(url.hash || '')) return true;
+    } catch {}
+    return false;
+  }
+
+  function ensureTraditionalFont(lang) {
+    if (lang !== 'zh-Hant' || typeof document === 'undefined') return;
+    if (document.getElementById('gpaway-font-tc')) return;
+    try {
+      const link = document.createElement('link');
+      link.id = 'gpaway-font-tc';
+      link.rel = 'stylesheet';
+      link.href = 'https://fonts.loli.net/css2?family=Noto+Serif+TC:wght@400;600;700&display=swap';
+      (document.head || document.documentElement).appendChild(link);
+    } catch {}
+  }
+
   function detectInitialLang() {
     let fromUrl = null;
     let cleanUrl = false;
     try {
       const url = new URL(location.href);
       const q = normalizeLang(url.searchParams.get('lang'));
-      const pathMatch = url.pathname.match(/^\/(en|zh)(?:\/|$)/i);
+      const pathMatch = url.pathname.match(/^\/(en|zh-hant|tc|zh)(?:\/|$)/i);
       if (q) {
         fromUrl = q;
         url.searchParams.delete('lang');
         cleanUrl = true;
       } else if (pathMatch) {
-        fromUrl = pathMatch[1].toLowerCase();
-        url.pathname = url.pathname.replace(/^\/(?:en|zh)(?=\/|$)/i, '') || '/';
+        fromUrl = normalizeLang(pathMatch[1]);
+        url.pathname = url.pathname.replace(/^\/(?:en|zh-hant|tc|zh)(?=\/|$)/i, '') || '/';
         cleanUrl = true;
       }
       if (fromUrl && cleanUrl) {
         writeCookie(COOKIE_NAME, fromUrl);
         try { localStorage.setItem(STORAGE_KEY, fromUrl); } catch {}
-        try {
-          const next = url.pathname + url.search + url.hash;
-          history.replaceState(history.state, '', next);
-        } catch {}
+        if (!isOAuthCallbackUrl(url)) {
+          try {
+            const next = url.pathname + url.search + url.hash;
+            history.replaceState(history.state, '', next);
+          } catch {}
+        }
       }
     } catch { /* ignore */ }
 
@@ -79,7 +114,8 @@
   if (typeof document !== 'undefined' && typeof location !== 'undefined') {
     currentLang = detectInitialLang();
     document.documentElement.dataset.lang = currentLang;
-    document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-CN';
+    document.documentElement.lang = htmlLangAttr(currentLang);
+    ensureTraditionalFont(currentLang);
   }
 
   function toTitleCaseCourse(str) {
@@ -104,12 +140,9 @@
   function cleanEnTitle(raw) {
     if (!raw) return '';
     let s = String(raw).trim();
-    // Drop accidental trailing/unclosed Chinese notes or typos in catalog overrides (e.g. ACCT 4245)
     s = s.replace(/\s*[（(][^）)]*(?:blan\s*ket|[\u4e00-\u9fff])[^）)]*[）)]?\s*$/i, '').trim();
     s = s.replace(/\s*[（(][^）)]*$/g, m => (/[\u4e00-\u9fff]|blan\s*ket/i.test(m) ? '' : m)).trim();
-    // Strip stray full-width spaces
     s = s.replace(/\u3000/g, ' ').replace(/\s{2,}/g, ' ').trim();
-    // Normalize ALL-CAPS Kean catalog titles to clean Title Case
     if (/[A-Z]{4,}/.test(s) && s === s.toUpperCase()) {
       s = toTitleCaseCourse(s);
     }
@@ -125,7 +158,8 @@
     try { localStorage.setItem(STORAGE_KEY, lang); } catch {}
     if (typeof document !== 'undefined') {
       document.documentElement.dataset.lang = lang;
-      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+      document.documentElement.lang = htmlLangAttr(lang);
+      ensureTraditionalFont(lang);
     }
     if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
       window.dispatchEvent(new CustomEvent('gpaway:langchange', { detail: { lang } }));
@@ -144,11 +178,20 @@
     return currentLang === 'en';
   }
 
-  function toggleLang(opts = {}) {
-    return setLang(currentLang === 'en' ? 'zh' : 'en', opts);
+  function isZhHant() {
+    return currentLang === 'zh-Hant';
   }
 
-  const api = { getLang, setLang, toggleLang, isEn, toTitleCaseCourse, cleanEnTitle, normalizeLang };
+  function isZh() {
+    return currentLang === 'zh';
+  }
+
+  function toggleLang(opts = {}) {
+    const next = currentLang === 'zh' ? 'zh-Hant' : (currentLang === 'zh-Hant' ? 'en' : 'zh');
+    return setLang(next, opts);
+  }
+
+  const api = { getLang, setLang, toggleLang, isEn, isZhHant, isZh, toTitleCaseCourse, cleanEnTitle, normalizeLang };
   if (typeof window !== 'undefined') {
     window.GPAwayI18n = Object.assign(window.GPAwayI18n || {}, api);
   }
