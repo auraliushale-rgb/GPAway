@@ -109,6 +109,8 @@ test('Build outputs wire Admin AI panel, dynamic core-bundle quota UI, and homep
   assert.match(adminHtml, /id="panel-ai"/)
   assert.match(adminHtml, /id="ai-quota-dialog"/)
   assert.match(adminHtml, /\/assets\/admin-ai\.js\?v=[0-9a-f]{12}/)
+  assert.ok(adminHtml.includes('#ai-quota-dialog .ad-seg'))
+  assert.ok(adminHtml.includes('#ai-modal-error:empty'))
 
   const coreBundle = fs.readFileSync('assets/core-bundle.js', 'utf8')
   assert.ok(coreBundle.includes('isUnlimited'))
@@ -118,4 +120,6 @@ test('Build outputs wire Admin AI panel, dynamic core-bundle quota UI, and homep
   const welcomeHtml = fs.readFileSync('welcome.html', 'utf8')
   assert.ok(welcomeHtml.includes('.shell-scene.is-ready'))
   assert.ok(welcomeHtml.includes('revealHero'))
+  assert.ok(welcomeHtml.includes('class="hero-copy"'))
+  assert.ok(welcomeHtml.includes('class="header-nav"'))
 })
