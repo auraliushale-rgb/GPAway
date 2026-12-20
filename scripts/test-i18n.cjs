@@ -78,7 +78,8 @@ test('i18n-zh-hant disambiguates 1-to-many Simplified to Traditional phrases acc
     ['隐私门户', '隱私門戶'],
     ['看见成绩之外', '看見成績之外'],
     ['登录失败，请检查网络。', '登入失敗，請檢查網路。'],
-    ['万与儿够头婴愿断栖滚脚蛎践聋颤', '萬與兒夠頭嬰願斷棲滾腳蠣踐聾顫']
+    ['万与儿够头婴愿断栖滚脚蛎践聋颤', '萬與兒夠頭嬰願斷棲滾腳蠣踐聾顫'],
+    ['数学辅修、线性代数、数理先修、紧急标红、支撑、外壳、别喷喽、珐琅、灯笼', '數學輔修、線性代數、數理先修、緊急標紅、支撐、外殼、別噴嘍、琺瑯、燈籠']
   ]
   for (const [src, exp] of cases) {
     assert.equal(toTraditional(src), exp, `zh-Hant mismatch for ${src}`)
