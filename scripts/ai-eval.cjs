@@ -34,6 +34,7 @@ const prepare=grounding.prepare
 grounding.prepare=(ctx,report)=>{
  const verify=prepare(ctx,reason=>{current().fallback=reason;report?.(reason)})
  current().facts=ctx.可引用事实
+ current().graph=ctx.联合分析
  return verify
 }
 global.fetch=async(url,options)=>{
@@ -53,7 +54,7 @@ global.fetch=async(url,options)=>{
  return res
 }
 const {handle}=require(lib+'analysis')
-function score(c,text,facts){
+function score(c,text,facts,graph){
  const failures=[]
  const normalized=text.normalize('NFKC')
  const missing=c.required.filter(p=>!new RegExp(p,'i').test(normalized))
@@ -66,9 +67,19 @@ function score(c,text,facts){
  if(fabricated.length||date) failures.push('course/date '+fabricated.join(','))
  const withoutCodes=(c.optionalFact?normalized.replace(c.optionalFact.normalize('NFKC'),''):normalized).replace(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi,'')
  const numbers=(withoutCodes.match(/\d+(?:\.\d+)?/g)||[]).map(Number)
- const numeric=c.expected.every(n=>numbers.includes(n))&&numbers.every(n=>c.expected.includes(n))
- if(!numeric) failures.push('numbers '+numbers.join(',')+' expected '+c.expected.join(','))
- return {pass:!failures.length,numeric,fabricated,date,failures}
+ const baseOpen=/^(plan|balance|grad|transfer|stopped)\d+$/.test(c.id)
+ const expected=baseOpen?[3,117,0,24]:c.expected
+ const numeric=expected.every(n=>numbers.includes(n))&&numbers.every(n=>expected.includes(n))
+ const prose=graph?text.replace(facts.F0,'').replace(facts.F1,'').trim():text
+ const hallucinations=require('../api/_lib/study-claims').claims(prose,graph)
+ if(hallucinations.length) failures.push(...hallucinations)
+ if(baseOpen||c.student){
+   const personal=baseOpen?/已修记录 ECON 1020 A。?在修 MATH 2400。美方已获 3 学分，尚缺 117 学分。中方已获 0 学分，尚缺 24 学分/.test(text):/在修 FIN 3310、CNCC 2507/.test(text)
+   if(!graph||!personal||!text.includes(facts.F1)||!/(?:先修|解锁|同号|未收录)/.test(facts.F1)) failures.push('missing personal/public comparison')
+   if(!/(?:建议|核对|核实|优先|先|提交|准备|联系|确认|补|查|选|安排|申请|保留|整理|咨询|修读|暂缓|等到)/.test(prose)||prose.length<15) failures.push('no actionable advice')
+ }
+ if(!numeric) failures.push('numbers '+numbers.join(',')+' expected '+expected.join(','))
+ return {pass:!failures.length,numeric,fabricated,date,failures,hallucinations}
 }
 async function run(c,history){
  const {state,scenario}=fixture(c)
@@ -87,10 +98,10 @@ async function run(c,history){
  history.push({question:c.q,answer})
  const raw=trace.raw?.replace(/\[(F\d+)\]/g,(tag,id)=>trace.facts?.[id]||tag)
  const row={model,tokens:trace.tokens,id:c.id,ms:elapsed,route:trace.request?live?'model':'blocked':'local',http:trace.http,
-   fallback:trace.fallback,answer,...score(c,answer,trace.facts)}
- if(raw) Object.assign(row,{raw:trace.raw,before:score(c,raw,trace.facts)})
+   fallback:trace.fallback,answer,...score(c,answer,trace.facts,trace.graph)}
+ if(raw) Object.assign(row,{raw:trace.raw,before:score(c,raw,trace.facts,trace.graph)})
  if(!answer){row.pass=false;row.numeric=null;row.failures.push(result.error||'empty')}
- console.log('AIROW '+JSON.stringify(!process.env.VERCEL?row:[model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,500),row.before?.pass,row.before?.numeric,row.before?.date,row.before?.fabricated,row.fallback?row.raw?.slice(0,400):null]))
+ console.log('AIROW '+JSON.stringify(!process.env.VERCEL?row:[model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,360),row.before?.pass,row.before?.numeric,row.before?.date,row.before?.fabricated,row.fallback?row.raw?.slice(0,350):null,row.hallucinations,row.before?.hallucinations]))
  return row
 }
 async function main(){
@@ -112,6 +123,8 @@ async function main(){
  metrics.passRate=metrics.passed/metrics.total
  const numericRows=results.filter(r=>r.numeric!==null)
  metrics.numericAccuracy=numericRows.length?numericRows.filter(r=>r.numeric).length/numericRows.length:null
+ metrics.hallucinations=results.filter(r=>r.hallucinations.length).map(r=>r.id)
+ metrics.rawHallucinations=models.filter(r=>r.before.hallucinations.length).map(r=>r.id)
  metrics.rawNumberErrors=models.filter(r=>!r.before.numeric).map(r=>r.id)
  metrics.rawInvented=models.filter(r=>r.before.date||r.before.fabricated.length).map(r=>r.id)
  metrics.local=results.filter(r=>r.route==='local').length

@@ -69,7 +69,7 @@ function build(ctx,q,mode){
  const effects=scenario?checked.filter(r=>r.required?.includes(scenario.code)&&!passed.has(r.id)).map(r=>check(r.id,changed)):[]
  const target=checked.filter(r=>mentioned.includes(r.id)&&!scenario)
  const seen=new Set()
- const selected=[...target,...open.slice(0,1),...locked.slice(0,1)].filter(r=>!passed.has(r.id)&&!seen.has(r.id)&&seen.add(r.id))
+ const selected=[...target,...open.slice(0,1),...locked.slice(0,1)].filter(r=>(!passed.has(r.id)||mentioned.includes(r.id))&&!seen.has(r.id)&&seen.add(r.id))
  if(!selected.length&&pending.length) selected.push(pending[0])
  const progress=ctx.学业进度.map(s=>s.体系+'已获 '+s.已获学分+' 学分，尚缺 '+s.计划尚缺学分+' 学分')
  const picks=completed.filter(c=>c.retry||mentioned.includes(c.code)||cross?.同号.includes(c.code)||selected.some(r=>r.required?.includes(c.code)))

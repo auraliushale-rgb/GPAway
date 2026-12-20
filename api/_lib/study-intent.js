@@ -17,7 +17,7 @@ function mode(q){
  if(/停开|还开吗|开不开|不再开|是否开课|今年开|下学期.*开课/.test(q)) return '开课核实'
  if(/辅修/.test(q)&&/申研|研究生|读研|硕士|留学|兼顾/.test(q)) return '复合规划'
  if(/辅修/.test(q)) return '辅修对照'
- if(/四年|大一到大四|分阶段|高阶专业课|不想延毕/.test(q)&&/规划|排|安排|调整|平衡|兼顾/.test(q)) return '长期规划'
+ if(/四年|大一到大四|分阶段|高阶专业课|不想延毕/.test(q)&&/规划|计划|排|安排|调整|平衡|兼顾/.test(q)) return '长期规划'
 }
 function planning(ctx,q){
  const kind=mode(q)
