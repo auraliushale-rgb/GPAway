@@ -117,6 +117,10 @@ async function main(){
  metrics.local=results.filter(r=>r.route==='local').length
  metrics.httpErrors=results.filter(r=>r.route==='model'&&r.http!==200).map(r=>r.id)
  metrics.fallbackRate=models.length?metrics.fallback/models.length:null
+ const pct=f=>[.5,.95].map(q=>models.map(f).sort((a,b)=>a-b)[Math.ceil(q*models.length)-1]??null)
+ metrics.msP50P95=pct(r=>r.ms)
+ metrics.tokensP50P95=pct(r=>r.tokens[0]+r.tokens[2])
+ metrics.tokenTotals=models.reduce((totals,r)=>totals.map((n,i)=>n+(r.tokens[i]||0)),[0,0,0])
  console.log('AISTATS '+JSON.stringify(metrics))
  if(live&&(metrics.failed.length||metrics.models===0)) process.exitCode=1
 }
