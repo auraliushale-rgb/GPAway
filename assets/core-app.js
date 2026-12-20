@@ -1987,6 +1987,25 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             label.textContent='参考资料 · '+count
             reply.prepend(sources)
           }
+          if(result.feedbackId){
+            const vote=document.createElement('button')
+            vote.type='button'
+            vote.className='study-sources'
+            vote.textContent='没帮助'
+            vote.onclick=async()=>{
+              if(!current()) return
+              vote.disabled=true
+              try{
+                const r=await fetch('/api/account-status?action=analysis',{
+                  method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
+                  body:JSON.stringify({feedbackId:result.feedbackId})
+                })
+                if(!r.ok) throw Error()
+                vote.textContent='已反馈'
+              }catch{vote.disabled=false;vote.textContent='重试反馈'}
+            }
+            reply.append(vote)
+          }
           if(file) clearFile()
           history.push({question,answer:result.answer.slice(0,1200)})
         }

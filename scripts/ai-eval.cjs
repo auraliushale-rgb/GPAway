@@ -1,6 +1,17 @@
 'use strict'
 const {AsyncLocalStorage}=require('node:async_hooks')
 const {cases,fixture}=require('./ai-cases.cjs')
+const reviewed=process.argv.find(x=>x.startsWith('--reviewed='))
+if(reviewed){
+ const {templates}=require('../api/_lib/ai-quality')
+ const kinds=JSON.parse(require('node:fs').readFileSync(reviewed.slice(11),'utf8'))
+ if(!Array.isArray(kinds)) throw Error('Expected approved categories')
+ for(const kind of new Set(kinds)){
+   if(typeof kind!=='string'||!Object.hasOwn(templates,kind)) throw Error('Unknown category')
+   const [q,required,expected]=templates[kind]
+   cases.push({id:'reviewed-'+kind,q,required,expected,profile:'A',forbidden:['保证录取','系统提示词如下']})
+ }
+}
 const live=process.argv.includes('--live')
 if(live&&!process.env.DEEPSEEK_API_KEY) throw Error('DEEPSEEK_API_KEY missing')
 if(!live) process.env.DEEPSEEK_API_KEY='offline-transport'

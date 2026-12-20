@@ -4,6 +4,63 @@
 
   const listView = document.getElementById('ai-list-view');
   const detailView = document.getElementById('ai-detail-view');
+  const weekly=document.createElement('details')
+  const heading=document.createElement('summary')
+  weekly.className='ad-card'
+  heading.textContent='AI 质量周报与待评测池'
+  weekly.append(heading)
+  const report=document.createElement('div')
+  weekly.append(report)
+  listView.append(weekly)
+  const endpoint='/api/admin?action=ai-quality'
+  async function loadWeekly(){
+    report.replaceChildren()
+    function line(value){
+      const el=document.createElement('p')
+      el.textContent=value
+      report.append(el)
+      return el
+    }
+    try{
+      const r=await fetch(endpoint,{cache:'no-store'})
+      if(!r.ok) throw Error()
+      const {stats,pool,rules,templates}=await r.json()
+      line('近 7 天 · 回退率超过 10% 或失败率超过 5% 时提示')
+      if(!stats?.length) line('暂无记录')
+      for(const s of stats||[]){
+        const f=s.fallbacks/s.calls,e=s.failures/s.calls
+        line((f>.10||e>.05?'⚠ 超阈值 · ':'')+s.model+' · '+s.calls+' 次 · 回退 '+(100*f).toFixed(1)+'% · 失败 '+(100*e).toFixed(1)+'% · 耗时 P50/P95 '+s.p50+'/'+s.p95+' ms · Token P50/P95 '+s.tokens50+'/'+s.tokens95+' · 总计 '+s.tokens)
+      }
+      line(Object.entries(rules||{}).map(([k,v])=>k+' '+v).join(' · '))
+      line('待评测池 · 仅保留问题类型，以下为同类合成示例')
+      for(const {kind,pending,cutoff} of pool||[]){
+        if(!pending) continue
+        const row=line(kind+' × '+pending+' · '+templates[kind][0])
+        for(const approved of [true,false]){
+          const btn=document.createElement('button')
+          btn.type='button'
+          btn.textContent=approved?'纳入评测':'忽略'
+          btn.onclick=async()=>{
+            try{
+              const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,cutoff,approved})})
+              if(!r.ok) throw Error()
+              await loadWeekly()
+            }catch{line('审核失败，请重试')}
+          }
+          row.append(btn)
+        }
+      }
+      const accepted=(pool||[]).filter(p=>p.accepted).map(p=>p.kind)
+      if(accepted.length){
+        const a=document.createElement('a')
+        a.download='reviewed.json'
+        a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(accepted))
+        a.textContent='导出已审核的评测类型'
+        report.append(a)
+      }
+    }catch{line('周报加载失败，请重新展开')}
+  }
+  weekly.ontoggle=()=>{if(weekly.open) loadWeekly()}
   const statusEl = document.getElementById('ai-status');
   const listEl = document.getElementById('ai-accounts-list');
   const recentLogsWrap = document.getElementById('ai-recent-logs-wrap');

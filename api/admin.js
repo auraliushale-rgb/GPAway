@@ -566,6 +566,8 @@ module.exports = async function adminHandler(request, response) {
       return response.json({ ok: true, admin: { username: session.username } });
     }
 
+    if (action === 'ai-quality') return require('./_lib/ai-quality').admin(request,response,env);
+
     if (['ai-overview', 'ai-user-detail', 'ai-set-quota'].includes(action)) {
       return require('./_lib/admin-ai').handleAdminAi(request, response, env, session, action);
     }

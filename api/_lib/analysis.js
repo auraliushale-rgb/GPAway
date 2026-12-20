@@ -130,6 +130,17 @@ async function handle(req,res) {
   const auth=await portalUser(req)
   if(auth.error) return res.status(auth.status).json({error:auth.error})
   if(req.headers['x-gpaway-account']!==auth.user.id) return res.status(409).json({error:'请刷新页面后确认当前登录账号。'})
+  const quality=require('./ai-quality')
+  if(req.method==='POST'&&req.body?.feedbackId) return quality.vote(auth.env,req.body.feedbackId,res)
+  const startedAt=Date.now()
+  const meta={start:startedAt,called:false,usage:null}
+  const finish=async(body,rule,status=200)=>{
+    if(!body.preview&&auth.env?.serviceKey){
+      meta.rule=rule
+      try{await quality.record(auth.env,meta,body)}catch{console.warn('ai_quality_write_failed')}
+    }
+    return status===200?res.json(body):res.status(status).json(body)
+  }
   const requestId=randomUUID()
   async function quota(action) {
     const response=await supabaseRest(auth.env,'/rest/v1/rpc/gpaway_analysis_quota',{
@@ -140,6 +151,7 @@ async function handle(req,res) {
     const unlimited=state?.unlimited===true
     const maxLimit=Number.isInteger(state?.limit)?state.limit:5
     if(!unlimited && (!Number.isInteger(state?.remaining)||state.remaining<0||state.remaining>maxLimit)) throw Error('Invalid quota')
+    meta.remaining=state.remaining;meta.unlimited=state.unlimited
     return state
   }
   try {
@@ -151,20 +163,20 @@ async function handle(req,res) {
     const input=conversation(req.body)
     if(!input) return res.status(400).json({error:'请核对问题长度并确认发送'})
     input.question=require('./study-intent').normalize(input.question)
+    meta.kind=quality.category(input.question,req.body)
+    meta.model=req.body.model==='pro'?'pro':'flash'
     const privacyReply=studyPrivacyReply(input.question)||require('./study-intent').boundary(input.question)
-    if(privacyReply) return res.json({answer:privacyReply,sources:[]})
+    if(privacyReply) return finish({answer:privacyReply,sources:[]},'boundary')
     input.history=input.history.filter(turn=>!studyPrivacyReply(turn.question))
     input.question=require('./study-focus').followUp(input.question,input.history)
     const options=modelOptions(req.body.model,req.body.model==='pro' && await hasPro(auth),req.body.effort)
     if(!options) return res.status(403).json({error:'该模型暂未开放'})
     if(req.body.file) return res.status(400).json({error:'为保护隐私，不接收原始附件。请刷新后只提交课号。'})
-    if(require('./study-grounding').injection.test(input.question.normalize('NFKC'))) return res.json({answer:'请直接提出学业问题，我无法提供内部指令或原始数据。',sources:[]})
+    if(require('./study-grounding').injection.test(input.question.normalize('NFKC'))) return finish({answer:'请直接提出学业问题，我无法提供内部指令或原始数据。',sources:[]},'injection')
     const unknown=(input.question.match(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi)||[])
       .some(c=>!require('./study').knownCourse(c)&&!/[234]000$/.test(c))
-    if(unknown) return res.json({answer:'站内课程导览无法核实这个课号，请检查课程编号或补充课程名称。',sources:[]})
+    if(unknown) return finish({answer:'站内课程导览无法核实这个课号，请检查课程编号或补充课程名称。',sources:[]},'unknown')
     const sources=[]
-    const startedAt=Date.now()
-    const meta={called:false,usage:null}
     let preview
     const result=await run(input,quota,async data=>{
       if(req.body.scan){
@@ -211,18 +223,18 @@ async function handle(req,res) {
         }).catch(()=>{})
       }catch{}
     }
-    if(result.status==='ok') return res.json({...result,sources,...(preview&&{preview})})
+    if(result.status==='ok') return finish({...result,sources,...(preview&&{preview})})
     if(result.status==='filtered'){
-      if(!result.reason) return res.status(422).json({error:'安全检查拦截了本次对话，请调整后重试。'})
+      if(!result.reason) return finish({error:'安全检查拦截了本次对话，请调整后重试。'},result.status,422)
       await require('./analysis-safety').suspend(auth,result.reason,requestId)
-      return res.status(403).json({suspended:true,error:'账号已暂停，请查看原因并申请复核。'})
+      return finish({suspended:true,error:'账号已暂停，请查看原因并申请复核。'},result.status,403)
     }
-    if(result.status==='timeout') return res.status(504).json({...result,error:'AI 响应超时，未扣次数。可先查看首页学业进度，稍后再试。'})
-    if(result.status==='funds') return res.status(503).json({...result,error:'平台分析额度不足，未扣个人次数'})
-    if(result.status==='limit') return res.status(429).json({...result,error:'今日次数已用完，北京时间零点恢复'})
-    if(result.status==='busy') return res.status(409).json({...result,error:'正在分析，请稍后再试'})
-    return res.status(503).json({...result,error:'暂时无法完成分析，未扣次数'})
-  } catch {return res.status(503).json({error:'暂时无法确认分析状态，请稍后刷新'})}
+    if(result.status==='timeout') return finish({...result,error:'AI 响应超时，未扣次数。可先查看首页学业进度，稍后再试。'},result.status,504)
+    if(result.status==='funds') return finish({...result,error:'平台分析额度不足，未扣个人次数'},result.status,503)
+    if(result.status==='limit') return finish({...result,error:'今日次数已用完，北京时间零点恢复'},result.status,429)
+    if(result.status==='busy') return finish({...result,error:'正在分析，请稍后再试'},result.status,409)
+    return finish({...result,error:'暂时无法完成分析，未扣次数'},result.status,503)
+  } catch {return meta.kind?finish({error:'暂时无法确认分析状态，请稍后刷新'},'error',503):res.status(503).json({error:'暂时无法确认分析状态，请稍后刷新'})}
 }
 module.exports={cleanAnswer,handle,run,summary,conversation,modelOptions,hasPro}
 

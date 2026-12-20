@@ -1,0 +1,43 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const web=require('../api/_lib/web-evidence')
+const {rankSources}=require('../api/_lib/study-search')
+test('Volatile values require target school HTTPS original, matching year; no secondary overwrite',()=>{
+ const q='香港大学 2027 学费和截止日期'
+ const rows=rankSources([
+  {url:'https://hku.hk.example.org/',content:'香港大学 2027 学费 98765元'},
+  {url:'https://hku.hk/old',content:'2026 学费 100元'},
+  {url:'https://hku.hk/current',content:'2027 学费 12345元。申请截止日期 2027年3月15日。'},
+  {url:'https://hku.hk/summary',summary:'2027 学费 333元'}
+ ],{问题:q,最近对话:[]},q)
+ const sources=[{title:'旧记录 100元'}]
+ const out=web.volatile(q,rows,sources)
+ assert.match(out,/12345元.*\n.*2027年3月15日.*\n检索日期/)
+ assert.doesNotMatch(out,/98765|100元|333元/)
+ assert.deepEqual(sources.map(r=>r.url),['https://hku.hk/current'])
+ assert.match(web.volatile(q,rows.filter(x=>!x.original||!x.official),[]),/未找到/)
+ assert.ok(rows.some(r=>web.label(r)==='二手信息'))
+})
+test('No web results and disabled search are distinct',()=>{
+ assert.match(web.present('建议核实',true,{},[]),/未找到/)
+ assert.doesNotMatch(web.present('我已经搜索到了',false,{},[]),/搜索/)
+})
+test('quality writes only allowlisted metadata; votes never send free text',async()=>{
+ const old=global.fetch
+ try{
+  let sent
+  global.fetch=async(_,opts)=>{sent=JSON.parse(opts.body);return Response.json({})}
+  const q=require('../api/_lib/ai-quality')
+  const env={url:'https://db.invalid'}
+  const body={answer:'FAKE_TEXT'}
+  await q.record(env,{kind:'course',called:true,model:'flash',fallback:'invalid',question:'FAKE_TEXT',usage:{total_tokens:17},start:Date.now()},body)
+  assert.equal(sent.tokens,17)
+  assert.equal(sent.fallback,true)
+  assert.doesNotMatch(JSON.stringify(sent),/FAKE_TEXT|question|answer|user_id/)
+  const res={status(n){this.code=n;return this},json(x){return x}}
+  await q.vote(env,body.feedbackId,res)
+  assert.deepEqual(sent,{voted:true})
+  await q.vote(env,'not-an-id',res)
+  assert.equal(res.code,400)
+ }finally{global.fetch=old}
+})
