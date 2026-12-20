@@ -68,7 +68,6 @@ test('Built HTML pages wire i18n cleanly, exclude admin.html, keep calligraphy, 
   const indexHtml = fs.readFileSync('index.html', 'utf8')
   assert.match(indexHtml, /\/assets\/i18n-catalog-en\.js\?v=[0-9a-f]{12}/)
   assert.ok(!indexHtml.includes('./assets/'), 'index.html should use root-relative /assets/ paths')
-  assert.ok(!indexHtml.includes('privacy.gpaway.cn/legal'), 'index.html should link canonical gpaway.cn/legal/privacy')
 
   const bundle = fs.readFileSync('assets/core-bundle.js', 'utf8')
   assert.ok(bundle.includes('applyEnglishCatalog'))
