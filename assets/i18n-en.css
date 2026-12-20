@@ -96,9 +96,69 @@ html[data-lang="en"] body *:not(svg):not(path):not(circle):not(rect):not(line):n
   display: none;
 }
 
-/* ========== 3-Language Switcher: Homepage Header (welcome.html) ========== */
+/* ========== Unified Homepage Header (welcome.html) — ALL 3 Languages ========== */
+header.site-header {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 12;
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  height: 78px;
+  padding: 0 5%;
+  box-sizing: border-box;
+}
+header.site-header .header-brand {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+header.site-header .header-nav {
+  height: 38px;
+  padding: 3px 5px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+@media (min-width: 1121px) {
+  header.site-header .header-nav {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+  }
+}
+@media (max-width: 1120px) {
+  header.site-header .header-nav {
+    display: none !important;
+  }
+}
+header.site-header .header-nav a {
+  height: 30px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-family: var(--font-editorial, "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif) !important;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.84);
+  white-space: nowrap;
+}
 header.site-header .header-actions {
+  display: inline-flex;
+  align-items: center;
   gap: 14px;
+  flex-shrink: 0;
 }
 @media (max-width: 1280px) {
   header.site-header .header-actions {
@@ -112,22 +172,24 @@ header.site-header .lang-switcher {
   flex-shrink: 0;
 }
 header.site-header .lang-toggle {
-  height: 40px;
-  min-width: 48px;
-  padding: 0 12px;
+  height: 38px;
+  min-width: 0;
+  padding: 0 14px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   border-radius: 999px;
+  font-family: var(--font-editorial, "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif) !important;
   font-size: 13px;
+  font-weight: 400;
   line-height: 1;
-  font-family: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif !important;
   letter-spacing: 0.02em;
   color: rgba(255, 255, 255, 0.9);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
@@ -138,6 +200,37 @@ header.site-header .lang-toggle[aria-expanded="true"] {
   border-color: rgba(255, 255, 255, 0.36);
   color: #fff;
   opacity: 1;
+}
+header.site-header .header-link {
+  height: 38px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-editorial, "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif) !important;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.84);
+  white-space: nowrap;
+}
+header.site-header .pill {
+  height: 38px;
+  padding: 0 20px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid #ffffff;
+  background: #ffffff;
+  color: #141414;
+  font-family: var(--font-editorial, "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif) !important;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
 }
 header.site-header .lang-menu {
   position: absolute;
@@ -183,13 +276,34 @@ header.site-header .lang-menu-item.is-active {
   color: #fff;
   font-weight: 700;
 }
+
+/* Generous hero vertical clearance below the 78px topbar (all 3 languages) */
+.shell .hero-copy {
+  padding-top: clamp(144px, 16.5vh, 188px);
+  margin-bottom: clamp(-144px, -9.8vw, -80px);
+}
+
 @media (max-width: 760px), (max-width: 780px) and (pointer: coarse) {
+  header.site-header {
+    height: 64px;
+    padding: 0 5.5%;
+  }
   header.site-header .lang-toggle {
-    height: 36px;
-    min-width: 42px;
-    padding: 0 10px;
-    font-size: 12px;
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    line-height: 1;
     gap: 5px;
+  }
+  header.site-header .pill {
+    height: 34px;
+    padding: 0 16px;
+    font-size: 12.5px;
+    line-height: 1;
+  }
+  .shell .hero-copy {
+    padding-top: 96px;
+    margin-bottom: -26px;
   }
 }
 
@@ -215,6 +329,7 @@ header.site-header .lang-menu-item.is-active {
   height: 34px;
   min-width: 48px;
   padding: 0 12px;
+  box-sizing: border-box;
   border-radius: 999px;
   border: 1px solid rgba(46, 48, 54, 0.16);
   background: rgba(255, 255, 255, 0.9);
@@ -322,14 +437,80 @@ header.site-header .lang-menu-item.is-active {
     gap: 5px;
   }
 }
+
+/* ========== 3-Language Switcher: Legal / Protocol Topbar (/legal/* & privacy.gpaway.cn/) ========== */
+.terms-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.terms-topbar .gp-topbar-lang {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  z-index: 120;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  flex-shrink: 0;
+}
+.terms-topbar .gp-topbar-lang .gp-lang-switch {
+  height: 36px;
+  min-height: 0;
+  padding: 0 13px;
+  box-sizing: border-box;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 500;
+}
+.terms-topbar .gp-topbar-lang .gp-lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 130;
+}
+.terms-topbar .terms-login-btn,
+.terms-topbar .privacy-public-enter {
+  height: 36px;
+  min-height: 0;
+  padding: 0 18px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 @media (max-width: 520px) {
   header.site-header .lang-label-full,
-  .auth-topbar .lang-label-full {
+  .auth-topbar .lang-label-full,
+  .terms-topbar .lang-label-full {
     display: none;
   }
   header.site-header .lang-label-short,
-  .auth-topbar .lang-label-short {
+  .auth-topbar .lang-label-short,
+  .terms-topbar .lang-label-short {
     display: inline;
+  }
+  .terms-topbar-actions {
+    gap: 8px;
+  }
+  .terms-topbar .gp-topbar-lang .gp-lang-switch {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .terms-topbar .terms-login-btn,
+  .terms-topbar .privacy-public-enter {
+    height: 32px;
+    padding: 0 14px;
+    font-size: 12px;
   }
 }
 
@@ -442,12 +623,13 @@ html[data-lang="en"] h3 {
   letter-spacing: -0.005em;
 }
 
-/* Header and centered pill navigation tuned for full English labels without shifting center position */
+/* Header and centered pill navigation tuned for full English labels with unified 38px height */
 html[data-lang="en"] header.site-header .header-nav {
-  padding: 3px 6px;
+  height: 38px;
+  padding: 3px 5px;
 }
 html[data-lang="en"] header.site-header .header-nav a {
-  padding: 0 11px;
+  padding: 0 10px;
   font-size: 12.5px;
   white-space: nowrap;
 }
@@ -460,22 +642,41 @@ html[data-lang="en"] header.site-header .header-nav a {
 html[data-lang="en"] header.site-header .header-actions {
   gap: 10px;
 }
+html[data-lang="en"] header.site-header .lang-toggle {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
 html[data-lang="en"] header.site-header .header-link {
+  height: 38px;
   white-space: nowrap;
   font-size: 12.5px;
 }
 html[data-lang="en"] header.site-header .pill {
+  height: 38px;
   padding: 0 18px;
-  font-size: 13px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
+@media (max-width: 760px), (max-width: 780px) and (pointer: coarse) {
+  html[data-lang="en"] header.site-header .lang-toggle {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+  html[data-lang="en"] header.site-header .pill {
+    height: 34px;
+    padding: 0 16px;
+    font-size: 12.5px;
+  }
+}
 
-/* Hero English typography keeping exact vertical anchor */
+/* Hero English typography keeping generous clearance below header */
 html[data-lang="en"] .hero-copy {
-  width: min(92%, 980px);
+  width: min(92%, 1020px);
 }
 html[data-lang="en"] .hero-headline > span:first-child {
-  font-size: clamp(25px, 2.85vw, 42px);
+  font-size: clamp(24px, 2.75vw, 40px);
   line-height: 1.18;
   letter-spacing: -0.012em;
 }
