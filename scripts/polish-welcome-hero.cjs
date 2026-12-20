@@ -84,8 +84,8 @@ header.site-header .pill{
 .hero-copy{
   position:relative;z-index:3;
   width:min(88%,760px);
-  margin:auto auto clamp(-100px,-6.8vw,-40px);
-  padding:clamp(92px,10.5vh,126px) 0 0;
+  margin:auto auto clamp(-156px,-10.8vw,-88px);
+  padding:clamp(128px,14.5vh,172px) 0 0;
   text-align:center;
 }
 .hero-headline{
@@ -294,7 +294,7 @@ section.wrap,section.dark{contain:layout style}
     <a class="pill hero-cta-primary" href="/app">立即开始</a>
     <a class="hero-cta-secondary" href="#features">查看功能</a>
   </div>
-  <p class="hero-note">现阶段仅面向温州肯恩大学推出</p>
+  <p class="hero-note">现阶段仅面向温州肯恩大学推出，后续也将与更多院校见面</p>
 </div>
 <div class="shell-scene" lang="en">`;
   html = replaceOnce(html, oldShellHtml, newShellHtml, 'hero copy html');
