@@ -21,7 +21,7 @@ function claims(text,graph,student){
  const bad=[]
  for(const line of text.normalize('NFKC').split(/[。！？；;\n]/)){
    const s=line.replace(/\*|《|》/g,'').trim()
-   const forward=s.match(/(.+?)(?:是|为|属于)(.+?)的(?:必备)?(?:先修|前置)/)
+   const forward=s.match(/(.+?)(?:是(?!否|核对|确认|查)|为(?!了|核对)|属于)([^,。;]+?)的(?:必备)?(?:先修|前置)(?!动作|步骤)/)
    const reverse=s.match(/(?:学习|选修|修读|修)?(.+?)(?:之?前(?:必须|需要|须|要)?(?:先修|修完|完成)|的?(?:先修|前置)(?:课程|条件|课|要求)?(?:是|为|包括|:)|必须先(?:修|完成)|(?<!不)依赖于?)(.+)/)
    const conditional=s.match(/(?:修完|先补|先修|通过|完成)(.{1,32}?)(?:方可|才能|才可)(.+)/)
    if(conditional){

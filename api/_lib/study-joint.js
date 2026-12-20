@@ -99,7 +99,7 @@ function build(ctx,q,mode){
  const joint={已满足必修:plan.filter(id=>passed.has(id)),未修必修:remaining,重修待核:plan.filter(id=>done.has(id)&&!passed.has(id)),
   已解锁:open.map(r=>r.id),锁定及缺项:locked.map(r=>[r.id,r.missing]),先修关系:edges,
   未核实:{prerequisite_status:'unverified',课号:checked.filter(r=>!r.required).map(r=>r.id)},对照:cross,模拟影响:effects}
- const constraints=q.match(/暑期不修课|不想延毕|大[一二三四]交换|数学基础弱|实习|交换|压力|平衡|撞课|申研|计算机|经济学|数据科学|金融|会计|数学|辅修|转专业|重修|在修|毕业|高阶|方向|选修|必修|替代|后面|硕士|跨校|暑校|退课|先修|开课/g)||[]
+ const constraints=q.match(/暑期不修课|不想延毕|大[一二三四]交换|数学基础弱|实习|交换|压力|平衡|撞课|读研|研究生|升学|留学|申研|计算机|经济学|数据科学|金融|会计|数学|辅修|转专业|重修|在修|毕业|高阶|方向|选修|必修|替代|后面|硕士|跨校|暑校|退课|先修|开课/g)||[]
  return {问题:[mode,...constraints,...mentioned].join(' '),模式:mode,用户状态:user,联合分析:joint,
    ...(ctx.互联网资料?.length?{互联网资料:ctx.互联网资料.slice(0,3).map(r=>({title:r.title,text:r.text.slice(0,350)}))}:{}),
    核对结论:[personal+'。',advice.join('。')+'。']}

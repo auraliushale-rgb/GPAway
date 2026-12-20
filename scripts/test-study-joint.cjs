@@ -41,7 +41,7 @@ test('Chinese relations require a directed public edge, not just familiar titles
 })
 test('Retake flag and pass are independent and cannot override prerequisite status',()=>{
  for(const grade of ['F','C+','D']){
-   const {ctx}=make('ECON 3020 能选吗',student({grade}))
+   const {ctx}=make('ECON 3020、FIN 4300、GE 1000 能选吗',student({grade}))
    const g=ctx.联合分析
    assert.equal(g.已解锁.includes('ECON 3020'),grade!=='F')
    assert.equal(ctx.用户状态.已修.find(c=>c[0]==='ECON 1020')[2],true)
@@ -61,4 +61,14 @@ test('What-if never mutates actual dashboard records',()=>{
    assert.equal(ctx.用户状态.进度[0].计划尚缺学分,85)
  }
  assert.deepEqual(state,before)
+})
+
+test('Check only injected edges and distinguish questions from prerequisite assertions',()=>{
+ const {ctx}=make('我下学期能选 FIN 3311 吗')
+ const graph=ctx.联合分析
+ assert.deepEqual(JSON.parse(JSON.stringify(graph)),JSON.parse(messages(ctx)[1].content).联合分析)
+ assert.deepEqual(claims('登录教务系统检索是否开班，并核对课程大纲中的先修要求',graph),[])
+ assert.deepEqual(claims('先补 FIN 3310 才能修 FIN 3311',graph),[])
+ assert.ok(claims('先补 FIN 3311 才能修 FIN 3310',graph).length)
+ assert.ok(claims('FIN 3310 是 FIN 3380 的先修',{先修关系:[]}).length)
 })
