@@ -28,10 +28,10 @@ require('./build-plugin.cjs')
     'google oauth cookie fallback'
   )
   patchOnce(
-    '  window.__gpawayCloud = {',
-    `  let _resolveCloudReady;
-  window.__gpawayCloudReady = new Promise(resolve => { _resolveCloudReady = resolve; });
-  window.__gpawayCloud = {`,
+    'async function initialize() {',
+    `let _resolveCloudReady;
+window.__gpawayCloudReady = new Promise(resolve => { _resolveCloudReady = resolve; });
+async function initialize() {`,
     'cloud ready promise init'
   )
   patchOnce(
@@ -39,6 +39,12 @@ require('./build-plugin.cjs')
     `  _resolveCloudReady?.(true);
   if (sessionStorage.getItem(pendingKey)) {`,
     'cloud ready promise resolve'
+  )
+  patchOnce(
+    'initialize().catch(() => {',
+    `initialize().catch(() => {
+  _resolveCloudReady?.(false);`,
+    'cloud ready promise reject fallback'
   )
   const tmpEntry = 'assets/.cloud-account-entry.build.js'
   fs.writeFileSync(tmpEntry, entry)
