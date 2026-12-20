@@ -59,7 +59,9 @@ function prepare(ctx,onFallback){
  }
  return function verify(answer){
    if(!answer?.trim()) throw Error('Empty response')
-   const normalized=answer.normalize('NFKC')
+   // Quantifiers in recommendations are not earned-credit or degree counts.
+   const text=ctx.模式==='升学选课'?answer.replace(/这两门/g,'这些课程').replace(/(学习|修读|选修|掌握|考虑|选|修)一门/g,'$1'):answer
+   const normalized=text.normalize('NFKC')
    if(focused.length){
      const tags=normalized.match(/\[F\d+\]/g)||[]
      const missing=focused.some((_,i)=>!tags.includes('[F'+i+']'))
