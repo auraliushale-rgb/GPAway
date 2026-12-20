@@ -72,3 +72,12 @@ test('Check only injected edges and distinguish questions from prerequisite asse
  assert.ok(claims('先补 FIN 3311 才能修 FIN 3310',graph).length)
  assert.ok(claims('FIN 3310 是 FIN 3380 的先修',{先修关系:[]}).length)
 })
+
+test('Permission alternative is present without certifying eligibility',()=>{
+ const {ctx}=make('FIN 4300 能选吗')
+ assert.match(ctx.核对结论[1],/FIN 3311 或.*许可.*教务确认/)
+ assert.ok(ctx.联合分析.未核实.课号.includes('FIN 4300'))
+ assert.deepEqual(claims('选择已确认开课且满足条件的课'),[])
+ assert.ok(claims('FIN 4300 已确认开课').length)
+ for(const lang of ['Respond in English','使用繁體中文']) assert.ok(messages(ctx,lang)[0].content.endsWith(lang))
+})

@@ -34,7 +34,11 @@ function overlap(q,main,records){
    候选:[...new Set(result.选修及其他条件.flatMap(g=>g.主修同号候选))]}
 }
 function describe(r){
- if(r.prerequisite_status==='unverified') return r.id+' 的先修条件'+unknown
+ if(r.prerequisite_status==='unverified'){
+   const row=guide.get(r.id)
+   if(row?.pre||row?.co) return r.id+' 公开条件为 '+[row.pre,row.co].filter(Boolean).join('，同修 ')+ '。个人资格认定结果'+unknown
+   return r.id+' 的先修条件'+unknown
+ }
  return r.prerequisite_status==='locked'?r.id+' 尚未解锁，缺 '+r.missing.join('、'):
    r.id+' 已满足先修（'+r.required.join('、')+'），可优先核对开课'
 }
