@@ -179,10 +179,11 @@
     }
   }
 
-  // 5. 登录提交期间在按钮上显示加载转圈动画
+  // 5. 登录提交期间在按钮上显示加载转圈动画（兼容中英文按钮文案）
   if (submitBtn && authForm) {
+    const busyLabels = new Set(['登录', '继续', 'Sign In', 'Continue']);
     const observer = new MutationObserver(() => {
-      const busy = submitBtn.disabled && (submitBtn.textContent.trim() === '登录' || submitBtn.textContent.trim() === '继续');
+      const busy = submitBtn.disabled && busyLabels.has(submitBtn.textContent.trim());
       submitBtn.toggleAttribute('data-login-spinner', busy);
       if (busy) submitBtn.setAttribute('aria-busy', 'true');
       else submitBtn.removeAttribute('aria-busy');
