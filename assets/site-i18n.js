@@ -37,7 +37,6 @@
       if (re.test(core)) {
         const replaced = core.replace(re, rep);
         if (!CJK_RE.test(replaced)) return lead + replaced + trail;
-        // Continue through fragment fallback if partial CJK remains
         let s = replaced;
         for (const [zh, en] of FRAGMENTS) {
           if (s.includes(zh)) s = s.split(zh).join(en);
@@ -46,7 +45,6 @@
       }
     }
 
-    // Fragment fallback for dynamic concatenated strings
     let s = core;
     let changed = false;
     for (const [zh, en] of FRAGMENTS) {
@@ -183,11 +181,31 @@
     }
   }
 
+  function wrapAnalysisFetch() {
+    if (window.__gpawayI18nFetchWrapped || typeof window.fetch !== 'function') return;
+    window.__gpawayI18nFetchWrapped = true;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = (input, init) => {
+      try {
+        if (i18n.isEn() && init && init.method === 'POST' && typeof init.body === 'string') {
+          const url = typeof input === 'string' ? input : (input?.url || '');
+          if (url.includes('/api/account-status') && url.includes('action=analysis')) {
+            const parsed = JSON.parse(init.body);
+            if (parsed && typeof parsed === 'object' && !parsed.feedbackId && !parsed.lang) {
+              parsed.lang = 'en';
+              init = Object.assign({}, init, { body: JSON.stringify(parsed) });
+            }
+          }
+        }
+      } catch {}
+      return origFetch(input, init);
+    };
+  }
+
   function mountSwitchButton() {
     if (document.querySelector('.gp-lang-switch')) return;
     const btn = document.createElement('button');
     btn.type = 'button';
-    // Always mount as a floating pill so existing header text positions never shift.
     btn.className = 'gp-lang-switch gp-lang-switch-fixed';
     btn.setAttribute('data-i18n-skip', 'true');
     btn.textContent = i18n.isEn() ? '中文' : 'EN';
@@ -201,10 +219,10 @@
     if (!i18n.isEn()) return;
 
     wrapNativeDialogs();
+    wrapAnalysisFetch();
     translateTitle();
     processElement(document.body);
 
-    // Watch document.title changes (e.g., terms.html tab switching)
     const titleEl = document.querySelector('title');
     if (titleEl) {
       new MutationObserver(translateTitle).observe(titleEl, { childList: true, characterData: true, subtree: true });
