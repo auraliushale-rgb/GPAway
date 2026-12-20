@@ -16,7 +16,7 @@ function identify(s){
  const match=names.find(k=>n.includes(k))
  if(match&&aliases.get(match).size===1) return [...aliases.get(match)][0]
 }
-function claims(text,graph){
+function claims(text,graph,student){
  const edges=new Map(graph?.先修关系||[])
  const bad=[]
  for(const line of text.normalize('NFKC').split(/[。！？；;\n]/)){
@@ -26,12 +26,12 @@ function claims(text,graph){
    if(forward||reverse){
      const a=identify(forward?forward[1]:reverse[2])
      const b=identify(forward?forward[2]:reverse[1])
-     if(!a||!b||!edges.get(b)?.includes(a)) bad.push('unsupported prerequisite')
-   }else if(/(?:修完|先修|通过|完成).{1,32}(?:方可|才能|才可|是.{1,24}前提)|必须先修|无需先修|无先修要求/.test(s)) bad.push('unverified condition')
-   if(/(?:已确认|确定|一定|学校已|本学期已)(?:开课|停开|开设)|(?:可直接|自动)(?:认定|抵扣|计入)|保证录取/.test(s)) bad.push('unsupported policy')
+     if((a||b||forward||/必须先修|的先修.*[是为]/.test(s))&&(!a||!b||!edges.get(b)?.includes(a))) bad.push('unsupported prerequisite')
+   }else if((identify(s)||/必须先修|无需先修|无先修要求/.test(s))&&/(?:修完|先修|通过|完成).{1,32}(?:方可|才能|才可|是.{1,24}前提)|必须先修|无需先修|无先修要求/.test(s)) bad.push('unverified condition')
+   if(/(?:已确认|确定|一定|学校已|本学期已)(?:开课|停开|开设)|(?:可直接|自动)(?:认定|抵扣|计入)|(?<!不能|无法|不)保证录取/.test(s)) bad.push('unsupported policy')
    if(graph&&/(?:已修完|你已经完成|你已修|你正在修读|你目前在修|已经解锁)/.test(s)){
      const id=identify(s)
-     if(id&&!(/在修|正在修读/.test(s)?graph.在修:/解锁/.test(s)?graph.已解锁:graph.已满足必修)?.includes(id)) bad.push('wrong student state')
+     if(id&&!(/在修|正在修读/.test(s)?student?.在修:/解锁/.test(s)?graph.已解锁:graph.已满足必修)?.includes(id)) bad.push('wrong student state')
    }
  }
  return [...new Set(bad)]

@@ -25,8 +25,8 @@ function overlap(q,main,records){
  if(!/辅修/.test(q)) return
  const after=q.split('辅修')[1]||''
  const minors=/美肯|美国肯恩/.test(q)?require('../../assets/kean-minors.json'):db.minors
- const find=t=>minors.filter(m=>t.includes(m.name.split('（')[0].replace(/学$/,''))||m.name==='计算机科学'&&/计算机|\bCS\b/i.test(t)).sort((a,b)=>b.name.length-a.name.length)[0]
- const minor=find(after.split(/同时|申请|和申研/)[0])||find(q.split('辅修')[0].split(/[，,]/).pop())
+ const find=t=>minors.filter(m=>t.includes(m.name.split('（')[0].replace(/(?<=..)学$/,''))||m.name==='计算机科学'&&/计算机|\bCS\b/i.test(t)).sort((a,b)=>b.name.length-a.name.length)[0]
+ const minor=find(after.split(/同时|申请|和申研|，|,/)[0])||find(q.split('辅修')[0].split(/[，,]/).pop())
  if(!minor) return
  const result=comparePrograms(main,minor,records,new Set())
  return {目标:minor.name,同号:result.必修对照.filter(r=>r.主修计划学期).map(r=>r.课号),
@@ -93,15 +93,15 @@ function build(ctx,q,mode){
  if(mode==='升学选课') advice.push('目标项目的具体先修要求'+unknown)
  advice.push(...selected.filter(r=>!effects.some(e=>e.id===r.id)).map(describe))
  if(!advice.length) advice.push('进一步的选课条件'+unknown)
- const edges=checked.filter(r=>r.required).map(r=>[r.id,r.required])
+ const edges=checked.filter(r=>r.required&&!passed.has(r.id)||r.required&&mentioned.includes(r.id)).map(r=>[r.id,r.required])
  const user={专业:main.name,年级:ctx.当前年级,进度:ctx.学业进度,学期绩点:ctx.学期绩点,在修:active,
    已修字段:['课号','成绩','重修','满足要求'],已修:(ctx.重修核对||[]).map(c=>[c.code,c.grade,c.retry,c.met]),模拟:scenario}
- const joint={在修:active,已满足必修:plan.filter(id=>passed.has(id)),未修必修:remaining,重修待核:plan.filter(id=>done.has(id)&&!passed.has(id)),
+ const joint={已满足必修:plan.filter(id=>passed.has(id)),未修必修:remaining,重修待核:plan.filter(id=>done.has(id)&&!passed.has(id)),
   已解锁:open.map(r=>r.id),锁定及缺项:locked.map(r=>[r.id,r.missing]),先修关系:edges,
   未核实:{prerequisite_status:'unverified',课号:checked.filter(r=>!r.required).map(r=>r.id)},对照:cross,模拟影响:effects}
  const constraints=q.match(/暑期不修课|不想延毕|大[一二三四]交换|数学基础弱|实习|交换|压力|平衡|撞课|申研|计算机|经济学|数据科学|金融|会计|数学|辅修|转专业|重修|在修|毕业|高阶|方向|选修|必修|替代|后面|硕士|跨校|暑校|退课|先修|开课/g)||[]
  return {问题:[mode,...constraints,...mentioned].join(' '),模式:mode,用户状态:user,联合分析:joint,
    ...(ctx.互联网资料?.length?{互联网资料:ctx.互联网资料.slice(0,3).map(r=>({title:r.title,text:r.text.slice(0,350)}))}:{}),
-   可引用事实:{F0:personal+'。',F1:advice.join('。')+'。'}}
+   核对结论:[personal+'。',advice.join('。')+'。']}
 }
 module.exports={build,check,guide,unknown}

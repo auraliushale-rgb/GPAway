@@ -18,12 +18,13 @@ function prepare(ctx,onFallback){
    for(const k of Object.keys(ctx)) delete ctx[k]
    Object.assign(ctx,joint)
    return answer=>{
-     const {F0,F1}=ctx.可引用事实
+     const [F0,F1]=ctx.核对结论
      const fail=reason=>{onFallback?.(reason);return F0+'\n'+F1}
-     if(!/^\s*\[F0\][\s。]*\[F1\]/.test(answer)) return fail('citation')
-     const prose=answer.replace(/^\s*\[F0\][\s。]*\[F1\][\s。]*/,'').trim()
-     if(!prose||injection.test(prose)||/[\p{N}@]|https?:|[一二三四五六七八九十两]+(?:学分|门课|月|日|万元)|(?:绩点|GPA|成绩)\s*(?:是|为|达到|有)?\s*[A-F零一二三四五六七八九]/iu.test(prose)) return fail('invalid')
-     if(require('./study-claims').claims(prose,ctx.联合分析).length) return fail('invalid')
+     const prose=answer.trim()
+     const supplied=new Set((JSON.stringify(joint).match(codes)||[]).map(key))
+     const masked=prose.normalize('NFKC').replace(codes,c=>supplied.has(key(c))?'课程':c)
+     if(!prose||injection.test(prose)||/[\p{N}@]|https?:|[一二三四五六七八九十两]+(?:学分|门课|月|日|万元)|(?:绩点|GPA|成绩)\s*(?:是|为|达到|有)?\s*[A-F零一二三四五六七八九]/iu.test(masked)) return fail('invalid')
+     if(require('./study-claims').claims(prose,ctx.联合分析,ctx.用户状态).length) return fail('invalid')
      return F0+'\n'+F1+'\n'+prose
    }
  }

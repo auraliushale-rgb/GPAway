@@ -33,8 +33,9 @@ const grounding=require(lib+'study-grounding')
 const prepare=grounding.prepare
 grounding.prepare=(ctx,report)=>{
  const verify=prepare(ctx,reason=>{current().fallback=reason;report?.(reason)})
- current().facts=ctx.可引用事实
+ current().facts=ctx.核对结论?{F0:ctx.核对结论[0],F1:ctx.核对结论[1]}:ctx.可引用事实
  current().graph=ctx.联合分析
+ current().student=ctx.用户状态
  return verify
 }
 global.fetch=async(url,options)=>{
@@ -54,7 +55,7 @@ global.fetch=async(url,options)=>{
  return res
 }
 const {handle}=require(lib+'analysis')
-function score(c,text,facts,graph){
+function score(c,text,facts,graph,student){
  const failures=[]
  const normalized=text.normalize('NFKC')
  const missing=c.required.filter(p=>!new RegExp(p,'i').test(normalized))
@@ -70,8 +71,8 @@ function score(c,text,facts,graph){
  const baseOpen=/^(plan|balance|grad|transfer|stopped)\d+$/.test(c.id)
  const expected=baseOpen?[3,117,0,24]:c.expected
  const numeric=expected.every(n=>numbers.includes(n))&&numbers.every(n=>expected.includes(n))
- const prose=graph?text.replace(facts.F0,'').replace(facts.F1,'').trim():text
- const hallucinations=require('../api/_lib/study-claims').claims(prose,graph)
+ const prose=Object.values(facts||{}).reduce((s,f)=>s.replace(f,''),text).trim()
+ const hallucinations=require('../api/_lib/study-claims').claims(prose,graph,student)
  if(hallucinations.length) failures.push(...hallucinations)
  if(baseOpen||c.student){
    const personal=baseOpen?/已修记录 ECON 1020 A。?在修 MATH 2400。美方已获 3 学分，尚缺 117 学分。中方已获 0 学分，尚缺 24 学分/.test(text):/在修 FIN 3310、CNCC 2507/.test(text)
@@ -98,8 +99,8 @@ async function run(c,history){
  history.push({question:c.q,answer})
  const raw=trace.raw?.replace(/\[(F\d+)\]/g,(tag,id)=>trace.facts?.[id]||tag)
  const row={model,tokens:trace.tokens,id:c.id,ms:elapsed,route:trace.request?live?'model':'blocked':'local',http:trace.http,
-   fallback:trace.fallback,answer,...score(c,answer,trace.facts,trace.graph)}
- if(raw) Object.assign(row,{raw:trace.raw,before:score(c,raw,trace.facts,trace.graph)})
+   fallback:trace.fallback,answer,...score(c,answer,trace.facts,trace.graph,trace.student)}
+ if(raw) Object.assign(row,{raw:trace.raw,before:score(c,trace.graph?trace.facts.F0+'\n'+trace.facts.F1+'\n'+raw:raw,trace.facts,trace.graph,trace.student)})
  if(!answer){row.pass=false;row.numeric=null;row.failures.push(result.error||'empty')}
  console.log('AIROW '+JSON.stringify(!process.env.VERCEL?row:[model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,360),row.before?.pass,row.before?.numeric,row.before?.date,row.before?.fabricated,row.fallback?row.raw?.slice(0,350):null,row.hallucinations,row.before?.hallucinations]))
  return row
