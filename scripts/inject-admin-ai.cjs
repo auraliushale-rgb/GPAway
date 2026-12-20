@@ -18,16 +18,39 @@ function replaceOnce(src, target, replacement, label) {
 
 const SCOPED_STYLE = `
   <style>
+    dialog.ad-modal,
+    #admin-dashboard-section {
+      color-scheme: dark;
+    }
+    dialog.ad-modal:not([open]),
+    #admin-dashboard-section #panel-ai [hidden],
+    #ai-quota-dialog [hidden] {
+      display: none !important;
+    }
+
+    /* 通用后台微调 */
+    #admin-dashboard-section #panel-authenticators .ad-toolbar {
+      justify-content: flex-start; gap: 8px;
+    }
+    #admin-dashboard-section .ad-list-item {
+      gap: 8px;
+    }
+
+    /* GPAway AI 管理面板 */
     #admin-dashboard-section #panel-ai .ai-status-line {
       font-size: 13px; color: #9A9AA0; margin: 0 0 12px; min-height: 18px;
+    }
+    #admin-dashboard-section #panel-ai .ai-status-line:empty {
+      display: none;
     }
     #admin-dashboard-section #panel-ai .ai-kpi-grid {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px;
     }
     #admin-dashboard-section #panel-ai .ai-kpi-card {
       display: flex; flex-direction: column; gap: 10px;
-      padding: 20px 24px; border-radius: 12px !important;
-      border: 1px solid var(--ad-line, #232325); background: var(--ad-card, #19191B);
+      padding: 20px 22px; border-radius: 12px !important;
+      border: 1px solid var(--ad-border, rgba(255, 255, 255, 0.08));
+      background: var(--ad-card, #19191B);
     }
     #admin-dashboard-section #panel-ai .ai-kpi-card .ad-kpi-value {
       font-size: 32px; line-height: 1.05;
@@ -36,10 +59,32 @@ const SCOPED_STYLE = `
       font-size: 12px; color: #9A9AA0; line-height: 1.4;
     }
     #admin-dashboard-section #panel-ai .ai-toolbar-right {
-      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
+    }
+    #admin-dashboard-section #panel-ai #ai-reload-btn {
+      height: 36px !important; padding: 0 14px !important; font-size: 13px !important; flex-shrink: 0;
+    }
+    #admin-dashboard-section #panel-ai .ad-list-del-slot .ad-btn-sm {
+      height: 30px; white-space: nowrap;
+    }
+    #admin-dashboard-section #panel-ai .ad-detail-head {
+      align-items: center;
+    }
+    #admin-dashboard-section #panel-ai #ai-detail-email-heading {
+      overflow-wrap: anywhere;
     }
     #admin-dashboard-section #panel-ai #ai-detail-badges {
       display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    #admin-dashboard-section #panel-ai .ad-meta-strip {
+      margin-bottom: 24px;
+    }
+    #admin-dashboard-section #panel-ai #ai-quota-form {
+      max-width: 760px;
+    }
+    #admin-dashboard-section #panel-ai #ai-quota-form .ad-seg {
+      display: inline-grid; grid-template-columns: repeat(3, minmax(110px, 1fr));
+      width: min(100%, 400px); gap: 4px; padding: 4px; box-sizing: border-box;
     }
     #admin-dashboard-section #panel-ai .ai-quota-card {
       padding: 20px 24px; display: grid; gap: 16px; margin-bottom: 24px;
@@ -54,14 +99,20 @@ const SCOPED_STYLE = `
     }
     #admin-dashboard-section #panel-ai .ai-input,
     #ai-quota-dialog .ai-input {
+      color-scheme: dark;
       width: 100%; height: 38px; padding: 0 12px; box-sizing: border-box;
-      background: #141415; border: 1px solid #2D2D30; border-radius: 8px;
-      color: #EAEAEB; font-size: 14px; outline: none;
+      background: #141415; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px;
+      color: #EDEDED; font-size: 14px; outline: none;
       font-variant-numeric: tabular-nums;
+      transition: border-color 140ms ease;
+    }
+    #admin-dashboard-section #panel-ai .ai-input::placeholder,
+    #ai-quota-dialog .ai-input::placeholder {
+      color: #71717A;
     }
     #admin-dashboard-section #panel-ai .ai-input:focus,
     #ai-quota-dialog .ai-input:focus {
-      border-color: #6B6B73;
+      border-color: rgba(255, 255, 255, 0.34);
     }
     #admin-dashboard-section #panel-ai .ai-preset-row,
     #ai-quota-dialog .ai-preset-row {
@@ -69,38 +120,105 @@ const SCOPED_STYLE = `
     }
     #admin-dashboard-section #panel-ai .ai-preset-btn,
     #ai-quota-dialog .ai-preset-btn {
-      appearance: none; height: 28px; padding: 0 10px;
-      background: #232325; border: 1px solid #2D2D30; border-radius: 6px;
-      color: #EAEAEB; font-size: 12px; cursor: pointer;
+      appearance: none; height: 30px; padding: 0 11px;
+      background: #232325; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 7px;
+      color: #D4D4D8; font-size: 12.5px; cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
     }
     #admin-dashboard-section #panel-ai .ai-preset-btn:hover,
     #ai-quota-dialog .ai-preset-btn:hover {
-      background: #2D2D30;
+      background: #2D2D32; border-color: rgba(255, 255, 255, 0.22);
     }
     #admin-dashboard-section #panel-ai .ai-check-row,
     #ai-quota-dialog .ai-check-row {
       display: inline-flex; align-items: center; gap: 8px;
       font-size: 13px; color: #EAEAEB; cursor: pointer; user-select: none;
     }
+    #admin-dashboard-section #panel-ai .ai-check-row input[type="checkbox"],
+    #ai-quota-dialog .ai-check-row input[type="checkbox"] {
+      appearance: auto; color-scheme: dark; accent-color: #EDEDED;
+      width: 16px; height: 16px; margin: 0; padding: 0; flex: none; cursor: pointer;
+    }
     #admin-dashboard-section #panel-ai .ai-form-actions {
       display: flex; justify-content: flex-end; gap: 8px;
+      padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
-    #ai-quota-dialog .ad-modal-body {
-      display: grid; gap: 14px;
+    #admin-dashboard-section #panel-ai .ad-table th,
+    #admin-dashboard-section #panel-ai .ad-table td {
+      padding: 12px 16px; font-variant-numeric: tabular-nums;
+    }
+    #admin-dashboard-section #panel-ai .ad-table th:first-child,
+    #admin-dashboard-section #panel-ai .ad-table td:first-child,
+    #admin-dashboard-section #panel-ai .ad-table td:nth-child(n+4) {
+      white-space: nowrap;
+    }
+
+    /* 配额弹窗：脱离 #admin-dashboard-section 独立完整样式 */
+    #ai-quota-dialog {
+      width: min(468px, calc(100vw - 32px));
+    }
+    #ai-quota-dialog .ad-modal-head {
+      padding: 20px 24px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
     #ai-quota-dialog .ai-modal-sub {
-      font-size: 13px; color: #9A9AA0; margin-top: 4px; line-height: 1.4;
+      font-size: 13px; color: #A1A1A6; margin-top: 6px; line-height: 1.45;
     }
-    #ai-quota-dialog .ai-form-error {
-      font-size: 13px; color: #F87171;
+    #ai-quota-dialog .ad-modal-body {
+      padding: 18px 24px 20px; display: grid; gap: 16px; color: #EDEDED;
     }
-    #admin-dashboard-section #panel-ai .ad-seg,
+    #ai-quota-dialog .ad-modal-foot {
+      padding: 14px 24px; gap: 10px;
+    }
     #ai-quota-dialog .ad-seg {
-      flex-wrap: wrap; max-width: 100%;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+      padding: 4px; border-radius: 10px;
+      background: #141415; border: 1px solid rgba(255, 255, 255, 0.09);
+      width: 100%; box-sizing: border-box;
     }
+    #ai-quota-dialog .ad-filter-btn {
+      appearance: none; height: 32px; padding: 0 10px;
+      border: 0 !important; border-radius: 7px !important;
+      background: transparent !important; color: #85858B !important;
+      font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+      transition: background-color 140ms ease, color 140ms ease;
+    }
+    #ai-quota-dialog .ad-filter-btn:hover {
+      color: #D4D4D8 !important;
+    }
+    #ai-quota-dialog .ad-filter-btn.is-active {
+      background: #27272A !important; color: #EDEDED !important; font-weight: 600;
+    }
+    #ai-quota-dialog #ai-modal-error {
+      font-size: 13px; color: #FCA5A5;
+      background: rgba(229, 72, 77, 0.12);
+      border: 1px solid rgba(229, 72, 77, 0.28);
+      border-radius: 8px; padding: 8px 12px; line-height: 1.45;
+    }
+    #ai-quota-dialog #ai-modal-error:empty {
+      display: none;
+    }
+
     @media (max-width: 900px) {
       #admin-dashboard-section #panel-ai .ai-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
+      #admin-dashboard-section #panel-ai .ai-toolbar-right {
+        width: 100%;
+      }
+      #admin-dashboard-section #panel-ai #ai-search-input {
+        flex: 1; min-width: 0; width: auto !important;
+      }
+      #admin-dashboard-section #panel-ai .ad-list-item {
+        flex-wrap: wrap; padding-bottom: 10px;
+      }
+      #admin-dashboard-section #panel-ai .ad-list-del-slot {
+        width: 100%; padding: 0 16px 4px; justify-content: flex-end; box-sizing: border-box;
+      }
+      #admin-dashboard-section #panel-ai #ai-quota-form .ad-seg {
+        grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%;
       }
     }
     @media (max-width: 540px) {
@@ -109,6 +227,11 @@ const SCOPED_STYLE = `
       }
       #admin-dashboard-section #panel-ai .ai-quota-card {
         padding: 16px;
+      }
+      #ai-quota-dialog .ad-modal-head,
+      #ai-quota-dialog .ad-modal-body,
+      #ai-quota-dialog .ad-modal-foot {
+        padding-inline: 18px;
       }
     }
   </style>`;
@@ -257,7 +380,7 @@ const MODAL_MARKUP = `  <!-- AI 调用额度弹窗 -->
           <label class="ai-field-label" for="ai-modal-note">管理员备注（可选）</label>
           <input type="text" id="ai-modal-note" class="ai-input" maxlength="200" placeholder="管理员备注（可选）">
         </div>
-        <div id="ai-modal-error" class="ai-form-error" hidden></div>
+        <div id="ai-modal-error" class="ai-form-error" role="alert"></div>
       </div>
       <div class="ad-modal-foot">
         <button type="button" id="ai-modal-cancel" class="ad-modal-btn">取消</button>
