@@ -278,11 +278,17 @@ SUST 1000|可持续性科学导论
     return String(value).replace(/[&<>"']/g, character => entities[character])
   }
 
+  const isTc = () => Boolean(typeof window !== 'undefined' && window.GPAwayI18n?.isZhHant?.())
+  const toTC = value => (typeof window !== 'undefined' && window.GPAwayI18n?.toTraditional ? window.GPAwayI18n.toTraditional(value) : value)
+  const loc = value => (isTc() ? toTC(value) : value)
+
   for (const [key, entry] of catalog) {
     if (isEn()) entry.name = GROUP_EN[key] || entry.name
+    else if (isTc()) entry.name = toTC(entry.name)
     for (const course of entry.courses) {
       course.en = GE_EN_FALLBACK[course.code] || course.title
       if (isEn()) course.title = resolveGeTitle(course.code, course.title)
+      else if (isTc()) course.title = toTC(course.title)
     }
   }
   if (isEn()) {
@@ -291,10 +297,14 @@ SUST 1000|可持续性科学导论
         ? 'Essentials of Chemistry'
         : (pair.courses[0]?.title.replace(/ II?$/, '') || pair.title)
     }
+  } else if (isTc()) {
+    for (const pair of pairs.values()) {
+      pair.title = toTC(pair.title)
+    }
   }
 
   function courseText({ code, title, credits }) {
-    const unit = isEn() ? (credits === 1 ? ' credit' : ' credits') : ' 学分'
+    const unit = isEn() ? (credits === 1 ? ' credit' : ' credits') : loc(' 学分')
     return `<strong>${escapeText(title)}</strong><span class="ge-course-meta">
       <span class="course-code-block">${escapeText(code)}</span><span>${credits}${unit}</span>
     </span>`
@@ -302,7 +312,7 @@ SUST 1000|可持续性科学导论
 
   function courseOption(course, currentCode, selected) {
     const alreadySelected = selected.has(course.code)
-    const pickedLabel = isEn() ? 'Selected' : '已选'
+    const pickedLabel = isEn() ? 'Selected' : loc('已选')
     return `<li><label class="ge-entry ge-choice" ${alreadySelected ? 'data-picked' : ''}>
       <input type="radio" name="ge-course" value="${escapeText(course.code)}" ${alreadySelected ? `disabled aria-description="${pickedLabel}"` : course.code === currentCode ? 'checked' : ''}>
       <span class="ge-choice-copy">${courseText(course)}</span>
@@ -342,13 +352,13 @@ SUST 1000|可持续性科学导论
     }
 
     const otherHeading = series.length || language.length || lab.length || required.length
-      ? (en ? 'Other Courses' : '其他课程')
+      ? (en ? 'Other Courses' : loc('其他课程'))
       : ''
     return renderSection('regular', otherHeading, regular) +
-      renderSection('series', en ? 'Course Sequences' : '系列课程', series) +
-      renderSection('language', en ? 'Foreign Language Sequences' : '外语系列课程', language, en ? 'Both courses in a foreign language sequence must be completed to earn credit.' : '每个外语系列必须修满两门才计学分。') +
-      renderSection('lab', en ? 'Paired Laboratory' : '配套实验', lab, en ? 'Both Essentials of Chemistry and Essentials of Chemistry Laboratory must be completed to earn credit.' : '化学基础和化学基础实验必须修满两门才计学分。') +
-      renderSection('required', en ? 'Required General Education' : '通识必修', required)
+      renderSection('series', en ? 'Course Sequences' : loc('系列课程'), series) +
+      renderSection('language', en ? 'Foreign Language Sequences' : loc('外语系列课程'), language, en ? 'Both courses in a foreign language sequence must be completed to earn credit.' : loc('每个外语系列必须修满两门才计学分。')) +
+      renderSection('lab', en ? 'Paired Laboratory' : loc('配套实验'), lab, en ? 'Both Essentials of Chemistry and Essentials of Chemistry Laboratory must be completed to earn credit.' : loc('化学基础和化学基础实验必须修满两门才计学分。')) +
+      renderSection('required', en ? 'Required General Education' : loc('通识必修'), required)
   }
 
   const reference = document.getElementById('ge-catalog-dialog')
@@ -404,7 +414,7 @@ SUST 1000|可持续性科学导论
     eligible = visible.filter(course => !selected.has(course.code))
     saveChoice = save
     returnFocus = trigger
-    document.getElementById('ge-picker-title').textContent = alternatives ? title : (en ? 'Choose ' + entry.name + ' Elective' : '选择' + entry.name + '选修课')
+    document.getElementById('ge-picker-title').textContent = alternatives ? loc(title) : (en ? 'Choose ' + entry.name + ' Elective' : loc('选择') + entry.name + loc('选修课'))
     options.innerHTML = alternatives ? `<ul class="ge-grid" role="list">
       ${visible.map(course => courseOption(course, currentCode, selected)).join('')}
     </ul>` : renderCourses('ge-picker', visible, currentCode, true, selected)
@@ -413,11 +423,11 @@ SUST 1000|可持续性科学导论
       const grid = options.querySelector('ul')
       const search = document.createElement('input')
       search.type = 'search'
-      search.placeholder = en ? 'Search by course name or code' : '搜索课程名称或课号'
+      search.placeholder = en ? 'Search by course name or code' : loc('搜索课程名称或课号')
       search.setAttribute('aria-label', search.placeholder)
       search.style.width = '100%'
       const note = document.createElement('p')
-      note.textContent = requirement
+      note.textContent = loc(requirement)
       options.prepend(note, search)
       const normalize = text => text.toLowerCase().replace(/\s/g, '')
       const filter = () => {
@@ -425,7 +435,7 @@ SUST 1000|可持续性科学导论
         const checked = form.elements['ge-course']?.value
         window.__gpawayRevealPanel(grid, 0)
         const matches = visible.filter(c => normalize([c.code, c.title, c.en].join(' ')).includes(term))
-        grid.innerHTML = matches.map(c => courseOption(c, checked, selected)).join('') || `<li>${en ? 'No matching courses found' : '暂无符合要求的课程'}</li>`
+        grid.innerHTML = matches.map(c => courseOption(c, checked, selected)).join('') || `<li>${en ? 'No matching courses found' : loc('暂无符合要求的课程')}</li>`
         submit.disabled = !matches.some(c => c.code === checked)
         error.hidden = true
       }
@@ -454,7 +464,7 @@ SUST 1000|可持续性科学导论
       saveChoice(selected)
       back()
     } catch (failure) {
-      error.textContent = failure.message
+      error.textContent = loc(failure.message)
       error.hidden = false
       submit.disabled = false
     }
