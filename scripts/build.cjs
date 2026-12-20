@@ -81,9 +81,3 @@ for(const page of fs.readdirSync('.').filter(file=>file.endsWith('.html'))){
   const updated=html.replace(/(?<=(?:src|href)=["'])(\.?\/assets\/[\w./-]+\.(?:css|js|zip))(?:\?v=[\w.-]+)?(?=["'])/g,stamp)
   if(html!==updated)fs.writeFileSync(page,updated)
 }
-
-if(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='stage3-ocr-db33072'&&process.env.VERCEL_GIT_COMMIT_MESSAGE?.startsWith('[joint]')){
- for(const flag of ['','--pro']){
-   require('node:child_process').spawnSync(process.execPath,['scripts/ai-eval.cjs','--live','--p0',flag],{stdio:'inherit',timeout:350000})
- }
-}
