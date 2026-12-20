@@ -117,7 +117,15 @@ const GPAwayGE = (() => {
     'SUST 1000': 'Introduction to Sustainability Science'
   }
 
+  function resolveGeTitle(code, zhTitle) {
+    if (!isEn()) return zhTitle
+    const resolved = window.GPAwayI18n?.resolveEnCourse?.(code, '')
+    if (resolved && !/[\u4e00-\u9fff]/.test(resolved)) return resolved
+    return GE_EN_FALLBACK[code] || zhTitle
+  }
+
   // Kean's approved GE distribution list, updated September 2019.
+  // Keep this slice pure and self-contained for scripts/build-study.cjs.
   const groups = [
     ['humanities', '人文学科', `
 AH 1700|艺术史：史前至中世纪
@@ -236,25 +244,17 @@ SUST 1000|可持续性科学导论
     `]
   ]
 
-  function resolveGeTitle(code, zhTitle) {
-    if (!isEn()) return zhTitle
-    const resolved = window.GPAwayI18n?.resolveEnCourse?.(code, '')
-    if (resolved && !/[\u4e00-\u9fff]/.test(resolved)) return resolved
-    return GE_EN_FALLBACK[code] || zhTitle
-  }
-
   const catalog = new Map(groups.map(([key, name, rows]) => [key, {
-    name: isEn() ? (GROUP_EN[key] || name) : name,
+    name,
     courses: rows.trim().split('\n').map(row => {
-      const [number, zhTitle, type] = row.split('|')
+      const [number, title, type] = row.split('|')
       const required = number.endsWith('**')
       const language = !required && number.endsWith('*')
       const code = number.replace(/\*+$/, '')
-      const title = resolveGeTitle(code, zhTitle)
       // The reference lists chemistry and its lab together for four credits.
       const pairedChemistry = code === 'CHEM 1030' || code === 'CHEM 1030L'
       const credits = code === 'CHEM 1030L' ? 0 : key === 'lab-science' || code === 'CPS 1231' ? 4 : 3
-      return { code, title, en: GE_EN_FALLBACK[code] || title, required, group: key, credits, pairedChemistry, language: language || type === 'companion' }
+      return { code, title, required, group: key, credits, pairedChemistry, language: language || type === 'companion' }
     })
   }]))
 
@@ -264,14 +264,27 @@ SUST 1000|可持续性科学导论
     for (const course of courses) {
       catalogByCode.set(course.code, course)
       if (!course.language && !course.pairedChemistry) continue
-      const title = course.pairedChemistry
-        ? (isEn() ? 'Essentials of Chemistry' : '化学基础')
-        : course.title.replace(/ II?$/, '')
+      const title = course.pairedChemistry ? '化学基础' : course.title.replace(/ II?$/, '')
       const key = course.group + ':' + title
       if (!pairs.has(key)) pairs.set(key, { title, courses: [], credits: 0 })
       course.pair = pairs.get(key)
       course.pair.courses.push(course)
       course.pair.credits += course.credits
+    }
+  }
+
+  for (const [key, entry] of catalog) {
+    if (isEn()) entry.name = GROUP_EN[key] || entry.name
+    for (const course of entry.courses) {
+      course.en = GE_EN_FALLBACK[course.code] || course.title
+      if (isEn()) course.title = resolveGeTitle(course.code, course.title)
+    }
+  }
+  if (isEn()) {
+    for (const pair of pairs.values()) {
+      pair.title = pair.title === '化学基础'
+        ? 'Essentials of Chemistry'
+        : (pair.courses[0]?.title.replace(/ II?$/, '') || pair.title)
     }
   }
 
