@@ -62,15 +62,16 @@ nav{font-size:14px;gap:32px}
 
 .shell{
   position:relative;
-  min-height:100svh;
+  min-height:100vh;
+  min-height:100dvh;
   display:flex;flex-direction:column;justify-content:flex-end;
   overflow:hidden;background:#000;color:#fff;
 }
 .hero-copy{
   position:relative;z-index:3;
-  width:min(88%,780px);
-  margin:auto auto clamp(-150px,-10.2vw,-72px);
-  padding:clamp(94px,11.5vh,134px) 0 0;
+  width:min(90%,860px);
+  margin:auto auto clamp(-154px,-10.4vw,-72px);
+  padding:clamp(92px,11vh,128px) 0 0;
   text-align:center;
 }
 .hero-kicker{
@@ -85,12 +86,12 @@ nav{font-size:14px;gap:32px}
 .hero-headline{
   font-family:var(--font-serif);
   font-size:clamp(28px,3.2vw,46px);
-  line-height:1.28;font-weight:400;
+  line-height:1.3;font-weight:400;
   color:#fff;letter-spacing:.01em;text-wrap:balance;
   margin:0 auto;max-width:none;
 }
 .hero-sub{
-  max-width:38em;margin:14px auto 0;
+  max-width:40em;margin:14px auto 0;
   font-size:clamp(14px,1.1vw,15.5px);line-height:1.75;
   color:rgba(255,255,255,.68);
 }
@@ -123,17 +124,21 @@ nav{font-size:14px;gap:32px}
   margin:16px auto 0;max-width:none;
   font-size:12.5px;color:rgba(255,255,255,.46);letter-spacing:.02em;
 }
-.shell-scene{position:relative;z-index:2;width:100%;max-width:1600px;margin:0 auto;aspect-ratio:1600/654}
-.shell-scene video,.shell-scene img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.shell-scene img{pointer-events:none}
+.shell-scene{position:relative;z-index:2;width:100%;max-width:none;margin:0;aspect-ratio:1600/654}
+.shell-scene::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 18%);
+}
+.shell-scene video,.shell-scene img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center bottom}
+.shell-scene img{pointer-events:none;z-index:2;object-fit:contain;object-position:center bottom}
 @media(max-width:920px){.header-nav{display:none}}
 @media(max-width:760px),(max-width:780px) and (pointer:coarse){
   header.site-header{height:64px;padding:0 5.5%}
   .header-tag,.header-link{display:none}
-  .shell{min-height:min(100svh,760px)}
+  .shell{min-height:min(100dvh,760px)}
   .hero-copy{width:100%;margin:auto auto -34px;padding:88px 6% 0}
   .hero-kicker{font-size:11.5px;margin-bottom:14px}
-  .hero-headline{font-size:clamp(25px,7.2vw,34px)}
+  .hero-headline{font-size:clamp(24px,6.8vw,34px)}
   .hero-sub{font-size:14px}
   .hero-actions{margin-top:20px}
   .hero-meta{font-size:11.5px;line-height:1.6}
@@ -179,13 +184,13 @@ nav{font-size:14px;gap:32px}
 </header>`;
   html = replaceOnce(html, oldHeaderHtml, newHeaderHtml, 'header html');
 
-  // 5. Hero copy + shell-scene HTML
+  // 5. Hero copy + shell-scene HTML (explicit break after comma so "申研" never splits)
   const oldShellHtml = `<section class="shell" lang="en">
 <div class="shell-scene">`;
   const newShellHtml = `<section class="shell" id="top">
 <div class="hero-copy">
   <span class="hero-kicker">温州肯恩大学个人学业系统</span>
-  <h2 class="hero-headline">把四年课程、绩点与申研规划，收进同一处</h2>
+  <h2 class="hero-headline">把四年课程、绩点与申研规划，<br>收进同一处</h2>
   <p class="hero-sub">覆盖 21 个专业培养方案与 4,553 门两校课程，支持课程插件自动同步、绩点试算与 DeepSeek 双模型分析。</p>
   <div class="hero-actions">
     <a class="pill hero-cta-primary" href="/app">立即开始使用 <span aria-hidden="true">→</span></a>
