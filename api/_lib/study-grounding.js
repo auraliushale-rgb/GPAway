@@ -12,7 +12,8 @@ function prepare(ctx,onFallback){
  const intent=text=>[...(text.match(topics)||[]),searchQuery({...ctx,问题:text,最近对话:[]})].filter(Boolean).join(' ')
  ctx.问题=intent(q)
  ctx.最近对话=ctx.最近对话.slice(-1).map(t=>intent(t.question)).filter(Boolean)
- if(!ctx.图片课程&&/硕士|读研|研究生|申研|博士/.test(q)&&/修|选课|课程|准备/.test(q)&&!/绩点|GPA|学分|分数/i.test(q)){
+ const planning=require('./study-intent').planning(ctx,q)
+ if(!planning&&!ctx.图片课程&&/硕士|读研|研究生|申研|博士/.test(q)&&/修|选课|课程|准备/.test(q)&&!/绩点|GPA|学分|分数/i.test(q)){
    const courses=(ctx.个人课程||[]).filter(c=>['在修','已修'].includes(c[1])).map(c=>[c[1],c[3]])
    const topics=ctx.问题
    const major=ctx.当前专业
@@ -20,8 +21,9 @@ function prepare(ctx,onFallback){
    Object.assign(ctx,{问题:topics,当前专业:major,已知课程:courses,模式:'升学选课',平台资料:{},最近对话:[]})
  }
  if(ctx.图片课程) ctx.问题='核对图片课号和等级'
- const focused=require('./study-focus').focus(q,ctx)
+ const focused=planning?[]:require('./study-focus').focus(q,ctx)
  const facts=[]
+ if(planning) ctx.可引用事实={}
  for(const s of ctx.学业进度||[]){
    if(s.累计绩点==null) facts.push(s.体系+'暂无累计 GPA')
    else facts.push(s.体系+'累计 GPA '+s.累计绩点.toFixed(2))
@@ -80,8 +82,9 @@ function prepare(ctx,onFallback){
      if(!allowed.has(key(c))) invalid=true
      return ''
    })
+   if(planning&&normalized.match(codes)) invalid=true
    if(invalid||injection.test(prose)||/截至|截止|最后期限|deadline|下周|本月底|明年|明天|昨天|后天|[零一二三四五六七八九十百千]+(?:月|日|号|点|门|分|学分)|(?:零|壹|贰|叁|肆|伍|陆|柒|捌|玖|拾)/i.test(prose)||/[\p{N}@]|[零〇一二三四五六七八九十百千万两]+(?:点|学分|门|分|月|日|年|周|次|个学期)|(?:绩点|GPA|成绩)\s*(?:是|为|达到|有)?\s*[A-F零一二三四五六七八九]|https?:/iu.test(prose)) return fallback('invalid')
-   if(/绩点|GPA|进度|还差|模拟|试算|预设/i.test(q)&&!/\[F\d+\]/.test(normalized)&&facts.length) return fallback('missing')
+   if(!planning&&/绩点|GPA|进度|还差|模拟|试算|预设/i.test(q)&&!/\[F\d+\]/.test(normalized)&&facts.length) return fallback('missing')
    return normalized.replace(/\[(F\d+)\]/g,(_,id)=>ctx.可引用事实[id])
  }
 }

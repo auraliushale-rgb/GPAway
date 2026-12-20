@@ -107,7 +107,7 @@ function context({question,history,summaries,academic={}}){
   const out={问题:question,最近对话:history,平台资料:refs}
   const plan=/主修|注册|规划|下学期|选课|培养|专业|毕业|计划|大[一二三四]/.test(q)
   const follow=/那门|高阶|还差|怎么选|怎么排|如果我|这门|那门|这些|它|其中|哪些|哪几门|还有呢|那先修|那学分|刚才|上面|第二门|第一门|那还|还要|还需|额外|那我|那如果|能抵|能算|能否抵/.test(q)
-  const personal=/模拟|试算|预设|WHATIF|学分|学期/.test(q)||/申请|读研|申研|留学|转学|交换/.test(q)||plan||/辅修|MINOR/.test(q)||follow||/修读|计入|不计|已修|学分进度|课表/.test(q)||/成绩|绩点|重修|GPA|挂科|分数/.test(q)||/我|目前|当前|现在|进度|在修|这些|还差|解读|下一步/.test(q)
+  const personal=/已获|模拟|试算|预设|WHATIF|学分|学期/.test(q)||/申请|读研|申研|留学|转学|交换/.test(q)||plan||/辅修|MINOR/.test(q)||follow||/修读|计入|不计|已修|学分进度|课表/.test(q)||/成绩|绩点|重修|GPA|挂科|分数/.test(q)||/我|目前|当前|现在|进度|在修|这些|还差|解读|下一步/.test(q)
   const major=typeof academic.major==='string'&&Object.hasOwn(db.majors,academic.major)?db.majors[academic.major]:null
   const ids=new Set()
   if(personal){
