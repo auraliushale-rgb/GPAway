@@ -29,6 +29,7 @@
 <title>GPAway</title>
 <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/welcome-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/welcome-ext.woff2?v=20261220" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="在 GPAway 查阅两校课程与主辅修方案、通过浏览器插件自动同步课表与成绩、试算绩点，并使用由 DeepSeek 驱动的 GPAway AI 规划每个学期，最大限度保护个人隐私。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
@@ -38,11 +39,12 @@
 @font-face{font-family:EnTimes;font-weight:400;src:url(/assets/fonts/tinos-Regular.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
 @font-face{font-family:EnTimes;font-weight:600 700;src:url(/assets/fonts/tinos-Bold.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
 @font-face{font-family:SourceHanSerif;font-weight:400 700;src:url(/assets/fonts/welcome-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:SourceHanSerifPrivacy;font-weight:400 700;src:url(/assets/fonts/privacy-ui-zh.woff2) format("woff2");font-display:swap}
+@font-face{font-family:SourceHanSerifExt;font-weight:400 700;src:url(/assets/fonts/welcome-ext.woff2?v=20261220) format("woff2");font-display:swap}
 @font-face{font-family:SourceHanSerifFallback;font-weight:400;src:url(/assets/fonts/noto-serif-sc-Regular.woff2) format("woff2");font-display:swap}
-@font-face{font-family:SourceHanSerifFallback;font-weight:600 700;src:url(/assets/fonts/noto-serif-sc-Bold.woff2) format("woff2");font-display:swap}
 
 :root{
-  --font-serif:"Times New Roman",EnTimes,SourceHanSerif,SourceHanSerifFallback,"Source Han Serif SC","Songti SC",serif;
+  --font-serif:"Times New Roman",EnTimes,SourceHanSerif,SourceHanSerifPrivacy,SourceHanSerifExt,SourceHanSerifFallback,"Source Han Serif SC","Songti SC",serif;
   --bg:#fafaf8;
   --bg-dark:#050505;
   --ink:#191a1a;
@@ -730,7 +732,7 @@ small{display:block;font-size:13px}
 .trust-head p{margin-top:18px;max-width:40em}
 .trust-grid{
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:20px;
 }
 .trust-card{
@@ -962,8 +964,11 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .glass-panel--ai.kn .ai-bar{--stagger:calc(var(--step) * 1)}
   .glass-panel--ai.kn .ai-panel{--stagger:calc(var(--step) * 2)}
   .glass-panel--ai.kn .calc-foot{--stagger:calc(var(--step) * 3)}
-  /* Desktop: all 3 trust cards sit on one horizontal row -> rise together vertically below trust-head */
-  .trust-grid .trust-card.kn{--kn-delay:calc(var(--step) * 3)!important}
+  /* Desktop: 2x2 trust grid rises row by row vertically below trust-head */
+  .trust-grid .trust-card.kn:nth-child(1),
+  .trust-grid .trust-card.kn:nth-child(2){--kn-delay:calc(var(--step) * 3)!important}
+  .trust-grid .trust-card.kn:nth-child(3),
+  .trust-grid .trust-card.kn:nth-child(4){--kn-delay:calc(var(--step) * 4)!important}
 
   /* Tablet / Mobile (<=900px): grids stack vertically, so rows cascade strictly top-to-bottom */
   @media(max-width:760px),(max-width:900px) and (pointer:coarse){
@@ -994,6 +999,7 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
     .trust-grid .trust-card.kn:nth-child(1){--kn-delay:calc(var(--step) * 3)!important}
     .trust-grid .trust-card.kn:nth-child(2){--kn-delay:calc(var(--step) * 4)!important}
     .trust-grid .trust-card.kn:nth-child(3){--kn-delay:calc(var(--step) * 5)!important}
+    .trust-grid .trust-card.kn:nth-child(4){--kn-delay:calc(var(--step) * 6)!important}
   }
 
   .ring-pending circle.ring-arc{stroke-dasharray:0 100}
@@ -1258,13 +1264,19 @@ still.addEventListener('change',updateFilm);
           <p>登录账号后，课表、成绩与学期设置在电脑、平板与手机间自动同步，同时支持随时导出标准 JSON 学业备份，便于离线留底与跨设备迁移。</p>
         </div>
       </article>
-      <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 4)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
+      <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 3)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
           <h3>多方式登录与 TOTP 二步验证</h3>
           <p>支持邮箱、Google 与 Microsoft 账号登录，内置标准 TOTP 动态口令二步验证，全面兼容 Okta Verify、Google Authenticator 与 Microsoft Authenticator。</p>
         </div>
       </article>
-      <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 5)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
+      <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 4)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
+        <div class="lg-body">
+          <h3>AI 对话与训练边界</h3>
+          <p>GPAway AI 完全可选。除非你主动同意并启用智能分析，否则你的学业记录与对话数据不会被用于训练 AI 模型；启用后也仅传输脱敏后的必要关键词与摘要，原始成绩截图仅在站内离线识别。</p>
+        </div>
+      </article>
+      <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 4)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
           <h3>独立隐私门户</h3>
           <p>前往<a href="https://privacy.gpaway.cn/">隐私门户</a>即可自主申请云端数据导出、追踪导出历史、核对每条近期登录日志，或按验证流程永久彻底删除云账号。</p>
