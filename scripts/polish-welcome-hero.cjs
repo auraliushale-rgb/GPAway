@@ -15,15 +15,15 @@ function polishWelcomeHero() {
     return;
   }
 
-  // 1. <noscript> safeguard includes hero copy
+  // 1. <noscript> safeguard includes hero copy (grade-lettering.svg handles its own animation)
   html = replaceOnce(
     html,
     '<noscript><style>.shell-scene video,.shell-scene img{opacity:1!important;transform:none!important}</style></noscript>',
-    '<noscript><style>.shell-scene video,.shell-scene img,.hero-copy > *{opacity:1!important;transform:none!important}</style></noscript>',
+    '<noscript><style>.shell-scene video,.hero-copy > *{opacity:1!important;transform:none!important}</style></noscript>',
     'noscript safeguard'
   );
 
-  // 2. Balanced pill-framed header & full-viewport minimal hero CSS
+  // 2. Balanced 3-column symmetric header & full-viewport minimal hero CSS
   const oldHeaderCss = `/* ===== Preserved Header & Shell Hero ===== */
 header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:22px}
 header{height:72px;padding:0 6%;background:#000;color:#fff}
@@ -36,35 +36,44 @@ nav{font-size:14px;gap:32px}
 .shell-scene img{pointer-events:none}
 @media(max-width:760px),(max-width:780px) and (pointer:coarse){.shell-scene{width:145%;margin-left:-22.5%}}`;
 
-  const newHeaderCss = `/* ===== Balanced Pill-Framed Header & Full-Viewport Minimal Hero ===== */
+  const newHeaderCss = `/* ===== Symmetric Grid Header & Full-Viewport Minimal Hero ===== */
 header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:22px}
 header.site-header{
   position:absolute;inset:0 0 auto 0;z-index:12;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;
   height:78px;padding:0 5.5%;
   background:linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,0) 100%);
   color:#fff;
 }
 header .logo{filter:brightness(0) invert(1)}
-.logo{width:124px;height:auto;display:block}
-.header-brand{display:inline-flex;align-items:center;flex:none}
+.logo{width:120px;height:auto;display:block}
+.header-brand{justify-self:start;display:inline-flex;align-items:center;flex:none}
 nav{font-size:14px;gap:32px}
 .header-nav{
-  display:flex;align-items:center;gap:2px;
-  padding:5px 6px;border-radius:999px;
+  justify-self:center;height:40px;padding:0 5px;box-sizing:border-box;
+  display:inline-flex;align-items:center;gap:2px;border-radius:999px;
   background:rgba(255,255,255,.06);
   border:1px solid rgba(255,255,255,.14);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 8px 24px -12px rgba(0,0,0,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
 }
 .header-nav a{
-  padding:6px 14px;border-radius:999px;
-  font-size:13.5px;line-height:1.25;
+  height:30px;padding:0 14px;box-sizing:border-box;
+  display:inline-flex;align-items:center;border-radius:999px;
+  font-size:13.5px;line-height:1;
   color:rgba(255,255,255,.78);white-space:nowrap;
   transition:background .22s ease,color .22s ease;
 }
 .header-nav a:hover{background:rgba(255,255,255,.12);color:#fff;opacity:1}
-.header-actions{display:inline-flex;align-items:center;gap:18px;flex:none}
-.header-link{font-size:13.5px;color:rgba(255,255,255,.76);white-space:nowrap}
+.header-actions{justify-self:end;display:inline-flex;align-items:center;gap:20px;flex:none}
+.header-link{
+  height:40px;display:inline-flex;align-items:center;
+  font-size:13.5px;line-height:1;color:rgba(255,255,255,.76);white-space:nowrap;
+}
 .header-link:hover{color:#fff;opacity:1}
+header.site-header .pill{
+  height:40px;padding:0 22px;box-sizing:border-box;
+  font-size:13.5px;line-height:1;font-weight:500;white-space:nowrap;
+}
 
 .shell{
   position:relative;
@@ -75,47 +84,58 @@ nav{font-size:14px;gap:32px}
 .hero-copy{
   position:relative;z-index:3;
   width:min(88%,760px);
-  margin:auto auto clamp(-124px,-8.4vw,-56px);
-  padding:clamp(96px,11vh,134px) 0 0;
+  margin:auto auto clamp(-100px,-6.8vw,-40px);
+  padding:clamp(92px,10.5vh,126px) 0 0;
   text-align:center;
 }
 .hero-headline{
-  display:flex;flex-direction:column;align-items:center;gap:6px;
+  display:flex;flex-direction:column;align-items:center;gap:16px;
   font-family:var(--font-serif);font-weight:400;
   margin:0 auto;max-width:none;text-wrap:balance;
 }
 .hero-headline > span:first-child{
-  font-size:clamp(32px,3.6vw,52px);
-  line-height:1.24;color:#fff;letter-spacing:.02em;
+  font-size:clamp(34px,3.6vw,52px);
+  line-height:1.2;color:#fff;letter-spacing:.02em;
 }
 .hero-headline-sub{
-  font-size:clamp(22px,2.2vw,32px);
-  line-height:1.32;color:var(--gold);
-  letter-spacing:.08em;opacity:.92;
+  font-size:clamp(21px,2.1vw,30px);
+  line-height:1.25;color:var(--gold);
+  letter-spacing:.1em;opacity:.92;
 }
 .hero-actions{
-  margin-top:28px;
+  margin-top:34px;
   display:inline-flex;align-items:center;justify-content:center;
-  gap:12px;flex-wrap:wrap;
+  gap:14px;flex-wrap:wrap;
 }
-.hero-cta-primary{
-  padding:10px 28px;font-size:14.5px;
-  background:#fff;color:#141414;font-weight:600;
-  box-shadow:0 10px 30px -10px rgba(255,255,255,.32);
-}
-.hero-cta-primary:hover{opacity:.92;transform:translateY(-1px)}
+.hero-cta-primary,
 .hero-cta-secondary{
   display:inline-flex;align-items:center;justify-content:center;
-  padding:10px 26px;border-radius:50px;
-  font-size:14.5px;font-family:var(--font-serif);
-  background:rgba(255,255,255,.08);
-  border:1px solid rgba(255,255,255,.22);
+  box-sizing:border-box;
+  height:44px;min-width:132px;padding:0 28px;
+  border-radius:999px;font-size:15px;line-height:1;
+  font-family:var(--font-serif);
+  border:1px solid transparent;
+  white-space:nowrap;
+}
+.hero-cta-primary{
+  background:#fff;border-color:#fff;color:#141414;font-weight:600;box-shadow:none;
+}
+.hero-cta-primary:hover{opacity:.9;transform:translateY(-1px)}
+.hero-cta-secondary{
+  background:rgba(255,255,255,.07);
+  border-color:rgba(255,255,255,.24);
   color:rgba(255,255,255,.92);
+  font-weight:400;
 }
 .hero-cta-secondary:hover{
-  background:rgba(255,255,255,.15);
-  border-color:rgba(255,255,255,.36);
+  background:rgba(255,255,255,.14);
+  border-color:rgba(255,255,255,.38);
   opacity:1;
+}
+.hero-note{
+  margin:18px auto 0;max-width:none;
+  font-size:12px;line-height:1.5;
+  color:rgba(255,255,255,.44);letter-spacing:.04em;
 }
 .shell-scene{position:relative;z-index:2;width:100%;max-width:none;margin:0;aspect-ratio:1600/654}
 .shell-scene::after{
@@ -124,35 +144,123 @@ nav{font-size:14px;gap:32px}
 }
 .shell-scene video,.shell-scene img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center bottom}
 .shell-scene img{pointer-events:none;z-index:2;object-fit:contain;object-position:center bottom}
-@media(max-width:1024px){.header-nav{display:none}}
+section.wrap,section.dark{contain:layout style}
+@media(max-width:1024px){
+  header.site-header{display:flex;justify-content:space-between}
+  .header-nav{display:none}
+}
 @media(max-width:760px),(max-width:780px) and (pointer:coarse){
   header.site-header{height:64px;padding:0 5.5%}
   .header-link{display:none}
+  header.site-header .pill{height:36px;padding:0 18px;font-size:13px}
   .shell{min-height:min(100dvh,720px)}
   .hero-copy{width:100%;margin:auto auto -26px;padding:92px 6% 0}
+  .hero-headline{gap:12px}
   .hero-headline > span:first-child{font-size:clamp(24px,6.4vw,34px)}
   .hero-headline-sub{font-size:clamp(18px,4.8vw,24px)}
-  .hero-actions{margin-top:22px}
+  .hero-actions{margin-top:26px}
+  .hero-cta-primary,.hero-cta-secondary{height:42px;min-width:124px;padding:0 24px;font-size:14.5px}
+  .hero-note{margin-top:16px;font-size:11.5px}
   .shell-scene{width:145%;margin-left:-22.5%;max-width:none}
 }`;
 
   html = replaceOnce(html, oldHeaderCss, newHeaderCss, 'header and shell hero css');
 
-  // 3. Staggered Keynote entrance rules for hero copy
-  const revealAnchor = `  .shell-scene.is-ready video{opacity:1}
+  // 3. Remove backdrop-filter & permanent GPU layer from 10 static .lg cards (keep frosted dock .lg--clear)
+  const oldLgCss = `.lg{
+  --lg-px:50%;
+  --lg-py:18%;
+  position:relative;
+  isolation:isolate;
+  border-radius:var(--lg-radius,26px);
+  background:linear-gradient(155deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.52) 55%,rgba(248,246,242,.62) 100%);
+  -webkit-backdrop-filter:blur(18px) saturate(185%) brightness(1.03);
+  backdrop-filter:blur(18px) saturate(185%) brightness(1.03);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.96),
+    inset 0 -1px 0 rgba(25,26,26,.05),
+    inset 0 0 20px rgba(255,255,255,.42),
+    0 0 0 .5px rgba(25,26,26,.09),
+    0 20px 48px -24px rgba(25,26,26,.14),
+    0 4px 12px -4px rgba(25,26,26,.05);
+  transform:translateZ(0);
+}`;
+  const newLgCss = `.lg{
+  --lg-px:50%;
+  --lg-py:18%;
+  position:relative;
+  isolation:isolate;
+  border-radius:var(--lg-radius,26px);
+  background:linear-gradient(155deg,rgba(255,255,255,.95) 0%,rgba(250,249,246,.9) 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.96),
+    inset 0 -1px 0 rgba(25,26,26,.05),
+    0 0 0 .5px rgba(25,26,26,.09),
+    0 18px 42px -24px rgba(25,26,26,.12),
+    0 4px 12px -4px rgba(25,26,26,.04);
+}`;
+  html = replaceOnce(html, oldLgCss, newLgCss, 'static lg card optimization');
+
+  const oldClearCss = `.lg--clear{
+  background:rgba(255,255,255,.32);
+  -webkit-backdrop-filter:blur(6px) saturate(195%) brightness(1.05);
+  backdrop-filter:blur(6px) saturate(195%) brightness(1.05);`;
+  const newClearCss = `.lg--clear{
+  background:rgba(255,255,255,.68);
+  -webkit-backdrop-filter:blur(14px) saturate(175%);
+  backdrop-filter:blur(14px) saturate(175%);`;
+  html = replaceOnce(html, oldClearCss, newClearCss, 'floating dock clear frosted css');
+
+  const oldDarkLgCss = `.lg--dark{
+  background:linear-gradient(155deg,rgba(36,37,40,.66) 0%,rgba(22,23,26,.54) 60%,rgba(28,27,25,.62) 100%);
+  -webkit-backdrop-filter:blur(18px) saturate(180%) brightness(.98);
+  backdrop-filter:blur(18px) saturate(180%) brightness(.98);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.22),
+    inset 0 -1px 0 rgba(255,255,255,.06),
+    inset 0 0 24px rgba(255,255,255,.035),
+    0 0 0 .5px rgba(255,255,255,.14),
+    0 26px 60px -24px rgba(0,0,0,.78),
+    0 4px 16px -4px rgba(0,0,0,.45);
+}`;
+  const newDarkLgCss = `.lg--dark{
+  background:linear-gradient(155deg,rgba(32,33,37,.94) 0%,rgba(22,23,26,.9) 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.18),
+    inset 0 -1px 0 rgba(255,255,255,.05),
+    0 0 0 .5px rgba(255,255,255,.14),
+    0 24px 52px -24px rgba(0,0,0,.72);
+}`;
+  html = replaceOnce(html, oldDarkLgCss, newDarkLgCss, 'static dark lg card optimization');
+
+  // 4. Restore grade-lettering.svg native per-letter wave animation (only fade video + stagger hero copy)
+  const revealAnchor = `  .shell-scene video{
+    opacity:0;
+    transition:opacity 1.15s var(--ease-keynote-in);
+  }
+  .shell-scene img{
+    opacity:0;
+    transform:translate3d(0,10px,0);
+    transition:opacity .95s var(--ease-keynote-in) .16s,transform 1.05s var(--ease-keynote-in) .16s;
+  }
+  .shell-scene.is-ready video{opacity:1}
   .shell-scene.is-ready img{opacity:1;transform:translate3d(0,0,0)}`;
-  const revealReplacement = `  .shell-scene.is-ready video{opacity:1}
-  .shell-scene.is-ready img{opacity:1;transform:translate3d(0,0,0)}
+  const revealReplacement = `  .shell-scene video{
+    opacity:0;
+    transition:opacity 1.15s var(--ease-keynote-in);
+  }
+  .shell-scene.is-ready video{opacity:1}
   .hero-copy > *{
     opacity:0;transform:translate3d(0,14px,0);
     transition:opacity .82s var(--ease-keynote-in),transform .92s var(--ease-keynote-in);
   }
   .shell.is-ready .hero-copy > *{opacity:1;transform:translate3d(0,0,0)}
   .shell.is-ready .hero-copy > :nth-child(1){transition-delay:.05s}
-  .shell.is-ready .hero-copy > :nth-child(2){transition-delay:.14s}`;
-  html = replaceOnce(html, revealAnchor, revealReplacement, 'hero staggered entrance css');
+  .shell.is-ready .hero-copy > :nth-child(2){transition-delay:.14s}
+  .shell.is-ready .hero-copy > :nth-child(3){transition-delay:.22s}`;
+  html = replaceOnce(html, revealAnchor, revealReplacement, 'hero reveal restoring svg lettering wave');
 
-  // 4. Balanced header HTML (clean logo without subtitle, pill-framed 6-item center nav)
+  // 5. Balanced header HTML (clean logo, mathematically centered pill nav, unified 40px right controls)
   const oldHeaderHtml = '<header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><a class="pill" href="/app">开始使用</a></header>';
   const newHeaderHtml = `<header class="site-header">
   <div class="header-brand">
@@ -173,7 +281,7 @@ nav{font-size:14px;gap:32px}
 </header>`;
   html = replaceOnce(html, oldHeaderHtml, newHeaderHtml, 'header html');
 
-  // 5. Minimal Hero Copy (no kicker, no paragraph, no trust line, no arrow)
+  // 6. Minimal Hero Copy with spacious headline, identical CTA buttons & subtle WKU rollout note
   const oldShellHtml = `<section class="shell" lang="en">
 <div class="shell-scene">`;
   const newShellHtml = `<section class="shell" id="top">
@@ -186,11 +294,12 @@ nav{font-size:14px;gap:32px}
     <a class="pill hero-cta-primary" href="/app">立即开始</a>
     <a class="hero-cta-secondary" href="#features">查看功能</a>
   </div>
+  <p class="hero-note">现阶段仅面向温州肯恩大学推出</p>
 </div>
 <div class="shell-scene" lang="en">`;
   html = replaceOnce(html, oldShellHtml, newShellHtml, 'hero copy html');
 
-  // 6. Trigger .shell.is-ready harmoniously with .shell-scene.is-ready
+  // 7. Trigger .shell.is-ready harmoniously with .shell-scene.is-ready
   const oldJs = `const shellScene=document.querySelector('.shell-scene');
 const scene=shellScene.querySelector('video');
 const lettering=shellScene.querySelector('img');
@@ -220,23 +329,15 @@ if(still.matches){
 }`;
   html = replaceOnce(html, oldJs, newJs, 'hero reveal js');
 
-  // 7. Performance: run SVG displacement filter only on the compact floating dock pill
+  // 8. Performance: bypass buildMaps()/toPng()/SVG feDisplacementMap pixel loops completely
   html = replaceOnce(
     html,
-    'if(supportsSvg&&maps.dispUrl){',
-    'if(isPill&&supportsSvg&&maps.dispUrl){',
-    'lg svg filter pill-only gate'
+    'function attach(el){',
+    'function attach(el){return;',
+    'bypass lg canvas pixel loop'
   );
 
-  // 8. Performance: single-pass SVG displacement map instead of 9-stage RGB compositing
-  html = replaceOnce(
-    html,
-    'if(dispAmt>0){',
-    'if(false&&dispAmt>0){',
-    'lg single-pass displacement'
-  );
-
-  // 9. Performance: coalesce pointermove specular highlight updates with rAF
+  // 9. Performance: disable continuous pointermove CSS var updates on cards
   html = replaceOnce(
     html,
     `targets.forEach(el=>{
@@ -246,20 +347,8 @@ if(still.matches){
    el.style.setProperty('--lg-py',(((e.clientY-r.top)/r.height)*100).toFixed(1)+'%');
   },{passive:true});
  });`,
-    `targets.forEach(el=>{
-  let raf=0,lx=0,ly=0;
-  el.addEventListener('pointermove',e=>{
-   lx=e.clientX;ly=e.clientY;
-   if(raf)return;
-   raf=requestAnimationFrame(()=>{
-    raf=0;
-    const r=el.getBoundingClientRect();
-    el.style.setProperty('--lg-px',(((lx-r.left)/r.width)*100).toFixed(1)+'%');
-    el.style.setProperty('--lg-py',(((ly-r.top)/r.height)*100).toFixed(1)+'%');
-   });
-  },{passive:true});
- });`,
-    'lg pointermove rAF throttle'
+    '/* pointermove sheen disabled for 60fps */',
+    'disable lg pointermove updates'
   );
 
   // 10. Performance: coalesce scroll dock updates with rAF
