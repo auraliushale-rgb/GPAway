@@ -116,12 +116,12 @@ function injectPage(file, cfg) {
     if (html.includes(anchor)) {
       html = html.replace(
         anchor,
-        '<div class="header-actions">\n    <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language">简</button>\n    <a class="header-link"'
+        '<div class="header-actions">\n    <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language">简体中文</button>\n    <a class="header-link"'
       );
     } else if (html.includes('<div class="header-actions">')) {
       html = html.replace(
         '<div class="header-actions">',
-        '<div class="header-actions">\n    <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language">简</button>'
+        '<div class="header-actions">\n    <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language">简体中文</button>'
       );
     } else {
       throw new Error('inject-i18n: missing .header-actions in welcome.html');
