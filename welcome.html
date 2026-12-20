@@ -35,6 +35,7 @@
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
 <link rel="preload" href="/assets/shell.webp" as="image">
 <link rel="preload" href="/assets/see-beyond-cn.svg" as="image">
+<noscript><style>.shell-scene video,.shell-scene img{opacity:1!important;transform:none!important}</style></noscript>
 <style>
 @font-face{font-family:EnTimes;font-weight:400;src:url(/assets/fonts/tinos-Regular.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
 @font-face{font-family:EnTimes;font-weight:600 700;src:url(/assets/fonts/tinos-Bold.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
@@ -852,6 +853,17 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
 
 /* ===== Bidirectional Apple Keynote Scroll Choreography ===== */
 @media(prefers-reduced-motion:no-preference){
+  .shell-scene video{
+    opacity:0;
+    transition:opacity 1.15s var(--ease-keynote-in);
+  }
+  .shell-scene img{
+    opacity:0;
+    transform:translate3d(0,10px,0);
+    transition:opacity .95s var(--ease-keynote-in) .16s,transform 1.05s var(--ease-keynote-in) .16s;
+  }
+  .shell-scene.is-ready video{opacity:1}
+  .shell-scene.is-ready img{opacity:1;transform:translate3d(0,0,0)}
   #options:not([hidden]),details[open] p,.sync-raw:not([hidden]),.sync-preview:not([hidden]),.ai-panel:not([hidden]){animation:enter .28s var(--ease-keynote-in)}
   @keyframes enter{from{opacity:0;transform:translateY(5px)}}
 
@@ -1103,8 +1115,29 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
 <img src="/assets/grade-lettering.svg" alt="See beyond the grade">
 </div>
 <script>
-const scene=document.querySelector('.shell-scene video');
+const shellScene=document.querySelector('.shell-scene');
+const scene=shellScene.querySelector('video');
+const lettering=shellScene.querySelector('img');
 const still=matchMedia('(prefers-reduced-motion:reduce)');
+function revealHero(){
+ if(shellScene.classList.contains('is-ready'))return;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>shellScene.classList.add('is-ready')));
+}
+if(still.matches){
+ shellScene.classList.add('is-ready');
+}else{
+ const waitPoster=new Promise(resolve=>{
+  const img=new Image();
+  img.onload=img.onerror=resolve;
+  img.src='/assets/shell.webp';
+ });
+ const waitLetter=lettering.complete
+  ? Promise.resolve()
+  : new Promise(resolve=>{lettering.addEventListener('load',resolve,{once:true});lettering.addEventListener('error',resolve,{once:true});});
+ Promise.all([waitPoster,waitLetter]).then(revealHero);
+ scene.addEventListener('loadeddata',revealHero,{once:true});
+ setTimeout(revealHero,1200);
+}
 function updateFilm(){
  if(still.matches){scene.removeAttribute('src');scene.load();return}
  scene.muted=true;
