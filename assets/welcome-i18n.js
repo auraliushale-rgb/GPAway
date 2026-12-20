@@ -9,7 +9,10 @@
   const savedHtml = new Map();
   const savedText = new Map();
   const savedAttrs = new Map();
+  const savedNodes = new Map();
   const observers = [];
+  const isZhHant = () => i18n.isZhHant?.() || i18n.getLang?.() === 'zh-Hant';
+  const toTC = text => (i18n.toTraditional ? i18n.toTraditional(text) : text);
 
   function captureHtml(el) {
     if (el && !savedHtml.has(el)) savedHtml.set(el, el.innerHTML);
@@ -46,6 +49,10 @@
   }
   function restoreAll() {
     disconnectObservers();
+    for (const [node, val] of savedNodes) {
+      if (node.isConnected) node.nodeValue = val;
+    }
+    savedNodes.clear();
     for (const [el, html] of savedHtml) el.innerHTML = html;
     for (const [el, txt] of savedText) el.textContent = txt;
     for (const [el, attrs] of savedAttrs) {
@@ -56,9 +63,9 @@
     }
   }
 
-  let origTitle = document.title;
+  const origTitle = document.title;
 
-  function translateDynamicText(text) {
+  function translateDynamicTextEn(text) {
     if (!text) return text;
     const t = String(text).trim();
     if (t === '插件已识别 3 项状态') return '3 updates detected';
@@ -71,7 +78,7 @@
     return null;
   }
 
-  function translateGradeAria(label) {
+  function translateGradeAriaEn(label) {
     if (!label || !/[\u4e00-\u9fff]/.test(label)) return null;
     return label
       .replace('基础金融 II', 'Corporate Finance II')
@@ -85,9 +92,14 @@
     const watchText = el => {
       if (!el) return;
       const sync = () => {
-        if (!i18n.isEn()) return;
-        const mapped = translateDynamicText(el.textContent);
-        if (mapped && el.textContent !== mapped) el.textContent = mapped;
+        if (i18n.isEn()) {
+          const mapped = translateDynamicTextEn(el.textContent);
+          if (mapped && el.textContent !== mapped) el.textContent = mapped;
+        } else if (isZhHant()) {
+          const cur = el.textContent;
+          const mapped = toTC(cur);
+          if (mapped !== cur) el.textContent = mapped;
+        }
       };
       sync();
       const obs = new MutationObserver(sync);
@@ -102,15 +114,20 @@
     const calc = qs('#calculator');
     if (calc) {
       const syncCalcAttrs = () => {
-        if (!i18n.isEn()) return;
+        if (!i18n.isEn() && !isZhHant()) return;
         qsa('.grade button[aria-label]', calc).forEach(btn => {
           const cur = btn.getAttribute('aria-label');
-          const next = translateGradeAria(cur);
+          const next = i18n.isEn() ? translateGradeAriaEn(cur) : toTC(cur);
           if (next && next !== cur) btn.setAttribute('aria-label', next);
         });
         const picker = qs('.grade-picker', calc);
-        if (picker && picker.getAttribute('aria-label') === '选择成绩') {
-          picker.setAttribute('aria-label', 'Choose grade');
+        if (picker) {
+          const cur = picker.getAttribute('aria-label');
+          if (i18n.isEn() && cur === '选择成绩') picker.setAttribute('aria-label', 'Choose grade');
+          else if (isZhHant() && cur && /[\u4e00-\u9fff]/.test(cur)) {
+            const next = toTC(cur);
+            if (next !== cur) picker.setAttribute('aria-label', next);
+          }
         }
       };
       syncCalcAttrs();
@@ -120,7 +137,46 @@
     }
   }
 
+  function applyTraditional() {
+    restoreAll();
+    document.title = toTC(origTitle);
+    const metaDesc = qs('meta[name="description"]');
+    if (metaDesc && metaDesc.getAttribute('content')) {
+      setAttr(metaDesc, 'content', toTC(metaDesc.getAttribute('content')));
+    }
+
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeType === 3) {
+        const parent = node.parentElement;
+        if (!parent || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(parent.tagName)) continue;
+        if (parent.closest('.lang-switcher, .intro-calligraphy, [data-i18n-skip]')) continue;
+        const val = node.nodeValue;
+        if (val && /[\u4e00-\u9fff]/.test(val)) {
+          const next = toTC(val);
+          if (next !== val) {
+            if (!savedNodes.has(node)) savedNodes.set(node, val);
+            node.nodeValue = next;
+          }
+        }
+      } else if (node.nodeType === 1) {
+        if (node.closest('.lang-switcher, .intro-calligraphy, [data-i18n-skip]')) continue;
+        for (const attr of ['aria-label', 'title', 'alt', 'placeholder']) {
+          const av = node.getAttribute(attr);
+          if (av && /[\u4e00-\u9fff]/.test(av)) {
+            const next = toTC(av);
+            if (next !== av) setAttr(node, attr, next);
+          }
+        }
+      }
+    }
+
+    attachDynamicObservers();
+  }
+
   function applyEnglish() {
+    restoreAll();
     document.title = 'GPAway: Academic Planning and GPA Tracker for Wenzhou-Kean University';
 
     // Header navigation and controls (full natural English labels, zero abbreviations)
@@ -436,21 +492,95 @@
     attachDynamicObservers();
   }
 
+  const LANG_OPTIONS = [
+    ['zh', '简体中文', '简'],
+    ['zh-Hant', '繁體中文', '繁'],
+    ['en', 'English', 'EN']
+  ];
+
+  let menuRef = null;
+  let btnRef = null;
+
+  function setupSwitcher() {
+    const existing = qs('#lang-toggle');
+    if (!existing) return;
+    btnRef = existing;
+    if (existing.closest('.lang-switcher')) {
+      menuRef = qs('.lang-menu', existing.closest('.lang-switcher'));
+      return;
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'lang-switcher';
+    wrap.setAttribute('data-i18n-skip', 'true');
+    existing.parentNode.insertBefore(wrap, existing);
+    wrap.appendChild(existing);
+
+    existing.setAttribute('aria-haspopup', 'menu');
+    existing.setAttribute('aria-expanded', 'false');
+
+    const menu = document.createElement('div');
+    menu.className = 'lang-menu';
+    menu.setAttribute('role', 'menu');
+    menu.hidden = true;
+    menuRef = menu;
+
+    for (const [code, label] of LANG_OPTIONS) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'lang-menu-item';
+      item.dataset.langCode = code;
+      item.setAttribute('role', 'menuitemradio');
+      item.textContent = label;
+      item.addEventListener('click', () => {
+        menu.hidden = true;
+        existing.setAttribute('aria-expanded', 'false');
+        if (code !== i18n.getLang()) i18n.setLang(code);
+      });
+      menu.appendChild(item);
+    }
+
+    wrap.appendChild(menu);
+
+    const closeMenu = () => {
+      menu.hidden = true;
+      existing.setAttribute('aria-expanded', 'false');
+    };
+
+    existing.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = menu.hidden;
+      menu.hidden = !open;
+      existing.setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', e => {
+      if (!menu.hidden && !wrap.contains(e.target)) closeMenu();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !menu.hidden) { closeMenu(); existing.focus(); }
+    });
+  }
+
   function updateToggleLabel() {
-    const btn = qs('#lang-toggle');
-    if (!btn) return;
-    if (i18n.isEn()) {
-      btn.textContent = '中文';
-      btn.setAttribute('aria-label', '切换为中文');
-    } else {
-      btn.textContent = 'EN';
-      btn.setAttribute('aria-label', 'Switch to English');
+    if (!btnRef) return;
+    const cur = i18n.getLang?.() || 'zh';
+    const opt = LANG_OPTIONS.find(([id]) => id === cur) || LANG_OPTIONS[0];
+    btnRef.textContent = opt[2];
+    btnRef.setAttribute('aria-label', cur === 'en' ? 'Switch language' : (cur === 'zh-Hant' ? '切換語言' : '切换语言'));
+    if (menuRef) {
+      qsa('.lang-menu-item', menuRef).forEach(item => {
+        const active = item.dataset.langCode === cur;
+        item.classList.toggle('is-active', active);
+        item.setAttribute('aria-checked', String(active));
+      });
     }
   }
 
   function render() {
     if (i18n.isEn()) {
       applyEnglish();
+    } else if (isZhHant()) {
+      applyTraditional();
     } else {
       restoreAll();
       document.title = origTitle;
@@ -459,10 +589,7 @@
     window.dispatchEvent(new Event('resize'));
   }
 
-  const toggle = qs('#lang-toggle');
-  if (toggle) {
-    toggle.addEventListener('click', () => i18n.toggleLang());
-  }
+  setupSwitcher();
   window.addEventListener('gpaway:langchange', render);
   render();
 })();
