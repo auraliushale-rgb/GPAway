@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const DASH_RE = /[\u2013\u2014]/
 const CJK_RE = /[\u4e00-\u9fff]/
 
-test('i18n-core supports zh, zh-Hant, and en normalization and cleanEnTitle', () => {
+test('i18n-core supports zh, zh-Hant, and en normalization, browser auto-detect, and cleanEnTitle', () => {
   const core = require('../assets/i18n-core.js')
   assert.equal(core.normalizeLang('zh'), 'zh')
   assert.equal(core.normalizeLang('zh-CN'), 'zh')
@@ -16,6 +16,13 @@ test('i18n-core supports zh, zh-Hant, and en normalization and cleanEnTitle', ()
   assert.equal(core.normalizeLang('tc'), 'zh-Hant')
   assert.equal(core.normalizeLang('en'), 'en')
   assert.equal(core.normalizeLang('en-US'), 'en')
+  assert.equal(core.detectBrowserLang(['zh-CN']), 'zh')
+  assert.equal(core.detectBrowserLang(['zh-TW', 'en-US']), 'zh-Hant')
+  assert.equal(core.detectBrowserLang(['zh-HK']), 'zh-Hant')
+  assert.equal(core.detectBrowserLang(['en-US', 'zh-CN']), 'en')
+  assert.equal(core.detectBrowserLang(['ja-JP', 'en-US']), 'en')
+  assert.equal(core.detectBrowserLang(['fr-FR']), 'en')
+  assert.equal(core.detectBrowserLang([]), 'zh')
   assert.equal(core.cleanEnTitle('PRINCIPLES OF ACCOUNTING I'), 'Principles of Accounting I')
   assert.equal(core.cleanEnTitle('FINANCIAL INSTITUTIONS AND MARKETS'), 'Financial Institutions and Markets')
   assert.equal(core.cleanEnTitle('Corporate Finance I'), 'Corporate Finance I')
@@ -77,6 +84,7 @@ test('i18n-zh-hant disambiguates 1-to-many Simplified to Traditional phrases acc
     ['存储', '儲存'],
     ['隐私门户', '隱私門戶'],
     ['看见成绩之外', '看見成績之外'],
+    ['四年课程、绩点与申研规划', '四年課程、績點與申研規劃'],
     ['登录失败，请检查网络。', '登入失敗，請檢查網路。'],
     ['万与儿够头婴愿断栖滚脚蛎践聋颤', '萬與兒夠頭嬰願斷棲滾腳蠣踐聾顫'],
     ['数学辅修、线性代数、数理先修、紧急标红、支撑、外壳、别喷喽、珐琅、灯笼', '數學輔修、線性代數、數理先修、緊急標紅、支撐、外殼、別噴嘍、琺琅、燈籠']
@@ -104,7 +112,7 @@ test('i18n-legal-en covers every block of legal-defaults.json with zero CJK and 
   }
 })
 
-test('i18n-dict-en, site-i18n, and welcome-i18n contain zero dashes and cover full-label, auth topbar, and profile language controls', () => {
+test('i18n-dict-en, site-i18n, and welcome-i18n contain zero dashes and cover full-label, topbar, and profile language controls', () => {
   const { DICT_EN } = require('../assets/i18n-dict-en.js')
   for (const [zh, en] of Object.entries(DICT_EN.EXACT)) {
     assert.ok(!DASH_RE.test(en), `Dash in DICT_EN.EXACT[${zh}]: ${en}`)
@@ -131,19 +139,23 @@ test('i18n-dict-en, site-i18n, and welcome-i18n contain zero dashes and cover fu
   assert.ok(siteSrc.includes('繁體中文') && siteSrc.includes('简体中文') && siteSrc.includes('English'))
   assert.ok(siteSrc.includes('lang-globe') && siteSrc.includes('lang-label-full') && siteSrc.includes('lang-caret'))
   assert.ok(siteSrc.includes('gp-auth-lang') && siteSrc.includes('header.auth-topbar'))
+  assert.ok(siteSrc.includes('header.terms-topbar') && siteSrc.includes('gp-topbar-lang') && siteSrc.includes('terms-topbar-actions'))
   assert.ok(siteSrc.includes('profile-lang-row') && siteSrc.includes('profile-lang-group') && siteSrc.includes('profile-lang-opt'))
   assert.ok(siteSrc.includes('syncFloatingPillVisibility'))
 })
 
-test('i18n-en.css enforces Times New Roman universally, supports Noto Serif TC, and styles switchers & profile control', () => {
+test('i18n-en.css enforces Times New Roman universally, unifies header height, and styles topbar & profile controls', () => {
   const css = fs.readFileSync('assets/i18n-en.css', 'utf8')
   assert.match(css, /html\[data-lang="en"\][\s\S]*"Times New Roman"/)
   assert.match(css, /html\[data-lang="en"\] body \*:not\(svg\)[\s\S]*"Times New Roman"[\s\S]*!important/)
   assert.match(css, /html\[data-lang="zh-Hant"\][\s\S]*"Noto Serif TC"/)
   assert.match(css, /html\[data-lang="zh"\][\s\S]*"Times New Roman"/)
+  assert.ok(css.includes('height: 38px'))
   assert.ok(css.includes('.lang-globe'))
   assert.ok(css.includes('.lang-caret'))
   assert.ok(css.includes('.gp-auth-lang'))
+  assert.ok(css.includes('.terms-topbar-actions'))
+  assert.ok(css.includes('.gp-topbar-lang'))
   assert.ok(css.includes('.profile-lang-group'))
   assert.ok(css.includes('.profile-lang-opt'))
 })
