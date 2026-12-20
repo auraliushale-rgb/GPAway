@@ -49,6 +49,30 @@ function injectPage(file, cfg) {
       .replaceAll('href="./apple-touch-icon.png', 'href="/apple-touch-icon.png');
   }
 
+  // Ensure appeal.html tracks back-to-suspended state via data attribute instead of Chinese textContent
+  if (file === 'appeal.html') {
+    html = html.replace(
+      "if (logoutBtn.textContent === '返回暂停说明') location.assign('/account/suspended');",
+      "if (logoutBtn.dataset.backSuspended === '1' || logoutBtn.textContent === '返回暂停说明') location.assign('/account/suspended');"
+    );
+    html = html.replace(
+      "logoutBtn.textContent = '返回暂停说明';",
+      "logoutBtn.dataset.backSuspended = '1';\n        logoutBtn.textContent = '返回暂停说明';"
+    );
+    html = html.replace(
+      "if (data.viaToken) logoutBtn.textContent = '返回首页';",
+      "if (data.viaToken) { delete logoutBtn.dataset.backSuspended; logoutBtn.textContent = '返回首页'; }"
+    );
+  }
+
+  // Ensure privacy.html portal OAuth callback can fall back to gpaway_portal_pkce cookie if sessionStorage is empty
+  if (file === 'privacy.html') {
+    html = html.replace(
+      "const pending=JSON.parse(sessionStorage.getItem('portal.pkce'));",
+      "const pkceCookie=document.cookie.match(/(?:^|; )gpaway_portal_pkce=([^;]+)/)?.[1];\n          const pending=JSON.parse(sessionStorage.getItem('portal.pkce')||(pkceCookie?decodeURIComponent(pkceCookie):'null'));\n          document.cookie='gpaway_portal_pkce=; Domain=.gpaway.cn; Path=/; Secure; SameSite=Lax; Max-Age=0';"
+    );
+  }
+
   // Ensure canonical link (only once)
   if (!/<link\s+rel=["']canonical["']/i.test(html) && cfg.canonical) {
     html = html.replace('</head>', `  <link rel="canonical" href="${cfg.canonical}">\n</head>`);
@@ -57,15 +81,24 @@ function injectPage(file, cfg) {
   const headMatch = html.match(/<head[^>]*>/i);
   if (!headMatch) throw new Error(`inject-i18n: missing <head> in ${file}`);
 
-  // Inject synchronous i18n-core.js + optional catalog + i18n-en.css
+  // Inject synchronous i18n-core.js + i18n-zh-hant.js + optional catalog right after <head>
   if (!html.includes('/assets/i18n-core.js')) {
     const headTags = [
       '<script src="/assets/i18n-core.js"></script>',
-      cfg.catalog ? `<script src="${cfg.catalog}"></script>` : '',
-      '<link rel="stylesheet" href="/assets/i18n-en.css">'
+      '<script src="/assets/i18n-zh-hant.js"></script>',
+      cfg.catalog ? `<script src="${cfg.catalog}"></script>` : ''
     ].filter(Boolean).join('\n  ');
     html = html.replace(headMatch[0], `${headMatch[0]}\n  ${headTags}`);
+  } else if (!html.includes('/assets/i18n-zh-hant.js')) {
+    html = html.replace(
+      /(<script\s+src="\/assets\/i18n-core\.js(?:\?v=[^"]*)?"><\/script>)/i,
+      '$1\n  <script src="/assets/i18n-zh-hant.js"></script>'
+    );
   }
+
+  // Ensure i18n-en.css is loaded at the END of <head> so Times New Roman & Noto Serif TC always win cascade order
+  html = html.replace(/\s*<link\s+rel=["']stylesheet["']\s+href=["']\/assets\/i18n-en\.css(?:\?v=[^"]*)?["']>\s*/gi, '\n');
+  html = html.replace('</head>', '  <link rel="stylesheet" href="/assets/i18n-en.css">\n</head>');
 
   // Independently ensure i18n-legal-en.js is loaded synchronously in <head> before legal-reader.js
   if (cfg.legal && !html.includes(cfg.legal)) {
@@ -83,12 +116,12 @@ function injectPage(file, cfg) {
     if (html.includes(anchor)) {
       html = html.replace(
         anchor,
-        '<div class="header-actions">\n    <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch to English">EN</button>\n    <a class="header-link"'
+        '<div class="header-actions">\n    <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language">简</button>\n    <a class="header-link"'
       );
     } else if (html.includes('<div class="header-actions">')) {
       html = html.replace(
         '<div class="header-actions">',
-        '<div class="header-actions">\n    <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch to English">EN</button>'
+        '<div class="header-actions">\n    <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language">简</button>'
       );
     } else {
       throw new Error('inject-i18n: missing .header-actions in welcome.html');
