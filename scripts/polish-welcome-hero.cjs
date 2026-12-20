@@ -267,11 +267,11 @@ section.wrap,section.dark{contain:layout style}
     <img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway">
   </div>
   <nav class="header-nav" aria-label="主导航">
+    <a href="#ai">GPAway AI</a>
     <a href="#courses">课程导览</a>
     <a href="#minor">辅修方案</a>
     <a href="#sync">课程同步</a>
     <a href="#calculator">成绩试算</a>
-    <a href="#ai">GPAway AI</a>
     <a href="#privacy">云端隐私</a>
   </nav>
   <div class="header-actions">

@@ -181,7 +181,7 @@
 
     // Header navigation and controls (full natural English labels, zero abbreviations)
     const hLinks = qsa('header.site-header .header-nav a');
-    const hLabels = ['Course Guide', 'Minor Plans', 'Course Sync', 'GPA Calculator', 'GPAway AI', 'Cloud Privacy'];
+    const hLabels = ['GPAway AI', 'Course Guide', 'Minor Plans', 'Course Sync', 'GPA Calculator', 'Cloud Privacy'];
     hLinks.forEach((a, i) => { if (hLabels[i]) setText(a, hLabels[i]); });
     setAttr(qs('header.site-header .header-nav'), 'aria-label', 'Primary Navigation');
     setText(qs('header.site-header .header-link'), 'Privacy Portal');
@@ -190,8 +190,8 @@
     // Floating dock (full labels on desktop, compact labels only on narrow mobile viewports)
     const dock = qs('#floating-dock');
     if (dock) setAttr(dock, 'aria-label', 'Quick Navigation');
-    const dockFull = ['Course Guide', 'Minor Plans', 'Course Sync', 'GPA Calculator', 'GPAway AI', 'Cloud Privacy'];
-    const dockShort = ['Courses', 'Minors', 'Sync', 'GPA', 'AI', 'Privacy'];
+    const dockFull = ['GPAway AI', 'Course Guide', 'Minor Plans', 'Course Sync', 'GPA Calculator', 'Cloud Privacy'];
+    const dockShort = ['AI', 'Courses', 'Minors', 'Sync', 'GPA', 'Privacy'];
     qsa('#floating-dock a[href^="#"]').forEach((a, i) => {
       if (!dockFull[i]) return;
       setAttr(a, 'aria-label', dockFull[i]);
@@ -234,8 +234,8 @@
       setText(qs('small', metrics[3]), 'General Studies 20 · Physical Education 19 · Arts 29');
     }
 
-    // Section 01: Course Guide (#courses), official English course titles from catalog
-    setText(qs('#courses .eyebrow'), '01  Course Guide');
+    // Section 02: Course Guide (#courses), official English course titles from catalog
+    setText(qs('#courses .eyebrow'), '02  Course Guide');
     setHtml(qs('#courses h2'), 'What comes before your<br>next Finance course?');
     setText(
       qs('#courses .copy-col > p'),
@@ -265,7 +265,7 @@
       setText(qs('p', d), finData[i][2]);
     });
 
-    // Section 02: Curriculum and Minors (#minor)
+    // Section 03: Curriculum and Minors (#minor)
     setAttr(qs('#minor figure'), 'aria-label', 'Mathematics minor credit breakdown');
     setText(qs('#ring-caption'), 'Total Minor Credits');
     const legendBtns = qsa('#minor .legend-btn');
@@ -279,7 +279,7 @@
       captureHtml(legendBtns[1]);
       legendBtns[1].replaceChildren(dot, document.createTextNode('Electives 12 credits'));
     }
-    setText(qs('#minor .eyebrow'), '02  Plans and Minors');
+    setText(qs('#minor .eyebrow'), '03  Plans and Minors');
     setHtml(qs('#minor h2'), 'How does a Mathematics minor<br>allocate credits?');
     setText(
       qs('#minor .copy-col > p'),
@@ -295,8 +295,8 @@
       setText(qs('span', mList[1]), 'Covers 21 undergraduate majors, 20 Wenzhou-Kean minors, and 54 Kean USA minors alongside the General Education list and original PDFs for quick catalog verification.');
     }
 
-    // Section 03: Course Sync (#sync)
-    setText(qs('#sync .eyebrow'), '03  Course Sync');
+    // Section 04: Course Sync (#sync)
+    setText(qs('#sync .eyebrow'), '04  Course Sync');
     setHtml(qs('#sync h2'), 'One browser extension,<br>automatic schedule sync');
     setHtml(
       qs('#sync .copy-col > p'),
@@ -348,8 +348,8 @@
       setText(syncFoot.children[1], 'Review and sync to cloud');
     }
 
-    // Section 04: Grades and GPA (#calculator)
-    setText(qs('#calculator .eyebrow'), '04  Grades and GPA');
+    // Section 05: Grades and GPA (#calculator)
+    setText(qs('#calculator .eyebrow'), '05  Grades and GPA');
     setHtml(qs('#calculator h2'), 'How much does one grade<br>move your GPA?');
     setText(qs('#calculator .copy-col > p'), 'Try changing Corporate Finance II from B to A to see the instant lift on this sample semester.');
     const gList = qsa('#calculator .feature-list li');
@@ -381,20 +381,20 @@
     setText(qs('#calculator .calc-foot small'), 'Forecasts never modify official records.');
     setText(qs('#reset-gpa'), 'Reset Sample');
 
-    // Section 05: GPAway AI (#ai)
+    // Section 01: GPAway AI (#ai)
     setAttr(qs('#ai figure'), 'aria-label', 'GPAway AI sample conversations');
     setAttr(qs('#ai .ai-tabs'), 'aria-label', 'Switch AI example scenario');
     const aiTabs = qsa('#ai .ai-tab');
-    setText(aiTabs[0], 'Credits and GPA');
-    setText(aiTabs[1], 'Major and Minor');
-    setText(aiTabs[2], 'Graduate Prerequisites');
+    setText(aiTabs[0], 'Planning');
+    setText(aiTabs[1], 'Minors');
+    setText(aiTabs[2], 'Grad Prep');
     setText(qs('#ai .ai-bar .gpa-delta'), 'Powered by DeepSeek');
 
     const aiCopy = {
       '#ai-progress': {
-        q: 'Check my United States academic progress and show how this semester’s what-if grades shift my GPA.',
-        a: 'Your current United States cumulative GPA is 3.67 with 72 credits earned, 15 in progress, and 33 remaining in your Finance plan. With 3 hypothetical grades applied (isolated from official records), your projected cumulative GPA rises to 3.74.',
-        tags: ['Server Academic Snapshot', 'Isolated What-Ifs', 'DeepSeek V4.1 Flash']
+        q: 'How can I balance Finance, a Math minor and graduate applications?',
+        a: 'Example workflow: Read your record (72 credits earned) → check overlap and prerequisites → verify requirements on the target program website → build a course plan.',
+        tags: ['Example: Calculus I, then Calculus II. Confirm availability and credit rules.']
       },
       '#ai-minor': {
         q: 'I am a Finance major considering a Wenzhou-Kean Mathematics minor. Which required courses am I still missing?',
@@ -423,7 +423,7 @@
       if (smalls[1]) setText(smalls[1], 'Scoped to your account only');
     }
 
-    setText(qs('#ai .eyebrow'), '05  GPAway AI');
+    setText(qs('#ai .eyebrow'), '01  GPAway AI');
     setHtml(qs('#ai .copy-col h2'), 'Powered by DeepSeek,<br>built around your degree');
     setHtml(
       qs('#ai .copy-col > p'),
@@ -584,10 +584,17 @@
       applyEnglish();
     } else if (isZhHant()) {
       applyTraditional();
+      setText(qs('#ai-progress .ai-a p'), '示例流程：讀取學業快照（已修 72 學分） → 核對主輔修重疊課程與先修條件 → 連網核對目標碩士課程官網要求 → 產生選課方案。');
     } else {
       restoreAll();
       document.title = origTitle;
     }
+    // Restore the active interaction rather than the initial demo values.
+    qsa('[data-demo-source]').forEach(el => {
+      const source = el.dataset.demoSource;
+      el.textContent = i18n.isEn() ? translateDynamicTextEn(source) || source
+        : isZhHant() ? toTC(source) : source;
+    });
     updateToggleLabel();
     window.dispatchEvent(new Event('resize'));
   }

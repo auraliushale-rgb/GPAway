@@ -39,7 +39,7 @@
   const MAJOR_NAME_MAP = i18n.MAJOR_EN || {};
 
   const CJK_RE = /[\u4e00-\u9fff]/;
-  const ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'data-label'];
+  const ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'data-label', 'aria-description', 'aria-valuetext', 'data-tooltip'];
 
   function translateTextEn(raw) {
     if (!raw) return raw;
@@ -257,6 +257,8 @@
     window.__gpawayI18nDialogsWrapped = true;
     const origAlert = window.alert?.bind(window);
     const origConfirm = window.confirm?.bind(window);
+    const origPrompt = window.prompt?.bind(window);
+    if (origPrompt) window.prompt = (msg, ...args) => origPrompt(translateText(String(msg ?? '')), ...args);
     if (origAlert) {
       window.alert = msg => origAlert((isEn() || isZhHant()) ? translateText(String(msg ?? '')) : msg);
     }
@@ -655,7 +657,7 @@
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ATTRS
+      attributeFilter: [...ATTRS, 'value']
     });
   }
 

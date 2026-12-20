@@ -840,3 +840,28 @@ html[data-lang="zh-Hant"] .gp-lang-switch-fixed {
   right: 14px;
   bottom: 14px;
 }
+
+/* Keep desktop controls on one baseline without shifting the hero. */
+@media (min-width: 1121px) {
+  html[data-lang] header.site-header .header-nav,
+  html[data-lang] header.site-header .header-actions :is(.lang-toggle,.pill,.header-link) {
+    box-sizing: border-box;
+    height: 38px;
+  }
+  html[data-lang] header.site-header :is(.header-nav a,.header-link,.pill,.lang-toggle,.lang-label-full) {
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: 1;
+  }
+  html[data-lang] header.site-header .header-nav a { padding-inline: clamp(7px, .78vw, 14px); }
+  html[data-lang] header.site-header .header-actions :is(.pill,.lang-toggle) { padding-inline: 14px; }
+}
+@media (min-width:1121px) and (max-width:1450px) {
+  html[data-lang] header.site-header .header-nav { position:static; transform:none; margin-inline:auto; }
+}
+#ai-progress .ai-tag { white-space:normal; line-height:1.55; border-radius:12px; padding-block:5px; }
+html[data-lang="en"] .badge:is(.complete,.scheduled,.in-progress) {
+  box-sizing:border-box; min-width:7.8em; white-space:nowrap; justify-content:center;
+}
+html[data-lang="en"] .pv-badges { width:90px; }
