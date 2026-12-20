@@ -903,6 +903,7 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
        }
        return Response.json({status:'ok',remaining:5-used})
      }
+     if(path.endsWith('/gpaway_analysis_logs')) return Response.json({})
      if(path.endsWith('/gpaway_account_state')){
        assert.equal(options.headers.Authorization,auth.bearer)
        return Response.json(active?[{state,revision:1}]:[])
