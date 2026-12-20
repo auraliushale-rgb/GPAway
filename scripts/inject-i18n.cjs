@@ -32,7 +32,7 @@ function injectPage(file, cfg) {
   if (!fs.existsSync(file)) return;
   let html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
-  // Normalize relative paths and legacy privacy legal URLs
+  // Normalize relative asset paths in index.html without mutating published legal HTML text
   if (file === 'index.html') {
     html = html
       .replaceAll('src="./assets/', 'src="/assets/')
@@ -40,8 +40,6 @@ function injectPage(file, cfg) {
       .replaceAll('href="./favicon.png', 'href="/favicon.png')
       .replaceAll('href="./apple-touch-icon.png', 'href="/apple-touch-icon.png');
   }
-  html = html.replaceAll('https://privacy.gpaway.cn/legal"', 'https://gpaway.cn/legal/privacy"');
-  html = html.replaceAll("https://privacy.gpaway.cn/legal'", "https://gpaway.cn/legal/privacy'");
 
   // Ensure canonical link (only once)
   if (!/<link\s+rel=["']canonical["']/i.test(html) && cfg.canonical) {
