@@ -28,7 +28,46 @@ const SCOPED_STYLE = `
       display: none !important;
     }
 
-    /* 通用后台微调 */
+    /* 彻底隔绝 styles.css 浅色玻璃高光、白边与性能昂贵的高斯模糊 */
+    dialog.ad-modal,
+    dialog.ad-modal input,
+    dialog.ad-modal textarea,
+    dialog.ad-modal select,
+    dialog.ad-modal button,
+    #admin-dashboard-section input,
+    #admin-dashboard-section textarea,
+    #admin-dashboard-section select {
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    dialog.ad-modal::before,
+    dialog.ad-modal::after {
+      display: none !important;
+      content: none !important;
+    }
+    dialog.ad-modal {
+      background: #19191B !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58) !important;
+    }
+    dialog.ad-modal::backdrop,
+    dialog:modal::backdrop {
+      background: rgba(0, 0, 0, 0.72) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    /* 通用后台性能与分组微调 */
+    #admin-dashboard-section .ad-card {
+      contain: layout style;
+    }
+    #admin-dashboard-section .ad-nav-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.06);
+      margin: 8px 10px;
+      flex-shrink: 0;
+    }
     #admin-dashboard-section #panel-authenticators .ad-toolbar {
       justify-content: flex-start; gap: 8px;
     }
@@ -100,9 +139,9 @@ const SCOPED_STYLE = `
     #admin-dashboard-section #panel-ai .ai-input,
     #ai-quota-dialog .ai-input {
       color-scheme: dark;
-      width: 100%; height: 38px; padding: 0 12px; box-sizing: border-box;
-      background: #141415; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px;
-      color: #EDEDED; font-size: 14px; outline: none;
+      width: 100%; height: 38px; padding: 0 12px; margin-top: 0 !important; box-sizing: border-box;
+      background: #141415 !important; border: 1px solid rgba(255, 255, 255, 0.14) !important; border-radius: 8px !important;
+      color: #EDEDED !important; font-size: 14px; outline: none;
       font-variant-numeric: tabular-nums;
       transition: border-color 140ms ease;
     }
@@ -112,7 +151,7 @@ const SCOPED_STYLE = `
     }
     #admin-dashboard-section #panel-ai .ai-input:focus,
     #ai-quota-dialog .ai-input:focus {
-      border-color: rgba(255, 255, 255, 0.34);
+      border-color: rgba(255, 255, 255, 0.34) !important;
     }
     #admin-dashboard-section #panel-ai .ai-preset-row,
     #ai-quota-dialog .ai-preset-row {
@@ -131,13 +170,36 @@ const SCOPED_STYLE = `
     }
     #admin-dashboard-section #panel-ai .ai-check-row,
     #ai-quota-dialog .ai-check-row {
-      display: inline-flex; align-items: center; gap: 8px;
+      display: inline-flex; align-items: center; gap: 9px;
       font-size: 13px; color: #EAEAEB; cursor: pointer; user-select: none;
     }
     #admin-dashboard-section #panel-ai .ai-check-row input[type="checkbox"],
     #ai-quota-dialog .ai-check-row input[type="checkbox"] {
-      appearance: auto; color-scheme: dark; accent-color: #EDEDED;
-      width: 16px; height: 16px; margin: 0; padding: 0; flex: none; cursor: pointer;
+      appearance: none; -webkit-appearance: none;
+      width: 16px; height: 16px; margin: 0; padding: 0; flex: none;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.24) !important;
+      background: #141415 !important;
+      display: inline-grid; place-content: center;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+    #admin-dashboard-section #panel-ai .ai-check-row input[type="checkbox"]:hover,
+    #ai-quota-dialog .ai-check-row input[type="checkbox"]:hover {
+      border-color: rgba(255, 255, 255, 0.42) !important;
+    }
+    #admin-dashboard-section #panel-ai .ai-check-row input[type="checkbox"]:checked,
+    #ai-quota-dialog .ai-check-row input[type="checkbox"]:checked {
+      background: #EDEDED !important;
+      border-color: #EDEDED !important;
+    }
+    #admin-dashboard-section #panel-ai .ai-check-row input[type="checkbox"]:checked::after,
+    #ai-quota-dialog .ai-check-row input[type="checkbox"]:checked::after {
+      content: "";
+      width: 4px; height: 8px;
+      border: solid #141415;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg) translate(-0.5px, -1px);
     }
     #admin-dashboard-section #panel-ai .ai-form-actions {
       display: flex; justify-content: flex-end; gap: 8px;
@@ -200,6 +262,9 @@ const SCOPED_STYLE = `
     }
 
     @media (max-width: 900px) {
+      #admin-dashboard-section .ad-nav-divider {
+        display: none;
+      }
       #admin-dashboard-section #panel-ai .ai-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -236,10 +301,61 @@ const SCOPED_STYLE = `
     }
   </style>`;
 
-const NAV_BUTTON = `        <button type="button" class="ad-nav-btn" data-dash-tab="ai">
+const OLD_NAV_BLOCK = `<nav class="ad-nav-group" aria-label="管理员导航">
+        <button type="button" class="ad-nav-btn" data-dash-tab="overview" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>首页</span>
+        </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="appeals">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+          <span>申诉请求</span>
+        </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="exports">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>导出数据请求</span>
+        </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="users">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>账号管理</span>
+        </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="inbox">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
+          <span>邮件收件箱</span>
+        </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="legal"><span>协议设置</span></button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="authenticators"><span>动态验证器</span></button>
+      </nav>`;
+
+const NEW_NAV_BLOCK = `<nav class="ad-nav-group" aria-label="管理员导航">
+        <button type="button" class="ad-nav-btn" data-dash-tab="overview" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>首页</span>
+        </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="appeals">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+          <span>申诉请求</span>
+        </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="exports">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>导出数据请求</span>
+        </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="inbox">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>
+          <span>邮件收件箱</span>
+        </button>
+        <div class="ad-nav-divider" role="separator"></div>
+        <button type="button" class="ad-nav-btn" data-dash-tab="users">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>账号管理</span>
+        </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="ai">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
           <span>GPAway AI 管理</span>
-        </button>`;
+        </button>
+        <div class="ad-nav-divider" role="separator"></div>
+        <button type="button" class="ad-nav-btn" data-dash-tab="legal"><span>协议设置</span></button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="authenticators"><span>动态验证器</span></button>
+      </nav>`;
 
 const PANEL_MARKUP = `      <!-- 面板：GPAway AI 管理 -->
       <section id="panel-ai" data-dash-panel="ai" hidden>
@@ -406,12 +522,8 @@ function injectAdminAi() {
     'admin-authenticators script anchor'
   );
 
-  // 2. Sidebar navigation item after 账号管理
-  const usersNav = `        <button type="button" class="ad-nav-btn" data-dash-tab="users">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>账号管理</span>
-        </button>`;
-  html = replaceOnce(html, usersNav, `${usersNav}\n${NAV_BUTTON}`, 'users nav button');
+  // 2. Replace entire sidebar navigation with logically grouped order
+  html = replaceOnce(html, OLD_NAV_BLOCK, NEW_NAV_BLOCK, 'sidebar nav group');
 
   // 3. Panel markup before 邮件收件箱
   const inboxMarker = '      <!-- 面板 4：邮件收件箱 -->';
