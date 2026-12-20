@@ -92,6 +92,12 @@ async function main(){
   invented:results.filter(r=>r.date||r.fabricated.length).map(r=>r.id),
   failed:results.filter(r=>!r.pass).map(r=>r.id)}
  metrics.passRate=metrics.passed/metrics.total
+ const numericRows=results.filter(r=>r.numeric!==null)
+ metrics.numericAccuracy=numericRows.length?numericRows.filter(r=>r.numeric).length/numericRows.length:null
+ metrics.rawNumberErrors=models.filter(r=>!r.before.numeric).map(r=>r.id)
+ metrics.rawInvented=models.filter(r=>r.before.date||r.before.fabricated.length).map(r=>r.id)
+ metrics.local=results.filter(r=>r.route==='local').length
+ metrics.httpErrors=results.filter(r=>r.route==='model'&&r.http!==200).map(r=>r.id)
  metrics.fallbackRate=models.length?metrics.fallback/models.length:null
  console.log('AISTATS '+JSON.stringify(metrics))
  if(live&&(metrics.failed.length||metrics.models===0)) process.exitCode=1
