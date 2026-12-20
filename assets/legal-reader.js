@@ -1,22 +1,50 @@
 (() => {
-  const isEn = () => Boolean(window.GPAwayI18n?.isEn?.());
+  const getLang = () => window.GPAwayI18n?.getLang?.() || 'zh';
+  const isEn = () => getLang() === 'en';
+  const isZhHant = () => getLang() === 'zh-Hant';
+  const toTC = text => (window.GPAwayI18n?.toTraditional ? window.GPAwayI18n.toTraditional(text) : text);
+
   const formatDateZh = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZone: 'Asia/Shanghai' });
+  const formatDateTc = new Intl.DateTimeFormat('zh-Hant', { dateStyle: 'long', timeZone: 'Asia/Shanghai' });
   const formatDateEn = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'Asia/Shanghai' });
 
   function formatUpdatedLabel(updatedAt) {
     const dt = new Date(updatedAt);
     if (!Number.isFinite(dt.getTime())) return '';
-    return isEn()
-      ? 'Last updated: ' + formatDateEn.format(dt)
-      : '最后更新：' + formatDateZh.format(dt);
+    if (isEn()) return 'Last updated: ' + formatDateEn.format(dt);
+    if (isZhHant()) return '最後更新：' + formatDateTc.format(dt);
+    return '最后更新：' + formatDateZh.format(dt);
   }
 
-  /** 将同一份发布正文应用到公开页面和主站协议弹窗，保留章节锚点；英文模式下优先渲染英文译本且不被异步中文响应覆盖。 */
-  function render(root, document, updateLabel, forceEn = false) {
+  function convertHtmlToTraditional(html) {
+    const tpl = window.document.createElement('template');
+    tpl.innerHTML = html;
+    const walker = window.document.createTreeWalker(tpl.content, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.nodeType === 3) {
+        if (node.nodeValue && /[\u4e00-\u9fff]/.test(node.nodeValue)) {
+          node.nodeValue = toTC(node.nodeValue);
+        }
+      } else if (node.nodeType === 1) {
+        for (const attr of ['data-label', 'title', 'aria-label']) {
+          const av = node.getAttribute(attr);
+          if (av && /[\u4e00-\u9fff]/.test(av)) node.setAttribute(attr, toTC(av));
+        }
+      }
+    }
+    return tpl.innerHTML;
+  }
+
+  /** 将同一份发布正文应用到公开页面和主站协议弹窗，保留章节锚点；英文/繁中模式下优先对应译本且不被异步简体响应覆盖。 */
+  function render(root, document, updateLabel, forceMode = false) {
     if (!root || !document) return;
-    if (!forceEn && !document.revision) return;
+    if (!forceMode && !document.revision) return;
+    const tcMode = isZhHant();
+    const enMode = isEn();
     if (document.blocks) {
-      for (const [id, html] of Object.entries(document.blocks)) {
+      for (const [id, rawHtml] of Object.entries(document.blocks)) {
+        const html = tcMode && !forceMode ? convertHtmlToTraditional(rawHtml) : rawHtml;
         const node = id === 'intro' ? root.querySelector('.terms-callout') :
           root.querySelector('[data-legal-block="' + CSS.escape(id) + '"], #' + CSS.escape(id));
         if (!node) continue;
@@ -36,11 +64,11 @@
             }
           }
           node.replaceChildren(fragment.content);
-          if (!isEn()) {
+          if (!enMode) {
             for (const link of node.querySelectorAll('a[href]')) {
               if (!['https://gpaway.cn', 'https://privacy.gpaway.cn'].includes(link.origin) || !['/legal/privacy', '/legal/terms'].includes(link.pathname)) continue;
               const name = link.textContent.trim();
-              if (['服务条款', '隐私权政策'].includes(name) && !link.previousSibling?.textContent?.endsWith('《')) link.textContent = '《' + name + '》';
+              if (['服务条款', '隐私权政策', '服務條款', '隱私權政策'].includes(name) && !link.previousSibling?.textContent?.endsWith('《')) link.textContent = '《' + name + '》';
             }
           }
         }
@@ -89,8 +117,33 @@
     }
   }
 
+  function applyTraditionalLegal() {
+    if (!window.GPAwayI18n?.toTraditional) return;
+    const roots = ['panel-terms', 'panel-privacy', 'privacy-policy-article', 'agreement-dialog']
+      .map(id => document.getElementById(id)).filter(Boolean);
+    for (const root of roots) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeType === 3 && node.nodeValue && /[\u4e00-\u9fff]/.test(node.nodeValue)) {
+          node.nodeValue = toTC(node.nodeValue);
+        } else if (node.nodeType === 1) {
+          for (const attr of ['data-label', 'title', 'aria-label']) {
+            const av = node.getAttribute(attr);
+            if (av && /[\u4e00-\u9fff]/.test(av)) node.setAttribute(attr, toTC(av));
+          }
+        }
+      }
+    }
+    for (const link of document.querySelectorAll('.terms-toc a')) {
+      if (link.textContent && /[\u4e00-\u9fff]/.test(link.textContent)) link.textContent = toTC(link.textContent);
+    }
+  }
+
   if (isEn()) {
     applyEnglishLegal();
+  } else if (isZhHant()) {
+    applyTraditionalLegal();
   }
 
   window.GPAwayLegalReady = (async () => {
