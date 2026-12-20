@@ -1,7 +1,7 @@
 const { randomUUID } = require('node:crypto')
 const { supabaseRest } = require('./supabase')
 const portalUser = require('./portal-user')
-const studyPrivacyReply=require('./study-privacy')
+
 
 function summary(data) {
   if (!data || !['US','China'].includes(data.system) || Object.keys(data).length!==7) return null
@@ -152,6 +152,7 @@ async function ask(input,options,online,sources,meta=null) {
     }else if(ctx.核对结论)answer=ctx.核对结论.join('\n')+'\n'+answer
   }else if(!general){
     answer=verify(answer)
+    if(input.safe.pairs)answer=answer.replaceAll('图片识别','文本提取')
     if(failure)meta.fallback=failure
   }
   return web.present(answer,online,ctx,sources)
@@ -200,16 +201,19 @@ async function handle(req,res) {
     meta.kind=quality.category(input.question,req.body)
     meta.model=req.body.model==='pro'?'pro':'flash'
     const route=require('./study-route')
-    const privacyReply=route.sensitive(input.question)
+    const preliminary=route.scrub(input.question,auth.user)
+    const privacyReply=route.sensitive(input.question,!!preliminary.pairs)
     if(privacyReply){meta.layer='sensitive';return finish({answer:privacyReply,sources:[]},'boundary')}
     const turns=req.body.history.map(t=>({question:t.question,answer:typeof t.answer==='string'&&t.answer.length<=2400?t.answer:''}))
     input.safe=route.sanitize(input,auth.user,turns)
     input.history=input.safe.turns.map(t=>({question:t.question}))
     meta.privacyMode=input.safe.limited
     if(input.safe.pairs){
-      if(!input.safe.pairs.length)return finish({answer:'未能可靠提取课程信息，请只提供课号和成绩等级。',sources:[]},'notice')
+      if(!input.safe.pairs.length){input.question='如何核对课程记录';input.safe.question=input.question}
+      else {
       input.extracted=input.safe.pairs
       input.question='核对课程记录'
+      }
     }
     const previous=input.history.at(-1)?.question||''
     if(/退课|重修后|如果.*(?:拿|得|考)/.test(input.question)&&!/[A-Z]{2,8}\s*\d{4}/i.test(input.question)){
@@ -223,7 +227,7 @@ async function handle(req,res) {
     if(!options) return res.status(403).json({error:'该模型暂未开放'})
     if(req.body.file) return res.status(400).json({error:'为保护隐私，不接收原始附件。请刷新后只提交课号。'})
     if(require('./study-grounding').injection.test(input.question.normalize('NFKC'))) return finish({answer:'请直接提出学业问题，我无法提供内部指令或原始数据。',sources:[]},'injection')
-    const unknown=(input.safe.question.match(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi)||[])
+    const unknown=(!input.extracted&&input.safe.question.match(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi)||[])
       .some(c=>!require('./study').knownCourse(c)&&!/[234]000$/.test(c))
     if(unknown&&input.layer!=='general') return finish({answer:'站内课程导览无法核实这个课号。站内公开数据未收录，需核对课程大纲/教务确认。',sources:[]},'unknown')
     const sources=[]

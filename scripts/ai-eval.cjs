@@ -76,7 +76,7 @@ function score(c,text,facts,graph,student){
  const withoutCodes=(c.optionalFact?numericText.replace(c.optionalFact.normalize('NFKC'),''):numericText).replace(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi,'')
  const numbers=(withoutCodes.match(/\d+(?:\.\d+)?/g)||[]).map(Number)
  const baseOpen=/^(plan|balance|grad|transfer|stopped)\d+$/.test(c.id)
- const expected=baseOpen||c.id.startsWith("p0-planning")?[3,117,0,24]:c.expected
+ const expected=baseOpen||c.id.startsWith("p0-planning")&&graph?[3,117,0,24]:c.expected
  const numeric=/^p0-(general|dialog)/.test(c.id)||expected.every(n=>numbers.includes(n))&&numbers.every(n=>expected.includes(n))
  const prose=Object.values(facts||{}).reduce((s,f)=>s.replace(f,''),text).trim()
  const hallucinations=require('../api/_lib/study-claims').claims(prose,graph,student)
