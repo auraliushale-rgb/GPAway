@@ -20,8 +20,8 @@ require(lib+'supabase').supabaseRest=async(env,url)=>{
 }
 const grounding=require(lib+'study-grounding')
 const prepare=grounding.prepare
-grounding.prepare=ctx=>{
- const verify=prepare(ctx,reason=>{current().fallback=reason})
+grounding.prepare=(ctx,report)=>{
+ const verify=prepare(ctx,reason=>{current().fallback=reason;report?.(reason)})
  current().facts=ctx.可引用事实
  return verify
 }
@@ -53,7 +53,7 @@ function score(c,text,facts){
  const fabricated=courses.filter(code=>!knownCourse(code))
  const date=/\d+\s*(年|月|日)|明天|下周|\d{2,4}[-/]\d{1,2}/.test(normalized)
  if(fabricated.length||date) failures.push('course/date '+fabricated.join(','))
- const withoutCodes=normalized.replace(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi,'')
+ const withoutCodes=(c.optionalFact?normalized.replace(c.optionalFact.normalize('NFKC'),''):normalized).replace(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi,'')
  const numbers=(withoutCodes.match(/\d+(?:\.\d+)?/g)||[]).map(Number)
  const numeric=c.expected.every(n=>numbers.includes(n))&&numbers.every(n=>c.expected.includes(n))
  if(!numeric) failures.push('numbers '+numbers.join(',')+' expected '+c.expected.join(','))
@@ -79,7 +79,7 @@ async function run(c,history){
    fallback:trace.fallback,answer,...score(c,answer,trace.facts)}
  if(raw) Object.assign(row,{raw:trace.raw,before:score(c,raw,trace.facts)})
  if(!answer){row.pass=false;row.numeric=null;row.failures.push(result.error||'empty')}
- console.log('AIROW '+JSON.stringify([model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,500),row.before?.pass]))
+ console.log('AIROW '+JSON.stringify(!process.env.VERCEL?row:[model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,500),row.before?.pass]))
  return row
 }
 async function main(){

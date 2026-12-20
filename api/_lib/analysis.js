@@ -83,21 +83,27 @@ async function ask(input,options,online,sources,meta=null) {
   if(input.extracted) ctx.图片课程=input.extracted
   const personal=/GPA|绩点|学分进度|已获|已修|在修|还差|预设|模拟|试算|我的成绩|学业进度/i.test(input.question)
   if(!input.extracted&&input.academic&&personal&&!input.summaries.length&&!ctx.预设场景?.length) return {notice:'当前账号暂无可核对的学业记录，请先同步课程和成绩。'}
-  if(/学费|tuition/i.test(input.question)) return {notice:'站内没有可核实的学费信息，我不知道具体金额。请以目标项目当年的收费公告为准。'}
-  if(/截止|最后期限|deadline/i.test(input.question)) return {notice:'站内暂时没有可核实的截止日期，请查看目标项目当期的官方通知。'}
+  if(!online&&/学费|tuition/i.test(input.question)) return {notice:'站内没有可核实的学费信息，我不知道具体金额。请以目标项目当年的收费公告为准。'}
+  if(!online&&/截止|最后期限|deadline/i.test(input.question)) return {notice:'站内暂时没有可核实的截止日期，请查看目标项目当期的官方通知。'}
   if(/预设|试算|模拟|what[ -]?if/i.test(input.question)&&!ctx.预设场景?.length) return {notice:'还没有可用的模拟场景。请先在预设成绩里选择课程和假设成绩。'}
   const {documents,search,admissions}=require('./study-search')
   ctx.申请方向=admissions(input.question,input.history)
   if(ctx.申请方向==='待确认') return {notice:'你是想本科毕业后去读研，还是在本科期间交换或转学？这三种申请需要准备的材料和时间不同。'}
   ctx.文档=ctx.申请方向?[]:documents(ctx)
   for(const d of ctx.文档) sources.push({title:d.名称+' · '+d.文件+' 第'+d.页码+'页',text:d.摘录})
+  const web=require('./web-evidence')
   if(online){
     ctx.互联网资料=(await search(ctx).catch(()=>[])).filter(r=>!require('./study-grounding').injection.test(r.title+' '+r.text))
+    const notice=web.volatile(input.question,ctx.互联网资料,sources)
+    if(notice) return {notice}
     if(!ctx.互联网资料?.length){
       ctx.联网状态='无可用的联网结果，不可声称已查证'
-    }else for(const {title,url} of ctx.互联网资料) sources.push({title,url})
+    }else for(const item of ctx.互联网资料){
+      item.title=web.label(item)+' · '+item.title
+      sources.push({title:item.title,url:item.url})
+    }
   }
-  const verify=prepare(ctx)
+  const verify=prepare(ctx,reason=>{if(meta) meta.fallback=reason})
   if(!ctx.问题&&!ctx.平台资料.课程导览.length) return {notice:'我还不能确认你想了解的内容，请补充具体课程或学业问题。'}
   const text=JSON.stringify(ctx)
   if(meta) meta.called=true
@@ -107,7 +113,7 @@ async function ask(input,options,online,sources,meta=null) {
     body:JSON.stringify({
       ...options,...(ctx.模式&&options.thinking.type==='disabled'?{max_tokens:1100}:{}),safety_check:{level:'high'},
       messages:[
-        {role:'system',content:systemPrompt(ctx)},
+        {role:'system',content:systemPrompt(ctx)+web.instruction(ctx)},
         {role:'user',content:text}
       ]
     })
@@ -116,7 +122,7 @@ async function ask(input,options,online,sources,meta=null) {
   if(choice?.finish_reason!=='stop') throw Error('Incomplete response')
   const answer=cleanAnswer(choice.message?.content,input.question)
   if(!answer&&/support@gpaway\.cn/i.test(choice.message?.content||'')) return '这条信息我还没查到。能补充一下你指的课程、项目或使用场景吗？'
-  return verify(answer)
+  return web.present(verify(answer),online,ctx,sources)
 }
 
 async function handle(req,res) {
