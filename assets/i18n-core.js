@@ -28,6 +28,23 @@
     return null;
   }
 
+  function detectBrowserLang(langs) {
+    let raw = [];
+    if (Array.isArray(langs)) {
+      raw = langs;
+    } else if (typeof navigator !== 'undefined') {
+      if (Array.isArray(navigator.languages)) raw.push(...navigator.languages);
+      if (navigator.language) raw.push(navigator.language);
+    }
+    const candidates = raw.map(v => String(v || '').trim()).filter(Boolean);
+    if (!candidates.length) return 'zh';
+    for (const tag of candidates) {
+      const normalized = normalizeLang(tag);
+      if (normalized) return normalized;
+    }
+    return 'en';
+  }
+
   function htmlLangAttr(lang) {
     if (lang === 'en') return 'en';
     if (lang === 'zh-Hant') return 'zh-Hant';
@@ -50,6 +67,16 @@
       const base = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax`;
       document.cookie = isProd ? `${base}; Domain=.gpaway.cn; Secure` : base;
     } catch { /* ignore cookie restrictions */ }
+  }
+
+  function readSavedLang() {
+    const fromCookie = normalizeLang(readCookie(COOKIE_NAME));
+    if (fromCookie) return fromCookie;
+    try {
+      const fromStore = normalizeLang(localStorage.getItem(STORAGE_KEY));
+      if (fromStore) return fromStore;
+    } catch {}
+    return null;
   }
 
   function isOAuthCallbackUrl(url) {
@@ -101,13 +128,9 @@
     } catch { /* ignore */ }
 
     if (fromUrl) return fromUrl;
-    const fromCookie = normalizeLang(readCookie(COOKIE_NAME));
-    if (fromCookie) return fromCookie;
-    try {
-      const fromStore = normalizeLang(localStorage.getItem(STORAGE_KEY));
-      if (fromStore) return fromStore;
-    } catch {}
-    return 'zh';
+    const saved = readSavedLang();
+    if (saved) return saved;
+    return detectBrowserLang();
   }
 
   let currentLang = 'zh';
@@ -116,6 +139,23 @@
     document.documentElement.dataset.lang = currentLang;
     document.documentElement.lang = htmlLangAttr(currentLang);
     ensureTraditionalFont(currentLang);
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('languagechange', () => {
+        if (readSavedLang()) return;
+        const next = detectBrowserLang();
+        if (next === currentLang) return;
+        currentLang = next;
+        document.documentElement.dataset.lang = next;
+        document.documentElement.lang = htmlLangAttr(next);
+        ensureTraditionalFont(next);
+        if (typeof window.dispatchEvent === 'function') {
+          window.dispatchEvent(new CustomEvent('gpaway:langchange', { detail: { lang: next } }));
+        }
+        if (!document.getElementById('lang-toggle')) {
+          location.reload();
+        }
+      });
+    }
   }
 
   function toTitleCaseCourse(str) {
@@ -191,7 +231,7 @@
     return setLang(next, opts);
   }
 
-  const api = { getLang, setLang, toggleLang, isEn, isZhHant, isZh, toTitleCaseCourse, cleanEnTitle, normalizeLang };
+  const api = { getLang, setLang, toggleLang, isEn, isZhHant, isZh, toTitleCaseCourse, cleanEnTitle, normalizeLang, detectBrowserLang };
   if (typeof window !== 'undefined') {
     window.GPAwayI18n = Object.assign(window.GPAwayI18n || {}, api);
   }
