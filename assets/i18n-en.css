@@ -1,0 +1,279 @@
+/* Dedicated English layout & typography adaptations.
+   Strictly scoped to html[data-lang="en"] so the Chinese layout stays untouched. */
+
+/* Language toggle button on homepage header */
+header.site-header .lang-toggle {
+  height: 40px;
+  min-width: 48px;
+  padding: 0 13px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1;
+  font-family: var(--font-serif, "Times New Roman", Georgia, serif);
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+header.site-header .lang-toggle:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: #fff;
+  opacity: 1;
+}
+@media (max-width: 760px), (max-width: 780px) and (pointer: coarse) {
+  header.site-header .lang-toggle {
+    height: 36px;
+    min-width: 42px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+}
+
+/* Subtle language switch pill mounted on subpages (/app, privacy, legal, suspended, appeal) */
+.gp-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 48, 54, 0.16);
+  background: rgba(255, 255, 255, 0.72);
+  color: #22242a;
+  font-family: "Times New Roman", "GPAway Tinos", Georgia, serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+  vertical-align: middle;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.gp-lang-switch:hover {
+  background: #ffffff;
+  border-color: rgba(46, 48, 54, 0.32);
+}
+.gp-lang-switch-fixed {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.28);
+}
+
+/* English reader notice banner on legal/policy pages */
+.gp-en-legal-banner {
+  margin: 0 0 20px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(29, 78, 216, 0.06);
+  border: 1px solid rgba(29, 78, 216, 0.18);
+  color: #1e3a8a;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+/* ========== Homepage (welcome.html) English Adaptations ========== */
+html[data-lang="en"] body {
+  font-family: "Times New Roman", EnTimes, Georgia, serif;
+  line-height: 1.62;
+}
+html[data-lang="en"] h1,
+html[data-lang="en"] h2 {
+  letter-spacing: -0.012em;
+  line-height: 1.18;
+}
+html[data-lang="en"] h3 {
+  letter-spacing: -0.005em;
+  line-height: 1.32;
+}
+html[data-lang="en"] p {
+  max-width: 39em;
+}
+
+/* Header & top pill navigation tuned for English widths */
+html[data-lang="en"] header.site-header .header-nav a {
+  padding: 0 11px;
+  font-size: 13px;
+}
+html[data-lang="en"] header.site-header .header-actions {
+  gap: 12px;
+}
+html[data-lang="en"] header.site-header .pill {
+  padding: 0 18px;
+  font-size: 13px;
+}
+
+/* Hero English typography & unified CTA sizing */
+html[data-lang="en"] .hero-copy {
+  width: min(90%, 860px);
+}
+html[data-lang="en"] .hero-headline {
+  gap: 12px;
+}
+html[data-lang="en"] .hero-headline > span:first-child {
+  font-size: clamp(27px, 3.1vw, 46px);
+  line-height: 1.16;
+  letter-spacing: -0.012em;
+}
+html[data-lang="en"] .hero-headline-sub {
+  font-size: clamp(19px, 1.8vw, 26px);
+  letter-spacing: 0.05em;
+}
+html[data-lang="en"] .hero-cta-primary,
+html[data-lang="en"] .hero-cta-secondary {
+  min-width: 158px;
+  padding: 0 26px;
+  font-size: 14.5px;
+}
+html[data-lang="en"] .hero-note {
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+}
+
+/* Metrics, split panels, sync/AI tabs & footnotes */
+html[data-lang="en"] .metrics-grid .metric span {
+  line-height: 1.3;
+}
+html[data-lang="en"] .metrics-grid .metric small {
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+html[data-lang="en"] .eyebrow {
+  letter-spacing: 0.1em;
+  font-size: 12px;
+}
+html[data-lang="en"] .split > * {
+  min-width: 0;
+}
+html[data-lang="en"] .course-row,
+html[data-lang="en"] .sync-row,
+html[data-lang="en"] .calc-row {
+  gap: 10px;
+}
+html[data-lang="en"] .course-name,
+html[data-lang="en"] .sync-title,
+html[data-lang="en"] .calc-title {
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.32;
+}
+html[data-lang="en"] .sync-tabs,
+html[data-lang="en"] .ai-tabs {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+html[data-lang="en"] .sync-tab,
+html[data-lang="en"] .ai-tab {
+  white-space: nowrap;
+  padding: 0 11px;
+  font-size: 12.5px;
+}
+html[data-lang="en"] .sync-badge,
+html[data-lang="en"] .sync-state {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+html[data-lang="en"] .trust-grid > * {
+  min-width: 0;
+}
+html[data-lang="en"] .footnotes {
+  line-height: 1.66;
+}
+html[data-lang="en"] .footnotes li {
+  overflow-wrap: break-word;
+}
+
+/* Mobile floating dock adaptation so all 6 English items + CTA fit at 375px & 390px */
+@media (max-width: 760px), (max-width: 780px) and (pointer: coarse) {
+  html[data-lang="en"] .floating-dock a {
+    padding: 0 5.5px;
+    font-size: 10.5px;
+    letter-spacing: 0;
+  }
+  html[data-lang="en"] .floating-dock a.dock-cta {
+    padding: 0 10px;
+    font-size: 10.5px;
+  }
+  html[data-lang="en"] .hero-headline > span:first-child {
+    font-size: clamp(23px, 6vw, 31px);
+  }
+  html[data-lang="en"] .hero-headline-sub {
+    font-size: clamp(16px, 4.2vw, 22px);
+  }
+  html[data-lang="en"] .hero-cta-primary,
+  html[data-lang="en"] .hero-cta-secondary {
+    min-width: 136px;
+    height: 42px;
+    padding: 0 20px;
+    font-size: 14px;
+  }
+  html[data-lang="en"] .ai-tab {
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+}
+@media (max-width: 355px) {
+  html[data-lang="en"] .floating-dock a {
+    padding: 0 4.5px;
+    font-size: 9.5px;
+  }
+  html[data-lang="en"] .floating-dock a.dock-cta {
+    padding: 0 8px;
+    font-size: 9.5px;
+  }
+}
+
+/* ========== Main App (/app) & Subpages English Adaptations ========== */
+html[data-lang="en"] #app-shell,
+html[data-lang="en"] body.gpaway-subpage {
+  line-height: 1.56;
+}
+html[data-lang="en"] #app-shell :is(.tab, .sub-tab, .pill-btn, .view-tab, .course-tab, .segmented button) {
+  white-space: nowrap;
+  padding-inline: 12px;
+  letter-spacing: 0;
+}
+html[data-lang="en"] #app-shell :is(.kpi-label, .stat-label, .field-label, .section-kicker) {
+  line-height: 1.32;
+}
+html[data-lang="en"] #app-shell :is(.course-card, .minor-card, .plan-card, .summary-card, .row-main) {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+html[data-lang="en"] #app-shell .masthead-actions,
+html[data-lang="en"] #app-shell .toolbar,
+html[data-lang="en"] #app-shell .tab-row,
+html[data-lang="en"] .portal-nav {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+html[data-lang="en"] .study-compose button,
+html[data-lang="en"] .study-chip {
+  white-space: nowrap;
+}
+html[data-lang="en"] .terms-shell .terms-nav-item {
+  line-height: 1.35;
+}
+html[data-lang="en"] .subpage-title {
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+html[data-lang="en"] .subpage-row-desc,
+html[data-lang="en"] .subpage-lead {
+  line-height: 1.64;
+}
+html[data-lang="en"] .gp-lang-switch-fixed {
+  right: 14px;
+  bottom: 14px;
+}
