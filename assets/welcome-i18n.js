@@ -492,9 +492,12 @@
     attachDynamicObservers();
   }
 
+  const GLOBE_SVG = '<svg class="lang-globe" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19"/><path d="M12 2.5a14.5 14.5 0 0 0 0 19"/></svg>';
+  const CARET_SVG = '<svg class="lang-caret" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>';
+
   const LANG_OPTIONS = [
-    ['zh', '简体中文', '简'],
-    ['zh-Hant', '繁體中文', '繁'],
+    ['zh', '简体中文', '简体'],
+    ['zh-Hant', '繁體中文', '繁體'],
     ['en', 'English', 'EN']
   ];
 
@@ -565,7 +568,7 @@
     if (!btnRef) return;
     const cur = i18n.getLang?.() || 'zh';
     const opt = LANG_OPTIONS.find(([id]) => id === cur) || LANG_OPTIONS[0];
-    btnRef.textContent = opt[2];
+    btnRef.innerHTML = `${GLOBE_SVG}<span class="lang-label-full">${opt[1]}</span><span class="lang-label-short">${opt[2]}</span>${CARET_SVG}`;
     btnRef.setAttribute('aria-label', cur === 'en' ? 'Switch language' : (cur === 'zh-Hant' ? '切換語言' : '切换语言'));
     if (menuRef) {
       qsa('.lang-menu-item', menuRef).forEach(item => {
