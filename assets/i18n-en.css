@@ -288,6 +288,9 @@ header.site-header .lang-menu-item.is-active {
     height: 64px;
     padding: 0 5.5%;
   }
+  header.site-header .header-link {
+    display: none;
+  }
   header.site-header .lang-toggle {
     height: 34px;
     padding: 0 11px;
