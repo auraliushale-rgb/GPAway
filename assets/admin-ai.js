@@ -51,6 +51,7 @@
 
   const toastEl = document.getElementById('ad-toast');
   let toastTimer = null;
+  let searchTimer = null;
   let state = { totals: null, accounts: [], recentLogs: [] };
   let activeFilter = 'all';
   let queryText = '';
@@ -442,8 +443,11 @@
   });
 
   searchInput.addEventListener('input', () => {
-    queryText = searchInput.value.trim().toLowerCase();
-    renderList();
+    if (searchTimer) clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      queryText = searchInput.value.trim().toLowerCase();
+      renderList();
+    }, 120);
   });
 
   reloadBtn.addEventListener('click', () => loadOverview(true));
@@ -542,7 +546,7 @@
   });
 
   function ensureLoaded() {
-    if (!pending && Date.now() - loadedAt > 20000) return loadOverview(false);
+    if (!pending && Date.now() - loadedAt > 60000) return loadOverview(false);
   }
 
   window.GPAwayAdminAiLoad = ensureLoaded;
