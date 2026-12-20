@@ -21,6 +21,8 @@
     '返回 GPAway': 'Back to GPAway',
     'GPAway 是由温州肯恩大学学生构建、面向本校学生的独立学业规划平台，非学校官方系统。': 'GPAway is an independent academic planning platform built by Wenzhou-Kean University students for students, and is not an official university system.',
     'GPAway 是由温州肯恩大学学生构建、面向本校学生的独立学业规划平台，非学校官方系统。如您无法访问账号，可前往': 'GPAway is an independent academic planning platform built by Wenzhou-Kean University students for students, and is not an official university system. If you cannot access your account, visit the ',
+    '语言': 'Language',
+    '切换界面与课程显示语言': 'Choose your display language across GPAway',
     '和': ' and ',
     '简体中文': '简体中文',
     '繁體中文': '繁體中文'
@@ -121,7 +123,7 @@
     if (!el) return true;
     const tag = el.tagName;
     if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA' || tag === 'CODE' || tag === 'PRE') return true;
-    if (el.closest?.('[data-i18n-skip], .intro-calligraphy, .gp-lang-wrap, .gp-lang-switch')) return true;
+    if (el.closest?.('[data-i18n-skip], .intro-calligraphy, .gp-lang-wrap, .gp-lang-switch, .profile-lang-group')) return true;
     return false;
   }
 
@@ -285,19 +287,64 @@
     };
   }
 
+  const GLOBE_SVG = '<svg class="lang-globe" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5a14.5 14.5 0 0 1 0 19"/><path d="M12 2.5a14.5 14.5 0 0 0 0 19"/></svg>';
+  const CARET_SVG = '<svg class="lang-caret" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25 6 7.75l3.5-3.5"/></svg>';
+
   const LANG_OPTIONS = [
-    ['zh', '简体中文', '简'],
-    ['zh-Hant', '繁體中文', '繁'],
+    ['zh', '简体中文', '简体'],
+    ['zh-Hant', '繁體中文', '繁體'],
     ['en', 'English', 'EN']
   ];
 
-  function mountSwitchButton() {
-    if (document.querySelector('.gp-lang-wrap')) return;
+  let fixedWrapRef = null;
+  let globalListenersBound = false;
+  const dropdownInstances = [];
+
+  function closeAllMenus(exceptWrap) {
+    for (const inst of dropdownInstances) {
+      if (inst.wrap !== exceptWrap && !inst.menu.hidden) {
+        inst.menu.hidden = true;
+        inst.btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+  }
+
+  function bindGlobalMenuListeners() {
+    if (globalListenersBound) return;
+    globalListenersBound = true;
+    document.addEventListener('click', e => {
+      for (const inst of dropdownInstances) {
+        if (!inst.menu.hidden && !inst.wrap.contains(e.target)) {
+          inst.menu.hidden = true;
+          inst.btn.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      for (const inst of dropdownInstances) {
+        if (!inst.menu.hidden) {
+          inst.menu.hidden = true;
+          inst.btn.setAttribute('aria-expanded', 'false');
+          inst.btn.focus();
+        }
+      }
+    });
+  }
+
+  function getAriaLabel(cur) {
+    if (cur === 'en') return 'Switch language';
+    if (cur === 'zh-Hant') return '切換語言';
+    return '切换语言';
+  }
+
+  function createLangDropdown(variant) {
+    bindGlobalMenuListeners();
     const cur = i18n.getLang?.() || 'zh';
     const curOpt = LANG_OPTIONS.find(([id]) => id === cur) || LANG_OPTIONS[0];
 
     const wrap = document.createElement('div');
-    wrap.className = 'gp-lang-wrap gp-lang-switch-fixed';
+    wrap.className = 'gp-lang-wrap ' + (variant === 'auth-topbar' ? 'gp-auth-lang' : 'gp-lang-switch-fixed');
     wrap.setAttribute('data-i18n-skip', 'true');
 
     const btn = document.createElement('button');
@@ -305,8 +352,8 @@
     btn.className = 'gp-lang-switch';
     btn.setAttribute('aria-haspopup', 'menu');
     btn.setAttribute('aria-expanded', 'false');
-    btn.setAttribute('aria-label', cur === 'en' ? 'Switch language' : (cur === 'zh-Hant' ? '切換語言' : '切换语言'));
-    btn.textContent = curOpt[2];
+    btn.setAttribute('aria-label', getAriaLabel(cur));
+    btn.innerHTML = `${GLOBE_SVG}<span class="lang-label-full">${curOpt[1]}</span><span class="lang-label-short">${curOpt[2]}</span>${CARET_SVG}`;
 
     const menu = document.createElement('div');
     menu.className = 'gp-lang-menu';
@@ -328,31 +375,205 @@
       menu.appendChild(item);
     }
 
-    const closeMenu = () => {
-      menu.hidden = true;
-      btn.setAttribute('aria-expanded', 'false');
-    };
-
     btn.addEventListener('click', e => {
       e.stopPropagation();
       const open = menu.hidden;
+      closeAllMenus(wrap);
       menu.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
     });
-    document.addEventListener('click', e => {
-      if (!menu.hidden && !wrap.contains(e.target)) closeMenu();
-    });
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && !menu.hidden) { closeMenu(); btn.focus(); }
-    });
 
-    wrap.appendChild(menu);
-    wrap.appendChild(btn);
-    document.body.appendChild(wrap);
+    if (variant === 'auth-topbar') {
+      wrap.appendChild(btn);
+      wrap.appendChild(menu);
+    } else {
+      wrap.appendChild(menu);
+      wrap.appendChild(btn);
+    }
+
+    dropdownInstances.push({ wrap, btn, menu });
+    return wrap;
+  }
+
+  function mountSwitchButton() {
+    if (fixedWrapRef && fixedWrapRef.isConnected) return;
+    const existing = document.querySelector('.gp-lang-switch-fixed');
+    if (existing) { fixedWrapRef = existing; return; }
+    fixedWrapRef = createLangDropdown('fixed');
+    document.body.appendChild(fixedWrapRef);
+  }
+
+  function mountAuthTopbarSwitchers() {
+    const topbars = document.querySelectorAll('header.auth-topbar');
+    for (const bar of topbars) {
+      if (bar.querySelector('.gp-auth-lang')) continue;
+      bar.appendChild(createLangDropdown('auth-topbar'));
+    }
+  }
+
+  function isElementVisible(el) {
+    if (!el || !el.isConnected) return false;
+    let cur = el;
+    while (cur && cur.nodeType === 1) {
+      if (cur.hidden) return false;
+      const cs = window.getComputedStyle(cur);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+      cur = cur.parentElement;
+    }
+    return el.getClientRects().length > 0;
+  }
+
+  function syncFloatingPillVisibility() {
+    if (!fixedWrapRef) return;
+    const authSwitchers = document.querySelectorAll('header.auth-topbar .gp-auth-lang');
+    let hasVisibleAuthSwitcher = false;
+    for (const sw of authSwitchers) {
+      if (isElementVisible(sw)) {
+        hasVisibleAuthSwitcher = true;
+        break;
+      }
+    }
+    if (fixedWrapRef.hidden !== hasVisibleAuthSwitcher) {
+      fixedWrapRef.hidden = hasVisibleAuthSwitcher;
+      if (hasVisibleAuthSwitcher) {
+        const menu = fixedWrapRef.querySelector('.gp-lang-menu');
+        const btn = fixedWrapRef.querySelector('.gp-lang-switch');
+        if (menu && !menu.hidden) {
+          menu.hidden = true;
+          btn?.setAttribute('aria-expanded', 'false');
+        }
+      }
+    }
+  }
+
+  function mountProfileLanguageRow() {
+    const card = document.querySelector('#settings-sub-profile .profile-detail-card') || document.querySelector('.profile-detail-card');
+    if (!card || document.getElementById('profile-lang-row')) return;
+    const cur = i18n.getLang?.() || 'zh';
+
+    const copy = cur === 'en'
+      ? { title: 'Language', desc: 'Choose your display language across GPAway', aria: 'Display language' }
+      : (cur === 'zh-Hant'
+          ? { title: '語言', desc: '切換介面與課程顯示語言', aria: '顯示語言' }
+          : { title: '语言', desc: '切换界面与课程显示语言', aria: '显示语言' });
+
+    const row = document.createElement('div');
+    row.className = 'profile-detail-row';
+    row.id = 'profile-lang-row';
+    row.setAttribute('data-i18n-skip', 'true');
+
+    const left = document.createElement('div');
+    left.className = 'profile-row-left';
+    const strong = document.createElement('strong');
+    strong.textContent = copy.title;
+    const span = document.createElement('span');
+    span.textContent = copy.desc;
+    left.appendChild(strong);
+    left.appendChild(span);
+
+    const right = document.createElement('div');
+    right.className = 'profile-row-right';
+
+    const group = document.createElement('div');
+    group.className = 'profile-lang-group';
+    group.setAttribute('role', 'radiogroup');
+    group.setAttribute('aria-label', copy.aria);
+
+    for (const [code, label] of LANG_OPTIONS) {
+      const opt = document.createElement('button');
+      opt.type = 'button';
+      opt.className = 'profile-lang-opt' + (code === cur ? ' is-active' : '');
+      opt.dataset.langCode = code;
+      opt.setAttribute('role', 'radio');
+      opt.setAttribute('aria-checked', String(code === cur));
+      opt.textContent = label;
+      opt.addEventListener('click', () => {
+        if (code !== i18n.getLang()) i18n.setLang(code, { reload: true });
+      });
+      group.appendChild(opt);
+    }
+
+    right.appendChild(group);
+    row.appendChild(left);
+    row.appendChild(right);
+
+    const legalLink = card.querySelector('#profile-legal-link');
+    const legalRow = legalLink?.closest('.profile-detail-row');
+    const dangerRow = card.querySelector('.profile-detail-row.is-danger-row');
+    if (legalRow) {
+      card.insertBefore(row, legalRow);
+    } else if (dangerRow) {
+      card.insertBefore(row, dangerRow);
+    } else {
+      card.appendChild(row);
+    }
+  }
+
+  let layoutSyncQueued = false;
+  function scheduleLayoutSync() {
+    if (layoutSyncQueued) return;
+    layoutSyncQueued = true;
+    const run = () => {
+      layoutSyncQueued = false;
+      mountAuthTopbarSwitchers();
+      mountProfileLanguageRow();
+      syncFloatingPillVisibility();
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(run);
+    else setTimeout(run, 0);
+  }
+
+  function attachLayoutObserver() {
+    if (window.__gpawayI18nLayoutObserver) return;
+    const obs = new MutationObserver(mutations => {
+      let needsSync = false;
+      for (const m of mutations) {
+        if (m.type === 'childList') {
+          for (const n of m.addedNodes) {
+            if (n.nodeType !== 1) continue;
+            if (n.matches?.('header.auth-topbar, .auth-page, .profile-detail-card') ||
+                n.querySelector?.('header.auth-topbar, .auth-page, .profile-detail-card')) {
+              needsSync = true;
+              break;
+            }
+          }
+          if (!needsSync && m.removedNodes.length) {
+            for (const n of m.removedNodes) {
+              if (n.nodeType !== 1) continue;
+              if (n.matches?.('header.auth-topbar, .auth-page') || n.querySelector?.('header.auth-topbar')) {
+                needsSync = true;
+                break;
+              }
+            }
+          }
+        } else if (m.type === 'attributes') {
+          const t = m.target;
+          if (t?.nodeType === 1 && (t.id === 'auth-page' || t.matches?.('.auth-page, header.auth-topbar') || t.closest?.('.auth-page') === null && t.querySelector?.('header.auth-topbar'))) {
+            needsSync = true;
+          }
+        }
+        if (needsSync) break;
+      }
+      if (needsSync) scheduleLayoutSync();
+    });
+    obs.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['hidden', 'data-mobile-route', 'style', 'class']
+    });
+    window.addEventListener('resize', scheduleLayoutSync, { passive: true });
+    window.__gpawayI18nLayoutObserver = obs;
   }
 
   function boot() {
     mountSwitchButton();
+    mountAuthTopbarSwitchers();
+    mountProfileLanguageRow();
+    syncFloatingPillVisibility();
+    attachLayoutObserver();
+    setTimeout(syncFloatingPillVisibility, 0);
+
     if (!isEn() && !isZhHant()) return;
 
     wrapNativeDialogs();
