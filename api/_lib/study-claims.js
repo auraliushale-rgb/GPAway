@@ -22,8 +22,12 @@ function claims(text,graph,student){
  for(const line of text.normalize('NFKC').split(/[。！？；;\n]/)){
    const s=line.replace(/\*|《|》/g,'').trim()
    const forward=s.match(/(.+?)(?:是|为|属于)(.+?)的(?:必备)?(?:先修|前置)/)
-   const reverse=s.match(/(?:学习|选修|修读|修)?(.+?)(?:之?前(?:必须|需要|须|要)?(?:先修|修完|完成)|的?(?:先修|前置)(?:课程|条件|课|要求)?(?:是|为|包括|:)|必须先(?:修|完成)|依赖于?)(.+)/)
-   if(forward||reverse){
+   const reverse=s.match(/(?:学习|选修|修读|修)?(.+?)(?:之?前(?:必须|需要|须|要)?(?:先修|修完|完成)|的?(?:先修|前置)(?:课程|条件|课|要求)?(?:是|为|包括|:)|必须先(?:修|完成)|(?<!不)依赖于?)(.+)/)
+   const conditional=s.match(/(?:修完|先补|先修|通过|完成)(.{1,32}?)(?:方可|才能|才可)(.+)/)
+   if(conditional){
+     const a=identify(conditional[1]),b=identify(conditional[2])
+     if((a||b)&&(!a||!b||!edges.get(b)?.includes(a))) bad.push('unsupported prerequisite')
+   }else if(forward||reverse){
      const a=identify(forward?forward[1]:reverse[2])
      const b=identify(forward?forward[2]:reverse[1])
      if((a||b||forward||/必须先修|的先修.*[是为]/.test(s))&&(!a||!b||!edges.get(b)?.includes(a))) bad.push('unsupported prerequisite')
