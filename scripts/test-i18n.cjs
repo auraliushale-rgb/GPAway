@@ -104,7 +104,7 @@ test('i18n-legal-en covers every block of legal-defaults.json with zero CJK and 
   }
 })
 
-test('i18n-dict-en, site-i18n, and welcome-i18n contain zero dashes and cover privacy portal login EN strings', () => {
+test('i18n-dict-en, site-i18n, and welcome-i18n contain zero dashes and cover full-label, auth topbar, and profile language controls', () => {
   const { DICT_EN } = require('../assets/i18n-dict-en.js')
   for (const [zh, en] of Object.entries(DICT_EN.EXACT)) {
     assert.ok(!DASH_RE.test(en), `Dash in DICT_EN.EXACT[${zh}]: ${en}`)
@@ -120,21 +120,32 @@ test('i18n-dict-en, site-i18n, and welcome-i18n contain zero dashes and cover pr
 
   const welcomeSrc = fs.readFileSync('assets/welcome-i18n.js', 'utf8')
   assert.ok(!DASH_RE.test(welcomeSrc), 'welcome-i18n.js must not contain em-dashes or en-dashes')
-  assert.ok(welcomeSrc.includes('zh-Hant') && welcomeSrc.includes('繁體中文'))
+  assert.ok(welcomeSrc.includes('zh-Hant') && welcomeSrc.includes('繁體中文') && welcomeSrc.includes('简体中文'))
+  assert.ok(welcomeSrc.includes('lang-globe') && welcomeSrc.includes('lang-label-full') && welcomeSrc.includes('lang-caret'))
 
   const siteSrc = fs.readFileSync('assets/site-i18n.js', 'utf8')
+  assert.ok(!DASH_RE.test(siteSrc), 'site-i18n.js must not contain em-dashes or en-dashes')
   assert.ok(siteSrc.includes('返回 GPAway'))
   assert.ok(siteSrc.includes('Service and '))
   assert.ok(siteSrc.includes('gp-lang-menu'))
-  assert.ok(siteSrc.includes('繁體中文'))
+  assert.ok(siteSrc.includes('繁體中文') && siteSrc.includes('简体中文') && siteSrc.includes('English'))
+  assert.ok(siteSrc.includes('lang-globe') && siteSrc.includes('lang-label-full') && siteSrc.includes('lang-caret'))
+  assert.ok(siteSrc.includes('gp-auth-lang') && siteSrc.includes('header.auth-topbar'))
+  assert.ok(siteSrc.includes('profile-lang-row') && siteSrc.includes('profile-lang-group') && siteSrc.includes('profile-lang-opt'))
+  assert.ok(siteSrc.includes('syncFloatingPillVisibility'))
 })
 
-test('i18n-en.css enforces Times New Roman universally and supports Noto Serif TC', () => {
+test('i18n-en.css enforces Times New Roman universally, supports Noto Serif TC, and styles switchers & profile control', () => {
   const css = fs.readFileSync('assets/i18n-en.css', 'utf8')
   assert.match(css, /html\[data-lang="en"\][\s\S]*"Times New Roman"/)
   assert.match(css, /html\[data-lang="en"\] body \*:not\(svg\)[\s\S]*"Times New Roman"[\s\S]*!important/)
   assert.match(css, /html\[data-lang="zh-Hant"\][\s\S]*"Noto Serif TC"/)
   assert.match(css, /html\[data-lang="zh"\][\s\S]*"Times New Roman"/)
+  assert.ok(css.includes('.lang-globe'))
+  assert.ok(css.includes('.lang-caret'))
+  assert.ok(css.includes('.gp-auth-lang'))
+  assert.ok(css.includes('.profile-lang-group'))
+  assert.ok(css.includes('.profile-lang-opt'))
 })
 
 test('core-bundle restores internal campus/category keys and supports zh-Hant', () => {
@@ -167,6 +178,7 @@ test('Built HTML pages wire 3-language i18n, exclude admin.html, keep calligraph
 
   const welcomeHtml = fs.readFileSync('welcome.html', 'utf8')
   assert.ok(welcomeHtml.includes('id="lang-toggle"'))
+  assert.match(welcomeHtml, /id="lang-toggle"[^>]*>简体中文</, 'welcome.html #lang-toggle fallback should be 简体中文')
   assert.match(welcomeHtml, /\/assets\/welcome-i18n\.js\?v=[0-9a-f]{12}/)
   assert.ok(welcomeHtml.includes('/assets/see-beyond-cn.svg'))
 
