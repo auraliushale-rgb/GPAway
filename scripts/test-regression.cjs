@@ -831,3 +831,17 @@ test('Admin authenticator actions accept older valid sessions and reject expired
   assert.equal(res.code, 401)
   assert.equal(writes, 1)
 })
+
+test('All accounts share a locked five-success limit and timeouts release reservations', async () => {
+ const sql=source('supabase/migrations/20261219000100_uniform_analysis_limit.sql')
+ assert.match(sql,/for update/)
+ assert.match(sql,/if entry.used >= 5/)
+ assert.doesNotMatch(sql,/exempt|gpaway_analysis_unlimited/)
+ const actions=[]
+ const result=await require('../api/_lib/analysis').run({},async action=>{
+   actions.push(action)
+   return {status:'ok',remaining:5}
+ },async()=>{throw new DOMException('late','TimeoutError')})
+ assert.equal(result.status,'timeout')
+ assert.deepEqual(actions,['reserve','cancel'])
+})

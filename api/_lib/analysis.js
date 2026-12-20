@@ -42,7 +42,7 @@ async function run(input,quota,ask) {
     await quota('cancel').catch(()=>{})
     if(error?.message==='filtered') return {status:'filtered',reason:error.reason}
     if(error?.status===402) return {status:'funds',remaining:slot.remaining}
-    return {status:'unavailable',remaining:slot.remaining}
+    return {status:['TimeoutError','AbortError'].includes(error?.name)?'timeout':'unavailable',remaining:slot.remaining}
   }
   const done=await quota('finish')
   return done.status==='ok'?{...done,answer:answer.trim()}:done
@@ -163,6 +163,7 @@ async function handle(req,res) {
       await require('./analysis-safety').suspend(auth,result.reason,requestId)
       return res.status(403).json({suspended:true,error:'账号已暂停，请查看原因并申请复核。'})
     }
+    if(result.status==='timeout') return res.status(504).json({...result,error:'AI 响应超时，未扣次数。可先查看首页学业进度，稍后再试。'})
     if(result.status==='funds') return res.status(503).json({...result,error:'平台分析额度不足，未扣个人次数'})
     if(result.status==='limit') return res.status(429).json({...result,error:'今日次数已用完，北京时间零点恢复'})
     if(result.status==='busy') return res.status(409).json({...result,error:'正在分析，请稍后再试'})
