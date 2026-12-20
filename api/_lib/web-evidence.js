@@ -1,7 +1,7 @@
 'use strict'
 const label=r=>r.official?(r.original?'官网摘录':'官网搜索摘要'):'二手信息'
 function volatile(q,rows,sources){
- const fee=/学费|tuition/i, deadline=/截止|最后期限|deadline/i
+ const fee=/学费|學費|tuition/i, deadline=/截止|最后期限|最後期限|deadline/i
  const topics=[fee,deadline].filter(r=>r.test(q))
  if(!topics.length) return
  sources.length=0

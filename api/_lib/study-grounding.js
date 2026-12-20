@@ -8,7 +8,7 @@ const term=t=>t?'大'+'一二三四'[Number(t[0])]+t.slice(2):''
 function prepare(ctx,onFallback,layer){
  const q=ctx.问题
  if(ctx.互联网资料) ctx.互联网资料=ctx.互联网资料.map(({title,text})=>({title,text}))
- // Raw questions, pasted records and prior model replies never cross the provider boundary.
+ // Facts and privacy mode use keywords. Only the routed advice path can restore redacted prose.
  const intent=text=>[...(text.match(topics)||[]),searchQuery({...ctx,问题:text,最近对话:[]})].filter(Boolean).join(' ')
  ctx.问题=intent(q)
  ctx.最近对话=ctx.最近对话.slice(-1).map(t=>intent(t.question)).filter(Boolean)

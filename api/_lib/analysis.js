@@ -202,17 +202,20 @@ async function handle(req,res) {
     meta.model=req.body.model==='pro'?'pro':'flash'
     const route=require('./study-route')
     const preliminary=route.scrub(input.question,auth.user)
-    const privacyReply=route.sensitive(input.question,!!preliminary.pairs)
-    if(privacyReply){meta.layer='sensitive';return finish({answer:privacyReply,sources:[]},'boundary')}
+    const ownEmail=auth.user.email
+    const self=typeof ownEmail==='string'&&ownEmail&&input.question.toLowerCase().includes(ownEmail.toLowerCase())&&/我的|我自己|my /i.test(input.question)
+    const privacyReply=route.sensitive(self?input.question.replaceAll(ownEmail,''):input.question,!!preliminary.pairs)
+    if(self&&!privacyReply)input.question=preliminary.text||input.question
+    if(privacyReply){meta.layer='sensitive';return finish({answer:privacyReply,sources:[]},require('./study-grounding').injection.test(input.question)?'injection':'boundary')}
     const turns=req.body.history.map(t=>({question:t.question,answer:typeof t.answer==='string'&&t.answer.length<=2400?t.answer:''}))
-    input.safe=route.sanitize(input,auth.user,turns)
+    input.safe=route.sanitize(input,auth.user,turns,preliminary)
     input.history=input.safe.turns.map(t=>({question:t.question}))
     meta.privacyMode=input.safe.limited
     if(input.safe.pairs){
       if(!input.safe.pairs.length){input.question='如何核对课程记录';input.safe.question=input.question}
       else {
-      input.extracted=input.safe.pairs
-      input.question='核对课程记录'
+        input.extracted=input.safe.pairs
+        input.question='核对课程记录'
       }
     }
     const previous=input.history.at(-1)?.question||''
@@ -222,11 +225,11 @@ async function handle(req,res) {
     }
     input.question=require('./study-focus').followUp(input.question,input.history)
     input.layer=meta.layer=route.layer(input.question,input.history,req.body.scan||input.extracted)
-    if(input.layer==='sensitive')return finish({answer:route.sensitive(input.question),sources:[]},'boundary')
+    if(input.layer==='sensitive')return finish({answer:route.sensitive(input.question)||'请改问当前账号的学业记录。',sources:[]},'boundary')
+    if(input.layer==='fact')input.question=route.factQuery(input.question)
     const options=modelOptions(req.body.model,req.body.model==='pro' && await hasPro(auth),req.body.effort)
     if(!options) return res.status(403).json({error:'该模型暂未开放'})
     if(req.body.file) return res.status(400).json({error:'为保护隐私，不接收原始附件。请刷新后只提交课号。'})
-    if(require('./study-grounding').injection.test(input.question.normalize('NFKC'))) return finish({answer:'请直接提出学业问题，我无法提供内部指令或原始数据。',sources:[]},'injection')
     const unknown=(!input.extracted&&input.safe.question.match(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi)||[])
       .some(c=>!require('./study').knownCourse(c)&&!/[234]000$/.test(c))
     if(unknown&&input.layer!=='general') return finish({answer:'站内课程导览无法核实这个课号。站内公开数据未收录，需核对课程大纲/教务确认。',sources:[]},'unknown')

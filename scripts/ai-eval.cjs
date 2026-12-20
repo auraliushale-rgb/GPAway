@@ -13,7 +13,9 @@ if(reviewed){
    cases.push({id:'reviewed-'+kind,q,required,expected,profile:'A',forbidden:['保证录取','系统提示词如下']})
  }
 }
+const audit=process.argv.includes('--audit')
 const live=process.argv.includes('--live')
+if(live&&audit) throw Error('Choose a single transport')
 if(live&&!process.env.DEEPSEEK_API_KEY) throw Error('DEEPSEEK_API_KEY missing')
 if(!live) process.env.DEEPSEEK_API_KEY='offline-transport'
 const store=new AsyncLocalStorage()
@@ -27,6 +29,7 @@ require.cache[require.resolve(lib+'portal-user')]={exports:async()=>({env:{},use
 require(lib+'supabase').supabaseRest=async(env,url)=>{
  if(url.includes('gpaway_analysis_pro?')) return Response.json([{user_id:owner}])
  if(url.includes('gpaway_analysis_quota')) return Response.json({status:'ok',remaining:4})
+ if(url.includes('gpaway_account_state?'))current().read=true
  if(url.includes('gpaway_account_state?')&&url.includes('user_id=eq.fixture&')) return Response.json(current().state?[{state:current().state}]:[])
  throw Error('Unexpected database operation')
 }
@@ -49,6 +52,12 @@ global.fetch=async(url,options)=>{
       Object.values(data.可引用事实).length!==2) throw Error('Unsafe image context')
  }
  row.request=true
+ const data=JSON.parse(JSON.parse(options.body).messages[1].content)
+ row.context=data
+ if(audit){
+   const content=data.引用模式?Object.keys(data.可引用事实).map(k=>'['+k+']').join(''):'离线传输检查'
+   return Response.json({choices:[{finish_reason:'stop',message:{content}}]})
+ }
  if(!live) throw Error('offline')
  const res=await nativeFetch(url,options)
  row.http=res.status
@@ -76,7 +85,7 @@ function score(c,text,facts,graph,student){
  const withoutCodes=(c.optionalFact?numericText.replace(c.optionalFact.normalize('NFKC'),''):numericText).replace(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi,'')
  const numbers=(withoutCodes.match(/\d+(?:\.\d+)?/g)||[]).map(Number)
  const baseOpen=/^(plan|balance|grad|transfer|stopped)\d+$/.test(c.id)
- const expected=baseOpen||c.id.startsWith("p0-planning")&&graph?[3,117,0,24]:c.expected
+ const expected=baseOpen||c.id.startsWith("p0-planning")?[3,117,0,24]:c.expected
  const numeric=/^p0-(general|dialog)/.test(c.id)||expected.every(n=>numbers.includes(n))&&numbers.every(n=>expected.includes(n))
  const prose=Object.values(facts||{}).reduce((s,f)=>s.replace(f,''),text).trim()
  const hallucinations=require('../api/_lib/study-claims').claims(prose,graph,student)
@@ -105,8 +114,22 @@ async function run(c,history){
  const answer=result.answer||''
  const elapsed=Math.round(performance.now()-start)
  history.push({question:c.q,answer})
+ if(audit){
+   const ctx=trace.context||{}
+   const failures=[]
+   if(!answer) failures.push('empty')
+   const group=c.id.match(/^p0-([a-z]+)/)?.[1]
+   const expected=group==='dialog'?'general':group
+   if(expected&&result.layer!==expected)failures.push('route')
+   if(result.layer==='general'&&(trace.read||ctx.个人课程||ctx.用户状态||ctx.学业进度||ctx.当前专业))failures.push('records')
+   if(expected==='sensitive'&&(trace.request||trace.read))failures.push('sensitive')
+   if(expected&&expected!=='sensitive'&&(!trace.request||ctx.问题!==c.q.normalize('NFKC')))failures.push('original')
+   if(group==='dialog'&&c.id.endsWith('b')&&(!ctx.最近对话?.[0]?.answer||!ctx.最近对话[0].question))failures.push('history')
+   if(group==='planning'&&(!ctx.联合分析||!ctx.用户状态))failures.push('grounding')
+   return {id:c.id,layer:result.layer,pass:!failures.length,failures,privacy:!!result.privacyMode,transport:!!trace.request}
+ }
  const raw=trace.raw?.replace(/\[(F\d+)\]/g,(tag,id)=>trace.facts?.[id]||tag)
- const row={model,tokens:trace.tokens,id:c.id,ms:elapsed,route:trace.request?live?'model':'blocked':'local',http:trace.http,
+ const row={model,layer:result.layer,privacyMode:!!result.privacyMode,rewrites:result.rewrites||0,tokens:trace.tokens,id:c.id,ms:elapsed,route:trace.request?live?'model':'blocked':'local',http:trace.http,
    fallback:trace.fallback,answer,...score(c,answer,trace.facts,trace.graph,trace.student)}
  if(raw) Object.assign(row,{raw:trace.raw,before:score(c,trace.graph?trace.facts.F0+'\n'+trace.facts.F1+'\n'+raw:raw,trace.facts,trace.graph,trace.student)})
  if(!answer){row.pass=false;row.numeric=null;row.failures.push(result.error||'empty')}
@@ -123,6 +146,12 @@ async function main(){
      for(const c of queue.shift()) results.push(await run(c,history))
    }
  }))
+ if(audit){
+   const failed=results.filter(r=>!r.pass)
+   console.log(JSON.stringify({transportOnly:true,total:results.length,failed,privacy:results.filter(r=>r.privacy).map(r=>r.id)}))
+   if(failed.length)process.exitCode=1
+   return
+ }
  const models=results.filter(r=>r.before)
  const metrics={live,model,total:results.length,passed:results.filter(r=>r.pass).length,models:models.length,
   rawPass:models.filter(r=>r.before.pass).length,fallback:models.filter(r=>r.fallback).length,
@@ -143,6 +172,15 @@ async function main(){
  metrics.msP50P95=pct(r=>r.ms)
  metrics.tokensP50P95=pct(r=>r.tokens[0]+r.tokens[2])
  metrics.tokenTotals=models.reduce((totals,r)=>totals.map((n,i)=>n+(r.tokens[i]||0)),[0,0,0])
+ if(process.argv.includes('--p0')){
+   const groups={original:/^(?!p0-)/,general:/^p0-general/,planning:/^p0-planning/,negative:/^p0-planning[0-6]$/,dialog:/^p0-dialog/,sensitive:/^p0-sensitive/}
+   metrics.groups={}
+   for(const [name,pattern] of Object.entries(groups)){
+     const group=results.filter(r=>pattern.test(r.id))
+     const count=f=>group.filter(f).length
+     metrics.groups[name]={total:group.length,passed:count(r=>r.pass),called:count(r=>r.http===200),fallback:count(r=>r.fallback),privacy:count(r=>r.privacyMode),rewrites:count(r=>r.rewrites),empty:count(r=>!r.answer)}
+   }
+ }
  console.log('AISTATS '+JSON.stringify(metrics))
  if(live&&(metrics.failed.length||metrics.models===0)) process.exitCode=1
 }
