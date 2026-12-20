@@ -73,7 +73,38 @@ html[data-lang="en"] body *:not(svg):not(path):not(circle):not(rect):not(line):n
   font-family: "Times New Roman", "EnTimes", "GPAway Tinos", Times, Georgia, serif !important;
 }
 
+/* ========== Shared Language Switcher Icons & Responsive Labels ========== */
+.lang-globe {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  display: block;
+  opacity: 0.88;
+}
+.lang-caret {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  display: block;
+  opacity: 0.72;
+  transition: transform 0.18s ease;
+}
+[aria-expanded="true"] > .lang-caret {
+  transform: rotate(180deg);
+}
+.lang-label-short {
+  display: none;
+}
+
 /* ========== 3-Language Switcher: Homepage Header (welcome.html) ========== */
+header.site-header .header-actions {
+  gap: 14px;
+}
+@media (max-width: 1280px) {
+  header.site-header .header-actions {
+    gap: 10px;
+  }
+}
 header.site-header .lang-switcher {
   position: relative;
   display: inline-flex;
@@ -83,16 +114,17 @@ header.site-header .lang-switcher {
 header.site-header .lang-toggle {
   height: 40px;
   min-width: 48px;
-  padding: 0 13px;
+  padding: 0 12px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   border-radius: 999px;
   font-size: 13px;
   line-height: 1;
   font-family: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif !important;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: rgba(255, 255, 255, 0.9);
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -111,7 +143,7 @@ header.site-header .lang-menu {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  min-width: 118px;
+  min-width: 128px;
   padding: 6px;
   border-radius: 14px;
   background: rgba(18, 19, 22, 0.92);
@@ -155,8 +187,9 @@ header.site-header .lang-menu-item.is-active {
   header.site-header .lang-toggle {
     height: 36px;
     min-width: 42px;
-    padding: 0 11px;
+    padding: 0 10px;
     font-size: 12px;
+    gap: 5px;
   }
 }
 
@@ -171,16 +204,20 @@ header.site-header .lang-menu-item.is-active {
   align-items: flex-end;
   gap: 8px;
 }
+.gp-lang-wrap[hidden] {
+  display: none !important;
+}
 .gp-lang-switch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
-  min-width: 42px;
+  gap: 6px;
+  height: 34px;
+  min-width: 48px;
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid rgba(46, 48, 54, 0.16);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   color: #22242a;
@@ -188,7 +225,7 @@ header.site-header .lang-menu-item.is-active {
   font-size: 12.5px;
   font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   cursor: pointer;
   white-space: nowrap;
   box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.28);
@@ -200,11 +237,11 @@ header.site-header .lang-menu-item.is-active {
   border-color: rgba(46, 48, 54, 0.34);
 }
 .gp-lang-menu {
-  min-width: 118px;
+  min-width: 128px;
   padding: 6px;
   border-radius: 14px;
   border: 1px solid rgba(46, 48, 54, 0.14);
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(22px) saturate(160%);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   box-shadow: 0 14px 36px -12px rgba(15, 23, 42, 0.28);
@@ -240,6 +277,62 @@ header.site-header .lang-menu-item.is-active {
   font-weight: 700;
 }
 
+/* ========== 3-Language Switcher: Login Topbar (/app & privacy.gpaway.cn/login) ========== */
+.auth-topbar {
+  justify-content: space-between !important;
+  gap: 16px;
+}
+.auth-topbar .gp-auth-lang {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  z-index: 120;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  flex-shrink: 0;
+}
+.auth-topbar .gp-auth-lang .gp-lang-switch {
+  height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.auth-topbar .gp-auth-lang .gp-lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 130;
+}
+@media (max-width: 760px) {
+  .auth-topbar {
+    position: relative;
+    justify-content: center !important;
+  }
+  .auth-topbar .gp-auth-lang {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .auth-topbar .gp-auth-lang .gp-lang-switch {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+}
+@media (max-width: 520px) {
+  header.site-header .lang-label-full,
+  .auth-topbar .lang-label-full {
+    display: none;
+  }
+  header.site-header .lang-label-short,
+  .auth-topbar .lang-label-short {
+    display: inline;
+  }
+}
+
 /* Dark theme subpage adjustment (privacy portal) */
 [data-theme="dark"] .gp-lang-switch {
   background: rgba(28, 30, 36, 0.86);
@@ -265,6 +358,79 @@ header.site-header .lang-menu-item.is-active {
 [data-theme="dark"] .gp-lang-item.is-active {
   background: #ffffff;
   color: #14161a;
+}
+
+/* ========== Settings -> Personal Information Language Segmented Control ========== */
+.profile-lang-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(46, 48, 54, 0.06);
+  border: 1px solid rgba(46, 48, 54, 0.1);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.profile-lang-opt {
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary, #555964);
+  font-family: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif TC", "Noto Serif SC", serif !important;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 8px 13px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.profile-lang-opt:hover {
+  color: var(--ink-strong, #181a1f);
+}
+.profile-lang-opt.is-active {
+  background: #ffffff;
+  color: #14161a;
+  font-weight: 700;
+  box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.16), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+}
+.profile-lang-opt:focus-visible {
+  outline: 2px solid #2e3036;
+  outline-offset: 2px;
+}
+[data-theme="dark"] .profile-lang-group {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+[data-theme="dark"] .profile-lang-opt {
+  color: rgba(255, 255, 255, 0.72);
+}
+[data-theme="dark"] .profile-lang-opt:hover {
+  color: #ffffff;
+}
+[data-theme="dark"] .profile-lang-opt.is-active {
+  background: rgba(255, 255, 255, 0.94);
+  color: #14161a;
+}
+@media (max-width: 520px) {
+  #profile-lang-row {
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+  #profile-lang-row .profile-row-right {
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+  .profile-lang-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .profile-lang-opt {
+    flex: 1 1 0;
+    text-align: center;
+    padding: 9px 8px;
+    font-size: 12.5px;
+  }
 }
 
 /* ========== Homepage (welcome.html) English Adaptations ========== */
