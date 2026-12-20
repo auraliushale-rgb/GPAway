@@ -70,7 +70,7 @@ function cleanAnswer(text,question=''){
   if(!/联系方式|联系开发者|联系客服|客服邮箱|反馈渠道|隐私邮箱|邮箱地址/.test(question))
     text=text.replace(/[^。！？；\n]*(?:support|privacy)\s*@\s*gpaway\.cn[^。！？；\n]*[。！？；]?/gi,'').replace(/；(?=\s*$)/g,'。').trim()
   return text.replace(/(?:根据|依据|参照|参考|按照|据)[^，。！？\n]{0,90}\.pdf[》」】）)]*(?:\s*第\s*\d+\s*页)?[，：,: ]*/gi,'')
-    .replace(/[（(【\[][^（(【\[\n。]{0,90}\.pdf[^）)】\]\n]{0,25}[）)】\]]/gi,'')
+    .replace(/[（(【\[][^（(【\[\n。]{0,90}\.pdf[^）)】\]\n]{0,25}[）)】\] ]/gi,'')
     .replace(/[\w.-]+\.pdf(?:\s*第\s*\d+\s*页)?/gi,'').trim()
 }
 
@@ -107,13 +107,16 @@ async function ask(input,options,online,sources,meta=null) {
   if(!ctx.问题&&!ctx.引用模式) return {notice:'我还不能确认你想了解的内容，请补充具体课程或学业问题。'}
   const text=JSON.stringify(ctx)
   if(meta) meta.called=true
+  const englishDirective=input.lang==='en'&&!ctx.引用模式
+    ?'\nRespond in clear, natural English. Do not use em-dashes or en-dashes. Use official English course titles.'
+    :''
   const res=await fetch('https://api.deepseek.com/chat/completions',{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(24000),
     headers:{Authorization:'Bearer '+process.env.DEEPSEEK_API_KEY,'Content-Type':'application/json'},
     body:JSON.stringify({
       ...options,...(ctx.模式&&options.thinking.type==='disabled'?{max_tokens:1100}:{}),safety_check:{level:'high'},
       messages:[
-        {role:'system',content:systemPrompt(ctx)+web.instruction(ctx)+(ctx.模式&&options.model==='deepseek-v4-pro'?'\n回答只保留最关键的行动。每段一句，全文不超过一百六十汉字。不要使用数目、课程代号、日期或承诺。年级仅用大一、大二、大三、大四。避免推测交换时点或校方政策。':'')},
+        {role:'system',content:systemPrompt(ctx)+web.instruction(ctx)+(ctx.模式&&options.model==='deepseek-v4-pro'?'\n回答只保留最关键的行动。每段一句，全文不超过一百六十汉字。不要使用数目、课程代号、日期或承诺。年级仅用大一、大二、大三、大四。避免推测交换时点或校方政策。':'')+englishDirective},
         {role:'user',content:text}
       ]
     })
@@ -162,6 +165,7 @@ async function handle(req,res) {
     if(!process.env.DEEPSEEK_API_KEY) return res.status(503).json({error:'智能分析尚未开放'})
     const input=conversation(req.body)
     if(!input) return res.status(400).json({error:'请核对问题长度并确认发送'})
+    input.lang=req.body?.lang==='en'?'en':'zh'
     input.question=require('./study-intent').normalize(input.question)
     meta.kind=quality.category(input.question,req.body)
     meta.model=req.body.model==='pro'?'pro':'flash'
@@ -240,7 +244,7 @@ module.exports={cleanAnswer,handle,run,summary,conversation,modelOptions,hasPro}
 
 function needsAcademic(question){
   if(/(?:[a-z]{2,8}\s*\d{3,4}|这门课).*(?:几学分|多少学分|先修|共修|课程简介)/i.test(question)&&!/能否|能选|满足|还差|我的|重修/.test(question)) return false
-  return /四年|学分|本人|我|学业|当前|现在|已修|在修|已获|成绩|绩点|GPA|还差|进度|缺口|重修|模拟|预设|试算|what[ -]?if|辅修|规划|注册课程|申请|毕业|下学期|下一步|挂科|学分统计|累计|还需|额外|选课建议/i.test(question)
+  return /四年|学分|本人|我|学业|当前|现在|已修|在修|已获|成绩|绩点|GPA|还差|进度|缺口|重修|模拟|预设|试算|what[ -]?if|辅修|规划|注册课程|申请|毕业|下学期|下一步|挂科|学分统计|累计|还需|额外|选课建议|\b(?:my|credit|credits|grade|grades|progress|remaining|retake|forecast|minor|major|plan|graduate|grad|next\s+term|semester|course|courses|prerequisite|prerequisites|corequisite|cumulative)\b/i.test(question)
 }
 
 function systemPrompt(ctx){
