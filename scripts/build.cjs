@@ -30,3 +30,9 @@ for(const page of fs.readdirSync('.').filter(file=>file.endsWith('.html'))){
   const updated=html.replace(/(?<=(?:src|href)=["'])(\.?\/assets\/[\w./-]+\.(?:css|js|zip))(?:\?v=[\w.-]+)?(?=["'])/g,stamp)
   if(html!==updated)fs.writeFileSync(page,updated)
 }
+
+// One-off synthetic evaluation, only on explicitly marked production builds.
+if(process.env.VERCEL_ENV==='production'&&process.env.VERCEL_GIT_COMMIT_MESSAGE?.startsWith('[ai-eval]')){
+ const check=require('node:child_process').spawnSync(process.execPath,['scripts/ai-eval.cjs','--live'],{stdio:'inherit',timeout:240000})
+ if(check.status!==0) throw Error('Evaluation gate blocked promotion')
+}
