@@ -988,3 +988,11 @@ test('Offline screenshot OCR returns only recognized course and grade pairs',asy
  assert.deepEqual(pairs('ECON 1020 A\nECON 1020 B'),[])
  assert.deepEqual(pairs('FAKE 9898 A\nstudent@example.invalid\nECON 1020 A ignored'),[])
 })
+
+test('Graduate recommendations allow generic suggestions but not asserted quantities',()=>{
+ const ctx={问题:'金融硕士建议修什么课程',最近对话:[],平台资料:{课程导览:[]}}
+ const verify=require('../api/_lib/study-grounding').prepare(ctx)
+ assert.match(verify('建议选择一门面向数据分析的课程。'),/数据分析/)
+ assert.doesNotMatch(verify('学校要求至少一门编程课。'),/编程/)
+ assert.doesNotMatch(verify('需要 12 学分。'),/12/)
+})
