@@ -17,6 +17,7 @@ esbuild.buildSync({
   define:{'process.env.NODE_ENV':'"production"'},outfile:'assets/glisse-ui.js'
 })
 const fs=require('node:fs')
+fs.writeFileSync('assets/fonts/welcome-ext.woff2',Buffer.from(fs.readFileSync('scripts/welcome-ext.b64','ascii').replace(/\s+/g,''),'base64'))
 const {createHash}=require('node:crypto')
 const hashes=new Map()
 function stamp(url,path){
