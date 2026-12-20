@@ -1,5 +1,6 @@
-/* Dedicated English layout & typography adaptations.
-   Strictly scoped to html[data-lang="en"] so the Chinese layout stays untouched. */
+/* Dedicated English layout and typography adaptations.
+   Strictly scoped to html[data-lang="en"] so the Chinese layout stays untouched.
+   Preserves exact element positions across Chinese and English. */
 
 /* Language toggle button on homepage header */
 header.site-header .lang-toggle {
@@ -37,7 +38,7 @@ header.site-header .lang-toggle:hover {
   }
 }
 
-/* Subtle language switch pill mounted on subpages (/app, privacy, legal, suspended, appeal) */
+/* Floating language switch pill mounted on subpages (never shifts header text) */
 .gp-lang-switch {
   display: inline-flex;
   align-items: center;
@@ -46,7 +47,7 @@ header.site-header .lang-toggle:hover {
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid rgba(46, 48, 54, 0.16);
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.82);
   color: #22242a;
   font-family: "Times New Roman", "GPAway Tinos", Georgia, serif;
   font-size: 12.5px;
@@ -71,86 +72,91 @@ header.site-header .lang-toggle:hover {
   box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.28);
 }
 
-/* English reader notice banner on legal/policy pages */
-.gp-en-legal-banner {
-  margin: 0 0 20px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: rgba(29, 78, 216, 0.06);
-  border: 1px solid rgba(29, 78, 216, 0.18);
-  color: #1e3a8a;
-  font-size: 13.5px;
-  line-height: 1.55;
-}
-
 /* ========== Homepage (welcome.html) English Adaptations ========== */
 html[data-lang="en"] body {
   font-family: "Times New Roman", EnTimes, Georgia, serif;
-  line-height: 1.62;
 }
 html[data-lang="en"] h1,
 html[data-lang="en"] h2 {
   letter-spacing: -0.012em;
-  line-height: 1.18;
 }
 html[data-lang="en"] h3 {
   letter-spacing: -0.005em;
-  line-height: 1.32;
-}
-html[data-lang="en"] p {
-  max-width: 39em;
 }
 
-/* Header & top pill navigation tuned for English widths */
+/* Header and centered pill navigation tuned for full English labels without shifting center position */
+html[data-lang="en"] header.site-header .header-nav {
+  padding: 3px 6px;
+}
 html[data-lang="en"] header.site-header .header-nav a {
   padding: 0 11px;
-  font-size: 13px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+@media (max-width: 1280px) {
+  html[data-lang="en"] header.site-header .header-nav a {
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
 }
 html[data-lang="en"] header.site-header .header-actions {
-  gap: 12px;
+  gap: 10px;
+}
+html[data-lang="en"] header.site-header .header-link {
+  white-space: nowrap;
+  font-size: 12.5px;
 }
 html[data-lang="en"] header.site-header .pill {
   padding: 0 18px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
-/* Hero English typography & unified CTA sizing */
+/* Hero English typography keeping exact vertical anchor */
 html[data-lang="en"] .hero-copy {
-  width: min(90%, 860px);
-}
-html[data-lang="en"] .hero-headline {
-  gap: 12px;
+  width: min(92%, 980px);
 }
 html[data-lang="en"] .hero-headline > span:first-child {
-  font-size: clamp(27px, 3.1vw, 46px);
-  line-height: 1.16;
+  font-size: clamp(25px, 2.85vw, 42px);
+  line-height: 1.18;
   letter-spacing: -0.012em;
 }
 html[data-lang="en"] .hero-headline-sub {
-  font-size: clamp(19px, 1.8vw, 26px);
-  letter-spacing: 0.05em;
+  font-size: clamp(18px, 1.75vw, 25px);
+  letter-spacing: 0.04em;
 }
 html[data-lang="en"] .hero-cta-primary,
 html[data-lang="en"] .hero-cta-secondary {
   min-width: 158px;
   padding: 0 26px;
   font-size: 14.5px;
+  white-space: nowrap;
 }
 html[data-lang="en"] .hero-note {
   font-size: 12.5px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
 }
 
-/* Metrics, split panels, sync/AI tabs & footnotes */
+/* Floating dock desktop adaptation for full English labels */
+html[data-lang="en"] .floating-dock a {
+  padding: 0 11px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+html[data-lang="en"] .floating-dock a.dock-cta {
+  padding: 0 16px;
+}
+
+/* Metrics, split panels, sync/AI tabs, and footnotes */
 html[data-lang="en"] .metrics-grid .metric span {
   line-height: 1.3;
 }
 html[data-lang="en"] .metrics-grid .metric small {
-  line-height: 1.45;
+  line-height: 1.42;
   overflow-wrap: break-word;
 }
 html[data-lang="en"] .eyebrow {
-  letter-spacing: 0.1em;
+  letter-spacing: 0.09em;
   font-size: 12px;
 }
 html[data-lang="en"] .split > * {
@@ -163,10 +169,20 @@ html[data-lang="en"] .calc-row {
 }
 html[data-lang="en"] .course-name,
 html[data-lang="en"] .sync-title,
-html[data-lang="en"] .calc-title {
+html[data-lang="en"] .calc-title,
+html[data-lang="en"] .course-title,
+html[data-lang="en"] .sync-row-name,
+html[data-lang="en"] .grade-name {
   min-width: 0;
   overflow-wrap: break-word;
   line-height: 1.32;
+}
+html[data-lang="en"] .course-credit,
+html[data-lang="en"] .sync-badge,
+html[data-lang="en"] .sync-state,
+html[data-lang="en"] .sync-tag {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 html[data-lang="en"] .sync-tabs,
 html[data-lang="en"] .ai-tabs {
@@ -179,22 +195,14 @@ html[data-lang="en"] .ai-tab {
   padding: 0 11px;
   font-size: 12.5px;
 }
-html[data-lang="en"] .sync-badge,
-html[data-lang="en"] .sync-state {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
 html[data-lang="en"] .trust-grid > * {
   min-width: 0;
-}
-html[data-lang="en"] .footnotes {
-  line-height: 1.66;
 }
 html[data-lang="en"] .footnotes li {
   overflow-wrap: break-word;
 }
 
-/* Mobile floating dock adaptation so all 6 English items + CTA fit at 375px & 390px */
+/* Mobile floating dock uses compact .dock-short labels so all 6 links + CTA fit at 375px & 390px */
 @media (max-width: 760px), (max-width: 780px) and (pointer: coarse) {
   html[data-lang="en"] .floating-dock a {
     padding: 0 5.5px;
@@ -206,7 +214,7 @@ html[data-lang="en"] .footnotes li {
     font-size: 10.5px;
   }
   html[data-lang="en"] .hero-headline > span:first-child {
-    font-size: clamp(23px, 6vw, 31px);
+    font-size: clamp(22px, 5.6vw, 30px);
   }
   html[data-lang="en"] .hero-headline-sub {
     font-size: clamp(16px, 4.2vw, 22px);
@@ -235,10 +243,6 @@ html[data-lang="en"] .footnotes li {
 }
 
 /* ========== Main App (/app) & Subpages English Adaptations ========== */
-html[data-lang="en"] #app-shell,
-html[data-lang="en"] body.gpaway-subpage {
-  line-height: 1.56;
-}
 html[data-lang="en"] #app-shell :is(.tab, .sub-tab, .pill-btn, .view-tab, .course-tab, .segmented button) {
   white-space: nowrap;
   padding-inline: 12px;
@@ -265,13 +269,9 @@ html[data-lang="en"] .study-chip {
 html[data-lang="en"] .terms-shell .terms-nav-item {
   line-height: 1.35;
 }
-html[data-lang="en"] .subpage-title {
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-html[data-lang="en"] .subpage-row-desc,
-html[data-lang="en"] .subpage-lead {
-  line-height: 1.64;
+html[data-lang="en"] .terms-table td,
+html[data-lang="en"] .terms-table th {
+  overflow-wrap: break-word;
 }
 html[data-lang="en"] .gp-lang-switch-fixed {
   right: 14px;
