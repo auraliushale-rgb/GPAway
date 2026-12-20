@@ -76,7 +76,7 @@ function prepare(ctx,onFallback){
      return tags.map(tag=>ctx.可引用事实[tag.slice(1,-1)]).join('。')+'。'
    }
    let invalid=false
-   const prose=normalized.replace(/\[F(\d+)\]/g,(_,i)=>{
+   const prose=normalized.replace(/大[一二三四](?=分方向|分阶段|分流|分散)/g,'该年级').replace(/\[F(\d+)\]/g,(_,i)=>{
      if(!Object.hasOwn(ctx.可引用事实,'F'+i)) invalid=true
      return ''
    }).replace(codes,c=>{

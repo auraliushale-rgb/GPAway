@@ -18,6 +18,8 @@ function volatile(q,rows,sources){
      if(!sources.some(s=>s.url===row.url)) sources.push({title:label(row)+' · '+row.title,url:row.url})
      return name+'以官网为准。官网摘录「'+sentence.trim()+'」'
    }
+   const candidate=rows.find(r=>r.official&&topic.test(r.title+' '+r.text))
+   if(candidate&&!sources.some(s=>s.url===candidate.url)) sources.push({title:'官网待核实 · '+candidate.title,url:candidate.url})
    return '未找到能核实'+name+'的带年份官网原文，无法确认。'
  })
  return lines.join('\n')+(sources.length?'\n检索日期 '+today+'，请核对适用项目及入学年份。':'')
@@ -27,7 +29,7 @@ function instruction(ctx){
 }
 function present(answer,online,ctx,sources){
  if(!ctx.互联网资料?.length){
-   if(/我.{0,5}(?:搜索到|已查|搜到|查阅了)|经(?:联网|检索)|官网显示|根据网络|联网查/.test(answer)) answer='暂无可核实的网页依据。'
+   if(/我(?:已经|已|刚刚|刚)?(?:搜索到|查到了|搜到|查阅了)|经(?:联网查询|检索发现)|官网显示|根据网络|已联网查/.test(answer)) answer='暂无可核实的网页依据。'
    if(!online) return answer
    const searched=sources.some(s=>s.url)
    for(let i=sources.length-1;i>=0;i--) if(sources[i].url) sources.splice(i,1)

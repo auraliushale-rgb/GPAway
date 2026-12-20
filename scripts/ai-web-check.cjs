@@ -7,7 +7,7 @@ const web=require('../api/_lib/web-evidence')
    const rows=await search({问题:q,最近对话:[],平台资料:{课程导览:[]}})
    const sources=[]
    const notice=web.volatile(q,rows,sources)
-   console.log('AIWEB '+JSON.stringify([q,rows.map(x=>[new URL(x.url).hostname,web.label(x)]),notice?sources.length:null]))
+   console.log('AIWEB '+JSON.stringify([q,rows.map(x=>[new URL(x.url).hostname,web.label(x)]),notice?{links:sources.length,verified:notice.includes('官网摘录')}:null]))
   }catch{console.log('AIWEB '+q+' unavailable')}
  }
 })()
