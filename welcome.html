@@ -103,7 +103,7 @@ h1{font-size:min(5vw,72px)}
 h2{font-size:clamp(31px,3.5vw,52px)}
 h3{font-size:20px;font-weight:600;line-height:1.45}
 p{color:var(--ink-muted);max-width:34em;text-wrap:pretty}
-sup.fn{font-size:.6em;line-height:0;vertical-align:super;margin-left:1.5px;font-weight:400}
+sup.fn{font-size:.62em;line-height:0;position:relative;top:-.42em;vertical-align:baseline;margin:0 1.5px;font-weight:400}
 sup.fn a{color:var(--ink-subtle);opacity:.85}
 sup.fn a:hover{opacity:1;text-decoration:underline;text-underline-offset:2px}
 .dark sup.fn a{color:var(--ink-dark-muted)}
@@ -758,35 +758,52 @@ small{display:block;font-size:13px}
 .end video{display:block;width:100%;margin-top:-16vw;mask-image:linear-gradient(transparent,#000 54%,#000 77%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 54%,#000 77%,transparent)}
 .end .logo{margin:0 auto 24px;filter:brightness(0) invert(1);width:clamp(126px,13vw,192px)}
 .end .wrap{position:relative;z-index:1}
-footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
+footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px}
 
 /* ===== Bottom Footnotes ===== */
 .footnotes{
+  position:relative;
+  z-index:1;
+  margin-top:clamp(-84px,-5.5vw,-20px);
   border-top:1px solid var(--line-dark);
-  padding:36px 0 40px;
+  border-bottom:1px solid var(--line-dark);
+  padding:34px 0 38px;
+}
+.footnotes-eyebrow{
+  margin:0 0 20px;
+  max-width:none;
+  font-size:12px;
+  letter-spacing:.12em;
+  color:rgba(255,255,255,.46);
 }
 .footnotes-list{
   margin:0;
   padding:0;
   list-style:none;
   display:grid;
-  gap:10px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:18px 44px;
 }
 .footnotes-list li{
   display:grid;
-  grid-template-columns:20px 1fr;
-  gap:8px;
-  font-size:12px;
-  line-height:1.72;
-  color:#8b8f95;
+  grid-template-columns:18px 1fr;
+  gap:6px;
+  font-size:12.5px;
+  line-height:1.78;
+  color:rgba(255,255,255,.54);
+  text-wrap:pretty;
   scroll-margin-top:32px;
+  transition:color .25s;
 }
+.footnotes-list li:target{color:rgba(255,255,255,.9)}
 .footnotes-list .fn-num{
-  color:#a8acb2;
+  color:rgba(201,183,161,.78);
   font-variant-numeric:tabular-nums;
-  text-align:right;
+  text-align:left;
 }
-.footnotes-list a{color:#c9b7a1;text-decoration:underline;text-underline-offset:3px}
+.footnotes-list li:target .fn-num{color:var(--gold)}
+.footnotes-list a{color:rgba(201,183,161,.88);text-decoration:underline;text-underline-offset:3px}
+.footnotes-list a:hover{color:#e4d3bc}
 
 /* ===== Responsive ===== */
 @media(max-width:760px),(max-width:900px) and (pointer:coarse){
@@ -796,6 +813,7 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .split,.split--reverse{grid-template-columns:100%;gap:36px}
   .split--reverse .copy-col{order:-1}
   .trust-grid{grid-template-columns:1fr}
+  .footnotes-list{grid-template-columns:1fr;gap:14px}
 }
 @media(max-width:760px),(max-width:780px) and (pointer:coarse){
   h1{font-size:min(10vw,55px)}
@@ -824,7 +842,8 @@ footer{padding:24px 7%;color:#b4b4b4;font-size:13px}
   .ai-tab{padding:0 10px;font-size:12.5px}
   .ai-meta{display:none}
   .end video{width:160%;margin-left:-30%;margin-top:-15vw}
-  footer{padding-bottom:84px}
+  .footnotes{margin-top:-7vw;padding:28px 0 30px}
+  footer{padding:22px 6.5% 84px}
 }
 @media(max-width:355px){
   .floating-dock a{padding:0 5px;font-size:11px}
@@ -1329,6 +1348,7 @@ still.addEventListener('change',updateFilm);
   <video class="kn" poster="/assets/astrolabe.webp" width="1600" height="900" style="height:auto;--kn-delay:calc(var(--step) * 3)" muted loop playsinline disablepictureinpicture aria-hidden="true"></video></section>
 
   <section class="wrap footnotes" id="footnotes" aria-label="页面注释与说明">
+    <p class="footnotes-eyebrow">页面说明</p>
     <ol class="footnotes-list">
       <li id="fn-1"><span class="fn-num">1.</span><span>GPAway 由温州肯恩大学学生独立开发与维护，与温州肯恩大学及美国肯恩大学无隶属、合作或官方背书关系。平台信息与测算结果仅供个人学业规划参考，正式选课、辅修认定、学分核算与毕业审核请以校方官方系统及学院通知为准。</span></li>
       <li id="fn-2"><span class="fn-num">2.</span><span>专业培养方案、两校辅修要求与 4,553 门美方独立课号、68 门中方课程数据基于平台当前收录版本整理。不同入学年份的适用方案以及各学期实际开课班次、先修条件与名额可能调整，选课前请对照当期官方培养方案与选课系统核实。</span></li>
