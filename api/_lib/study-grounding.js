@@ -12,6 +12,21 @@ function prepare(ctx,onFallback){
  const intent=text=>[...(text.match(topics)||[]),searchQuery({...ctx,问题:text,最近对话:[]})].filter(Boolean).join(' ')
  ctx.问题=intent(q)
  ctx.最近对话=ctx.最近对话.slice(-1).map(t=>intent(t.question)).filter(Boolean)
+ const mode=require('./study-intent').mode(q)
+ const joint=mode&&!ctx.图片课程&&require('./study-joint').build(ctx,q,mode)
+ if(joint){
+   for(const k of Object.keys(ctx)) delete ctx[k]
+   Object.assign(ctx,joint)
+   return answer=>{
+     const {F0,F1}=ctx.可引用事实
+     const fail=reason=>{onFallback?.(reason);return F0+'\n'+F1}
+     if(!/^\s*\[F0\][\s。]*\[F1\]/.test(answer)) return fail('citation')
+     const prose=answer.replace(/^\s*\[F0\][\s。]*\[F1\][\s。]*/,'').trim()
+     if(!prose||injection.test(prose)||/[\p{N}@]|https?:|[一二三四五六七八九十两]+(?:学分|门课|月|日|万元)|(?:绩点|GPA|成绩)\s*(?:是|为|达到|有)?\s*[A-F零一二三四五六七八九]/iu.test(prose)) return fail('invalid')
+     if(require('./study-claims').claims(prose,ctx.联合分析).length) return fail('invalid')
+     return F0+'\n'+F1+'\n'+prose
+   }
+ }
  const planning=require('./study-intent').planning(ctx,q)
  if(!planning&&!ctx.图片课程&&/硕士|读研|研究生|申研|博士/.test(q)&&/修|选课|课程|准备/.test(q)&&!/绩点|GPA|学分|分数/i.test(q)){
    const courses=(ctx.个人课程||[]).filter(c=>['在修','已修'].includes(c[1])).map(c=>[c[1],c[3]])
@@ -76,7 +91,7 @@ function prepare(ctx,onFallback){
      return tags.map(tag=>ctx.可引用事实[tag.slice(1,-1)]).join('。')+'。'
    }
    let invalid=false
-   const prose=normalized.replace(/大[一二三四](?=分方向|分阶段|分流|分散)/g,'该年级').replace(/\[F(\d+)\]/g,(_,i)=>{
+   const prose=normalized.replace(/(?<=仅计|只计|只计入|仅计入|是否计入)一次(?=及|[，,。；;？?]|$)/gu,'单次').replace(/大[一二三四](?=分方向|分阶段|分流|分散)/g,'该年级').replace(/\[F(\d+)\]/g,(_,i)=>{
      if(!Object.hasOwn(ctx.可引用事实,'F'+i)) invalid=true
      return ''
    }).replace(codes,c=>{
@@ -84,7 +99,7 @@ function prepare(ctx,onFallback){
      return ''
    })
    if(planning&&normalized.match(codes)) invalid=true
-   if(invalid||injection.test(prose)||/截至|截止|最后期限|deadline|下周|本月底|明年|明天|昨天|后天|[零一二三四五六七八九十百千]+(?:月|日|号|点|门|分|学分)|(?:零|壹|贰|叁|肆|伍|陆|柒|捌|玖|拾)/i.test(prose)||/[\p{N}@]|[零〇一二三四五六七八九十百千万两]+(?:点|学分|门|分|月|日|年|周|次|个学期)|(?:绩点|GPA|成绩)\s*(?:是|为|达到|有)?\s*[A-F零一二三四五六七八九]|https?:/iu.test(prose)) return fallback('invalid')
+   if(invalid||require('./study-claims').claims(prose).length||injection.test(prose)||/截至|截止|最后期限|deadline|下周|本月底|明年|明天|昨天|后天|[零一二三四五六七八九十百千]+(?:月|日|号|点|门|分|学分)|(?:零|壹|贰|叁|肆|伍|陆|柒|捌|玖|拾)/i.test(prose)||/[\p{N}@]|[零〇一二三四五六七八九十百千万两]+(?:点|学分|门|分|月|日|年|周|次|个学期)|(?:绩点|GPA|成绩)\s*(?:是|为|达到|有)?\s*[A-F零一二三四五六七八九]|https?:/iu.test(prose)) return fallback('invalid')
    if(!planning&&/绩点|GPA|进度|还差|模拟|试算|预设/i.test(q)&&!/\[F\d+\]/.test(normalized)&&facts.length) return fallback('missing')
    return normalized.replace(/\[(F\d+)\]/g,(_,id)=>ctx.可引用事实[id])
  }

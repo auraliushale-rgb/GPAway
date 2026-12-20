@@ -10,9 +10,13 @@ function boundary(q){
  if(name&&!/我|当前|本校|所有|哪些|主修|换|转|这个|查询|什么/.test(name)&&!Object.values(require('./study-public.json').majors).some(m=>m.name.includes(name))) return '站内专业目录未收录这个名称，无法确认是否开设。请核对学校和专业全称。'
 }
 function mode(q){
+ if(/退课|重修后|如果.*(?:拿|得|考)|假设.*(?:拿|得|考)/.test(q)) return '情景推演'
+ if(/(?:硕士|申研|研究生|读研).*(?:选课|修什么|修哪些|课程|建议|准备)/.test(q)&&!q.includes('辅修')) return '升学选课'
+ if(/(?:解锁|能选|可选|选课建议|下一阶|修读顺序|排课|先修链|转专业|换方向|选课规划|课程规划|下学期.*选|建议.*修课)/.test(q)&&!/四年|辅修|交换|跨校|停开/.test(q)) return '选课规划'
  if(/跨校|外校|交换学分|暑校|同号课程.*认可|学分认定|转学分/.test(q)) return '学分认定'
  if(/停开|还开吗|开不开|不再开|是否开课|今年开|下学期.*开课/.test(q)) return '开课核实'
  if(/辅修/.test(q)&&/申研|研究生|读研|硕士|留学|兼顾/.test(q)) return '复合规划'
+ if(/辅修/.test(q)) return '辅修对照'
  if(/四年|大一到大四|分阶段|高阶专业课|不想延毕/.test(q)&&/规划|排|安排|调整|平衡|兼顾/.test(q)) return '长期规划'
 }
 function planning(ctx,q){
