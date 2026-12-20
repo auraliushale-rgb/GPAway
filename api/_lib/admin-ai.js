@@ -1,0 +1,246 @@
+const { supabaseRest, formatBeijingTime } = require('./supabase');
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const MODEL_LABELS = {
+  'deepseek-flash': 'DeepSeek V4.1 Flash',
+  'deepseek-v4-pro': 'DeepSeek V4 Pro'
+};
+
+const EFFORT_LABELS = {
+  off: '关闭',
+  low: '低',
+  high: '高',
+  max: '最高'
+};
+
+const STATUS_LABELS = {
+  ok: '成功',
+  notice: '提示',
+  filtered: '安全拦截',
+  timeout: '超时',
+  funds: '额度不足',
+  error: '异常'
+};
+
+function toNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function getShanghaiDayKey(value = new Date()) {
+  const ms = value instanceof Date ? value.getTime() : Date.parse(value);
+  if (!Number.isFinite(ms)) return '';
+  return new Date(ms + 8 * 3600_000).toISOString().slice(0, 10);
+}
+
+function formatAccountRow(row) {
+  const unlimited = row.unlimited === true;
+  const dailyLimit = unlimited ? null : (Number.isInteger(row.daily_limit) ? row.daily_limit : null);
+  const effectiveLimit = unlimited ? null : (dailyLimit !== null ? dailyLimit : 5);
+  const quotaMode = unlimited ? 'unlimited' : (dailyLimit !== null ? 'custom' : 'default');
+  const todayUsed = Math.max(0, toNum(row.today_used));
+  const todayRemaining = unlimited ? null : Math.max(0, effectiveLimit - todayUsed);
+
+  return {
+    userId: row.user_id,
+    email: row.email || '（无邮箱）',
+    accountCreatedAt: row.account_created_at || null,
+    accountCreatedAtFormatted: row.account_created_at ? formatBeijingTime(row.account_created_at) : '—',
+    lastSignInAt: row.last_sign_in_at || null,
+    lastSignInFormatted: row.last_sign_in_at ? formatBeijingTime(row.last_sign_in_at) : '尚未登录',
+    hasPro: row.has_pro === true,
+    unlimited,
+    dailyLimit,
+    effectiveLimit,
+    quotaMode,
+    quotaUpdatedBy: row.quota_updated_by || null,
+    quotaUpdatedAt: row.quota_updated_at || null,
+    quotaUpdatedAtFormatted: row.quota_updated_at ? formatBeijingTime(row.quota_updated_at) : null,
+    quotaNote: row.quota_note || null,
+    todayUsed,
+    todayRemaining,
+    totalCalls: toNum(row.total_calls),
+    successCalls: toNum(row.success_calls),
+    errorCalls: toNum(row.error_calls),
+    flashCalls: toNum(row.flash_calls),
+    proCalls: toNum(row.pro_calls),
+    promptTokens: toNum(row.prompt_tokens),
+    completionTokens: toNum(row.completion_tokens),
+    reasoningTokens: toNum(row.reasoning_tokens),
+    cacheHitTokens: toNum(row.cache_hit_tokens),
+    totalTokens: toNum(row.total_tokens),
+    firstCallAt: row.first_call_at || null,
+    firstCallAtFormatted: row.first_call_at ? formatBeijingTime(row.first_call_at) : '—',
+    lastCallAt: row.last_call_at || null,
+    lastCallAtFormatted: row.last_call_at ? formatBeijingTime(row.last_call_at) : '暂未调用'
+  };
+}
+
+function formatLogRow(row) {
+  const model = String(row.model || '');
+  const effort = String(row.effort || 'off');
+  const status = String(row.status || 'error');
+  return {
+    id: row.id,
+    requestId: row.request_id,
+    userId: row.user_id || null,
+    email: row.email || null,
+    model,
+    modelLabel: MODEL_LABELS[model] || model || '未知模型',
+    effort,
+    effortLabel: EFFORT_LABELS[effort] || effort,
+    online: row.online === true,
+    hasScan: row.has_scan === true,
+    status,
+    statusLabel: STATUS_LABELS[status] || status,
+    promptTokens: toNum(row.prompt_tokens),
+    completionTokens: toNum(row.completion_tokens),
+    reasoningTokens: toNum(row.reasoning_tokens),
+    cacheHitTokens: toNum(row.cache_hit_tokens),
+    totalTokens: toNum(row.total_tokens),
+    latencyMs: row.latency_ms === null || row.latency_ms === undefined ? null : Math.max(0, toNum(row.latency_ms)),
+    createdAt: row.created_at || null,
+    createdAtFormatted: row.created_at ? formatBeijingTime(row.created_at) : '—'
+  };
+}
+
+async function handleAdminAi(request, response, env, session, action) {
+  if (request.method === 'GET' && action === 'ai-overview') {
+    const [summaryRes, logsRes] = await Promise.all([
+      supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_summary', { method: 'POST', body: {} }),
+      supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_recent_logs', { method: 'POST', body: { p_limit: 60 } })
+    ]);
+    if (!summaryRes.ok) throw new Error('AI summary lookup failed');
+    const rawAccounts = await summaryRes.json();
+    const rawLogs = logsRes.ok ? await logsRes.json() : [];
+
+    const accounts = Array.isArray(rawAccounts) ? rawAccounts.map(formatAccountRow) : [];
+    const recentLogs = Array.isArray(rawLogs) ? rawLogs.map(formatLogRow) : [];
+    const todayKey = getShanghaiDayKey();
+
+    let totalCalls = 0;
+    let todayCalls = 0;
+    let successCalls = 0;
+    let errorCalls = 0;
+    let totalTokens = 0;
+    let promptTokens = 0;
+    let completionTokens = 0;
+    let reasoningTokens = 0;
+    let cacheHitTokens = 0;
+    let activeAccounts = 0;
+    let unlimitedAccounts = 0;
+    let customAccounts = 0;
+    let proAccounts = 0;
+
+    for (const acc of accounts) {
+      totalCalls += acc.totalCalls;
+      todayCalls += acc.todayUsed;
+      successCalls += acc.successCalls;
+      errorCalls += acc.errorCalls;
+      totalTokens += acc.totalTokens;
+      promptTokens += acc.promptTokens;
+      completionTokens += acc.completionTokens;
+      reasoningTokens += acc.reasoningTokens;
+      cacheHitTokens += acc.cacheHitTokens;
+      if (acc.totalCalls > 0) activeAccounts++;
+      if (acc.unlimited) unlimitedAccounts++;
+      else if (acc.dailyLimit !== null) customAccounts++;
+      if (acc.hasPro) proAccounts++;
+    }
+
+    const recentTodayCalls = recentLogs.filter(l => l.createdAt && getShanghaiDayKey(l.createdAt) === todayKey).length;
+    if (recentTodayCalls > todayCalls) todayCalls = recentTodayCalls;
+
+    return response.json({
+      ok: true,
+      totals: {
+        totalCalls,
+        todayCalls,
+        successCalls,
+        errorCalls,
+        totalTokens,
+        promptTokens,
+        completionTokens,
+        reasoningTokens,
+        cacheHitTokens,
+        activeAccounts,
+        totalAccounts: accounts.length,
+        unlimitedAccounts,
+        customAccounts,
+        proAccounts
+      },
+      accounts,
+      recentLogs
+    });
+  }
+
+  if (request.method === 'GET' && action === 'ai-user-detail') {
+    const userId = String(request.query?.userId || '').trim();
+    if (!UUID_RE.test(userId)) {
+      return response.status(400).json({ error: '无效的用户 ID。' });
+    }
+    const [summaryRes, logsRes] = await Promise.all([
+      supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_summary', { method: 'POST', body: {} }),
+      supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_user_logs', {
+        method: 'POST',
+        body: { p_user_id: userId, p_limit: 150 }
+      })
+    ]);
+    if (!summaryRes.ok) throw new Error('AI summary lookup failed');
+    const rawAccounts = await summaryRes.json();
+    const match = Array.isArray(rawAccounts) ? rawAccounts.find(r => r.user_id === userId) : null;
+    if (!match) {
+      return response.status(404).json({ error: '未找到该账号记录。' });
+    }
+    const rawLogs = logsRes.ok ? await logsRes.json() : [];
+    const logs = Array.isArray(rawLogs) ? rawLogs.map(formatLogRow) : [];
+    return response.json({ ok: true, account: formatAccountRow(match), logs });
+  }
+
+  if (request.method === 'POST' && action === 'ai-set-quota') {
+    const { userId, mode, dailyLimit, resetToday, note } = request.body || {};
+    if (typeof userId !== 'string' || !UUID_RE.test(userId)) {
+      return response.status(400).json({ error: '无效的用户 ID。' });
+    }
+    if (!['default', 'custom', 'unlimited'].includes(mode)) {
+      return response.status(400).json({ error: '无效的配额模式。' });
+    }
+    let parsedLimit = null;
+    if (mode === 'custom') {
+      const num = typeof dailyLimit === 'number' ? dailyLimit : Number(dailyLimit);
+      if (!Number.isInteger(num) || num < 0 || num > 100000) {
+        return response.status(400).json({ error: '请输入 0 至 100000 之间的整数次数。' });
+      }
+      parsedLimit = num;
+    }
+    const cleanNote = typeof note === 'string' ? note.trim().slice(0, 240) : null;
+
+    const rpcRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_admin_set_ai_quota', {
+      method: 'POST',
+      body: {
+        p_admin_username: session?.username || 'admin',
+        p_user_id: userId,
+        p_mode: mode,
+        p_daily_limit: parsedLimit,
+        p_reset_today: resetToday === true,
+        p_note: cleanNote
+      }
+    });
+    if (!rpcRes.ok) throw new Error('AI quota update failed');
+    const result = await rpcRes.json();
+    if (result?.error === 'missing') return response.status(404).json({ error: '未找到该账号。' });
+    if (result?.error === 'invalid') return response.status(400).json({ error: '配额参数无效。' });
+    return response.json({
+      ok: true,
+      quota: {
+        ...result,
+        updatedAtFormatted: result?.updated_at ? formatBeijingTime(result.updated_at) : null
+      }
+    });
+  }
+
+  return response.status(400).json({ error: '不支持的 AI 管理操作。' });
+}
+
+module.exports = { handleAdminAi };
