@@ -7,22 +7,30 @@ const PAGES = {
   },
   'index.html': {
     catalog: '/assets/i18n-catalog-en.js',
+    dict: '/assets/i18n-dict-en.js',
+    legal: '/assets/i18n-legal-en.js',
     script: '/assets/site-i18n.js',
     canonical: 'https://gpaway.cn/app'
   },
   'privacy.html': {
+    dict: '/assets/i18n-dict-en.js',
+    legal: '/assets/i18n-legal-en.js',
     script: '/assets/site-i18n.js',
     canonical: 'https://privacy.gpaway.cn/'
   },
   'terms.html': {
+    dict: '/assets/i18n-dict-en.js',
+    legal: '/assets/i18n-legal-en.js',
     script: '/assets/site-i18n.js',
     canonical: 'https://gpaway.cn/legal/terms'
   },
   'suspended.html': {
+    dict: '/assets/i18n-dict-en.js',
     script: '/assets/site-i18n.js',
     canonical: 'https://gpaway.cn/account/suspended'
   },
   'appeal.html': {
+    dict: '/assets/i18n-dict-en.js',
     script: '/assets/site-i18n.js',
     canonical: 'https://gpaway.cn/account/appeal'
   }
@@ -46,16 +54,27 @@ function injectPage(file, cfg) {
     html = html.replace('</head>', `  <link rel="canonical" href="${cfg.canonical}">\n</head>`);
   }
 
-  // Inject synchronous i18n-core.js + i18n-en.css (+ i18n-catalog-en.js on index.html)
+  const headMatch = html.match(/<head[^>]*>/i);
+  if (!headMatch) throw new Error(`inject-i18n: missing <head> in ${file}`);
+
+  // Inject synchronous i18n-core.js + optional catalog + i18n-en.css
   if (!html.includes('/assets/i18n-core.js')) {
     const headTags = [
       '<script src="/assets/i18n-core.js"></script>',
       cfg.catalog ? `<script src="${cfg.catalog}"></script>` : '',
       '<link rel="stylesheet" href="/assets/i18n-en.css">'
     ].filter(Boolean).join('\n  ');
-    const headMatch = html.match(/<head[^>]*>/i);
-    if (!headMatch) throw new Error(`inject-i18n: missing <head> in ${file}`);
     html = html.replace(headMatch[0], `${headMatch[0]}\n  ${headTags}`);
+  }
+
+  // Independently ensure i18n-legal-en.js is loaded synchronously in <head> before legal-reader.js
+  if (cfg.legal && !html.includes(cfg.legal)) {
+    html = html.replace('</head>', `  <script src="${cfg.legal}"></script>\n</head>`);
+  }
+
+  // Independently ensure i18n-dict-en.js is loaded synchronously in <head> before site-i18n.js
+  if (cfg.dict && !html.includes(cfg.dict)) {
+    html = html.replace('</head>', `  <script src="${cfg.dict}"></script>\n</head>`);
   }
 
   // Inject homepage language toggle button inside header.site-header .header-actions
