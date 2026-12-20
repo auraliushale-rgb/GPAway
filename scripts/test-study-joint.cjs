@@ -89,3 +89,8 @@ test('An optional choice is not a numerical graduation requirement',()=>{
  verify('毕业要求为一门课。')
  assert.deepEqual(reasons,['invalid'])
 })
+
+test('Checking a condition is not asserting a relation or an opening',()=>{
+ for(const s of ['向教务核实其是否作为后续经济类核心课的前置条件','确认在修课中的先修是否通过','选取已确认开课的课程','再选已确认开课的课程']) assert.deepEqual(claims(s,{}),[])
+ for(const s of ['基础金融 I 是基础金融 II 的先修','FIN 3310 已确认开课']) assert.ok(claims(s,{}).length)
+})
