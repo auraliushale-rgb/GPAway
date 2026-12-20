@@ -9,11 +9,13 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
+    "@tesseract.js-data/eng": "1.0.0",
     "glisse": "1.0.2",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "sanitize-html": "^2.18.2"
+    "sanitize-html": "^2.18.2",
+    "tesseract.js-core": "6.1.2"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

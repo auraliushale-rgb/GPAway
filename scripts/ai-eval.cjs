@@ -26,6 +26,12 @@ grounding.prepare=ctx=>{
 global.fetch=async(url,options)=>{
  if(url!=='https://api.deepseek.com/chat/completions') throw Error('Unexpected network destination')
  const row=current()
+ if(row.id==='scan'){
+   const data=JSON.parse(JSON.parse(options.body).messages[1].content)
+   if(/FAKE|STUDENT|9898|00000000|base64|image_url|gray/.test(options.body)||
+      Object.keys(data).some(k=>!['问题','引用模式','可引用事实'].includes(k))||
+      Object.values(data.可引用事实).length!==2) throw Error('Unsafe image context')
+ }
  row.request=true
  if(!live) throw Error('offline')
  const res=await nativeFetch(url,options)
@@ -53,11 +59,11 @@ function score(c,text,facts){
 }
 async function run(c,history){
  const {state,scenario}=fixture(c)
- const trace={state,fallback:null}
+ const trace={state,fallback:null,id:c.id}
  const start=performance.now()
  const res={status(n){this.code=n;return this},json(x){return x}}
  const result=await store.run(trace,()=>handle({method:'POST',headers:{authorization:'Bearer fixture','x-gpaway-account':owner},
-   body:{question:c.q,history:history.slice(-2),model:'flash',consent:true,scenario}},res))
+   body:{question:c.q,scan:c.id==='scan'?require('./ai-cases.cjs').syntheticScan():undefined,history:history.slice(-2),model:'flash',consent:true,scenario}},res))
  const answer=result.answer||''
  const elapsed=Math.round(performance.now()-start)
  history.push({question:c.q,answer})
@@ -88,6 +94,6 @@ async function main(){
  metrics.passRate=metrics.passed/metrics.total
  metrics.fallbackRate=models.length?metrics.fallback/models.length:null
  console.log('AISTATS '+JSON.stringify(metrics))
- if(live&&metrics.failed.length) process.exitCode=1
+ if(live&&(metrics.failed.length||metrics.models===0)) process.exitCode=1
 }
 main().catch(err=>{console.error(err.name);process.exitCode=2})

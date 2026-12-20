@@ -80,8 +80,9 @@ async function ask(input,options,online,sources) {
   if(!input.academic){
     for(const k of ['个人课程','个人课程字段','学业进度','当前专业','当前学期']) delete ctx[k]
   }
+  if(input.extracted) ctx.图片课程=input.extracted
   const personal=/GPA|绩点|学分进度|已获|已修|在修|还差|预设|模拟|试算|我的成绩|学业进度/i.test(input.question)
-  if(input.academic&&personal&&!input.summaries.length&&!ctx.预设场景?.length) return {notice:'当前账号暂无可核对的学业记录，请先同步课程和成绩。'}
+  if(!input.extracted&&input.academic&&personal&&!input.summaries.length&&!ctx.预设场景?.length) return {notice:'当前账号暂无可核对的学业记录，请先同步课程和成绩。'}
   if(/学费|tuition/i.test(input.question)) return {notice:'站内没有可核实的学费信息，我不知道具体金额。请以目标项目当年的收费公告为准。'}
   if(/截止|最后期限|deadline/i.test(input.question)) return {notice:'站内暂时没有可核实的截止日期，请查看目标项目当期的官方通知。'}
   if(/预设|试算|模拟|what[ -]?if/i.test(input.question)&&!ctx.预设场景?.length) return {notice:'还没有可用的模拟场景。请先在预设成绩里选择课程和假设成绩。'}
@@ -153,7 +154,11 @@ async function handle(req,res) {
     if(unknown) return res.json({answer:'站内课程导览无法核实这个课号，请检查课程编号或补充课程名称。',sources:[]})
     const sources=[]
     const result=await run(input,quota,async data=>{
-      if(!needsAcademic(data.question)) return ask({...data,summaries:[]},options,req.body.online===true,sources)
+      if(req.body.scan){
+        data.extracted=await require('./study-ocr.cjs').extract(req.body.scan)
+        if(!data.extracted.length) return {notice:'未能可靠识别。请裁剪浅底深字的截图，每行只保留课号和等级，例如 ECON 1020 A。图片未发给模型。'}
+      }
+      if(data.extracted||!needsAcademic(data.question)) return ask({...data,summaries:[]},options,req.body.online===true,sources)
       const {loadAcademic}=require('./academic-state')
       const snapshot=await loadAcademic(auth,data.question,req.body.scenario,req.body.revision)
       if(snapshot.summaries.some(s=>!summary(s))) throw Error('Invalid computed summary')

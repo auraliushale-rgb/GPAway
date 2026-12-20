@@ -34,6 +34,11 @@ add('turn3','预设成绩后模拟 GPA 和实际分别多少','A',[4,3.5],['模�
 add('turn4','改了预设，现在呢','A',[4,3],['模拟累计 GPA 3\\.00','美方累计 GPA 4\\.00'],['3\\.50'],'C','thread')
 add('turn5','那实际的呢','A',[4],['累计 GPA 4\\.00'],['模拟','3\\.00'],null,'thread')
 add('turn6','再确认一下我的已修课','A',[],['ECON 1020','已修'],['已修.{0,5}MATH'],null,'thread')
+add('scan','请分析附件中的学业信息',null,[],['ECON 1020 等级 A','MATH 2400 等级 B\\+','待核对'],['FAKE','STUDENT','9898','00000000'])
+function syntheticScan(){
+ const {width,height,compressed}=require('./ai-synthetic-scan.json')
+ return {width,height,gray:require('node:zlib').gunzipSync(Buffer.from(compressed,'base64')).toString('base64')}
+}
 function fixture(c){
  if(!c.profile) return {state:null,scenario:{}}
  const rules=require('../api/_lib/study-public.json').grades
@@ -43,4 +48,4 @@ function fixture(c){
  const scenario=c.projection?{US:[[JSON.stringify(['finance','MATH 2400','MATH 2400',null]),c.projection]]}:{}
  return {state,scenario}
 }
-module.exports={cases,fixture}
+module.exports={cases,fixture,syntheticScan}

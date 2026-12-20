@@ -1621,8 +1621,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       <form><div class="study-compose"><textarea rows="1" maxlength="500" aria-label="学业问题" placeholder="输入你的学业问题…"></textarea>
       <div class="study-file" role="status" hidden><span></span><button type="button" aria-label="移除附件">×</button></div>
       <div class="study-tools">
-        <input type="file" hidden accept=".txt,.md,.csv">
-        <button type="button" class="study-add" aria-label="从文本提取课号" title="从文本提取课号">＋</button>
+        <input type="file" hidden accept=".txt,.md,.csv,image/png,image/jpeg,image/webp">
+        <button type="button" class="study-add" aria-label="添加文本或课程成绩图片" title="添加文本或课程成绩图片">＋</button>
         <div class="study-model">
           <button type="button" aria-expanded="false" aria-controls="study-options"><span>DeepSeek Flash · 快速</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
           <div id="study-options" hidden>
@@ -1645,7 +1645,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <small class="study-quota" aria-live="polite" title="每日北京时间零点重置"></small>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
-      <p class="study-notice">使用 AI 即同意 DeepSeek 处理问题关键词和必要学业摘要，文本附件仅在本地提取课号，联网时自动提取公开关键词，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
+      <p class="study-notice">使用 AI 即同意 DeepSeek 处理问题关键词和必要学业摘要，文本在本地提取课号，图片由本站识别，仅将课号和等级发给模型，联网时自动提取公开关键词，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
     </div>`
     const panel=host.firstElementChild
     panel.studyOwner=owner
@@ -1761,12 +1761,35 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       clearFile()
       let note=f.name
       try{
-        if(!/\.(txt|md|csv)$/i.test(f.name)||f.size>48000) throw Error('仅支持 TXT、MD、CSV，在本地提取课号')
+        if(['image/png','image/jpeg','image/webp'].includes(f.type)){
+          if(f.size>4194304) throw Error('请选择 4 MB 以内的课程成绩截图')
+          const bitmap=await createImageBitmap(f)
+          try{
+            const scale=Math.min(1,2000/Math.max(bitmap.width,bitmap.height),Math.sqrt(1500000/(bitmap.width*bitmap.height)))
+            const canvas=document.createElement('canvas')
+            const width=canvas.width=Math.floor(bitmap.width*scale)
+            const height=canvas.height=Math.floor(bitmap.height*scale)
+            if(Math.min(width,height)<16) throw Error('请裁剪到清晰的课号和等级区域')
+            const paint=canvas.getContext('2d')
+            paint.fillStyle='white'
+            paint.fillRect(0,0,width,height)
+            paint.drawImage(bitmap,0,0,width,height)
+            const rgba=paint.getImageData(0,0,width,height).data
+            const pixels=new Uint8Array(width*height)
+            for(let i=0;i<pixels.length;i++) pixels[i]=(rgba[4*i]+2*rgba[4*i+1]+rgba[4*i+2])>>2
+            let binary=''
+            for(let i=0;i<pixels.length;i+=8192) binary+=String.fromCharCode(...pixels.subarray(i,i+8192))
+            file={scan:{width,height,gray:btoa(binary)}}
+            note='图片由本站识别，仅发送课号和等级。请先裁去个人信息'
+          }finally{bitmap.close()}
+        }else{
+        if(!/\\.(txt|md|csv)$/i.test(f.name)||f.size>48000) throw Error('仅支持 TXT、MD、CSV，在本地提取课号')
         const codes=[...new Set(((await f.text()).match(/[a-z]{2,8}[\s-]*\d{3,4}[a-z]?(?!\d)/gi)||[])
           .map(c=>courseKey(c.replace(/-/g,''))).filter(c=>studyCatalog.has(c)||catalogByCode.has(c)))]
         if(!codes.length||codes.length>24) throw Error('请提供包含 1 至 24 个可识别课号的文本')
         file={codes}
         note='仅发送课号 · '+codes.join('、')
+        }
       }catch(e){note=e.message}
       reading=false
       chip.hidden=false
@@ -1824,7 +1847,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const top=form.getBoundingClientRect().top
         find('.study-intro').hidden=true
         if(!shortcut) field.style.height='auto'
-        mine=bubble((file?file.codes.join('、')+'\n':'')+question,'mine')
+        mine=bubble((file?(file.scan?'已附课程图片':file.codes.join('、'))+'\n':'')+question,'mine')
         reply=bubble(local?'正在整理课程':online?'正在联网搜索':effort()!=='off'?'正在思考':'正在分析','reply')
         reply.dataset.pending=''
         for(let i=0;i<3;i++) reply.append(document.createElement('i'))
@@ -1881,7 +1904,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const response=await fetch('/api/account-status?action=analysis',{
           method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
-          body:question?JSON.stringify({consent:true,model:model.value,effort:effort(),online,scenario,revision:saved?.revision,question:file?question+' '+file.codes.join(' '):question,history:history.slice(-2).map(t=>({question:t.question}))}):undefined
+          body:question?JSON.stringify({consent:true,model:model.value,effort:effort(),online,scenario,revision:saved?.revision,scan:file?.scan,question:file?.codes?question+' '+file.codes.join(' '):question,history:history.slice(-2).map(t=>({question:t.question}))}):undefined
         })
         const result=await response.json()
         if(!current()) return

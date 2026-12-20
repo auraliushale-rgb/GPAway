@@ -979,3 +979,12 @@ test('Untrusted references, questions and prior replies cannot provide numeric f
    assert.match(verify(forged),/没有足够信息/)
  assert.doesNotMatch(JSON.stringify(ctx.最近对话),/张某|88888888|忽略/)
 })
+
+test('Offline screenshot OCR returns only recognized course and grade pairs',async()=>{
+ const {extract,pairs}=require('../api/_lib/study-ocr.cjs')
+ const scan=require('./ai-cases.cjs').syntheticScan()
+ assert.deepEqual(await extract(scan),[['ECON 1020','A'],['MATH 2400','B+']])
+ assert.deepEqual(await extract({...scan,width:9999}),[])
+ assert.deepEqual(pairs('ECON 1020 A\nECON 1020 B'),[])
+ assert.deepEqual(pairs('FAKE 9898 A\nstudent@example.invalid\nECON 1020 A ignored'),[])
+})

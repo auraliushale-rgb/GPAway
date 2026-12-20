@@ -12,13 +12,14 @@ function prepare(ctx,onFallback){
  const intent=text=>[...(text.match(topics)||[]),searchQuery({...ctx,问题:text,最近对话:[]})].filter(Boolean).join(' ')
  ctx.问题=intent(q)
  ctx.最近对话=ctx.最近对话.slice(-1).map(t=>intent(t.question)).filter(Boolean)
- if(/硕士|读研|研究生|申研|博士/.test(q)&&/修|选课|课程|准备/.test(q)&&!/绩点|GPA|学分|分数/i.test(q)){
+ if(!ctx.图片课程&&/硕士|读研|研究生|申研|博士/.test(q)&&/修|选课|课程|准备/.test(q)&&!/绩点|GPA|学分|分数/i.test(q)){
    const courses=(ctx.个人课程||[]).filter(c=>['在修','已修'].includes(c[1])).map(c=>[c[1],c[3]])
    const topics=ctx.问题
    const major=ctx.当前专业
    for(const k of Object.keys(ctx)) delete ctx[k]
    Object.assign(ctx,{问题:topics,当前专业:major,已知课程:courses,模式:'升学选课',平台资料:{},最近对话:[]})
  }
+ if(ctx.图片课程) ctx.问题='核对图片课号和等级'
  const focused=require('./study-focus').focus(q,ctx)
  const facts=[]
  for(const s of ctx.学业进度||[]){

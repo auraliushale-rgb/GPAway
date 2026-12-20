@@ -10,6 +10,7 @@ function followUp(question,history){
  return question
 }
 function focus(q,ctx){
+ if(ctx.图片课程?.length) return ctx.图片课程.map(([code,g])=>'图片识别（待核对，未写入成绩） '+code+' 等级 '+g)
  const rows=[]
  const scope=/美方/.test(q)&&!/中方/.test(q)?'美方':/中方/.test(q)&&!/美方/.test(q)?'中方':''
  const match=side=>!scope||scope===side
