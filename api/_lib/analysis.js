@@ -113,7 +113,7 @@ async function ask(input,options,online,sources,meta=null) {
     body:JSON.stringify({
       ...options,...(ctx.模式&&options.thinking.type==='disabled'?{max_tokens:1100}:{}),safety_check:{level:'high'},
       messages:[
-        {role:'system',content:systemPrompt(ctx)+web.instruction(ctx)},
+        {role:'system',content:systemPrompt(ctx)+web.instruction(ctx)+(ctx.模式&&options.model==='deepseek-v4-pro'?'\n回答只保留最关键的行动。每段一句，全文不超过一百六十汉字。不要使用数目、课程代号、日期或承诺。年级仅用大一、大二、大三、大四。避免推测交换时点或校方政策。':'')},
         {role:'user',content:text}
       ]
     })

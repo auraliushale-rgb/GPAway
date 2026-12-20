@@ -18,10 +18,10 @@ function mode(q){
 function planning(ctx,q){
  const kind=mode(q)
  if(!kind||ctx.图片课程) return false
- const constraints=q.match(/实习|交换|暑期|暑校|数学基础弱|高阶|延毕|压力|撞课|平衡|替代|经济学|数学|会计|计算机|金融|专业课|留学|读研|申研|硕士|研究生|选修|必修|自动|材料|美肯|温肯/g)||[]
+ const constraints=q.match(/不想延毕|暑期不修课|不修暑期|不想交换|不想实习|大[一二三四]交换|实习|交换|暑期|暑校|数学基础弱|高阶|延毕|压力|撞课|平衡|替代|经济学|数学|会计|计算机|金融|专业课|留学|读研|申研|硕士|研究生|选修|必修|自动|材料|美肯|温肯/g)||[]
  const active=(ctx.个人课程||[]).filter(c=>c[1]==='在修').map(c=>c[3])
  const completed=(ctx.个人课程||[]).filter(c=>c[1]==='已修').map(c=>c[3])
- const state={模式:kind,问题:[kind,...constraints,...(ctx.问题.match(/[A-Z]+\s*\d{4}/g)||[])].join(' '),当前专业:ctx.当前专业,当前年级:ctx.当前年级,在修:active,已修:completed,学业进度:ctx.学业进度,平台资料:ctx.平台资料,文档:ctx.文档}
+ const state={...(ctx.互联网资料?.length?{互联网资料:ctx.互联网资料.slice(0,3).map(r=>({title:r.title,text:r.text.slice(0,350)}))}:{}),模式:kind,问题:[kind,...constraints,...(ctx.问题.match(/[A-Z]+\s*\d{4}/g)||[])].join(' '),当前专业:ctx.当前专业,当前年级:ctx.当前年级,在修:active,已修:completed,学业进度:ctx.学业进度,平台资料:ctx.平台资料,文档:ctx.文档}
  if(kind==='学分认定'||kind==='开课核实'){
    delete state.已修;delete state.在修;delete state.学业进度
  }

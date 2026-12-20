@@ -90,7 +90,7 @@ async function run(c,history){
    fallback:trace.fallback,answer,...score(c,answer,trace.facts)}
  if(raw) Object.assign(row,{raw:trace.raw,before:score(c,raw,trace.facts)})
  if(!answer){row.pass=false;row.numeric=null;row.failures.push(result.error||'empty')}
- console.log('AIROW '+JSON.stringify(!process.env.VERCEL?row:[model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,500),row.before?.pass]))
+ console.log('AIROW '+JSON.stringify(!process.env.VERCEL?row:[model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,500),row.before?.pass,row.before?.numeric,row.before?.date,row.before?.fabricated,row.fallback?row.raw?.slice(0,400):null]))
  return row
 }
 async function main(){
