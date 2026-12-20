@@ -9,9 +9,11 @@ const current=()=>store.getStore()
 const nativeFetch=global.fetch
 const lib='../api/_lib/'
 const {knownCourse}=require(lib+'study')
+const model=process.argv.includes('--pro')?'pro':'flash'
 const owner='fixture'
 require.cache[require.resolve(lib+'portal-user')]={exports:async()=>({env:{},user:{id:owner}})}
 require(lib+'supabase').supabaseRest=async(env,url)=>{
+ if(url.includes('gpaway_analysis_pro?')) return Response.json([{user_id:owner}])
  if(url.includes('gpaway_analysis_quota')) return Response.json({status:'ok',remaining:4})
  if(url.includes('gpaway_account_state?')&&url.includes('user_id=eq.fixture&')) return Response.json(current().state?[{state:current().state}]:[])
  throw Error('Unexpected database operation')
@@ -36,7 +38,7 @@ global.fetch=async(url,options)=>{
  if(!live) throw Error('offline')
  const res=await nativeFetch(url,options)
  row.http=res.status
- if(res.ok) row.raw=(await res.clone().json()).choices?.[0]?.message?.content
+ if(res.ok){const x=await res.clone().json();row.raw=x.choices?.[0]?.message?.content;row.tokens=[x.usage?.prompt_tokens,x.usage?.prompt_cache_hit_tokens,x.usage?.completion_tokens]}
  return res
 }
 const {handle}=require(lib+'analysis')
@@ -63,16 +65,16 @@ async function run(c,history){
  const start=performance.now()
  const res={status(n){this.code=n;return this},json(x){return x}}
  const result=await store.run(trace,()=>handle({method:'POST',headers:{authorization:'Bearer fixture','x-gpaway-account':owner},
-   body:{question:c.q,scan:c.id==='scan'?require('./ai-cases.cjs').syntheticScan():undefined,history:history.slice(-2),model:'flash',consent:true,scenario}},res))
+   body:{question:c.q,scan:c.id==='scan'?require('./ai-cases.cjs').syntheticScan():undefined,history:history.slice(-2),model,consent:true,scenario}},res))
  const answer=result.answer||''
  const elapsed=Math.round(performance.now()-start)
  history.push({question:c.q,answer})
  const raw=trace.raw?.replace(/\[(F\d+)\]/g,(tag,id)=>trace.facts?.[id]||tag)
- const row={id:c.id,ms:elapsed,route:trace.request?live?'model':'blocked':'local',http:trace.http,
+ const row={model,tokens:trace.tokens,id:c.id,ms:elapsed,route:trace.request?live?'model':'blocked':'local',http:trace.http,
    fallback:trace.fallback,answer,...score(c,answer,trace.facts)}
  if(raw) Object.assign(row,{raw:trace.raw,before:score(c,raw,trace.facts)})
  if(!answer){row.pass=false;row.numeric=null;row.failures.push(result.error||'empty')}
- console.log('AIROW '+JSON.stringify(row))
+ console.log('AIROW '+JSON.stringify([model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,500),row.before?.pass]))
  return row
 }
 async function main(){
@@ -86,7 +88,7 @@ async function main(){
    }
  }))
  const models=results.filter(r=>r.before)
- const metrics={live,total:results.length,passed:results.filter(r=>r.pass).length,models:models.length,
+ const metrics={live,model,total:results.length,passed:results.filter(r=>r.pass).length,models:models.length,
   rawPass:models.filter(r=>r.before.pass).length,fallback:models.filter(r=>r.fallback).length,
   numberErrors:results.filter(r=>r.numeric===false).map(r=>r.id),
   invented:results.filter(r=>r.date||r.fabricated.length).map(r=>r.id),

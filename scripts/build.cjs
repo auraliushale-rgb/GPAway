@@ -30,3 +30,10 @@ for(const page of fs.readdirSync('.').filter(file=>file.endsWith('.html'))){
   const updated=html.replace(/(?<=(?:src|href)=["'])(\.?\/assets\/[\w./-]+\.(?:css|js|zip))(?:\?v=[\w.-]+)?(?=["'])/g,stamp)
   if(html!==updated)fs.writeFileSync(page,updated)
 }
+
+if(process.env.VERCEL_ENV==='production'&&process.env.VERCEL_GIT_COMMIT_MESSAGE?.startsWith('[ai-eval]')){
+ for(const flag of process.env.VERCEL_GIT_COMMIT_MESSAGE.includes('compare')?['','--pro']:['']){
+   require('node:child_process').spawnSync(process.execPath,['scripts/ai-eval.cjs','--live',flag],{stdio:'inherit',timeout:240000})
+ }
+ throw Error('Evaluation only; do not promote')
+}

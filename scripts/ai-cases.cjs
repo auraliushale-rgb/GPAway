@@ -48,4 +48,5 @@ function fixture(c){
  const scenario=c.projection?{US:[[JSON.stringify(['finance','MATH 2400','MATH 2400',null]),c.projection]]}:{}
  return {state,scenario}
 }
+require('./ai-stress.cjs')(cases)
 module.exports={cases,fixture,syntheticScan}
