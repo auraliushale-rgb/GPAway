@@ -179,10 +179,15 @@
     }
   }
 
-  // 5. 登录提交期间在按钮上显示加载转圈动画
+  // 5. 登录提交期间在按钮上显示加载转圈动画（兼容简中、繁中与英文按钮文案）
   if (submitBtn && authForm) {
+    const busyLabels = new Set([
+      '登录', '继续', '继续验证邮箱',
+      '登入', '繼續', '繼續驗證郵箱', '繼續驗證電子郵件',
+      'Sign In', 'Continue', 'Continue to Verify Email'
+    ]);
     const observer = new MutationObserver(() => {
-      const busy = submitBtn.disabled && (submitBtn.textContent.trim() === '登录' || submitBtn.textContent.trim() === '继续');
+      const busy = submitBtn.disabled && busyLabels.has(submitBtn.textContent.trim());
       submitBtn.toggleAttribute('data-login-spinner', busy);
       if (busy) submitBtn.setAttribute('aria-busy', 'true');
       else submitBtn.removeAttribute('aria-busy');
@@ -190,15 +195,48 @@
     observer.observe(submitBtn, { attributes: true, attributeFilter: ['disabled'] });
   }
 
-  // 6. 检测用户从 Google 授权页直接点浏览器返回未完成登录时的提示
+  // 5b. 避免页面刚载入时点击 Google / Microsoft 登录按钮早于 __gpawayCloud 初始化完成
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('[data-auth-provider]');
+    if (!btn || window.__gpawayCloud || btn.dataset.gpReadyReplay === '1') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    btn.disabled = true;
+    btn.setAttribute('data-login-spinner', '');
+    btn.setAttribute('aria-busy', 'true');
+    const wait = window.__gpawayCloudReady || new Promise(resolve => {
+      const timer = setInterval(() => {
+        if (window.__gpawayCloud) { clearInterval(timer); resolve(); }
+      }, 50);
+      setTimeout(() => { clearInterval(timer); resolve(); }, 12000);
+    });
+    wait.finally(() => {
+      btn.disabled = false;
+      btn.removeAttribute('data-login-spinner');
+      btn.removeAttribute('aria-busy');
+      if (window.__gpawayCloud) {
+        btn.dataset.gpReadyReplay = '1';
+        btn.click();
+        delete btn.dataset.gpReadyReplay;
+      } else {
+        window.__gpawayShowAuthError?.('登录暂未完成，请稍后重试。');
+      }
+    });
+  }, true);
+
+  // 6. 检测用户从 Google 或 Microsoft 授权页直接点浏览器返回（bfcache）未完成登录时的提示
   let oauthPending = false;
-  document.querySelectorAll('[data-auth-provider="google"]').forEach(btn => {
+  document.querySelectorAll('[data-auth-provider="google"], [data-auth-provider="microsoft"]').forEach(btn => {
     btn.addEventListener('click', () => { oauthPending = true; });
   });
-  window.addEventListener('pageshow', () => {
-    if (oauthPending && !window.__gpawayActiveAccount) {
+  window.addEventListener('pageshow', (e) => {
+    if (oauthPending && e.persisted && !window.__gpawayActiveAccount) {
       oauthPending = false;
-      document.querySelectorAll('[data-auth-provider="google"]').forEach(btn => { btn.disabled = false; });
+      document.querySelectorAll('[data-auth-provider="google"], [data-auth-provider="microsoft"]').forEach(btn => {
+        btn.disabled = false;
+        btn.removeAttribute('data-login-spinner');
+        btn.removeAttribute('aria-busy');
+      });
       window.__gpawayShowAuthError('登录失败');
     }
   });

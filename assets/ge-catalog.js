@@ -1,7 +1,131 @@
 const GPAwayGE = (() => {
   'use strict'
 
+  const isEn = () => Boolean(typeof window !== 'undefined' && window.GPAwayI18n?.isEn?.())
+  const GROUP_EN = {
+    humanities: 'Humanities',
+    'social-science': 'Social Sciences',
+    math: 'Mathematics and Computer Science',
+    'lab-science': 'Laboratory Sciences',
+    'non-lab-science': 'Non-Laboratory Sciences'
+  }
+  const GE_EN_FALLBACK = {
+    'AH 1700': 'Art History: Prehistoric to Medieval',
+    'AH 1701': 'Art History: Renaissance to Modern',
+    'ASL 1101': 'American Sign Language I',
+    'ASL 1102': 'American Sign Language II',
+    'CHIN 1101': 'Elementary Chinese I',
+    'CHIN 1102': 'Elementary Chinese II',
+    'CHIN 2101': 'Intermediate Chinese I',
+    'CHIN 2102': 'Intermediate Chinese II',
+    'ENG 2403': 'World Literature',
+    'FA 1000': 'Introduction to Art',
+    'FA 2150': 'Digital Multimedia Art',
+    'FA 2300': 'Visual Thinking',
+    'FA 2950': 'Creative Concepts in Art and Crafts',
+    'FREN 1101': 'Elementary French I',
+    'FREN 1102': 'Elementary French II',
+    'FREN 2101': 'Intermediate French I',
+    'FREN 2102': 'Intermediate French II',
+    'GERM 1101': 'Elementary German I',
+    'GERM 1102': 'Elementary German II',
+    'GERM 2101': 'Intermediate German I',
+    'GERM 2102': 'Intermediate German II',
+    'HEBR 1101': 'Elementary Hebrew I',
+    'HEBR 1102': 'Elementary Hebrew II',
+    'HEBR 2101': 'Intermediate Hebrew I',
+    'HEBR 2102': 'Intermediate Hebrew II',
+    'ID 1300': 'Introduction to Women’s Studies',
+    'ID 1500': 'Critical Reading and Community',
+    'ID 3230': 'Understanding Visual Images',
+    'ITAL 1101': 'Elementary Italian I',
+    'ITAL 1102': 'Elementary Italian II',
+    'ITAL 2101': 'Intermediate Italian I',
+    'ITAL 2102': 'Intermediate Italian II',
+    'MUS 1000': 'Music Survey',
+    'MUS 1050': 'Foundations of Music',
+    'MUS 1051': 'Classroom Music (Pre-K to Grade 5)',
+    'MUS 2201': 'Music History I',
+    'MUS 2202': 'Music History II',
+    'MUS 2220': 'Music in World Cultures',
+    'MUS 2950': 'Introduction to Music Therapy',
+    'PHIL 1100': 'Introduction to Philosophy',
+    'PHIL 2300': 'Introduction to Ethics',
+    'PHIL 2505': 'Critical Thinking',
+    'PORT 1101': 'Elementary Portuguese I',
+    'PORT 1102': 'Elementary Portuguese II',
+    'PORT 2101': 'Intermediate Portuguese I',
+    'PORT 2102': 'Intermediate Portuguese II',
+    'REL 1700': 'Introduction to World Religions',
+    'REL 2700': 'Eastern Religions',
+    'REL 2702': 'Western Religions',
+    'SPAN 1101': 'Elementary Spanish I',
+    'SPAN 1102': 'Elementary Spanish II',
+    'SPAN 2101': 'Intermediate Spanish I',
+    'SPAN 2102': 'Intermediate Spanish II',
+    'THE 1100': 'Acting I',
+    'THE 1000': 'Introduction to Theatre',
+    'ANTH 1800': 'Cultural Anthropology',
+    'ANTH 1900': 'Introduction to Archaeology',
+    'ANTH 2805': 'African World Experience in Film',
+    'ECO 1000': 'Economic Issues',
+    'ECO 1020': 'Principles of Economics I',
+    'ECO 1021': 'Principles of Economics II',
+    'ES 1010': 'World Geography',
+    'HIST 1062': 'World History',
+    'ID 1350': 'Environmental Ethics',
+    'ID 2415': 'Group Communication',
+    'PS 1010': 'Introduction to Political Science',
+    'PS 2100': 'American Government and Politics',
+    'PS 2300': 'Introduction to Comparative Politics',
+    'PS 2400': 'Introduction to International Relations',
+    'PSY 1000': 'General Psychology',
+    'PSY 1005': 'General Psychology (Honors)',
+    'SOC 1000': 'Introduction to Sociology',
+    'SOC 1001': 'Introduction to Sociology (Honors)',
+    'SOC 2052': 'Social Research Methods',
+    'SOC 2100': 'Sociology of the Family',
+    'SOC 2300': 'Race and Ethnicity in America',
+    'SOC 2500': 'Introduction to Global Studies',
+    'CPS 1032': 'Microcomputer Applications',
+    'CPS 1231': 'Fundamentals of Computer Science',
+    'MATH 1010': 'Foundations of Mathematics',
+    'MATH 1016': 'Statistics',
+    'MATH 1030': 'Problem Solving',
+    'MATH 1054': 'Precalculus',
+    'BIO 1000': 'Principles of Biology',
+    'BIO 2402': 'Human Anatomy and Physiology',
+    'CHEM 1030': 'Essentials of Chemistry',
+    'CHEM 1030L': 'Essentials of Chemistry Laboratory',
+    'CHEM 1010': 'Preparatory Chemistry',
+    'CHEM 1083': 'Chemistry I',
+    'CHEM 1084': 'Chemistry II',
+    'ENV 1100': 'Introduction to Environmental Science',
+    'ES 1100': 'Introduction to Astronomy',
+    'ES 1200': 'Introduction to Geology',
+    'ES 1300': 'Introduction to Meteorology',
+    'PHYS 2091': 'General Physics I',
+    'PHYS 2092': 'General Physics II',
+    'PHYS 2095': 'Physics I',
+    'PHYS 2096': 'Physics II',
+    'BIO 1200': 'Biology and Society',
+    'CHEM 1200': 'Chemistry in Your Life',
+    'ES 1000': 'Observing the Earth',
+    'FSC 1000': 'Introduction to Forensic Science',
+    'ID 1400': 'Computing in Modern Society',
+    'PHYS 1050': 'Energy, Physics, and the Environment',
+    'SUST 1000': 'Introduction to Sustainability Science'
+  }
+
+  function resolveGeTitle(code, zhTitle) {
+    if (!isEn()) return zhTitle
+    const resolved = window.GPAwayI18n?.resolveEnCourse?.(code, '')
+    if (resolved && !/[\u4e00-\u9fff]/.test(resolved)) return resolved
+    return GE_EN_FALLBACK[code] || zhTitle
+  }
+
   // Kean's approved GE distribution list, updated September 2019.
+  // Keep `groups`..`catalogByCode` pure for scripts/build-study.cjs and `catalogByCode`..`escapeText` pure for scripts/build-academics.cjs.
   const groups = [
     ['humanities', '人文学科', `
 AH 1700|艺术史：史前至中世纪
@@ -154,21 +278,49 @@ SUST 1000|可持续性科学导论
     return String(value).replace(/[&<>"']/g, character => entities[character])
   }
 
+  const isTc = () => Boolean(typeof window !== 'undefined' && window.GPAwayI18n?.isZhHant?.())
+  const toTC = value => (typeof window !== 'undefined' && window.GPAwayI18n?.toTraditional ? window.GPAwayI18n.toTraditional(value) : value)
+  const loc = value => (isTc() ? toTC(value) : value)
+
+  for (const [key, entry] of catalog) {
+    if (isEn()) entry.name = GROUP_EN[key] || entry.name
+    else if (isTc()) entry.name = toTC(entry.name)
+    for (const course of entry.courses) {
+      course.en = GE_EN_FALLBACK[course.code] || course.title
+      if (isEn()) course.title = resolveGeTitle(course.code, course.title)
+      else if (isTc()) course.title = toTC(course.title)
+    }
+  }
+  if (isEn()) {
+    for (const pair of pairs.values()) {
+      pair.title = pair.title === '化学基础'
+        ? 'Essentials of Chemistry'
+        : (pair.courses[0]?.title.replace(/ II?$/, '') || pair.title)
+    }
+  } else if (isTc()) {
+    for (const pair of pairs.values()) {
+      pair.title = toTC(pair.title)
+    }
+  }
+
   function courseText({ code, title, credits }) {
+    const unit = isEn() ? (credits === 1 ? ' credit' : ' credits') : loc(' 学分')
     return `<strong>${escapeText(title)}</strong><span class="ge-course-meta">
-      <span class="course-code-block">${escapeText(code)}</span><span>${credits} 学分</span>
+      <span class="course-code-block">${escapeText(code)}</span><span>${credits}${unit}</span>
     </span>`
   }
 
   function courseOption(course, currentCode, selected) {
     const alreadySelected = selected.has(course.code)
+    const pickedLabel = isEn() ? 'Selected' : loc('已选')
     return `<li><label class="ge-entry ge-choice" ${alreadySelected ? 'data-picked' : ''}>
-      <input type="radio" name="ge-course" value="${escapeText(course.code)}" ${alreadySelected ? 'disabled aria-description="已选"' : course.code === currentCode ? 'checked' : ''}>
+      <input type="radio" name="ge-course" value="${escapeText(course.code)}" ${alreadySelected ? `disabled aria-description="${pickedLabel}"` : course.code === currentCode ? 'checked' : ''}>
       <span class="ge-choice-copy">${courseText(course)}</span>
     </label></li>`
   }
 
   function renderCourses(key, courses, currentCode, choosing = false, selected = new Set()) {
+    const en = isEn()
     const seriesNames = new Set(courses.filter(course => course.title.endsWith(' II'))
       .map(course => course.title.slice(0, -3)))
     const regular = []
@@ -199,11 +351,14 @@ SUST 1000|可持续性科学导论
       </section>`
     }
 
-    return renderSection('regular', series.length || language.length || lab.length || required.length ? '其他课程' : '', regular) +
-      renderSection('series', '系列课程', series) +
-      renderSection('language', '外语系列课程', language, '每个外语系列必须修满两门才计学分。') +
-      renderSection('lab', '配套实验', lab, '化学基础和化学基础实验必须修满两门才计学分。') +
-      renderSection('required', '通识必修', required)
+    const otherHeading = series.length || language.length || lab.length || required.length
+      ? (en ? 'Other Courses' : loc('其他课程'))
+      : ''
+    return renderSection('regular', otherHeading, regular) +
+      renderSection('series', en ? 'Course Sequences' : loc('系列课程'), series) +
+      renderSection('language', en ? 'Foreign Language Sequences' : loc('外语系列课程'), language, en ? 'Both courses in a foreign language sequence must be completed to earn credit.' : loc('每个外语系列必须修满两门才计学分。')) +
+      renderSection('lab', en ? 'Paired Laboratory' : loc('配套实验'), lab, en ? 'Both Essentials of Chemistry and Essentials of Chemistry Laboratory must be completed to earn credit.' : loc('化学基础和化学基础实验必须修满两门才计学分。')) +
+      renderSection('required', en ? 'Required General Education' : loc('通识必修'), required)
   }
 
   const reference = document.getElementById('ge-catalog-dialog')
@@ -253,12 +408,13 @@ SUST 1000|可持续性科学导论
 
   function openPicker(group, { currentCode, pair, selected, alternatives, title, requirement }, trigger, save) {
     if (!picker.open || primary.inert || picker.dataset.closing) return
+    const en = isEn()
     const entry = catalog.get(group)
     const visible = alternatives || entry.courses.filter(course => !course.required && (!pair || course.pair === pair))
     eligible = visible.filter(course => !selected.has(course.code))
     saveChoice = save
     returnFocus = trigger
-    document.getElementById('ge-picker-title').textContent = alternatives ? title : '选择' + entry.name + '选修课'
+    document.getElementById('ge-picker-title').textContent = alternatives ? loc(title) : (en ? 'Choose ' + entry.name + ' Elective' : loc('选择') + entry.name + loc('选修课'))
     options.innerHTML = alternatives ? `<ul class="ge-grid" role="list">
       ${visible.map(course => courseOption(course, currentCode, selected)).join('')}
     </ul>` : renderCourses('ge-picker', visible, currentCode, true, selected)
@@ -267,11 +423,11 @@ SUST 1000|可持续性科学导论
       const grid = options.querySelector('ul')
       const search = document.createElement('input')
       search.type = 'search'
-      search.placeholder = '搜索课程名称或课号'
+      search.placeholder = en ? 'Search by course name or code' : loc('搜索课程名称或课号')
       search.setAttribute('aria-label', search.placeholder)
       search.style.width = '100%'
       const note = document.createElement('p')
-      note.textContent = requirement
+      note.textContent = loc(requirement)
       options.prepend(note, search)
       const normalize = text => text.toLowerCase().replace(/\s/g, '')
       const filter = () => {
@@ -279,7 +435,7 @@ SUST 1000|可持续性科学导论
         const checked = form.elements['ge-course']?.value
         window.__gpawayRevealPanel(grid, 0)
         const matches = visible.filter(c => normalize([c.code, c.title, c.en].join(' ')).includes(term))
-        grid.innerHTML = matches.map(c => courseOption(c, checked, selected)).join('') || '<li>暂无符合要求的课程</li>'
+        grid.innerHTML = matches.map(c => courseOption(c, checked, selected)).join('') || `<li>${en ? 'No matching courses found' : loc('暂无符合要求的课程')}</li>`
         submit.disabled = !matches.some(c => c.code === checked)
         error.hidden = true
       }
@@ -308,7 +464,7 @@ SUST 1000|可持续性科学导论
       saveChoice(selected)
       back()
     } catch (failure) {
-      error.textContent = failure.message
+      error.textContent = loc(failure.message)
       error.hidden = false
       submit.disabled = false
     }

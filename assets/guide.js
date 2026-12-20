@@ -11,8 +11,26 @@ const fields={
  '公共事务与安全':'CJ FS MS PA SECU',
  '通识与跨学科':'GE HON ID INTN MCC PSTU'
 }
+const fieldEn={
+ '商科与经济':'Business and Economics',
+ '理学与计算机':'Sciences and Computing',
+ '设计与艺术':'Design and Arts',
+ '语言与传播':'Languages and Communication',
+ '人文与社会科学':'Humanities and Social Sciences',
+ '教育':'Education',
+ '健康与运动':'Health and Exercise',
+ '公共事务与安全':'Public Affairs and Security',
+ '通识与跨学科':'General Education and Interdisciplinary'
+}
+const chinaCatEn={国情:'General Studies',体育:'Physical Education',艺术:'Arts'}
+const isEn=()=>Boolean(typeof window!=='undefined'&&window.GPAwayI18n?.isEn?.())
+const isTc=()=>Boolean(typeof window!=='undefined'&&window.GPAwayI18n?.isZhHant?.())
+const tc=s=>typeof window!=='undefined'&&window.GPAwayI18n?.toTraditional?window.GPAwayI18n.toTraditional(s):(s||'')
+const loc=s=>isTc()?tc(s):s
+const cleanEn=s=>typeof window!=='undefined'&&window.GPAwayI18n?.cleanEnTitle?window.GPAwayI18n.cleanEnTitle(s):(s||'')
 const group=Object.fromEntries(Object.entries(fields).flatMap(([key,codes])=>codes.split(' ').map(c=>[c,key])))
-const names={w:'温州肯恩大学',u:'美国肯恩大学'}
+const namesZh={w:'温州肯恩大学',u:'美国肯恩大学'}
+const namesEn={w:'Wenzhou-Kean',u:'Kean USA'}
 const norm=s=>s.toLowerCase().replace(/[\s*\-]+/g,'')
 const international=new Set(['CNCC 1005','CNCC 1006','CNCC 1007','CNCC 1008','CNCC 1009','CNCC 1010','CNCC 1011'])
 const chinaRows=[
@@ -42,7 +60,7 @@ const chinaRows=[
  ["艺术","","茶艺2","Chinese Tea Ceremony (Intermediate)","1"],
  ["艺术","","美妆","Beauty Make-up","1"],
  ["艺术","","尤克里里","Ukulele","1"],
- ["艺术","","普通话语言表达技巧及实践","Mandarin Skills & Practice","1"],
+ ["艺术","","普通话语言表达技巧及实践","Mandarin Skills and Practice","1"],
  ["艺术","","播音主持艺术","Broadcasting and Hosting Art","1"],
  ["艺术","","形体艺术","Aerobic Art","1"],
  ["艺术","","音乐鉴赏","Music Appreciation","1"],
@@ -60,7 +78,7 @@ const chinaRows=[
  ["艺术","","中国舞蹈史","Dance History of China","1"],
  ["艺术","","中国音乐史","Music History of China","1"],
  ["艺术","","西方音乐史","A History of Western Music","1"],
- ["艺术","","中外美术史","CHN and Int. Art History","1"],
+ ["艺术","","中外美术史","Chinese and International Art History","1"],
  ["艺术","","音乐与健康","Music and Health","1"],
  ["艺术","","AI影像创作","AI Filmmaking","1"],
  ["艺术","","多声部流行音乐演唱","Multi-Voice Pop Vocal Performance","1"],
@@ -71,22 +89,22 @@ const chinaRows=[
  ["国情","CNCC 2405","习近平新时代中国特色社会主义思想概论","Xi Jinping Thought on Socialism with Chinese Characteristics for a New Era","3"],
  ["国情","CNCC 2406","形势与政策","Situation and Policies","2"],
  ["国情","CNCC 2507","国家安全教育","National Security Education","1"],
- ["国情","CNCC 1007","汉语一","Chinese Ⅰ","4"],
- ["国情","CNCC 1008","汉语二","Chinese Ⅱ","4"],
- ["国情","CNCC 1009","汉语三","Chinese Ⅲ","4"],
- ["国情","CNCC 1010","汉语四","Chinese Ⅳ","4"],
- ["国情","CNCC 1005","中国概况一","China Panorama Ⅰ","2"],
- ["国情","CNCC 1006","中国概况二","China Panorama Ⅱ","2"],
- ["国情","CNCC 1011","中国道路与中国模式","China’s Path & China’s Model","2"],
+ ["国情","CNCC 1007","汉语一","Chinese I","4"],
+ ["国情","CNCC 1008","汉语二","Chinese II","4"],
+ ["国情","CNCC 1009","汉语三","Chinese III","4"],
+ ["国情","CNCC 1010","汉语四","Chinese IV","4"],
+ ["国情","CNCC 1005","中国概况一","China Panorama I","2"],
+ ["国情","CNCC 1006","中国概况二","China Panorama II","2"],
+ ["国情","CNCC 1011","中国道路与中国模式","China’s Path and China’s Model","2"],
  ["国情","CNCC 1001","辨与思","Arguing and Thinking","2"],
  ["国情","CNCC 1002","我与社会","Social Concerns","2"],
- ["国情","CNCC 1003","古与今","Approaching History","2–3"],
- ["国情","CNCC 1004","文化传承与国际化","The Inheritance and Internationalization of Chinese Culture","2–3"],
+ ["国情","CNCC 1003","古与今","Approaching History","2 to 3"],
+ ["国情","CNCC 1004","文化传承与国际化","The Inheritance and Internationalization of Chinese Culture","2 to 3"],
  ["国情","CNCC 1012","习近平新时代中国特色社会主义思想概论","Xi Jinping Thought on Socialism with Chinese Characteristics for a New Era","2"],
  ["国情","CNCC 1013","形势与政策","Situation and Policies","2"]
 ].map(([subject,id,cn,en,credit])=>({
  subject,id,number:Number(id.match(/\d+/)?.[0]||Infinity),
- w:{cn,en,credit,key:norm([id,cn,en,international.has(id)?'国际学生':''].join('|'))}
+ w:{cn,en,credit,key:norm([id,cn,en,international.has(id)?'国际学生 international':''].join('|'))}
 })).sort((a,b)=>a.number-b.number)
 const chinaState={campus:'w',area:'',subject:'',q:'',page:0}
 const usState={campus:'w',area:'',subject:'',q:'',page:0}
@@ -117,20 +135,24 @@ function btn(p,label,fn){
  const b=add(p,'button',label,'button secondary');b.type='button';b.onclick=fn;return b
 }
 const nonCredit=x=>x.subject==='ESL'&&/仅为校内学分/.test((x.w||x.u).credit)
+function displayTitle(r,en){
+ return en?(cleanEn(r.en)||r.cn):(loc(r.cn)||r.en)
+}
 function openCourse(x,cs,china){
+ const en=isEn(),names=en?namesEn:{w:loc(namesZh.w),u:loc(namesZh.u)}
  const dialog=add(document.getElementById('app-shell'),'dialog','','cg-dialog')
  dialog.setAttribute('aria-labelledby','cg-course-title')
  const header=add(dialog,'header','','dialog-head cg-heading')
  const label=add(header,'div')
- add(label,'span',x.id||'课号未收录','kicker')
+ add(label,'span',x.id||(en?'Code Not Listed':loc('课号未收录')),'kicker')
  const first=x[cs[0]]
- add(label,'h2',first.cn||first.en).id='cg-course-title'
- if(first.cn)add(label,'p',first.en,'muted')
+ add(label,'h2',displayTitle(first,en)).id='cg-course-title'
+ if(!en&&first.cn)add(label,'p',first.en,'muted')
  async function dismiss(){await window.__gpawayCloseDialog(dialog);dialog.remove()}
  const close=btn(header,'×',dismiss)
  close.className='close'
  const body=add(dialog,'div','','dialog-body')
- close.setAttribute('aria-label','关闭课程详情')
+ close.setAttribute('aria-label',en?'Close course details':loc('关闭课程详情'))
  for(const c of cs){
   const r=x[c],block=add(body,'section','','cg-detail')
   add(block,'strong',names[c])
@@ -139,15 +161,16 @@ function openCourse(x,cs,china){
    if(!value)return
    add(dl,'dt',title);add(dl,'dd',value)
   }
-  if(r.cn!==first.cn||r.en!==first.en)line('课程名称',[r.cn,r.en].filter(Boolean).join(' / '))
-  if(china&&international.has(x.id))line('适用对象','国际学生（自 2022 级起）')
-  if(!nonCredit(x))line('学分',r.credit||'未收录')
+  if(r.cn!==first.cn||r.en!==first.en)line(en?'Course Title':loc('课程名称'),en?cleanEn(r.en):[loc(r.cn),r.en].filter(Boolean).join(' / '))
+  if(china&&international.has(x.id))line(en?'Audience':loc('适用对象'),en?'International students (2022 cohort and later)':loc('国际学生（自 2022 级起）'))
+  if(!nonCredit(x))line(en?'Credits':loc('学分'),r.credit?(en?r.credit:loc(r.credit)):(en?'Not listed':loc('未收录')))
   if(!china){
    const none=/未列先修|明确无先修|未见公开要求/.test(r.review)
-   line('先修条件',none?'无':r.pre||r.original||'未收录')
-   line('同修条件',r.co)
+   const preVal=none?(en?'None':loc('无')):(en?(r.original||r.pre||'Not listed'):(loc(r.pre)||r.original||loc('未收录')))
+   line(en?'Prerequisites':loc('先修条件'),preVal)
+   line(en?'Corequisites':loc('同修条件'),en?String(r.co||'').replace(/（/g,' (').replace(/）/g,')'):loc(r.co))
   }
-  line('排课学期',r.terms||'未收录')
+  line(en?'Recent Terms':loc('排课学期'),r.terms?(en?r.terms:loc(r.terms)):(en?'Not listed':loc('未收录')))
  }
  dialog.onclose=()=>dialog.remove()
  dialog.onclick=e=>{
@@ -159,14 +182,15 @@ function openCourse(x,cs,china){
  window.__gpawayOpenDialog(dialog)
 }
 window.renderCourseGuide=async (list,china=false,query='')=>{
+ const en=isEn(),names=en?namesEn:{w:loc(namesZh.w),u:loc(namesZh.u)}
  const state=query?{q:query,page:0}:china?chinaState:usState
  const root=document.createElement('div');root.className='cg'
  list.replaceChildren(root)
- root.textContent='正在载入课程导览…'
+ root.textContent=en?'Loading course guide…':loc('正在载入课程导览…')
  let rows
  try{rows=china?chinaRows:await load()}catch{
-  root.textContent='课程资料载入失败。'
-  btn(root,'重新载入',()=>window.renderCourseGuide(list,china,query));return
+  root.textContent=en?'Failed to load course catalog.':loc('课程资料载入失败。')
+  btn(root,en?'Retry':loc('重新载入'),()=>window.renderCourseGuide(list,china,query));return
  }
  if(!root.isConnected)return
  root.replaceChildren()
@@ -177,19 +201,22 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
  const tabs=add(panel,'div','','cg-tabs')
  const buttons={}
  if(china)tabs.classList.add('cg-cn-tabs')
- for(const [key,label] of Object.entries(china?{all:'全部',国情:'国情',体育:'体育',艺术:'艺术'}:names))buttons[key]=btn(tabs,label,()=>{
+ const tabEntries=china
+  ?(en?{all:'All',国情:'General Studies',体育:'Physical Education',艺术:'Arts'}:{all:loc('全部'),国情:loc('国情'),体育:loc('体育'),艺术:loc('艺术')})
+  :names
+ for(const [key,label] of Object.entries(tabEntries))buttons[key]=btn(tabs,label,()=>{
   if(china)state.subject=key==='all'?'':key
   else Object.assign(state,{campus:key,subject:'',area:''})
   reset()
  })
  for(const b of Object.values(buttons))b.className=''
  if(!china){
-  buttons.w.dataset.short='温肯'
-  buttons.u.dataset.short='美肯'
+  buttons.w.dataset.short=en?'Wenzhou':loc('温肯')
+  buttons.u.dataset.short=en?'Union':loc('美肯')
  }
  const search=add(finder,'input')
- search.type='search';search.placeholder='搜索课程名称或课号';search.value=state.q
- search.setAttribute('aria-label','搜索课程导览')
+ search.type='search';search.placeholder=en?'Search by course code or title':loc('搜索课程名称或课号');search.value=state.q
+ search.setAttribute('aria-label',en?'Search course guide':loc('搜索课程导览'))
  if(query)finder.remove()
  search.oninput=()=>{state.q=search.value;state.page=0;draw(false)}
  const filters=china?document.createElement('div'):add(panel,'div','','cg-filters')
@@ -198,9 +225,9 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
   el.onchange=()=>{state[key]=el.value;state.page=0;fn()}
   return el
  }
- const area=select('area','学科分类',()=>{state.subject='';reset()})
- const subject=select('subject','科目代码',draw)
- btn(filters,'重置',()=>{Object.assign(state,{area:'',subject:'',q:''});search.value='';reset()})
+ const area=select('area',en?'Field':loc('学科分类'),()=>{state.subject='';reset()})
+ const subject=select('subject',en?'Subject':loc('科目代码'),draw)
+ btn(filters,en?'Reset':loc('重置'),()=>{Object.assign(state,{area:'',subject:'',q:''});search.value='';reset()})
  const bar=add(root,'div','','cg-bar')
  const stats=add(bar,'div','','cg-stats');stats.setAttribute('role','status')
  const results=add(root,'div','','cg-results')
@@ -218,8 +245,8 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
   for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(k===(china?(state.subject||'all'):state.campus)))
   if(china){draw();return}
   const codes=[...new Set(rows.filter(x=>available(x).length).map(x=>x.subject))]
-  options(area,'全部学科',Object.keys(fields).filter(k=>codes.some(c=>group[c]===k)).map(k=>[k,k]),state.area)
-  options(subject,'全部科目',codes.filter(c=>!state.area||group[c]===state.area).map(c=>[c,c]),state.subject)
+  options(area,en?'All Fields':loc('全部学科'),Object.keys(fields).filter(k=>codes.some(c=>group[c]===k)).map(k=>[k,en?fieldEn[k]:loc(k)]),state.area)
+  options(subject,en?'All Subjects':loc('全部科目'),codes.filter(c=>!state.area||group[c]===state.area).map(c=>[c,c]),state.subject)
   draw()
  }
  let firstDraw=true
@@ -239,18 +266,20 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
 
   const size=150,total=Math.max(1,Math.ceil(matches.length/size))
   state.page=Math.min(state.page,total-1)
-  stats.textContent=(term?'找到 ':(china?'中方课程':names[state.campus])+' · ')+matches.length.toLocaleString('zh-CN')+' 门课程'
+  stats.textContent=en
+   ?(term?'Found ':(china?'Chinese-Side':names[state.campus])+' · ')+matches.length.toLocaleString('en-US')+' courses'
+   :(term?loc('找到 '):(china?loc('中方课程'):names[state.campus])+' · ')+matches.length.toLocaleString('zh-CN')+loc(' 门课程')
   bar.querySelector('select')?.remove()
   results.replaceChildren();pager.replaceChildren();pager.hidden=true
   results.classList.toggle('cg-no-anim',!animate)
   const w=root.clientWidth||730,cols=w<=289?1:w<=439?2:w<=589?3:w<=819?4:6
   const base=firstDraw?95:0;firstDraw=false
   if(animate)window.__gpawayRevealPanel(results,6)
-  if(!matches.length){add(results,'p','没有匹配的课程，请更换关键词或重置筛选。','cg-note');return}
+  if(!matches.length){add(results,'p',en?'No matching courses. Try another keyword or reset filters.':loc('没有匹配的课程，请更换关键词或重置筛选。'),'cg-note');return}
   let grid,last,vRow=0,inGroup=0
   for(const [x,cs] of matches.slice(state.page*size,(state.page+1)*size)){
    const level=Math.floor(x.number/1000)*1000
-   const field=china?x.subject:nonCredit(x)?'ESL 不计入学分':x.subject==='ESL'?'ESL':level?level+'级':'基础级'
+   const field=china?(en?chinaCatEn[x.subject]||x.subject:loc(x.subject)):nonCredit(x)?(en?'ESL (Non-Credit)':loc('ESL 不计入学分')):x.subject==='ESL'?'ESL':level?(en?level+'-Level':loc(level+'级')):(en?'Introductory':loc('基础级'))
    if(last!==field){
     if(inGroup){vRow+=Math.ceil(inGroup/cols);inGroup=0}
     const section=add(results,'section','','ge-group')
@@ -266,26 +295,26 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
    const r=x[cs[0]],card=btn(li,'',()=>openCourse(x,cs,china))
    card.className='ge-entry cg-tile'
    card.setAttribute('aria-haspopup','dialog')
-   add(card,'strong',r.cn||r.en)
-   if(china&&international.has(x.id))add(card,'span','国际学生','cg-intl')
+   add(card,'strong',displayTitle(r,en))
+   if(china&&international.has(x.id))add(card,'span',en?'International':loc('国际学生'),'cg-intl')
    const meta=add(card,'span','','ge-course-meta')
-   add(meta,'span',x.id||'未收录','course-code-block')
-   if(!nonCredit(x))add(meta,'span',r.credit?r.credit+' 学分':'学分未收录')
+   add(meta,'span',x.id||(en?'Not listed':loc('未收录')),'course-code-block')
+   if(!nonCredit(x))add(meta,'span',r.credit?(en?r.credit+(r.credit==='1'?' credit':' credits'):loc(r.credit+' 学分')):(en?'Credits not listed':loc('学分未收录')))
   }
   const move=n=>{state.page+=n;draw();root.scrollIntoView({block:'start'})}
   pager.hidden=total<=1
   if(pager.hidden)return
   function pageSelect(host){
    const jump=add(host,'select','','cg-jump')
-   jump.setAttribute('aria-label','跳转到页码')
+   jump.setAttribute('aria-label',en?'Jump to page':loc('跳转到页码'))
    for(let n=1;n<=total;n++)jump.add(new Option(n+' / '+total,String(n)))
    jump.value=String(state.page+1)
    jump.onchange=()=>move(Number(jump.value)-1-state.page)
   }
   pageSelect(bar)
-  btn(pager,'上一页',()=>move(-1)).disabled=!state.page
+  btn(pager,en?'Previous':loc('上一页'),()=>move(-1)).disabled=!state.page
   pageSelect(pager)
-  btn(pager,'下一页',()=>move(1)).disabled=state.page+1>=total
+  btn(pager,en?'Next':loc('下一页'),()=>move(1)).disabled=state.page+1>=total
  }
  reset(true)
  if(!query)window.__gpawayRevealPanel(finder,6)

@@ -38,6 +38,19 @@
       "continue": true
     },
     {
+      "src": "^/(.*)$",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.gpaway.cn"
+        }
+      ],
+      "status": 301,
+      "headers": {
+        "Location": "https://gpaway.cn/$1"
+      }
+    },
+    {
       "src": "^/(?:package(?:-lock)?[.]json|README[.]md|[.]github/.*|assets/core-app[.]js|scripts(?:/.*)?|supabase(?:/.*)?|docs(?:/.*)?|api/_lib(?:/.*)?|assets/(?:cloud-account-entry\\.js|glisse-ui\\.jsx))$",
       "status": 404,
       "dest": "/404"
@@ -66,17 +79,33 @@
       }
     },
     {
-      "src": "^/(?:login|portal(?:/(?:export|delete|history|account-log))?)?/?$",
+      "src": "^/((?!api/|assets/|\\.well-known/).+)/$",
       "has": [
         {
           "type": "host",
           "value": "privacy.gpaway.cn"
         }
       ],
-      "dest": "/privacy.html"
+      "status": 301,
+      "headers": {
+        "Location": "/$1"
+      }
     },
     {
-      "src": "^/legal/(terms|privacy)/?$",
+      "src": "^/legal$",
+      "has": [
+        {
+          "type": "host",
+          "value": "privacy.gpaway.cn"
+        }
+      ],
+      "status": 301,
+      "headers": {
+        "Location": "https://gpaway.cn/legal/privacy"
+      }
+    },
+    {
+      "src": "^/legal/(terms|privacy)$",
       "has": [
         {
           "type": "host",
@@ -87,6 +116,42 @@
       "headers": {
         "Location": "https://gpaway.cn/legal/$1"
       }
+    },
+    {
+      "src": "^/portal$",
+      "has": [
+        {
+          "type": "host",
+          "value": "privacy.gpaway.cn"
+        }
+      ],
+      "status": 301,
+      "headers": {
+        "Location": "/"
+      }
+    },
+    {
+      "src": "^/(export|delete|history|account-log)$",
+      "has": [
+        {
+          "type": "host",
+          "value": "privacy.gpaway.cn"
+        }
+      ],
+      "status": 301,
+      "headers": {
+        "Location": "/portal/$1"
+      }
+    },
+    {
+      "src": "^/(?:login|portal(?:/(?:export|delete|history|account-log))?)?$",
+      "has": [
+        {
+          "type": "host",
+          "value": "privacy.gpaway.cn"
+        }
+      ],
+      "dest": "/privacy.html"
     },
     {
       "src": "^/(?!api/|assets/|\\.well-known/|favicon\\.png$|apple-touch-icon\\.png$).+",
@@ -102,7 +167,20 @@
       }
     },
     {
-      "src": "^/admin(?:\\.html)?/?$",
+      "src": "^/((?!api/|assets/|\\.well-known/).+)/$",
+      "has": [
+        {
+          "type": "host",
+          "value": "gpaway.cn"
+        }
+      ],
+      "status": 301,
+      "headers": {
+        "Location": "/$1"
+      }
+    },
+    {
+      "src": "^/admin(?:\\.html)?$",
       "status": 301,
       "headers": {
         "Location": "https://admin.gpaway.cn/"
@@ -116,24 +194,31 @@
       }
     },
     {
-      "src": "^/welcome\\.html$",
+      "src": "^/(?:welcome\\.html|home)$",
       "status": 301,
       "headers": {
         "Location": "/"
       }
     },
     {
-      "src": "^/index\\.html$",
+      "src": "^/(?:index\\.html|dashboard)$",
       "status": 301,
       "headers": {
         "Location": "/app"
       }
     },
     {
-      "src": "^/terms\\.html$",
+      "src": "^/(?:terms\\.html|terms-of-service|legal)$",
       "status": 301,
       "headers": {
         "Location": "/legal/terms"
+      }
+    },
+    {
+      "src": "^/privacy-policy$",
+      "status": 301,
+      "headers": {
+        "Location": "/legal/privacy"
       }
     },
     {
@@ -151,15 +236,22 @@
       }
     },
     {
-      "src": "^/$",
+      "src": "^/account$",
+      "status": 301,
+      "headers": {
+        "Location": "/app/settings/profile"
+      }
+    },
+    {
+      "src": "^/(?:en|zh|zh-hant|tc)?$",
       "dest": "/welcome.html"
     },
     {
-      "src": "^/app(?:/(?:courses(?:/(?:us(?:/(?:registered|planned|minor|guide|forecast))?|china(?:/(?:guide|forecast))?)?)?|settings(?:/(?:profile|sync|term|rules|backup))?)?)?/?$",
+      "src": "^/app(?:/(?:courses(?:/(?:us(?:/(?:registered|planned|minor|guide|forecast))?|china(?:/(?:guide|forecast))?)?)?|settings(?:/(?:profile|sync|term|rules|backup))?)?)?$",
       "dest": "/index.html"
     },
     {
-      "src": "^/courses/?$",
+      "src": "^/courses$",
       "status": 301,
       "headers": {
         "Location": "/app/courses/us/registered"
@@ -173,7 +265,7 @@
       }
     },
     {
-      "src": "^/settings/?$",
+      "src": "^/settings$",
       "status": 301,
       "headers": {
         "Location": "/app/settings"
@@ -187,33 +279,33 @@
       }
     },
     {
-      "src": "^/account/suspended/?$",
+      "src": "^/account/suspended$",
       "dest": "/suspended.html"
     },
     {
-      "src": "^/account/appeal/?$",
+      "src": "^/account/appeal$",
       "dest": "/appeal.html"
     },
     {
-      "src": "^/account/export/?$",
+      "src": "^/account/export$",
       "status": 301,
       "headers": {
         "Location": "https://privacy.gpaway.cn/portal/export"
       }
     },
     {
-      "src": "^/account/delete/?$",
+      "src": "^/account/delete$",
       "status": 301,
       "headers": {
         "Location": "https://privacy.gpaway.cn/portal/delete"
       }
     },
     {
-      "src": "^/legal/(terms|privacy)/?$",
+      "src": "^/legal/(terms|privacy)$",
       "dest": "/terms.html"
     },
     {
-      "src": "^/(terms|privacy)/?$",
+      "src": "^/(terms|privacy)$",
       "status": 301,
       "headers": {
         "Location": "/legal/$1"

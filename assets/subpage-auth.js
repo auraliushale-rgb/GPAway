@@ -2,15 +2,12 @@
 (function () {
   let cachedConfig = null;
   let stopSketch = null;
-  const GOOGLE_REQ_KEY = 'gpaway.google-login';
-  const GOOGLE_STATE_PREFIX = 'gpaway-google-';
 
   /** 判断当前页面是否运行在 gpaway.cn 主域或子域下。 */
   function isGpawayHost() {
     return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
   }
 
-  /** 使用 Web Crypto API 生成密码学安全随机十六进制字符串（用于 OAuth PKCE/State）。 */
   /** 从 /api/cloud-config 拉取并缓存 Supabase 与 Google 登录公开配置。 */
   async function getCloudConfig() {
     if (cachedConfig) return cachedConfig;
@@ -23,17 +20,23 @@
   }
 
   let ticketQueue = Promise.resolve();
-  function updateTicket(ticket,accessToken) {
-    ticketQueue=ticketQueue.catch(()=>{}).then(async()=>{
-      const headers={'Content-Type':'application/json'};
-      if(accessToken) headers.Authorization='Bearer '+accessToken;
-      const response=await fetch('/api/account-status',{method:'POST',headers,body:JSON.stringify({ticket}),keepalive:true,signal:AbortSignal.timeout(8000)});
-      if(!response.ok) throw Error('会话更新失败');
+  function updateTicket(ticket, accessToken) {
+    ticketQueue = ticketQueue.catch(() => {}).then(async () => {
+      const headers = { 'Content-Type': 'application/json' };
+      if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
+      const response = await fetch('/api/account-status', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ ticket }),
+        keepalive: true,
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!response.ok) throw Error('会话更新失败');
     });
     return ticketQueue;
   }
   function setSessionCookie(accessToken) {
-    return updateTicket('issue',accessToken);
+    return updateTicket('issue', accessToken);
   }
 
   async function clearSessionCookies() {
@@ -42,6 +45,7 @@
     const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
     document.cookie = `gpaway_at=; Path=/${domain}${secure}; SameSite=Lax; Max-Age=0`;
     document.cookie = `gpaway_google_at=; Path=/${domain}${secure}; SameSite=Lax; Max-Age=0`;
+    document.cookie = `gpaway_portal_pkce=; Path=/${domain}${secure}; SameSite=Lax; Max-Age=0`;
     try { sessionStorage.removeItem('gpaway_tab_alive'); } catch {}
   }
 
@@ -178,11 +182,12 @@
     const togglePassBtn = host.querySelector('#sub-toggle-pass');
     const submitBtn = host.querySelector('#sub-login-submit');
     const googleBtn = host.querySelector('#sub-google-login');
+    const microsoft = host.querySelector('#sub-ms-login');
     const errEl = host.querySelector('#sub-login-error');
     const subtitleEl = host.querySelector('#sub-auth-subtitle');
-    const googleDefaultHtml = googleBtn.innerHTML;
     let passwordStepOpen = false;
-    let googleInFlight = false;
+    let oauthInFlightBtn = null;
+    let oauthSavedHtml = '';
 
     /** 在登录表单区域展示或清空错误提示信息。 */
     function showErr(msg) {
@@ -206,13 +211,20 @@
       showErr('登录失败');
     }
 
-    window.addEventListener('pageshow', () => {
-      if (googleInFlight) {
-        googleInFlight = false;
-        setBtnSpinner(googleBtn, false, googleDefaultHtml);
+    if (window.__gpawaySubpagePageshow) {
+      window.removeEventListener('pageshow', window.__gpawaySubpagePageshow);
+    }
+    window.__gpawaySubpagePageshow = (e) => {
+      if (oauthInFlightBtn && e.persisted) {
+        const btn = oauthInFlightBtn;
+        const html = oauthSavedHtml;
+        oauthInFlightBtn = null;
+        oauthSavedHtml = '';
+        setBtnSpinner(btn, false, html);
         showErr('登录失败');
       }
-    });
+    };
+    window.addEventListener('pageshow', window.__gpawaySubpagePageshow);
 
     /** 展开邮箱登录的第二步密码输入区域。 */
     function revealPasswordStep() {
@@ -243,24 +255,33 @@
       togglePassBtn.textContent = showing ? '显示' : '隐藏';
     });
 
-    const microsoft = host.querySelector('#sub-ms-login');
-    const buttons = [googleBtn,microsoft];
+    const buttons = [googleBtn, microsoft];
     for (const btn of buttons) {
-      const label = btn.innerHTML;
-      window.addEventListener('pageshow',()=>setBtnSpinner(btn,false,label));
-      btn.addEventListener('click',async()=>{
+      btn.addEventListener('click', async () => {
+        if (oauthInFlightBtn) return;
         showErr('');
-        setBtnSpinner(btn,true,label);
+        const currentHtml = btn.innerHTML;
+        oauthInFlightBtn = btn;
+        oauthSavedHtml = currentHtml;
+        setBtnSpinner(btn, true, currentHtml);
         try {
-          const cfg=await getCloudConfig();
-          const google=btn===googleBtn;
-          const {url,verifier,state,nonce}=await window.gpawayOAuthRequest(cfg,google,google?'gpaway-portal-google-':'');
-          const next=new URL(returnTo,location.origin).pathname;
-          sessionStorage.setItem('portal.pkce',JSON.stringify({state,verifier,nonce,next,google,time:Date.now()}));
-          if(!google)document.cookie='gpaway_portal_ms='+state+'; Domain=gpaway.cn; Path=/; Secure; SameSite=Lax; Max-Age=600';
+          const cfg = await getCloudConfig();
+          const google = btn === googleBtn;
+          const { url, verifier, state, nonce } = await window.gpawayOAuthRequest(cfg, google, google ? 'gpaway-portal-google-' : '');
+          const next = new URL(returnTo, location.origin).pathname;
+          const payload = JSON.stringify({ state, verifier, nonce, next, google, time: Date.now() });
+          try { sessionStorage.setItem('portal.pkce', payload); } catch {}
+          const secure = location.protocol === 'https:' ? '; Secure' : '';
+          const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
+          document.cookie = `gpaway_portal_pkce=${encodeURIComponent(payload)}; Path=/${domain}${secure}; SameSite=Lax; Max-Age=600`;
+          if (!google) {
+            document.cookie = `gpaway_portal_ms=${state}; Path=/${domain}${secure}; SameSite=Lax; Max-Age=600`;
+          }
           location.assign(url.href);
         } catch {
-          setBtnSpinner(btn,false,label);
+          oauthInFlightBtn = null;
+          oauthSavedHtml = '';
+          setBtnSpinner(btn, false, currentHtml);
           showErr('无法启动第三方登录，请重试。');
         }
       });
@@ -279,10 +300,12 @@
         return;
       }
       showErr('');
-      setBtnSpinner(submitBtn, true, '登录');
+      const currentSubmitLabel = submitBtn.textContent || '登录';
+      setBtnSpinner(submitBtn, true, currentSubmitLabel);
       try {
         const cfg = await getCloudConfig();
-        const res = await fetch(`${cfg.url.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, { signal: AbortSignal.timeout(20000),
+        const res = await fetch(`${cfg.url.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, {
+          signal: AbortSignal.timeout(20000),
           method: 'POST',
           headers: {
             apikey: cfg.key,
@@ -301,7 +324,7 @@
         if (typeof onSuccess === 'function') await onSuccess(data.access_token);
       } catch (error) {
         showErr(error.name === 'TimeoutError' ? '登录请求超时，请重试。' : '登录失败，请检查邮箱、密码和网络。');
-        setBtnSpinner(submitBtn, false, '登录');
+        setBtnSpinner(submitBtn, false, currentSubmitLabel);
       }
     });
   }

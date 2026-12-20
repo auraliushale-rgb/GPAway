@@ -27,10 +27,10 @@ function focusContext(ctx){
  }
  return ctx
 }
-function messages(ctx){
+function messages(ctx,langDirective=''){
  if(!ctx.任务) ctx=focusContext(ctx)
  const priority=['任务','问题','模式','引用模式','最近对话','当前专业','当前年级','当前学期','学业进度','个人课程','用户状态','核对结论','平台资料','联合分析','互联网资料','可引用事实']
  const ordered=Object.fromEntries([...Object.keys(ctx)].sort((a,b)=>priority.indexOf(a)-priority.indexOf(b)||a.localeCompare(b)).map(k=>[k,ctx[k]]))
- return [{role:'system',content:system},{role:'user',content:JSON.stringify(ordered)}]
+ return [{role:'system',content:system+langDirective},{role:'user',content:JSON.stringify(ordered)}]
 }
 module.exports={messages,focusContext}

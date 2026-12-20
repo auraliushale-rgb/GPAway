@@ -70,7 +70,7 @@ function cleanAnswer(text,question=''){
   if(!/联系方式|联系开发者|联系客服|客服邮箱|反馈渠道|隐私邮箱|邮箱地址/.test(question))
     text=text.replace(/[^。！？；\n]*(?:support|privacy)\s*@\s*gpaway\.cn[^。！？；\n]*[。！？；]?/gi,'').replace(/；(?=\s*$)/g,'。').trim()
   return text.replace(/(?:根据|依据|参照|参考|按照|据)[^，。！？\n]{0,90}\.pdf[》」】）)]*(?:\s*第\s*\d+\s*页)?[，：,: ]*/gi,'')
-    .replace(/[（(【\[][^（(【\[\n。]{0,90}\.pdf[^）)】\]\n]{0,25}[）)】\]]/gi,'')
+    .replace(/[（(【\[][^（(【\[\n。]{0,90}\.pdf[^）)】\]\n]{0,25}[）)】\] ]/gi,'')
     .replace(/[\w.-]+\.pdf(?:\s*第\s*\d+\s*页)?/gi,'').trim()
 }
 
@@ -81,11 +81,11 @@ async function ask(input,options,online,sources,meta=null) {
     for(const k of ['个人课程','个人课程字段','学业进度','当前专业','当前学期']) delete ctx[k]
   }
   if(input.extracted) ctx.图片课程=input.extracted
-  const personal=/GPA|绩点|学分进度|已获|已修|在修|还差|预设|模拟|试算|我的成绩|学业进度/i.test(input.question)
+  const personal=/GPA|绩点|績點|学分进度|學分進度|已获|已獲|已修|在修|还差|還差|预设|預設|模拟|模擬|试算|試算|我的成绩|我的成績|学业进度|學業進度/i.test(input.question)
   if(!input.extracted&&input.academic&&personal&&!input.summaries.length&&!ctx.预设场景?.length) return {notice:'当前账号暂无可核对的学业记录，请先同步课程和成绩。'}
-  if(!online&&/学费|tuition/i.test(input.question)) return {notice:'站内没有可核实的学费信息，我不知道具体金额。请以目标项目当年的收费公告为准。'}
-  if(!online&&/截止|最后期限|deadline/i.test(input.question)) return {notice:'站内暂时没有可核实的截止日期，请查看目标项目当期的官方通知。'}
-  if(/预设|试算|模拟|what[ -]?if/i.test(input.question)&&!ctx.预设场景?.length) return {notice:'还没有可用的模拟场景。请先在预设成绩里选择课程和假设成绩。'}
+  if(!online&&/学费|學費|tuition/i.test(input.question)) return {notice:'站内没有可核实的学费信息，我不知道具体金额。请以目标项目当年的收费公告为准。'}
+  if(!online&&/截止|最后期限|最後期限|deadline/i.test(input.question)) return {notice:'站内暂时没有可核实的截止日期，请查看目标项目当期的官方通知。'}
+  if(/预设|預設|试算|試算|模拟|模擬|what[ -]?if/i.test(input.question)&&!ctx.预设场景?.length) return {notice:'还没有可用的模拟场景。请先在预设成绩里选择课程和假设成绩。'}
   const {documents,search,admissions}=require('./study-search')
   ctx.申请方向=admissions(input.question,input.history)
   if(ctx.申请方向==='待确认') return {notice:'你是想本科毕业后去读研，还是在本科期间交换或转学？这三种申请需要准备的材料和时间不同。'}
@@ -106,12 +106,19 @@ async function ask(input,options,online,sources,meta=null) {
   const verify=prepare(ctx,reason=>{if(meta) meta.fallback=reason})
   if(!ctx.问题&&!ctx.引用模式) return {notice:'我还不能确认你想了解的内容，请补充具体课程或学业问题。'}
   if(meta) meta.called=true
+  const langDirective=ctx.引用模式
+    ?''
+    :input.lang==='en'
+      ?'\nRespond in clear, natural English. Do not use em-dashes or en-dashes. Use official English course titles.'
+      :input.lang==='zh-Hant'
+        ?'\n请使用自然流畅的繁体中文（Traditional Chinese）回复，不要夹杂简体字。'
+        :''
   const res=await fetch('https://api.deepseek.com/chat/completions',{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(24000),
     headers:{Authorization:'Bearer '+process.env.DEEPSEEK_API_KEY,'Content-Type':'application/json'},
     body:JSON.stringify({
       ...options,...(ctx.模式&&options.thinking.type==='disabled'?{max_tokens:1100}:{}),safety_check:{level:'high'},
-      messages:require('./study-prompt').messages(ctx)
+      messages:require('./study-prompt').messages(ctx,langDirective)
     })
   })
   const choice=await require('./analysis-safety').review(res,ctx.问题,null,fetch,meta)
@@ -158,6 +165,7 @@ async function handle(req,res) {
     if(!process.env.DEEPSEEK_API_KEY) return res.status(503).json({error:'智能分析尚未开放'})
     const input=conversation(req.body)
     if(!input) return res.status(400).json({error:'请核对问题长度并确认发送'})
+    input.lang=req.body?.lang==='en'?'en':(req.body?.lang==='zh-Hant'?'zh-Hant':'zh')
     input.question=require('./study-intent').normalize(input.question)
     meta.kind=quality.category(input.question,req.body)
     meta.model=req.body.model==='pro'?'pro':'flash'
@@ -241,6 +249,6 @@ module.exports={cleanAnswer,handle,run,summary,conversation,modelOptions,hasPro}
 
 function needsAcademic(question){
   if(require('./study-intent').mode(question)) return true
-  if(/(?:[a-z]{2,8}\s*\d{3,4}|这门课).*(?:几学分|多少学分|先修|共修|课程简介)/i.test(question)&&!/能否|能选|满足|还差|我的|重修/.test(question)) return false
-  return /四年|学分|本人|我|学业|当前|现在|已修|在修|已获|成绩|绩点|GPA|还差|进度|缺口|重修|模拟|预设|试算|what[ -]?if|辅修|规划|注册课程|申请|毕业|下学期|下一步|挂科|学分统计|累计|还需|额外|选课建议/i.test(question)
+  if(/(?:[a-z]{2,8}\s*\d{3,4}|这门课|這門課).*(?:几学分|幾學分|多少学分|多少學分|先修|共修|课程简介|課程簡介)/i.test(question)&&!/能否|能选|能選|满足|滿足|还差|還差|我的|重修/.test(question)) return false
+  return /四年|学分|學分|本人|我|学业|學業|当前|目前|现在|現在|已修|在修|已获|已獲|成绩|成績|绩点|績點|GPA|还差|還差|进度|進度|缺口|重修|模拟|模擬|预设|預設|试算|試算|what[ -]?if|辅修|輔修|主修|专业|專業|选课|選課|通识|通識|先修|规划|規劃|计划|計畫|計劃|注册课程|註冊課程|申请|申請|申研|研究生|毕业|畢業|学期|學期|下学期|下學期|下一步|挂科|不及格|国情|國情|体适能|體適能|课程|課程|预估|預估|学分统计|學分統計|累计|累計|还需|還需|额外|額外|选课建议|選課建議|\b(?:my|credit|credits|grade|grades|progress|remaining|retake|forecast|minor|major|plan|graduate|grad|next\s+term|semester|course|courses|prerequisite|prerequisites|corequisite|cumulative)\b/i.test(question)
 }
