@@ -111,6 +111,8 @@ test('Build outputs wire Admin AI panel, dynamic core-bundle quota UI, and homep
   assert.match(adminHtml, /\/assets\/admin-ai\.js\?v=[0-9a-f]{12}/)
   assert.ok(adminHtml.includes('#ai-quota-dialog .ad-seg'))
   assert.ok(adminHtml.includes('#ai-modal-error:empty'))
+  assert.ok(adminHtml.includes('ad-nav-divider'))
+  assert.match(adminHtml, /dialog\.ad-modal::backdrop[\s\S]{0,120}backdrop-filter:\s*none/)
 
   const coreBundle = fs.readFileSync('assets/core-bundle.js', 'utf8')
   assert.ok(coreBundle.includes('isUnlimited'))
@@ -122,4 +124,7 @@ test('Build outputs wire Admin AI panel, dynamic core-bundle quota UI, and homep
   assert.ok(welcomeHtml.includes('revealHero'))
   assert.ok(welcomeHtml.includes('class="hero-copy"'))
   assert.ok(welcomeHtml.includes('class="header-nav"'))
+  assert.ok(welcomeHtml.includes('hero-headline-sub'))
+  assert.ok(!welcomeHtml.includes('温肯学业规划'))
+  assert.ok(welcomeHtml.includes('min-height:var(--desktop-height,100dvh)'))
 })
