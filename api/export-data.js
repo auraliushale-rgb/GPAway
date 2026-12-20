@@ -275,6 +275,7 @@ module.exports = async function exportDataHandler(request, response) {
       }).catch(() => {});
 
       const notice = await sendAutomatedEmail(env, {
+        lang: require('./_lib/mail-locale').requestLang(request),
         eventKey: `export_failed:${exportRow.id}`,
         eventType: 'export_failed',
         to: user.email,

@@ -49,7 +49,7 @@ async function suspend({env,user},reason,id,rest=supabaseRest,notify=sendAutomat
     let token=''
     try{token=signAppealToken(user.id,row.id)}catch{ /* Keep the standard appeal link available. */ }
     const result=await notify(env,{eventKey:'account_suspended:'+row.id,eventType:'account_suspended',to:user.email,
-      replyTo:'support@gpaway.cn',variables:{email:user.email,suspended_at:formatBeijingTime(now),ai_reason:reasons[reason],
+      replyTo:'support@gpaway.cn',variables:{email:user.email,suspended_at:formatBeijingTime(now),risk:reason,ai_reason:reasons[reason],
         appeal_url:token?base+'#token='+encodeURIComponent(token):base}})
     if(result.sent) await rest(env,path+'?id=eq.'+encodeURIComponent(row.id),{method:'PATCH',body:{notification_sent_at:new Date().toISOString()}})
     else console.warn('AI suspension mail pending',id)

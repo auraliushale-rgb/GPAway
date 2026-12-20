@@ -395,7 +395,8 @@ module.exports = async function adminHandler(request, response) {
       await sendRawTransactionalEmail({
         to: ADMIN_APPROVER_EMAIL,
         subject: '动态验证器绑定验证码',
-        html: renderAdminAuthorizeCodeEmail(ADMIN_APPROVER_EMAIL, code)
+        html: renderAdminAuthorizeCodeEmail(ADMIN_APPROVER_EMAIL, code),
+        ...require('./_lib/mail-copy').localized('AdminAuthorizeCode', await require('./_lib/mail-locale').recipientLang(env,ADMIN_APPROVER_EMAIL), {email:ADMIN_APPROVER_EMAIL, code:code})
       });
       return response.json({ ok: true, message: '验证码已发送至授权邮箱，请查收。' });
     }

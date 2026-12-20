@@ -1,5 +1,5 @@
-<!DOCTYPE html>
-<html lang="zh-CN" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+{{ $l := "zh" }}{{ if eq .RedirectTo "https://gpaway.cn/app?lang=en" "https://gpaway.cn/app/?lang=en" "https://gpaway.cn/?lang=en" }}{{ $l = "en" }}{{ else if eq .RedirectTo "https://gpaway.cn/app?lang=zh-Hant" "https://gpaway.cn/app/?lang=zh-Hant" "https://gpaway.cn/?lang=zh-Hant" }}{{ $l = "zh-Hant" }}{{ else if not (eq .RedirectTo "https://gpaway.cn/app?lang=zh" "https://gpaway.cn/app/?lang=zh" "https://gpaway.cn/?lang=zh") }}{{ if eq (printf "%v" .Data.gpaway_lang) "en" }}{{ $l = "en" }}{{ else if eq (printf "%v" .Data.gpaway_lang) "zh-Hant" }}{{ $l = "zh-Hant" }}{{ end }}{{ end }}<!DOCTYPE html>
+{{ if eq $l "en" }}<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">{{ else if eq $l "zh-Hant" }}<html lang="zh-Hant" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">{{ else }}<html lang="zh-CN" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">{{ end }}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,16 +8,20 @@
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
-<title>重置  密码</title>
+<title>{{ if eq $l "en" }}Reset your GPAway password{{ else if eq $l "zh-Hant" }}重設 GPAway 密碼{{ else }}重置  密码{{ end }}</title>
 <!--[if mso]>
 <xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml>
 <![endif]-->
 </head>
 <body style="margin:0; padding:0; width:100%; background-color:#f4efe3; -webkit-text-size-adjust:100%; -ms-text-size-adjust:100%;">
 
-<div style="display:none; font-size:1px; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all;">
+<div style="display:none; font-size:1px; line-height:1px; max-height:0; max-width:0; opacity:0; overflow:hidden; mso-hide:all;">{{ if eq $l "en" }}
+  Reset your GPAway password
+{{ else if eq $l "zh-Hant" }}
+  重設 GPAway 密碼
+{{ else }}
   重置  密码
-</div>
+{{ end }}</div>
 
 <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; background-color:#fcf9f2;">
   <tr>
@@ -32,25 +36,41 @@
           </td>
         </tr>
         <tr>
-          <td align="left" style="padding:0 0 18px 0; font-family:'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif; font-size:24px; line-height:34px; color:#2a2118; font-weight:normal; letter-spacing:3px;">
+          <td align="left" style="padding:0 0 18px 0; font-family:'Tinos', 'Noto Serif SC', serif; font-size:24px; line-height:34px; color:#2a2118; font-weight:normal; letter-spacing:3px;">{{ if eq $l "en" }}
+            Reset your GPAway password
+          {{ else if eq $l "zh-Hant" }}
+            重設 GPAway 密碼
+          {{ else }}
             重置  密码
-          </td>
+          {{ end }}</td>
         </tr>
         <tr>
-          <td align="left" style="padding:0 0 4px 0; font-family:'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif; font-size:16px; line-height:28px; color:#4a3f32;">
+          <td align="left" style="padding:0 0 4px 0; font-family:'Tinos', 'Noto Serif SC', serif; font-size:16px; line-height:28px; color:#4a3f32;">{{ if eq $l "en" }}
+            Hello,
+          {{ else if eq $l "zh-Hant" }}
+            您好：
+          {{ else }}
             尊敬的用户：
-          </td>
+          {{ end }}</td>
         </tr>
-        <tr><td align="left" style="padding:0; font-family:'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif; font-size:16px; line-height:28px; color:#4a3f32;"><p style="margin:0 0 26px">请返回找回密码页面，输入以下验证码，再设置新密码。</p><div style="font-size:12px;color:#8f7d5a;letter-spacing:4px">验证码</div><div style="font-family:Georgia,serif;font-size:36px;line-height:54px;color:#7a2a25;letter-spacing:5px">{{ .Token }}</div></td></tr>
+        <tr><td align="left" style="padding:0; font-family:'Tinos', 'Noto Serif SC', serif; font-size:16px; line-height:28px; color:#4a3f32;"><p style="margin:0 0 26px">{{ if eq $l "en" }}Enter this code on the recovery page, then set a new password.{{ else if eq $l "zh-Hant" }}請回到忘記密碼頁面，輸入以下驗證碼，再設定新密碼。{{ else }}请返回找回密码页面，输入以下验证码，再设置新密码。{{ end }}</p><div style="font-size:12px;color:#8f7d5a;letter-spacing:4px">{{ if eq $l "en" }}Verification code{{ else if eq $l "zh-Hant" }}驗證碼{{ else }}验证码{{ end }}</div><div style="font-family:Georgia,serif;font-size:36px;line-height:54px;color:#7a2a25;letter-spacing:5px">{{ .Token }}</div></td></tr>
         <tr>
-          <td align="left" style="padding:36px 0 40px 0; font-family:'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif; font-size:14px; line-height:26px; color:#5c5040;">
+          <td align="left" style="padding:36px 0 40px 0; font-family:'Tinos', 'Noto Serif SC', serif; font-size:14px; line-height:26px; color:#5c5040;">{{ if eq $l "en" }}
+            Never share this code. If you did not request it, ignore this email.
+          {{ else if eq $l "zh-Hant" }}
+            驗證碼僅供本人使用，請勿轉傳或告知他人。若非本人操作，請忽略此郵件。
+          {{ else }}
             验证码仅供您本人使用，请勿转发或告知他人。若非本人操作，请忽略此邮件。
-          </td>
+          {{ end }}</td>
         </tr>
         <tr>
-          <td align="left" style="padding:0; font-family:'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif; font-size:14px; line-height:24px; color:#4a3f32; letter-spacing:1px;">
+          <td align="left" style="padding:0; font-family:'Tinos', 'Noto Serif SC', serif; font-size:14px; line-height:24px; color:#4a3f32; letter-spacing:1px;">{{ if eq $l "en" }}
+            The GPAway team
+          {{ else if eq $l "zh-Hant" }}
+            GPAway 團隊
+          {{ else }}
             GPAway 团队
-          </td>
+          {{ end }}</td>
         </tr>
       </table>
       <!--[if mso]>
@@ -68,14 +88,22 @@
       <![endif]-->
       <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:500px;">
         <tr>
-          <td align="left" style="padding:0; font-family:'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif; font-size:12px; line-height:20px; color:#6f634b;">
-            GPAway 是面向温州肯恩大学学生的独立学业管理工具，与温州肯恩大学及美国肯恩大学无隶属关系，未获校方授权或背书。
-          </td>
+          <td align="left" style="padding:0; font-family:'Tinos', 'Noto Serif SC', serif; font-size:12px; line-height:20px; color:#6f634b;">{{ if eq $l "en" }}
+            GPAway is an independent academic planning tool built by Wenzhou-Kean University students. It is not affiliated with or endorsed by Wenzhou-Kean University or Kean University.
+          {{ else if eq $l "zh-Hant" }}
+            GPAway 是由溫州肯恩大學學生開發的獨立學業管理工具，與溫州肯恩大學及美國肯恩大學無隸屬關係，未獲校方授權或背書。
+          {{ else }}
+            GPAway 是由温州肯恩大学学生构建、面向本校学生的独立学业管理工具，与温州肯恩大学及美国肯恩大学无隶属关系，未获校方授权或背书。
+          {{ end }}</td>
         </tr>
         <tr>
-          <td align="left" style="padding:8px 0 0 0; font-family:'Times New Roman', Times, 'Songti SC', SimSun, STSong, 'Noto Serif SC', serif; font-size:12px; line-height:20px; color:#6f634b;">
+          <td align="left" style="padding:8px 0 0 0; font-family:'Tinos', 'Noto Serif SC', serif; font-size:12px; line-height:20px; color:#6f634b;">{{ if eq $l "en" }}
+            This automated email was sent by no-reply@gpaway.cn. Please do not reply.
+          {{ else if eq $l "zh-Hant" }}
+            此郵件由系統自動傳送（no-reply@gpaway.cn），請勿直接回覆。
+          {{ else }}
             此邮件由系统自动发送（no-reply@gpaway.cn），请勿直接回复。
-          </td>
+          {{ end }}</td>
         </tr>
       </table>
       <!--[if mso]>

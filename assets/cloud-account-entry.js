@@ -496,9 +496,25 @@ async function initialize() {
     return data?.session?.access_token || '';
   };
 
+  const mailLanguage = () => window.GPAwayI18n?.getLang?.() || 'zh';
+  const mailRedirect = () => redirect + '?lang=' + mailLanguage();
+  let localeQueue = Promise.resolve();
+  function syncMailLanguage(session) {
+    if (!session?.access_token || sessionStorage.getItem(pending2faKey) === '1') return;
+    const language = mailLanguage();
+    localeQueue = localeQueue.then(() => fetch('/api/account-status', {
+      method:'POST', keepalive:true, signal:AbortSignal.timeout(8000),
+      headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+      body:JSON.stringify({ticket:'mail-locale', language})
+    })).catch(()=>{});
+  }
+  window.addEventListener('gpaway:langchange', () => {
+    client.auth.getSession().then(({data})=>syncMailLanguage(data.session)).catch(()=>{});
+  });
   client.auth.onAuthStateChange((event, session) => {
     if (sessionStorage.getItem(microsoftRequestKey)) return;
     if (sessionStorage.getItem(pending2faKey) === '1') return;
+    if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') syncMailLanguage(session);
     if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
       if (session?.access_token) syncSessionCookie(session);
     } else if (event === 'SIGNED_OUT') {
@@ -533,12 +549,12 @@ async function initialize() {
   window.__gpawayCloud = {
     async sendEmailCode(email) {
       const { error } = await client.auth.signInWithOtp({
-        email, options: { shouldCreateUser: false, emailRedirectTo: redirect }
+        email, options: { shouldCreateUser: false, emailRedirectTo: mailRedirect() }
       });
       if (error && (error.status===429 || !error.status || error.status>=500)) throw error;
     },
     async resendRegistrationCode(email) {
-      const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirect } });
+      const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: mailRedirect() } });
       if (error) throw error;
     },
     async sendRegistrationCode(email, password) {
@@ -549,12 +565,12 @@ async function initialize() {
         throw new Error('Email confirmation is unavailable');
       }
       const { error } = await client.auth.signUp({
-        email, password, options: { emailRedirectTo: redirect }
+        email, password, options: { data: {gpaway_lang:mailLanguage()}, emailRedirectTo: mailRedirect() }
       });
       if (error && !['user_already_exists', 'email_exists'].includes(error.code)) throw error;
     },
     async sendRecoveryCode(email) {
-      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: redirect });
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: mailRedirect() });
       if (error) throw error;
     },
     async verifyEmailCode(email, token, type = 'email') {
@@ -646,7 +662,7 @@ async function initialize() {
       if (active?.isThirdParty) {
         throw new Error('第三方登录账号不支持直接修改邮箱。');
       }
-      const { data, error } = await client.auth.updateUser({ email }, { emailRedirectTo: redirect });
+      const { data, error } = await client.auth.updateUser({ email }, { emailRedirectTo: mailRedirect() });
       if (error) throw error;
       return Date.parse(data.user?.email_change_sent_at) || Date.now();
     },
