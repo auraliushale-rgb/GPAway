@@ -1,5 +1,6 @@
 const esbuild = require('esbuild')
 require('./sync-legal-static.cjs')
+require('./inject-admin-ai.cjs')
 require('./build-catalog.cjs')
 require('./build-study.cjs')
 require('./build-plugin.cjs')
