@@ -74,7 +74,7 @@ function cleanAnswer(text,question=''){
     .replace(/[\w.-]+\.pdf(?:\s*第\s*\d+\s*页)?/gi,'').trim()
 }
 
-async function ask(input,options,online,sources) {
+async function ask(input,options,online,sources,meta=null) {
   const {prepare}=require('./study-grounding')
   const ctx=require('./study').context(input)
   if(!input.academic){
@@ -100,6 +100,7 @@ async function ask(input,options,online,sources) {
   const verify=prepare(ctx)
   if(!ctx.问题&&!ctx.平台资料.课程导览.length) return {notice:'我还不能确认你想了解的内容，请补充具体课程或学业问题。'}
   const text=JSON.stringify(ctx)
+  if(meta) meta.called=true
   const res=await fetch('https://api.deepseek.com/chat/completions',{
     method:'POST',redirect:'error',signal:AbortSignal.timeout(24000),
     headers:{Authorization:'Bearer '+process.env.DEEPSEEK_API_KEY,'Content-Type':'application/json'},
@@ -111,7 +112,7 @@ async function ask(input,options,online,sources) {
       ]
     })
   })
-  const choice=await require('./analysis-safety').review(res,ctx.问题,null)
+  const choice=await require('./analysis-safety').review(res,ctx.问题,null,fetch,meta)
   if(choice?.finish_reason!=='stop') throw Error('Incomplete response')
   const answer=cleanAnswer(choice.message?.content,input.question)
   if(!answer&&/support@gpaway\.cn/i.test(choice.message?.content||'')) return '这条信息我还没查到。能补充一下你指的课程、项目或使用场景吗？'
@@ -130,7 +131,9 @@ async function handle(req,res) {
     })
     if(!response.ok) throw Error('Quota unavailable')
     const state=await response.json()
-    if(!Number.isInteger(state?.remaining)||state.remaining<0||state.remaining>5) throw Error('Invalid quota')
+    const unlimited=state?.unlimited===true
+    const maxLimit=Number.isInteger(state?.limit)?state.limit:5
+    if(!unlimited && (!Number.isInteger(state?.remaining)||state.remaining<0||state.remaining>maxLimit)) throw Error('Invalid quota')
     return state
   }
   try {
@@ -154,17 +157,49 @@ async function handle(req,res) {
       .some(c=>!require('./study').knownCourse(c)&&!/[234]000$/.test(c))
     if(unknown) return res.json({answer:'站内课程导览无法核实这个课号，请检查课程编号或补充课程名称。',sources:[]})
     const sources=[]
+    const startedAt=Date.now()
+    const meta={called:false,usage:null}
     const result=await run(input,quota,async data=>{
       if(req.body.scan){
         data.extracted=await require('./study-ocr.cjs').extract(req.body.scan)
         if(!data.extracted.length) return {notice:'未能可靠识别。请裁剪浅底深字的截图，每行只保留课号和等级，例如 ECON 1020 A。图片未发给模型。'}
       }
-      if(data.extracted||!needsAcademic(data.question)) return ask({...data,summaries:[]},options,req.body.online===true,sources)
+      if(data.extracted||!needsAcademic(data.question)) return ask({...data,summaries:[]},options,req.body.online===true,sources,meta)
       const {loadAcademic}=require('./academic-state')
       const snapshot=await loadAcademic(auth,data.question,req.body.scenario,req.body.revision)
       if(snapshot.summaries.some(s=>!summary(s))) throw Error('Invalid computed summary')
-      return ask({...data,...snapshot},options,req.body.online===true,sources)
+      return ask({...data,...snapshot},options,req.body.online===true,sources,meta)
     })
+    if(meta.called){
+      try{
+        const usage=meta.usage||{}
+        const promptTokens=Math.max(0,Math.trunc(Number(usage.prompt_tokens)||0))
+        const completionTokens=Math.max(0,Math.trunc(Number(usage.completion_tokens)||0))
+        const reasoningTokens=Math.max(0,Math.trunc(Number(usage.completion_tokens_details?.reasoning_tokens)||0))
+        const cacheHitTokens=Math.max(0,Math.trunc(Number(usage.prompt_cache_hit_tokens??usage.prompt_tokens_details?.cached_tokens)||0))
+        const totalTokens=Math.max(0,Math.trunc(Number(usage.total_tokens)||(promptTokens+completionTokens)))
+        const logStatus=['ok','filtered','timeout','funds'].includes(result.status)?result.status:'error'
+        const effortUsed=options.reasoning_effort||(options.thinking?.type==='enabled'?'low':'off')
+        await supabaseRest(auth.env,'/rest/v1/gpaway_analysis_logs',{
+          method:'POST',
+          body:{
+            request_id:requestId,
+            user_id:auth.user.id,
+            model:options.model,
+            effort:effortUsed,
+            online:req.body.online===true,
+            has_scan:Boolean(req.body.scan),
+            status:logStatus,
+            prompt_tokens:promptTokens,
+            completion_tokens:completionTokens,
+            reasoning_tokens:reasoningTokens,
+            cache_hit_tokens:cacheHitTokens,
+            total_tokens:totalTokens,
+            latency_ms:Math.max(0,Date.now()-startedAt)
+          }
+        }).catch(()=>{})
+      }catch{}
+    }
     if(result.status==='ok') return res.json({...result,sources})
     if(result.status==='filtered'){
       if(!result.reason) return res.status(422).json({error:'安全检查拦截了本次对话，请调整后重试。'})
