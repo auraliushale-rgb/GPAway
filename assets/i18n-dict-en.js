@@ -758,7 +758,7 @@
     '没帮助': 'Not helpful',
     '已反馈': 'Feedback sent',
     '重试反馈': 'Retry feedback',
-    '使用 AI 即同意 DeepSeek 处理问题关键词和必要学业摘要，文本在本地提取课号，图片由本站识别，仅将课号和等级发给模型，联网时自动提取公开关键词，内容可能用于模型改进。': 'Using AI means consenting to DeepSeek processing question keywords and necessary academic summaries. Text extracts course codes locally; screenshots are parsed by GPAway so only course codes and grades reach the model. Web search extracts public keywords, and content may be used to improve models. ',
+    '使用 AI 即同意 DeepSeek 处理脱敏问题、最近两轮问答和必要学业摘要。成绩单和图片仅提取课号与等级。联网仅使用公开关键词。请勿发送姓名或凭据。': 'DeepSeek processes redacted questions, up to two recent exchanges and necessary academic facts. Only course codes and grades are extracted from transcripts and images. Search uses public keywords. Omit names and credentials. ',
     '请选择 4 MB 以内的课程成绩截图': 'Choose a grade screenshot under 4 megabytes',
     '请裁剪到清晰的课号和等级区域': 'Crop tightly to clear course codes and letter grades',
     '图片由本站识别，仅发送课号和等级。请先裁去个人信息': 'Parsed by GPAway; only course codes and grades are sent. Crop out personal info first.',

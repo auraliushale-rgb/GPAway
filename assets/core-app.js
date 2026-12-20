@@ -1645,7 +1645,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         <small class="study-quota" aria-live="polite" title="每日北京时间零点重置"></small>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
-      <p class="study-notice">使用 AI 即同意 DeepSeek 处理问题关键词和必要学业摘要，文本在本地提取课号，图片由本站识别，仅将课号和等级发给模型，联网时自动提取公开关键词，内容可能用于模型改进。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
+      <p class="study-notice">使用 AI 即同意 DeepSeek 处理脱敏问题、最近两轮问答和必要学业摘要。成绩单和图片仅提取课号与等级。联网仅使用公开关键词。请勿发送姓名或凭据。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
     </div>`
     const panel=host.firstElementChild
     panel.studyOwner=owner
@@ -1832,7 +1832,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if(!question && (statusPending || Date.now()-lastStatus<60000)) return
       if(question) revision++
       const version=revision,submittedDraft=draftVersion
-      const privacyReply=studyPrivacyReply(question)
+      const privacyReply=/@|学号|學號/.test(question)?'':studyPrivacyReply(question)
       const rows=question&&!privacyReply?studyRows():[]
       const online=web.getAttribute("aria-pressed")==="true"
       const local=privacyReply||(!file&&question&&studyLocalAnswer(question,rows,online))
@@ -1904,7 +1904,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const submitAnalysis=confirmedPairs=>fetch('/api/account-status?action=analysis',{
           method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
-          body:question?JSON.stringify({consent:true,model:model.value,effort:effort(),online,scenario,revision:saved?.revision,scan:file?.scan,confirmedPairs,question:file?.codes?question+' '+file.codes.join(' '):question,history:history.slice(-2).map(t=>({question:t.question}))}):undefined
+          body:question?JSON.stringify({consent:true,lang:document.documentElement.lang,model:model.value,effort:effort(),online,scenario,revision:saved?.revision,scan:file?.scan,confirmedPairs,question:file?.codes?question+' '+file.codes.join(' '):question,history:history.slice(-2).map(t=>({question:t.question,answer:t.answer?.slice(0,1200)}))}):undefined
         })
         let response=await submitAnalysis()
         let result=await response.json()
@@ -1941,6 +1941,13 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           success=true
           reply.replaceChildren()
           let cards=[]
+          if(result.privacyMode||result.layer==='general'){
+            const hint=document.createElement('small')
+            const lang=document.documentElement.lang
+            const en=lang.startsWith('en'),trad=lang==='zh-Hant'
+            hint.textContent=[result.privacyMode&&(en?'Privacy mode applied':trad?'本次已按隱私保護模式處理':'本次已按隐私保护模式处理'),result.layer==='general'&&(en?'AI-generated, for reference only':trad?'AI 生成，僅供參考':'AI 生成，仅供参考')].filter(Boolean).join(' · ')
+            reply.append(hint)
+          }
           result.answer.trim().split(/\n+/).forEach((line,index)=>{
             if(!line.trim()) return
             const single=studyCourseLine(line,rows)

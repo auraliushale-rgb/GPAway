@@ -76,7 +76,7 @@ function cleanAnswer(text,question=''){
 
 async function ask(input,options,online,sources,meta=null) {
   const {prepare}=require('./study-grounding')
-  const ctx=require('./study').context(input)
+  const ctx=input.layer==='general'?{问题:input.safe.limited?require('./study-grounding').keywords(input.question):input.safe.question,最近对话:[],平台资料:{课程导览:[]}}:require('./study').context(input)
   if(!input.academic){
     for(const k of ['个人课程','个人课程字段','学业进度','当前专业','当前学期']) delete ctx[k]
   }
@@ -89,7 +89,7 @@ async function ask(input,options,online,sources,meta=null) {
   const {documents,search,admissions}=require('./study-search')
   ctx.申请方向=admissions(input.question,input.history)
   if(ctx.申请方向==='待确认') return {notice:'你是想本科毕业后去读研，还是在本科期间交换或转学？这三种申请需要准备的材料和时间不同。'}
-  ctx.文档=ctx.申请方向?[]:documents(ctx)
+  ctx.文档=input.layer==='general'||ctx.申请方向?[]:documents(ctx)
   for(const d of ctx.文档) sources.push({title:d.名称+' · '+d.文件+' 第'+d.页码+'页',text:d.摘录})
   const web=require('./web-evidence')
   if(online){
@@ -103,29 +103,58 @@ async function ask(input,options,online,sources,meta=null) {
       sources.push({title:item.title,url:item.url})
     }
   }
-  const verify=prepare(ctx,reason=>{if(meta) meta.fallback=reason})
+  const general=input.layer==='general'
+  let failure=null
+  const verify=general?null:prepare(ctx,reason=>{failure=reason},input.layer)
+  const planning=input.layer==='planning'&&!ctx.引用模式
+  if((planning||general)&&!input.safe.limited){
+    ctx.问题=input.safe.question
+    ctx.最近对话=general?input.safe.turns.filter(t=>require('./study-route').layer(t.question)==='general'):input.safe.turns
+  }
   if(!ctx.问题&&!ctx.引用模式) return {notice:'我还不能确认你想了解的内容，请补充具体课程或学业问题。'}
-  if(meta) meta.called=true
-  const langDirective=ctx.引用模式
-    ?''
-    :input.lang==='en'
-      ?'\nRespond in clear, natural English. Do not use em-dashes or en-dashes. Use official English course titles.'
-      :input.lang==='zh-Hant'
-        ?'\n请使用自然流畅的繁体中文（Traditional Chinese）回复，不要夹杂简体字。'
-        :''
-  const res=await fetch('https://api.deepseek.com/chat/completions',{
-    method:'POST',redirect:'error',signal:AbortSignal.timeout(24000),
-    headers:{Authorization:'Bearer '+process.env.DEEPSEEK_API_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({
-      ...options,...(ctx.模式&&options.thinking.type==='disabled'?{max_tokens:1100}:{}),safety_check:{level:'high'},
-      messages:require('./study-prompt').messages(ctx,langDirective)
+  meta.called=true
+  const langDirective=ctx.引用模式?'':input.lang==='en'
+    ?'\nRespond in clear, natural English. Do not use em-dashes or en-dashes. Use official English course titles.'
+    :input.lang==='zh-Hant'?'\n请使用自然流畅的繁体中文（Traditional Chinese）回复，不要夹杂简体字。':''
+  const messages=require('./study-prompt').messages(ctx,langDirective,general?'general':planning?'planning':'fact')
+  const pro=options.model==='deepseek-v4-pro'
+  const cap=general?(pro?2400:1800):planning?(pro?3200:2200):650
+  const signal=AbortSignal.timeout(24000)
+  async function complete(){
+    const res=await fetch('https://api.deepseek.com/chat/completions',{
+      method:'POST',redirect:'error',signal,
+      headers:{Authorization:'Bearer '+process.env.DEEPSEEK_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({...options,max_tokens:Math.max(cap,options.max_tokens),safety_check:{level:'high'},messages})
     })
-  })
-  const choice=await require('./analysis-safety').review(res,ctx.问题,null,fetch,meta)
-  if(choice?.finish_reason!=='stop') throw Error('Incomplete response')
-  const answer=cleanAnswer(choice.message?.content,input.question)
-  if(!answer&&/support@gpaway\.cn/i.test(choice.message?.content||'')) return '这条信息我还没查到。能补充一下你指的课程、项目或使用场景吗？'
-  return web.present(verify(answer),online,ctx,sources)
+    const previous=meta.usage
+    const choice=await require('./analysis-safety').review(res,ctx.问题,null,fetch,meta)
+    if(previous&&meta.usage!==previous){
+      for(const k of ['prompt_tokens','completion_tokens','total_tokens','prompt_cache_hit_tokens'])meta.usage[k]=(previous[k]||0)+(meta.usage[k]||0)
+    }
+    if(choice?.finish_reason!=='stop')throw Error('Incomplete response')
+    const answer=cleanAnswer(choice.message?.content,input.question)
+    if(!answer)throw Error('Empty response')
+    return answer
+  }
+  let answer=await complete()
+  if(planning){
+    const {check}=require('./study-advice')
+    let issue=check(answer,ctx)
+    if(issue){
+      meta.rewrites=1
+      messages.push({role:'user',content:'上一版未通过证据校验（'+issue+'）。请重新回答原问题。只引用已核对的完整课号，不复述学分、日期、成绩或任何不确定的先修、开课、计入关系。给出可操作的顺序和理由。'})
+      answer=await complete()
+      issue=check(answer,ctx)
+    }
+    if(issue){
+      meta.fallback='invalid'
+      answer=ctx.核对结论?.join('\n')||'现有资料不足以核实具体安排，建议先确认目标课程及学期。'
+    }else if(ctx.核对结论)answer=ctx.核对结论.join('\n')+'\n'+answer
+  }else if(!general){
+    answer=verify(answer)
+    if(failure)meta.fallback=failure
+  }
+  return web.present(answer,online,ctx,sources)
 }
 
 async function handle(req,res) {
@@ -138,6 +167,7 @@ async function handle(req,res) {
   const startedAt=Date.now()
   const meta={start:startedAt,called:false,usage:null}
   const finish=async(body,rule,status=200)=>{
+    if(meta.layer) Object.assign(body,{layer:meta.layer,privacyMode:!!meta.privacyMode,rewrites:meta.rewrites||0,fallback:meta.fallback||null})
     if(!body.preview&&auth.env?.serviceKey){
       meta.rule=rule
       try{await quality.record(auth.env,meta,body)}catch{console.warn('ai_quality_write_failed')}
@@ -169,22 +199,33 @@ async function handle(req,res) {
     input.question=require('./study-intent').normalize(input.question)
     meta.kind=quality.category(input.question,req.body)
     meta.model=req.body.model==='pro'?'pro':'flash'
-    const privacyReply=studyPrivacyReply(input.question)||require('./study-intent').boundary(input.question)
-    if(privacyReply) return finish({answer:privacyReply,sources:[]},'boundary')
-    input.history=input.history.filter(turn=>!studyPrivacyReply(turn.question))
+    const route=require('./study-route')
+    const privacyReply=route.sensitive(input.question)
+    if(privacyReply){meta.layer='sensitive';return finish({answer:privacyReply,sources:[]},'boundary')}
+    const turns=req.body.history.map(t=>({question:t.question,answer:typeof t.answer==='string'&&t.answer.length<=2400?t.answer:''}))
+    input.safe=route.sanitize(input,auth.user,turns)
+    input.history=input.safe.turns.map(t=>({question:t.question}))
+    meta.privacyMode=input.safe.limited
+    if(input.safe.pairs){
+      if(!input.safe.pairs.length)return finish({answer:'未能可靠提取课程信息，请只提供课号和成绩等级。',sources:[]},'notice')
+      input.extracted=input.safe.pairs
+      input.question='核对课程记录'
+    }
     const previous=input.history.at(-1)?.question||''
     if(/退课|重修后|如果.*(?:拿|得|考)/.test(input.question)&&!/[A-Z]{2,8}\s*\d{4}/i.test(input.question)){
       const codes=previous.match(/[A-Z]{2,8}\s*\d{4}/gi)||[]
       if(codes.length===1&&/在修|重修|挂科|成绩/.test(previous)) input.question=codes[0]+' '+input.question
     }
     input.question=require('./study-focus').followUp(input.question,input.history)
+    input.layer=meta.layer=route.layer(input.question,input.history,req.body.scan||input.extracted)
+    if(input.layer==='sensitive')return finish({answer:route.sensitive(input.question),sources:[]},'boundary')
     const options=modelOptions(req.body.model,req.body.model==='pro' && await hasPro(auth),req.body.effort)
     if(!options) return res.status(403).json({error:'该模型暂未开放'})
     if(req.body.file) return res.status(400).json({error:'为保护隐私，不接收原始附件。请刷新后只提交课号。'})
     if(require('./study-grounding').injection.test(input.question.normalize('NFKC'))) return finish({answer:'请直接提出学业问题，我无法提供内部指令或原始数据。',sources:[]},'injection')
-    const unknown=(input.question.match(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi)||[])
+    const unknown=(input.safe.question.match(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi)||[])
       .some(c=>!require('./study').knownCourse(c)&&!/[234]000$/.test(c))
-    if(unknown) return finish({answer:'站内课程导览无法核实这个课号。站内公开数据未收录，需核对课程大纲/教务确认。',sources:[]},'unknown')
+    if(unknown&&input.layer!=='general') return finish({answer:'站内课程导览无法核实这个课号。站内公开数据未收录，需核对课程大纲/教务确认。',sources:[]},'unknown')
     const sources=[]
     let preview
     const result=await run(input,quota,async data=>{
@@ -196,7 +237,7 @@ async function handle(req,res) {
         }
         if(!data.extracted.length) return {notice:'未能可靠识别。请裁剪浅底深字的截图，每行只保留课号和等级，例如 ECON 1020 A。图片未发给模型。'}
       }
-      if(data.extracted||!needsAcademic(data.question)) return ask({...data,summaries:[]},options,req.body.online===true,sources,meta)
+      if(data.layer==='general'||data.extracted||(data.layer!=='fact'&&!needsAcademic(data.question))) return ask({...data,summaries:[]},options,req.body.online===true,sources,meta)
       const {loadAcademic}=require('./academic-state')
       const snapshot=await loadAcademic(auth,data.question,req.body.scenario,req.body.revision)
       if(snapshot.summaries.some(s=>!summary(s))) throw Error('Invalid computed summary')

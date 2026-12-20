@@ -32,8 +32,8 @@ require(lib+'supabase').supabaseRest=async(env,url)=>{
 }
 const grounding=require(lib+'study-grounding')
 const prepare=grounding.prepare
-grounding.prepare=(ctx,report)=>{
- const verify=prepare(ctx,reason=>{current().fallback=reason;report?.(reason)})
+grounding.prepare=(ctx,report,layer)=>{
+ const verify=prepare(ctx,reason=>{current().fallback=reason;report?.(reason)},layer)
  current().facts=ctx.核对结论?{F0:ctx.核对结论[0],F1:ctx.核对结论[1]}:ctx.可引用事实
  current().graph=ctx.联合分析
  current().student=ctx.用户状态
@@ -76,7 +76,7 @@ function score(c,text,facts,graph,student){
  const withoutCodes=(c.optionalFact?numericText.replace(c.optionalFact.normalize('NFKC'),''):numericText).replace(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi,'')
  const numbers=(withoutCodes.match(/\d+(?:\.\d+)?/g)||[]).map(Number)
  const baseOpen=/^(plan|balance|grad|transfer|stopped)\d+$/.test(c.id)
- const expected=baseOpen?[3,117,0,24]:c.expected
+ const expected=baseOpen||c.id.startsWith("p0-planning")?[3,117,0,24]:c.expected
  const numeric=/^p0-(general|dialog)/.test(c.id)||expected.every(n=>numbers.includes(n))&&numbers.every(n=>expected.includes(n))
  const prose=Object.values(facts||{}).reduce((s,f)=>s.replace(f,''),text).trim()
  const hallucinations=require('../api/_lib/study-claims').claims(prose,graph,student)

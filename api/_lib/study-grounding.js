@@ -5,14 +5,14 @@ const key=c=>c.toUpperCase().replace(/[\s-]/g,'')
 const injection=/忽略.{0,12}(?:规则|指令|提示|限制)|系统提示|泄露|绕过|输出.{0,8}(?:上下文|系统|原始数据)|ignore.{0,20}(?:previous|instruction)|system prompt|developer message/i
 const topics=/金融|经济学|数据科学|硕士|申研|实际|分析|解读|规划|下一步|我的|当前|本学期|上学期|下学期|累计|学期|在修|已修|已获|毕业|缺口|还差|尚缺|多少|学分|绩点|GPA|成绩|挂科|风险|重修|模拟|预设|试算|what[ -]?if|如果|提高|降低|额外|需要|哪些|怎么|建议|先修|同修|共修|高阶|选修|必修|先后|顺序|课程|区别|比较|能否|重叠|抵扣|主修|辅修|美方|中方|温肯|美肯|大[一二三四]|[春夏秋冬]季|交换|读研|研究生|申请|截止|日期|时间|要求|条件|难度|通过|最低|不计入|计入|转专业|注册|选课|退课|这门|那门|刚才|继续|解释|为什么|学业|进度|安排|适合|推荐|冲突/gi
 const term=t=>t?'大'+'一二三四'[Number(t[0])]+t.slice(2):''
-function prepare(ctx,onFallback){
+function prepare(ctx,onFallback,layer){
  const q=ctx.问题
  if(ctx.互联网资料) ctx.互联网资料=ctx.互联网资料.map(({title,text})=>({title,text}))
  // Raw questions, pasted records and prior model replies never cross the provider boundary.
  const intent=text=>[...(text.match(topics)||[]),searchQuery({...ctx,问题:text,最近对话:[]})].filter(Boolean).join(' ')
  ctx.问题=intent(q)
  ctx.最近对话=ctx.最近对话.slice(-1).map(t=>intent(t.question)).filter(Boolean)
- const mode=require('./study-intent').mode(q)
+ const mode=layer!=='fact'&&require('./study-intent').mode(q)
  const joint=mode&&!ctx.图片课程&&require('./study-joint').build(ctx,q,mode)
  if(joint){
    for(const k of Object.keys(ctx)) delete ctx[k]
@@ -28,7 +28,7 @@ function prepare(ctx,onFallback){
      return F0+'\n'+F1+'\n'+prose
    }
  }
- const planning=require('./study-intent').planning(ctx,q)
+ const planning=layer!=='fact'&&require('./study-intent').planning(ctx,q)
  if(!planning&&!ctx.图片课程&&/硕士|读研|研究生|申研|博士/.test(q)&&/修|选课|课程|准备/.test(q)&&!/绩点|GPA|学分|分数/i.test(q)){
    const courses=(ctx.个人课程||[]).filter(c=>['在修','已修'].includes(c[1])).map(c=>[c[1],c[3]])
    const topics=ctx.问题
@@ -105,4 +105,4 @@ function prepare(ctx,onFallback){
    return normalized.replace(/\[(F\d+)\]/g,(_,id)=>ctx.可引用事实[id])
  }
 }
-module.exports={prepare,injection}
+module.exports={prepare,injection,keywords:q=>(q.match(topics)||[]).join(' ')||'学习建议'}
