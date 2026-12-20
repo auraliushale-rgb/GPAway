@@ -25,7 +25,17 @@ async function recognize({width,height,gray}){
  core.HEAPU8.set(Buffer.from(gray,'base64'),ptr)
  api.SetImage(ptr,width,height,1,width)
  const text=api.GetUTF8Text()
- return api.MeanTextConf()>=70?pairs(text):[]
+ if(api.MeanTextConf()<70) return []
+ // Re-read duplicated grade glyphs only. Never repair or infer a course identifier.
+ const ambiguous=/^([A-Z]{2,7} +\d{4}[A-Z]?) +([A-D]|F|P|W|I)([a-z]) *$/gm
+ if(!text.match(ambiguous)) return pairs(text)
+ api.SetVariable('tessedit_char_whitelist','ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 +-')
+ api.SetImage(ptr,width,height,1,width)
+ const second=api.GetUTF8Text()
+ const verified=new Map(pairs(second))
+ const checked=text.replace(ambiguous,(line,id,g,extra)=>
+   extra.toUpperCase()===g&&verified.get(id)===g?id+' '+g:line)
+ return pairs(checked)
 }
 function extract(scan){
  const {width,height,gray}=scan||{}
