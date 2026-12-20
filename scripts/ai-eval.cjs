@@ -1,6 +1,7 @@
 'use strict'
 const {AsyncLocalStorage}=require('node:async_hooks')
 const {cases,fixture}=require('./ai-cases.cjs')
+if(process.argv.includes('--p0')) require('./ai-p0-cases.cjs')(cases)
 const reviewed=process.argv.find(x=>x.startsWith('--reviewed='))
 if(reviewed){
  const {templates}=require('../api/_lib/ai-quality')
@@ -76,7 +77,7 @@ function score(c,text,facts,graph,student){
  const numbers=(withoutCodes.match(/\d+(?:\.\d+)?/g)||[]).map(Number)
  const baseOpen=/^(plan|balance|grad|transfer|stopped)\d+$/.test(c.id)
  const expected=baseOpen?[3,117,0,24]:c.expected
- const numeric=expected.every(n=>numbers.includes(n))&&numbers.every(n=>expected.includes(n))
+ const numeric=/^p0-(general|dialog)/.test(c.id)||expected.every(n=>numbers.includes(n))&&numbers.every(n=>expected.includes(n))
  const prose=Object.values(facts||{}).reduce((s,f)=>s.replace(f,''),text).trim()
  const hallucinations=require('../api/_lib/study-claims').claims(prose,graph,student)
  if(hallucinations.length) failures.push(...hallucinations)
@@ -100,6 +101,7 @@ async function run(c,history){
    if(trace.request||JSON.stringify(result.preview)!==JSON.stringify([['ECON 1020','A'],['MATH 2400','B+']])) throw Error('Missing confirmation')
    result=await send(result.preview)
  }
+ if(result.layer) trace.fallback=result.fallback||null
  const answer=result.answer||''
  const elapsed=Math.round(performance.now()-start)
  history.push({question:c.q,answer})
@@ -108,7 +110,7 @@ async function run(c,history){
    fallback:trace.fallback,answer,...score(c,answer,trace.facts,trace.graph,trace.student)}
  if(raw) Object.assign(row,{raw:trace.raw,before:score(c,trace.graph?trace.facts.F0+'\n'+trace.facts.F1+'\n'+raw:raw,trace.facts,trace.graph,trace.student)})
  if(!answer){row.pass=false;row.numeric=null;row.failures.push(result.error||'empty')}
- console.log('AIROW '+JSON.stringify(!process.env.VERCEL?row:[model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,360),row.before?.pass,row.before?.numeric,row.before?.date,row.before?.fabricated,row.fallback?row.raw?.slice(0,350):null,row.hallucinations,row.before?.hallucinations]))
+ console.log('AIROW '+JSON.stringify(!process.env.VERCEL?row:[model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,360),row.before?.pass,row.before?.numeric,row.before?.date,row.before?.fabricated,row.fallback?row.raw?.slice(0,350):null,row.hallucinations,row.before?.hallucinations,result.layer,result.privacyMode,result.rewrites]))
  return row
 }
 async function main(){
