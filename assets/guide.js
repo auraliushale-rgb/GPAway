@@ -12,15 +12,15 @@ const fields={
  '通识与跨学科':'GE HON ID INTN MCC PSTU'
 }
 const fieldEn={
- '商科与经济':'Business & Economics',
- '理学与计算机':'Sciences & Computing',
- '设计与艺术':'Design & Arts',
- '语言与传播':'Languages & Communication',
- '人文与社会科学':'Humanities & Social Sciences',
+ '商科与经济':'Business and Economics',
+ '理学与计算机':'Sciences and Computing',
+ '设计与艺术':'Design and Arts',
+ '语言与传播':'Languages and Communication',
+ '人文与社会科学':'Humanities and Social Sciences',
  '教育':'Education',
- '健康与运动':'Health & Exercise',
- '公共事务与安全':'Public Affairs & Security',
- '通识与跨学科':'Gen Ed & Interdisciplinary'
+ '健康与运动':'Health and Exercise',
+ '公共事务与安全':'Public Affairs and Security',
+ '通识与跨学科':'General Education and Interdisciplinary'
 }
 const chinaCatEn={国情:'General Studies',体育:'Physical Education',艺术:'Arts'}
 const isEn=()=>Boolean(typeof window!=='undefined'&&window.GPAwayI18n?.isEn?.())
@@ -57,7 +57,7 @@ const chinaRows=[
  ["艺术","","茶艺2","Chinese Tea Ceremony (Intermediate)","1"],
  ["艺术","","美妆","Beauty Make-up","1"],
  ["艺术","","尤克里里","Ukulele","1"],
- ["艺术","","普通话语言表达技巧及实践","Mandarin Skills & Practice","1"],
+ ["艺术","","普通话语言表达技巧及实践","Mandarin Skills and Practice","1"],
  ["艺术","","播音主持艺术","Broadcasting and Hosting Art","1"],
  ["艺术","","形体艺术","Aerobic Art","1"],
  ["艺术","","音乐鉴赏","Music Appreciation","1"],
@@ -75,7 +75,7 @@ const chinaRows=[
  ["艺术","","中国舞蹈史","Dance History of China","1"],
  ["艺术","","中国音乐史","Music History of China","1"],
  ["艺术","","西方音乐史","A History of Western Music","1"],
- ["艺术","","中外美术史","CHN and Int. Art History","1"],
+ ["艺术","","中外美术史","Chinese and International Art History","1"],
  ["艺术","","音乐与健康","Music and Health","1"],
  ["艺术","","AI影像创作","AI Filmmaking","1"],
  ["艺术","","多声部流行音乐演唱","Multi-Voice Pop Vocal Performance","1"],
@@ -86,17 +86,17 @@ const chinaRows=[
  ["国情","CNCC 2405","习近平新时代中国特色社会主义思想概论","Xi Jinping Thought on Socialism with Chinese Characteristics for a New Era","3"],
  ["国情","CNCC 2406","形势与政策","Situation and Policies","2"],
  ["国情","CNCC 2507","国家安全教育","National Security Education","1"],
- ["国情","CNCC 1007","汉语一","Chinese Ⅰ","4"],
- ["国情","CNCC 1008","汉语二","Chinese Ⅱ","4"],
- ["国情","CNCC 1009","汉语三","Chinese Ⅲ","4"],
- ["国情","CNCC 1010","汉语四","Chinese Ⅳ","4"],
- ["国情","CNCC 1005","中国概况一","China Panorama Ⅰ","2"],
- ["国情","CNCC 1006","中国概况二","China Panorama Ⅱ","2"],
- ["国情","CNCC 1011","中国道路与中国模式","China’s Path & China’s Model","2"],
+ ["国情","CNCC 1007","汉语一","Chinese I","4"],
+ ["国情","CNCC 1008","汉语二","Chinese II","4"],
+ ["国情","CNCC 1009","汉语三","Chinese III","4"],
+ ["国情","CNCC 1010","汉语四","Chinese IV","4"],
+ ["国情","CNCC 1005","中国概况一","China Panorama I","2"],
+ ["国情","CNCC 1006","中国概况二","China Panorama II","2"],
+ ["国情","CNCC 1011","中国道路与中国模式","China’s Path and China’s Model","2"],
  ["国情","CNCC 1001","辨与思","Arguing and Thinking","2"],
  ["国情","CNCC 1002","我与社会","Social Concerns","2"],
- ["国情","CNCC 1003","古与今","Approaching History","2–3"],
- ["国情","CNCC 1004","文化传承与国际化","The Inheritance and Internationalization of Chinese Culture","2–3"],
+ ["国情","CNCC 1003","古与今","Approaching History","2 to 3"],
+ ["国情","CNCC 1004","文化传承与国际化","The Inheritance and Internationalization of Chinese Culture","2 to 3"],
  ["国情","CNCC 1012","习近平新时代中国特色社会主义思想概论","Xi Jinping Thought on Socialism with Chinese Characteristics for a New Era","2"],
  ["国情","CNCC 1013","形势与政策","Situation and Policies","2"]
 ].map(([subject,id,cn,en,credit])=>({
@@ -141,11 +141,10 @@ function openCourse(x,cs,china){
  dialog.setAttribute('aria-labelledby','cg-course-title')
  const header=add(dialog,'header','','dialog-head cg-heading')
  const label=add(header,'div')
- add(label,'span',x.id||(en?'Code N/A':'课号未收录'),'kicker')
+ add(label,'span',x.id||(en?'Code Not Listed':'课号未收录'),'kicker')
  const first=x[cs[0]]
  add(label,'h2',displayTitle(first,en)).id='cg-course-title'
- if(en&&first.cn)add(label,'p',first.cn,'muted')
- else if(!en&&first.cn)add(label,'p',first.en,'muted')
+ if(!en&&first.cn)add(label,'p',first.en,'muted')
  async function dismiss(){await window.__gpawayCloseDialog(dialog);dialog.remove()}
  const close=btn(header,'×',dismiss)
  close.className='close'
@@ -159,15 +158,16 @@ function openCourse(x,cs,china){
    if(!value)return
    add(dl,'dt',title);add(dl,'dd',value)
   }
-  if(r.cn!==first.cn||r.en!==first.en)line(en?'Course Title':'课程名称',[en?cleanEn(r.en):r.cn,en?r.cn:r.en].filter(Boolean).join(' / '))
-  if(china&&international.has(x.id))line(en?'Audience':'适用对象',en?'International students (2022 cohort+)':'国际学生（自 2022 级起）')
-  if(!nonCredit(x))line(en?'Credits':'学分',r.credit||(en?'N/A':'未收录'))
+  if(r.cn!==first.cn||r.en!==first.en)line(en?'Course Title':'课程名称',en?cleanEn(r.en):[r.cn,r.en].filter(Boolean).join(' / '))
+  if(china&&international.has(x.id))line(en?'Audience':'适用对象',en?'International students (2022 cohort and later)':'国际学生（自 2022 级起）')
+  if(!nonCredit(x))line(en?'Credits':'学分',r.credit||(en?'Not listed':'未收录'))
   if(!china){
    const none=/未列先修|明确无先修|未见公开要求/.test(r.review)
-   line(en?'Prerequisites':'先修条件',none?(en?'None':'无'):r.pre||r.original||(en?'N/A':'未收录'))
-   line(en?'Corequisites':'同修条件',r.co)
+   const preVal=none?(en?'None':'无'):(en?(r.original||r.pre||'Not listed'):(r.pre||r.original||'未收录'))
+   line(en?'Prerequisites':'先修条件',preVal)
+   line(en?'Corequisites':'同修条件',en?String(r.co||'').replace(/（/g,' (').replace(/）/g,')'):r.co)
   }
-  line(en?'Recent Terms':'排课学期',r.terms||(en?'N/A':'未收录'))
+  line(en?'Recent Terms':'排课学期',r.terms||(en?'Not listed':'未收录'))
  }
  dialog.onclose=()=>dialog.remove()
  dialog.onclick=e=>{
@@ -199,7 +199,7 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
  const buttons={}
  if(china)tabs.classList.add('cg-cn-tabs')
  const tabEntries=china
-  ?(en?{all:'All',国情:'Gen Studies',体育:'PE',艺术:'Arts'}:{all:'全部',国情:'国情',体育:'体育',艺术:'艺术'})
+  ?(en?{all:'All',国情:'General Studies',体育:'Physical Education',艺术:'Arts'}:{all:'全部',国情:'国情',体育:'体育',艺术:'艺术'})
   :names
  for(const [key,label] of Object.entries(tabEntries))buttons[key]=btn(tabs,label,()=>{
   if(china)state.subject=key==='all'?'':key
@@ -208,8 +208,8 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
  })
  for(const b of Object.values(buttons))b.className=''
  if(!china){
-  buttons.w.dataset.short=en?'WKU':'温肯'
-  buttons.u.dataset.short=en?'Kean':'美肯'
+  buttons.w.dataset.short=en?'Wenzhou':'温肯'
+  buttons.u.dataset.short=en?'Union':'美肯'
  }
  const search=add(finder,'input')
  search.type='search';search.placeholder=en?'Search by course code or title':'搜索课程名称或课号';search.value=state.q
@@ -293,10 +293,10 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
    card.className='ge-entry cg-tile'
    card.setAttribute('aria-haspopup','dialog')
    add(card,'strong',displayTitle(r,en))
-   if(china&&international.has(x.id))add(card,'span',en?'Intl.':'国际学生','cg-intl')
+   if(china&&international.has(x.id))add(card,'span',en?'International':'国际学生','cg-intl')
    const meta=add(card,'span','','ge-course-meta')
-   add(meta,'span',x.id||(en?'N/A':'未收录'),'course-code-block')
-   if(!nonCredit(x))add(meta,'span',r.credit?(en?r.credit+' cr':r.credit+' 学分'):(en?'Cr N/A':'学分未收录'))
+   add(meta,'span',x.id||(en?'Not listed':'未收录'),'course-code-block')
+   if(!nonCredit(x))add(meta,'span',r.credit?(en?r.credit+(r.credit==='1'?' credit':' credits'):r.credit+' 学分'):(en?'Credits not listed':'学分未收录'))
   }
   const move=n=>{state.page+=n;draw();root.scrollIntoView({block:'start'})}
   pager.hidden=total<=1
@@ -309,7 +309,7 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
    jump.onchange=()=>move(Number(jump.value)-1-state.page)
   }
   pageSelect(bar)
-  btn(pager,en?'Prev':'上一页',()=>move(-1)).disabled=!state.page
+  btn(pager,en?'Previous':'上一页',()=>move(-1)).disabled=!state.page
   pageSelect(pager)
   btn(pager,en?'Next':'下一页',()=>move(1)).disabled=state.page+1>=total
  }
