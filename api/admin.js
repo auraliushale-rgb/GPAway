@@ -566,6 +566,10 @@ module.exports = async function adminHandler(request, response) {
       return response.json({ ok: true, admin: { username: session.username } });
     }
 
+    if (['ai-overview', 'ai-user-detail', 'ai-set-quota'].includes(action)) {
+      return require('./_lib/admin-ai').handleAdminAi(request, response, env, session, action);
+    }
+
     if (request.method === 'GET' && action === 'inbox-detail') {
       const emailId = String(request.query?.emailId || '').trim();
       if (!emailId || !/^[a-zA-Z0-9_-]{8,100}$/.test(emailId)) {
