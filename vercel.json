@@ -43,7 +43,7 @@
       "dest": "/404"
     },
     {
-      "src": "^/(?:login|overview|appeals|exports|legal|authenticators|users(?:/[^/]+)?|inbox(?:/[^/]+)?)?/?$",
+      "src": "^/(?:login|overview|appeals|exports|legal|authenticators|ai(?:/[^/]+)?|users(?:/[^/]+)?|inbox(?:/[^/]+)?)?/?$",
       "has": [
         {
           "type": "host",
