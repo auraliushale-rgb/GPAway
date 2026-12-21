@@ -59,16 +59,6 @@ async function listActivePasskeys(env, adminId) {
   return Array.isArray(rows) ? rows : [];
 }
 
-async function countUnusedRecoveryCodes(env, adminId) {
-  const res = await supabaseRest(
-    env,
-    `/rest/v1/gpaway_admin_recovery_codes?select=id&admin_id=eq.${encodeURIComponent(adminId)}&used_at=is.null&limit=50`
-  );
-  if (!res.ok) return 0;
-  const rows = await res.json();
-  return Array.isArray(rows) ? rows.length : 0;
-}
-
 async function issueChallenge(env, adminId, kind, ttlMs, payload = {}) {
   const raw = randomBytes(32).toString('base64url');
   const res = await supabaseRest(env, '/rest/v1/gpaway_admin_auth_challenges', {
@@ -233,6 +223,8 @@ async function replaceTotpAndIssueRecovery(env, admin, encryptedSecret, verified
       method: 'PATCH',
       headers: { Prefer: 'return=representation' },
       body: {
+        auth_mode: 'locked',
+        passkey_setup_allowed: false,
         totp_secret: encryptedSecret,
         totp_secrets: newEntries,
         totp_pending_secret: null,
@@ -248,13 +240,11 @@ async function replaceTotpAndIssueRecovery(env, admin, encryptedSecret, verified
     throw new Error('Failed to update administrator TOTP');
   }
 
-  // Invalidate all existing sessions & unused recovery codes
   await Promise.all([
     supabaseRest(env, `/rest/v1/gpaway_admin_sessions?admin_id=eq.${encodeURIComponent(admin.id)}`, { method: 'DELETE' }),
     supabaseRest(env, `/rest/v1/gpaway_admin_recovery_codes?admin_id=eq.${encodeURIComponent(admin.id)}&used_at=is.null`, { method: 'DELETE' })
   ]);
 
-  // Generate 8 fresh single-use offline recovery codes
   const recoveryCodes = generateRecoveryCodes(8);
   const rows = recoveryCodes.map(code => ({
     admin_id: admin.id,
@@ -269,10 +259,10 @@ async function replaceTotpAndIssueRecovery(env, admin, encryptedSecret, verified
   return recoveryCodes;
 }
 
-async function handleAdminSecurity(request, response, env, { action, clientIp, session, getPrimaryAdmin, getAdminTotpEntries }) {
+async function handleAdminSecurity(request, response, env, { action, clientIp, getPrimaryAdmin, getAdminTotpEntries }) {
   const cookies = parseCookies(request.headers.cookie);
 
-  // 1. Public auth-status (never leaks secrets/emails/credentials)
+  // 1. Public auth-status (locked mode, never leaks secrets/emails/credentials)
   if (request.method === 'GET' && action === 'auth-status') {
     const admin = await getPrimaryAdmin(env);
     const entries = getAdminTotpEntries(admin);
@@ -284,21 +274,21 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, s
     const hasStage = Boolean(stage && admin && stage.admin_id === admin.id && Number(stage.payload?.auth_revision) === Number(admin.auth_revision));
     return response.json({
       ok: true,
-      authMode: admin?.auth_mode === 'locked' ? 'locked' : 'enrolling',
+      authMode: 'locked',
       hasPasskey: passkeys.length > 0,
       totpEnabled: Boolean(admin?.totp_enabled && entries.length > 0),
       hasStage
     });
   }
 
-  // 2. Public Passkey auth options (step 1 of dual-factor login)
+  // 2. Step 1: Passkey auth options
   if (request.method === 'POST' && action === 'passkey-auth-options') {
     const bf = await checkBruteForce(env, `passkey-auth-opts:${clientIp}`);
     if (bf.blocked) return response.status(429).json({ error: '请求过于频繁，请稍后再试。' });
     const admin = await getPrimaryAdmin(env);
     if (!admin) return response.status(404).json({ error: '验证失败。' });
     const passkeys = await listActivePasskeys(env, admin.id);
-    if (!passkeys.length) return response.status(403).json({ error: '尚未注册通行密钥。' });
+    if (!passkeys.length) return response.status(403).json({ error: '通行密钥不可用。' });
 
     const challenge = await issueChallenge(env, admin.id, 'passkey_auth', CHALLENGE_TTL_MS, {
       auth_revision: Number(admin.auth_revision || 0)
@@ -319,7 +309,7 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, s
     });
   }
 
-  // 3. Public Passkey assertion verification -> sets 120s stage cookie for step 2 TOTP
+  // 3. Step 1: Passkey assertion verification -> sets 120s stage cookie for step 2 TOTP
   if (request.method === 'POST' && action === 'passkey-auth-verify') {
     const bfKey = `passkey-auth:${clientIp}`;
     const [bfIp, bfAcc] = await Promise.all([
@@ -372,7 +362,7 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, s
     return response.json({ ok: true, step: 'totp' });
   }
 
-  // 4. Public TOTP Step 2 (ONLY reachable with valid Passkey stage cookie)
+  // 4. Step 2: TOTP verification (ONLY reachable with valid Passkey stage cookie)
   if (request.method === 'POST' && action === 'login-totp-step2') {
     const bfKey = `login-totp-step2:${clientIp}`;
     const [bfIp, bfAcc] = await Promise.all([
@@ -459,7 +449,7 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, s
     return response.json({ ok: true, admin: { username: admin.username } });
   }
 
-  // 5. Public Offline Recovery Flow (always active, even in locked mode)
+  // 5. Offline recovery reset flow (only way to reset locked admin)
   if (request.method === 'POST' && action === 'recovery-verify-code') {
     const bfKey = `recovery:${clientIp}`;
     const [bfIp, bfAcc] = await Promise.all([
@@ -577,129 +567,7 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, s
     return response.json({ ok: true, admin: { username: admin.username }, recoveryCodes });
   }
 
-  // 6. Authenticated endpoints (require active session)
-  if (!session) return response.status(401).json({ error: '请先登录。' });
-
-  if (request.method === 'GET' && action === 'security-status') {
-    const admin = await getPrimaryAdmin(env);
-    if (!admin || admin.id !== session.admin_id) return response.status(403).json({ error: '无权访问。' });
-    const [passkeys, recoveryCodeCount] = await Promise.all([
-      listActivePasskeys(env, admin.id),
-      countUnusedRecoveryCodes(env, admin.id)
-    ]);
-    return response.json({
-      ok: true,
-      authMode: admin.auth_mode === 'locked' ? 'locked' : 'enrolling',
-      passkeySetupAllowed: admin.auth_mode !== 'locked' && admin.passkey_setup_allowed === true,
-      passkeyCount: passkeys.length,
-      totpCount: getAdminTotpEntries(admin).length,
-      recoveryCodeCount
-    });
-  }
-
-  if (request.method === 'POST' && action === 'passkey-register-options') {
-    const admin = await getPrimaryAdmin(env);
-    if (!admin || admin.id !== session.admin_id || admin.auth_mode === 'locked' || admin.passkey_setup_allowed !== true) {
-      return response.status(403).json({ error: '当前不允许添加通行密钥。' });
-    }
-    const existing = await listActivePasskeys(env, admin.id);
-    const challenge = await issueChallenge(env, admin.id, 'passkey_reg', CHALLENGE_TTL_MS, { forRecovery: false });
-    return response.json({ ok: true, publicKey: buildCreationOptions(admin, challenge, existing) });
-  }
-
-  if (request.method === 'POST' && action === 'passkey-register-verify') {
-    const admin = await getPrimaryAdmin(env);
-    if (!admin || admin.id !== session.admin_id || admin.auth_mode === 'locked' || admin.passkey_setup_allowed !== true) {
-      return response.status(403).json({ error: '当前不允许添加通行密钥。' });
-    }
-    const { challenge, credential } = request.body || {};
-    const chRow = await consumeChallenge(env, challenge, 'passkey_reg', admin.id);
-    if (!chRow || chRow.payload?.forRecovery === true) {
-      return response.status(401).json({ error: '注册会话已过期，请重试。' });
-    }
-
-    let verified;
-    try {
-      verified = verifyRegistrationResponse({ credential, expectedChallenge: challenge });
-    } catch {
-      return response.status(400).json({ error: '通行密钥验证失败，请确认使用本机生物识别或 PIN 验证后重试。' });
-    }
-
-    // Atomically revoke the one-time setup grant BEFORE storing the key
-    const claimRes = await supabaseRest(
-      env,
-      `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}&auth_mode=neq.locked&passkey_setup_allowed=eq.true`,
-      {
-        method: 'PATCH',
-        headers: { Prefer: 'return=representation' },
-        body: { passkey_setup_allowed: false }
-      }
-    );
-    const claimed = claimRes.ok ? await claimRes.json() : [];
-    if (!Array.isArray(claimed) || claimed.length !== 1) {
-      return response.status(403).json({ error: '通行密钥添加权限已使用。' });
-    }
-
-    const insRes = await supabaseRest(env, '/rest/v1/gpaway_admin_passkeys', {
-      method: 'POST',
-      body: {
-        admin_id: admin.id,
-        credential_id: verified.credentialId,
-        public_key_spki: verified.publicKeySpki,
-        algorithm: verified.algorithm,
-        sign_count: verified.signCount || 0,
-        transports: verified.transports || []
-      }
-    });
-    if (!insRes.ok) {
-      await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}&auth_mode=neq.locked`, {
-        method: 'PATCH',
-        body: { passkey_setup_allowed: true }
-      }).catch(() => {});
-      throw new Error('Passkey insert failed');
-    }
-
-    const passkeys = await listActivePasskeys(env, admin.id);
-    return response.json({ ok: true, passkeyCount: passkeys.length, passkeySetupAllowed: false });
-  }
-
-  if (request.method === 'POST' && action === 'reset-totp-init') {
-    const admin = await getPrimaryAdmin(env);
-    if (!admin || admin.id !== session.admin_id || admin.auth_mode === 'locked') {
-      return response.status(403).json({ error: '当前状态不允许直接重置验证器，请使用离线恢复码。' });
-    }
-    const staged = await stageNewTotp(env, admin);
-    return response.json({ ok: true, qrSvg: staged.qrSvg, secret: staged.secret });
-  }
-
-  if (request.method === 'POST' && action === 'reset-totp-confirm') {
-    const admin = await getPrimaryAdmin(env);
-    if (!admin || admin.id !== session.admin_id || admin.auth_mode === 'locked') {
-      return response.status(403).json({ error: '当前状态不允许直接重置验证器，请使用离线恢复码。' });
-    }
-    const candidateEncrypted = Date.parse(admin.totp_pending_expires_at) > Date.now() ? admin.totp_pending_secret : null;
-    if (!candidateEncrypted) {
-      return response.status(403).json({ error: '请先生成新的动态验证器二维码。' });
-    }
-    const secret = decryptTotpSecret(candidateEncrypted);
-    if (!secret) return response.status(500).json({ error: '验证器密钥读取失败。' });
-    const check = verifyTotpCode(secret, request.body?.code, null, 1);
-    if (!check.valid) return response.status(400).json({ error: '动态验证码不正确。' });
-
-    const recoveryCodes = await replaceTotpAndIssueRecovery(env, admin, candidateEncrypted, check.step, {
-      revokeOldPasskeys: false,
-      newPasskey: null
-    });
-
-    const sessionToken = await createAdminSession(env, admin);
-    setCookies(response, [
-      buildCookie(SESSION_COOKIE, sessionToken, SESSION_TTL_SECONDS),
-      clearStageCookieHeader()
-    ]);
-    return response.json({ ok: true, admin: { username: admin.username }, recoveryCodes });
-  }
-
-  return response.status(400).json({ error: '不支持的安全操作。' });
+  return response.status(403).json({ error: '已锁定，请使用离线恢复码重置。' });
 }
 
 module.exports = {
