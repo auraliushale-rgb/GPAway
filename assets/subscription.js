@@ -26,10 +26,10 @@
     yearHistory:['AI 对话保存 1 年','AI 對話保留 1 年','AI chats saved for 1 year'],
     permanent:['AI 对话永久保存','AI 對話永久保留','Unlimited chat retention'],
     archive:['历史对话搜索、收藏与导出','歷史對話搜尋、收藏與匯出','Search, favorite and export past chats'],
-    images:['附件仅支持图片','附件僅支援圖片','Image attachments only'],
-    gradeAlerts:['成绩公布智能提醒','成績公布智慧提醒','Smart reminders for grade releases'],
-    alerts:['选课、退课与成绩公布智能提醒','選課、退課與成績公布智慧提醒','Smart reminders for registration, withdrawals and grade releases'],
-    early:['新功能内测资格','新功能搶先測試資格','Beta access to new features'],
+    images:['图片识别次数提高','圖片辨識次數提高','More image recognition requests'],
+    alerts:['校内重要日期与自定义截止提醒','校內重要日期與自訂截止提醒','Reminders for key campus dates and custom deadlines'],
+    early:['新功能优先体验','優先體驗新功能','Early access to new features'],
+    beta:['新功能内测资格','新功能搶先測試資格','Beta access to new features'],
     plus:['包含 Plus 全部功能','包含 Plus 全部功能','Everything in Plus'],
     priority:['无广告，AI 优先响应','無廣告，AI 優先回應','Ad-free with priority AI responses'],
     files:['支持图片与文件分析，额度更高','支援圖片與檔案分析，額度更高','Image and file analysis with higher limits'],
@@ -111,7 +111,8 @@
   icons.dayHistory=icons.yearHistory=icons.permanent='M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2'
   icons.images=icons.files
   icons.archive=icons.search
-  icons.gradeAlerts=icons.alerts='M5 11a7 7 0 0 1 14 0v3l2 3H3l2-3ZM10 20q2 3 4 0'
+  icons.beta=icons.early
+  icons.alerts='M5 11a7 7 0 0 1 14 0v3l2 3H3l2-3ZM10 20q2 3 4 0'
 
   function updatePrices(){
     $('plan-cards').querySelectorAll('.plan-card').forEach((el,j)=>{
