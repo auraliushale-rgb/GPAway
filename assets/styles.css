@@ -5715,9 +5715,10 @@ body:has(#plan-dialog[open]),html:has(#plan-dialog[open]) { overflow:hidden; }
  #plan-dialog #plan-cards {margin:24px auto 0;max-width:510px;gap:20px}
  #plan-dialog .plan-card {display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:clamp(14px,4.5vw,22px)}
  #plan-dialog .plan-top {display:contents}
- #plan-dialog .plan-top h3 {grid-area:1/1;font-size:22px;align-items:flex-start;justify-content:center;gap:4px}
+ #plan-dialog .plan-top h3 {grid-area:1/1;font-size:22px;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px}
  #plan-dialog .plan-price {grid-area:1/2;font-size:30px;margin:0;justify-self:end}
- #plan-dialog .plan-price small {font-size:13px;margin-left:4px}
+ #plan-dialog .plan-top:has(.plan-periods) + .plan-price {display:none}
+ #plan-dialog .featured h3 small {margin:0;white-space:nowrap}
  #plan-dialog .plan-tagline {grid-area:2/1/3/-1;font-size:16px;margin:0}
  #plan-dialog .plan-card p {display:none}
  #plan-dialog .plan-periods {grid-area:3/1/4/-1;display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));background:none;box-shadow:none;border:none;border-radius:0;gap:6px;padding:0;margin:10px 0 0;height:auto;overflow:visible}
