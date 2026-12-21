@@ -29,6 +29,16 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
         ...realSupabase,
         supabaseRest: async (env, path, opts) => {
           calls.push({ path, body: opts?.body })
+          if (path === '/rest/v1/rpc/gpaway_admin_ai_summary') {
+            return {
+              ok: true,
+              json: async () => ([
+                { user_id: '00000000-0000-4000-8000-000000000001', email: 'free@example.com', subscription_tier: 'free', has_pro: false, unlimited: false, daily_limit: null, today_used: 4, today_pro_used: 1, today_pro_remaining: 2 },
+                { user_id: '00000000-0000-4000-8000-000000000002', email: 'plus@example.com', subscription_tier: 'plus', has_pro: true, unlimited: false, daily_limit: null, today_used: 10, today_pro_used: 3, today_pro_remaining: 12 },
+                { user_id: '00000000-0000-4000-8000-000000000003', email: 'pro@example.com', subscription_tier: 'pro', has_pro: true, unlimited: false, daily_limit: null, today_used: 20, today_pro_used: 5, today_pro_remaining: 45 }
+              ])
+            }
+          }
           return {
             ok: true,
             json: async () => ({
@@ -53,6 +63,22 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
     })
     const uid = '00000000-0000-4000-8000-000000000001'
     const session = { username: 'admin' }
+
+    // Verify tier defaults (30/3, 100/15, 300/50)
+    const overviewRes = makeRes()
+    await handleAdminAi({ method: 'GET', query: {} }, overviewRes, {}, session, 'ai-overview')
+    assert.equal(overviewRes.code, 200)
+    const byTier = Object.fromEntries(overviewRes.body.accounts.map(a => [a.subscriptionTier, a]))
+    assert.equal(byTier.free.tierDefaultLimit, 30)
+    assert.equal(byTier.free.tierProLimit, 3)
+    assert.equal(byTier.free.effectiveLimit, 30)
+    assert.equal(byTier.free.todayRemaining, 26)
+    assert.equal(byTier.free.todayProRemaining, 2)
+    assert.equal(byTier.plus.tierDefaultLimit, 100)
+    assert.equal(byTier.plus.tierProLimit, 15)
+    assert.equal(byTier.pro.tierDefaultLimit, 300)
+    assert.equal(byTier.pro.tierProLimit, 50)
+    calls.length = 0
 
     const badUserRes = makeRes()
     await handleAdminAi({ method: 'POST', body: { userId: 'bad', mode: 'default' } }, badUserRes, {}, session, 'ai-set-quota')
@@ -284,7 +310,7 @@ test('Admin members overview fallback, RPC, and plan update validation', async (
   }
 })
 
-test('Build outputs wire Admin AI panel, members center, UID format, and homepage hero fade-in', () => {
+test('Build outputs wire Admin AI panel, members center, aligned logs, dual quotas, and homepage hero fade-in', () => {
   const adminHtml = fs.readFileSync('admin.html', 'utf8')
   assert.match(adminHtml, /data-dash-tab="ai"/)
   assert.match(adminHtml, /id="panel-ai"/)
@@ -296,7 +322,7 @@ test('Build outputs wire Admin AI panel, members center, UID format, and homepag
   assert.match(adminHtml, /dialog\.ad-modal::backdrop[\s\S]{0,120}backdrop-filter:\s*none/)
   assert.ok(adminHtml.includes('syncAdminStylesheets'))
 
-  // Membership center, standardized UID, fast deferred inbox
+  // Membership center, standardized UID, restored logs/IP/device/browser/timestamps, aligned columns
   assert.match(adminHtml, /data-dash-tab="members"/)
   assert.match(adminHtml, /id="panel-members"/)
   assert.match(adminHtml, /id="member-plan-dialog"/)
@@ -305,18 +331,28 @@ test('Build outputs wire Admin AI panel, members center, UID format, and homepag
   assert.ok(adminHtml.includes('inbox-list'))
   assert.ok(adminHtml.includes('dashboard&page='))
   assert.ok(adminHtml.includes('paidMembersCount'))
+  assert.ok(adminHtml.includes('注册设备'))
+  assert.ok(adminHtml.includes('设备与浏览器'))
+  assert.ok(adminHtml.includes('IP 与城市'))
+  assert.ok(adminHtml.includes('注册 IP：'))
+  assert.ok(adminHtml.includes('ad-uid-inline'))
+  assert.ok(adminHtml.includes('ad-col-provider'))
+  assert.ok(!adminHtml.includes('hasLogMeta'))
+  assert.ok(!adminHtml.includes('shortTime'))
 
   const adminAiJs = fs.readFileSync('assets/admin-ai.js', 'utf8')
   assert.ok(!adminAiJs.includes('AI 质量周报与待评测池'))
   assert.ok(!adminAiJs.includes('ai-quality'))
-  assert.ok(!adminAiJs.includes('(UTC+8)'))
+  assert.ok(!adminAiJs.includes('shortTime'))
   assert.ok(adminAiJs.includes('ai-recent-logs'))
   assert.ok(adminAiJs.includes('GPAwayFormatUserId'))
   assert.ok(adminAiJs.includes('GPAwayAdminAiInvalidate'))
 
   const coreBundle = fs.readFileSync('assets/core-bundle.js', 'utf8')
   assert.ok(coreBundle.includes('isUnlimited'))
-  assert.ok(coreBundle.includes('dailyLimit'))
+  assert.ok(coreBundle.includes('dailyLimit=30'))
+  assert.ok(coreBundle.includes('proLimit'))
+  assert.ok(coreBundle.includes('proRemaining'))
   assert.ok(coreBundle.includes("'无限次'"))
 
   const welcomeHtml = fs.readFileSync('welcome.html', 'utf8')
