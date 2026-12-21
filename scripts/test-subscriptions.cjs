@@ -53,5 +53,7 @@ test('preview tiers distinguish retention, reminders and attachments',()=>{
   assert.ok(free.includes('dayHistory')&&!free.includes('alerts'))
   assert.ok(plus.includes('yearHistory')&&plus.includes('images')&&!plus.includes('files'))
   assert.ok(pro.includes('permanent')&&pro.includes('archive')&&pro.includes('files'))
-  for(const key of ['alerts','early','priority'])assert.ok(plus.includes(key)&&pro.includes(key))
+  assert.ok(plus.includes('gradeAlerts')&&!plus.includes('alerts'))
+  assert.ok(pro.includes('alerts')&&!free.includes('gradeAlerts'))
+  for(const key of ['early','priority'])assert.ok(plus.includes(key)&&pro.includes(key))
 })

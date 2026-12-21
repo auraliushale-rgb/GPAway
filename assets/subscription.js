@@ -27,6 +27,7 @@
     permanent:['AI 对话永久保存','AI 對話永久保留','Unlimited chat retention'],
     archive:['历史对话搜索、收藏与导出','歷史對話搜尋、收藏與匯出','Search, favorite and export past chats'],
     images:['附件仅支持图片','附件僅支援圖片','Image attachments only'],
+    gradeAlerts:['成绩公布智能提醒','成績公布智慧提醒','Smart reminders for grade releases'],
     alerts:['选课、退课与成绩公布智能提醒','選課、退課與成績公布智慧提醒','Smart reminders for registration, withdrawals and grade releases'],
     early:['新功能内测资格','新功能搶先測試資格','Beta access to new features'],
     plus:['包含 Plus 全部功能','包含 Plus 全部功能','Everything in Plus'],
@@ -110,7 +111,7 @@
   icons.dayHistory=icons.yearHistory=icons.permanent='M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2'
   icons.images=icons.files
   icons.archive=icons.search
-  icons.alerts='M5 11a7 7 0 0 1 14 0v3l2 3H3l2-3ZM10 20q2 3 4 0'
+  icons.gradeAlerts=icons.alerts='M5 11a7 7 0 0 1 14 0v3l2 3H3l2-3ZM10 20q2 3 4 0'
 
   function updatePrices(){
     $('plan-cards').querySelectorAll('.plan-card').forEach((el,j)=>{
