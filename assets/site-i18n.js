@@ -657,8 +657,8 @@
           if (t?.nodeType === 1 && (
             t === document.body ||
             t.id === 'auth-page' ||
-            t.matches?.('.auth-page, header.auth-topbar, header.terms-topbar, header.subpage-topbar') ||
-            (t.closest?.('.auth-page') === null && t.querySelector?.('header.auth-topbar, header.terms-topbar, header.subpage-topbar'))
+            t.id === 'app-shell' ||
+            t.matches?.('.auth-page, header.auth-topbar, header.terms-topbar, header.subpage-topbar')
           )) {
             needsSync = true;
           }

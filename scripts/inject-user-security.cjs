@@ -474,8 +474,9 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
 // 7. assets/site-i18n.js: drop expensive subtree querySelector on attribute mutations + translate Passkey label
 {
   let js = fs.readFileSync('assets/site-i18n.js', 'utf8').replace(/\r\n/g, '\n');
-  js = patchOnce(
-    js,
+  if (js.includes("t.querySelector?.('header.auth-topbar")) {
+    js = patchOnce(
+      js,
 `          if (t?.nodeType === 1 && (
             t === document.body ||
             t.id === 'auth-page' ||
@@ -488,8 +489,9 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
             t.id === 'app-shell' ||
             t.matches?.('.auth-page, header.auth-topbar, header.terms-topbar')
           )) {`,
-    'site-i18n.js layout observer perf'
-  );
+      'site-i18n.js layout observer perf'
+    );
+  }
   if (!js.includes('Continue with Passkey')) {
     js = patchOnce(
       js,
@@ -510,7 +512,7 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
         }`,
 `        } else if (/^使用\\s*Microsoft\\s*(?:继续|繼續|Continue|登录|登入)?$/i.test(text)) {
           el.textContent = '使用 Microsoft 繼續';
-        } else if (/^使用通行密[钥鑰](?:继续|繼續|登录|登入)$/i.test(text)) {
+        } else if (/^使用通行密[钥鑰](?:继续|繼續|Continue|登录|登入)$/i.test(text)) {
           el.textContent = '使用通行密鑰繼續';
         }`,
       'site-i18n.js passkey label zh-Hant'
