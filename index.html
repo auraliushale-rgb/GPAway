@@ -1162,14 +1162,13 @@ html body .tabbar>button[aria-current="page"]{
   </dialog>
 
   <dialog id="plan-dialog" aria-labelledby="plan-title" data-i18n-skip>
-    <header class="dialog-head"><h2 id="plan-title"></h2><button type="button" class="close" data-close>×</button></header>
+    <button type="button" class="close" data-close>×</button>
     <div class="dialog-body">
+      <h2 id="plan-title"></h2>
       <p id="plan-intro" class="muted"></p>
       <div id="plan-cards"></div>
       <div id="plan-feedback" role="status"></div>
-      <p id="plan-note" class="field-hint muted"></p>
     </div>
-    <footer class="dialog-actions"><button type="button" class="button primary" data-close id="plan-done"></button></footer>
   </dialog>
   <script defer src="./assets/subscription.js"></script>
   <dialog id="export-dialog" aria-labelledby="export-title">

@@ -4,7 +4,7 @@
   const words = {
     heading:['订阅','訂閱','Subscription'],
     title:['升级订阅','升級訂閱','Upgrade plan'],
-    intro:['订阅即将推出，加入后仅通过账号邮箱通知上线。','訂閱即將推出，加入後僅透過帳號信箱通知上線。','Join the waitlist to get a launch notice at your account email.'],
+    intro:['加入等待名单免费，订阅上线时会通过账号邮箱通知你，不会自动扣费。价格以上线时为准。','加入等候名單免費，訂閱上線時會透過帳號信箱通知你，不會自動扣款。價格以上線時為準。','Join for free. We’ll email you at launch. You won’t be charged automatically. Prices may change.'],
     monthly:['月付','月付','Monthly'], semester:['学期','學期','Semester'],annual:['年付','年付','Annual'],
     units:[['月','学期','年'],['月','學期','年'],['month','semester','year']],
     popular:['最受欢迎','最受歡迎','Most popular'],
@@ -38,8 +38,7 @@
     loading:['加载中…','載入中…','Loading…'],
     saving:['提交中…','提交中…','Saving…'],
     retry:['操作失败，请重试','操作失敗，請重試','Something went wrong. Retry'],
-    note:['价格以正式上线为准。加入等待名单免费，不会自动订阅。','價格以正式上線為準。加入等候名單免費，不會自動訂閱。','Preview prices may change. Joining is free and won’t start a subscription.'],
-    done:['知道了','知道了','Got it'],close:['关闭','關閉','Close']
+    close:['关闭','關閉','Close']
   }
   const language = () => document.documentElement.dataset.lang || 'zh'
   const index = () => Math.max(0,['zh','zh-Hant','en'].indexOf(language()))
@@ -106,15 +105,34 @@
     $('plan-cards').querySelectorAll('.plan-card').forEach((el,j)=>{
       const p=state.plans[j]
       el.querySelectorAll('.auth-tab').forEach((b,i)=>b.setAttribute('aria-pressed',i===period))
-      el.querySelector('.auth-tab-indicator').style.transform='translateX('+period*100+'%)'
-      const amount=p.prices[period], months=Object.values(state.periods)[period]
-      el.querySelector('.plan-price').replaceChildren(node('span','','¥'+amount),node('small','muted',amount?' / '+t('units')[period]:''))
-      const detail=el.querySelector('.plan-saving')
-      detail.textContent=''
-      if(amount&&period){
-        const avg=Math.round(amount/months*10)/10, saving=period===1?Math.round(1000*(1-amount/months/p.prices[0]))/10:Math.round(100*(1-amount/months/p.prices[0]))
-        detail.textContent=index()===2?months+' months · ≈ ¥'+avg+'/month · Save '+saving+'%':
-          months+(index()?' 個月 · 約 ':' 个月 · 约 ')+'¥'+avg+'/月 · '+(period===2?'年付':t('semester'))+'省 '+saving+'%'
+      const indicator=el.querySelector('.auth-tab-indicator')
+      if(indicator)indicator.style.transform='translateX('+period*100+'%)'
+      const price=el.querySelector('.plan-price')
+      const amount=p.prices[period]
+      const previous=Number(price.dataset.amount)
+      price.dataset.amount=amount
+      const value=node('span','plan-digits')
+      const unit=amount?' / '+t('units')[period]:''
+      price.setAttribute('aria-label','¥'+amount+unit)
+      price.replaceChildren(node('span','plan-currency','¥'),value,node('small','muted',unit))
+      const animate=Number.isFinite(previous)&&previous!==amount&&!matchMedia('(prefers-reduced-motion: reduce)').matches
+      const digits=String(amount)
+      for(const [i,char] of [...digits].entries()){
+        const digit=node('span','plan-digit',char)
+        value.append(digit)
+        if(!animate)continue
+        const old=String(previous).at(i-digits.length)||'0'
+        if(old===char)continue
+        const direction=amount>previous?1:-1
+        const strip=node('span','plan-strip')
+        const count=(direction*(Number(char)-Number(old))+10)%10
+        for(let n=0;n<=count;n++)strip.append(node('span','',String((Number(old)+n*direction+10)%10)))
+        digit.replaceChildren(strip)
+        strip.style.flexDirection=direction>0?'column':'column-reverse'
+        const end='translateY(-'+count+'em)'
+        const frames=[{transform:'translateY(0)'},{transform:end}]
+        const motion=strip.animate(direction>0?frames:frames.reverse(),{duration:360+45*i,easing:'cubic-bezier(.2,.65,.24,1)'})
+        motion.onfinish=()=>{digit.textContent=char}
       }
     })
   }
@@ -131,9 +149,9 @@
       tabs.append(button(t(key),()=>{period=i;updatePrices()},'auth-tab'))
     })
     const top=node('div','plan-top')
-    top.append(heading,tabs)
+    top.append(heading)
+    if(p.id!=='free')top.append(tabs)
     const price=node('strong','plan-price')
-    const detail=node('small','muted plan-saving')
     const list=node('ul','')
     for(const key of p.features){
       const item=node('li','')
@@ -152,7 +170,7 @@
     const controls=node('div','plan-controls')
     controls.append(action)
     if(error===p.id)controls.append(node('small','muted',t('retry')))
-    el.append(top,price,detail,node('strong','plan-tagline',t(p.id+'Title')),node('p','muted',t(p.id+'Intro')),list,controls)
+    el.append(top,price,node('strong','plan-tagline',t(p.id+'Title')),node('p','muted',t(p.id+'Intro')),list,controls)
     return el
   }
   function render(){
@@ -163,7 +181,7 @@
     $('plan-status').textContent=selected?t('summary',selected.name[index()]):''
     $('plan-status').hidden=!selected
     modal.querySelector('.close').ariaLabel=t('close')
-    for(const id of ['intro','note','done'])$('plan-'+id).textContent=t(id)
+    $('plan-intro').textContent=t('intro')
     $('plan-cards').replaceChildren(...(state?.plans||[]).map(card))
     updatePrices()
     const feedback=$('plan-feedback')
