@@ -34,6 +34,12 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const INBOX_MAILBOXES = ['support@gpaway.cn', 'privacy@gpaway.cn'];
 const SERIF_FONT = "'Tinos', 'Noto Serif SC', serif";
 const ipGeoCache = new Map();
+const INBOX_CACHE_TTL_MS = 30_000;
+let resendInboxCache = { at: 0, items: null };
+
+function invalidateResendInboxCache() {
+  resendInboxCache = { at: 0, items: null };
+}
 
 /** 统一读取新旧格式的管理员动态验证器配置。 */
 function getAdminTotpEntries(admin) {
@@ -201,18 +207,21 @@ function renderInboxReplyHtml(title, replyText, mailbox) {
   );
 }
 
-/** 从 Resend 分页读取收到的邮件。 */
-async function fetchResendReceivedList() {
+/** 从 Resend 分页读取收到的邮件（含 30 秒内存缓存加速后台打开）。 */
+async function fetchResendReceivedList(force = false) {
+  if (!force && resendInboxCache.items && Date.now() - resendInboxCache.at < INBOX_CACHE_TTL_MS) {
+    return resendInboxCache.items;
+  }
   const mailKey = getResendInboxKey();
   if (!mailKey) return [];
   const res = await fetch('https://api.resend.com/emails/receiving?limit=100', {
     headers: { Authorization: 'Bearer ' + mailKey },
     signal: AbortSignal.timeout(10000)
   });
-  if (!res.ok) return [];
+  if (!res.ok) return resendInboxCache.items || [];
   const payload = await res.json().catch(() => ({}));
   const list = Array.isArray(payload?.data) ? payload.data : [];
-  return list
+  const parsed = list
     .map(item => {
       const mailbox = detectTargetMailbox(item);
       if (!mailbox) return null;
@@ -229,6 +238,37 @@ async function fetchResendReceivedList() {
       };
     })
     .filter(Boolean);
+  resendInboxCache = { at: Date.now(), items: parsed };
+  return parsed;
+}
+
+/** 读取过滤后的收件箱列表与回复计数。 */
+async function loadDecoratedInbox(env, page, force = false) {
+  const [inboxList, repliesRes, hiddenInboxRes] = await Promise.all([
+    fetchResendReceivedList(force).catch(() => []),
+    supabaseRest(env, '/rest/v1/gpaway_inbox_replies?select=received_email_id,created_at&order=created_at.desc&limit=500'),
+    supabaseRest(env, '/rest/v1/gpaway_hidden_inbox_emails?select=received_email_id&limit=1000')
+  ]);
+  const allReplies = repliesRes.ok ? await repliesRes.json() : [];
+  const hiddenRows = hiddenInboxRes.ok ? await hiddenInboxRes.json() : [];
+  const hiddenIds = new Set(hiddenRows.map(r => r.received_email_id));
+  const replyCountByEmail = new Map();
+  for (const r of allReplies) {
+    replyCountByEmail.set(r.received_email_id, (replyCountByEmail.get(r.received_email_id) || 0) + 1);
+  }
+  const all = inboxList
+    .filter(m => !hiddenIds.has(m.id))
+    .map(m => ({
+      ...m,
+      replyCount: replyCountByEmail.get(m.id) || 0,
+      replied: (replyCountByEmail.get(m.id) || 0) > 0
+    }));
+  return {
+    items: all.slice(page * 25, page * 25 + 25),
+    total: all.length,
+    unrepliedCount: all.filter(m => !m.replied).length,
+    hasMore: all.length > (page + 1) * 25
+  };
 }
 
 /** 将身份提供方转换成后台显示名称。 */
@@ -318,7 +358,7 @@ async function getPrimaryAdmin(env) {
   return rows[0] || null
 }
 
-/** 处理管理员登录和鉴权后的账号、申诉、邮件与导出操作。 */
+/** 处理管理员登录和鉴权后的账号、申诉、邮件、导出、会员与 AI 操作。 */
 module.exports = async function adminHandler(request, response) {
   if (request.headers.host !== 'admin.gpaway.cn' ||
       ((request.method !== 'GET' || request.headers.origin) && request.headers.origin !== 'https://admin.gpaway.cn')) {
@@ -569,8 +609,19 @@ module.exports = async function adminHandler(request, response) {
 
     if (action === 'ai-quality') return require('./_lib/ai-quality').admin(request,response,env);
 
-    if (['ai-overview', 'ai-user-detail', 'ai-set-quota'].includes(action)) {
+    if (['ai-overview', 'ai-recent-logs', 'ai-user-detail', 'ai-set-quota'].includes(action)) {
       return require('./_lib/admin-ai').handleAdminAi(request, response, env, session, action);
+    }
+
+    if (['members-overview', 'members-set-plan'].includes(action)) {
+      return require('./_lib/admin-members').handleAdminMembers(request, response, env, session, action);
+    }
+
+    if (request.method === 'GET' && action === 'inbox-list') {
+      const page = Math.max(0, parseInt(request.query.page, 10) || 0);
+      const force = request.query.refresh === '1';
+      const data = await loadDecoratedInbox(env, page, force);
+      return response.json({ ok: true, page, inbox: data.items, total: data.total, unrepliedCount: data.unrepliedCount, hasMore: data.hasMore });
     }
 
     if (request.method === 'GET' && action === 'inbox-detail') {
@@ -635,6 +686,7 @@ module.exports = async function adminHandler(request, response) {
         method: 'DELETE'
       });
       if (!delRes.ok) throw new Error('Delete inbox reply failed');
+      invalidateResendInboxCache();
       return response.json({ ok: true });
     }
 
@@ -657,6 +709,7 @@ module.exports = async function adminHandler(request, response) {
         }
       });
       if (!hideRes.ok) throw new Error('Hide inbox email failed');
+      invalidateResendInboxCache();
       return response.json({ ok: true });
     }
 
@@ -735,6 +788,7 @@ module.exports = async function adminHandler(request, response) {
         }
       }).catch(() => {});
 
+      invalidateResendInboxCache();
       return response.json({ ok: true, id: sentData?.id || null });
     }
 
@@ -743,7 +797,8 @@ module.exports = async function adminHandler(request, response) {
       if (typeof userId !== 'string' || !UUID_RE.test(userId)) {
         return response.status(400).json({ error: '无效的用户 ID。' });
       }
-      const [userRes, suspRes, logsRes] = await Promise.all([
+      const nowIso = encodeURIComponent(new Date().toISOString());
+      const [userRes, suspRes, logsRes, subRes] = await Promise.all([
         fetch(new URL(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, env.url), {
           headers: { apikey: env.serviceKey, Authorization: 'Bearer ' + env.serviceKey },
           signal: AbortSignal.timeout(8000)
@@ -755,12 +810,18 @@ module.exports = async function adminHandler(request, response) {
         supabaseRest(
           env,
           `/rest/v1/gpaway_login_logs?select=id,event_type,provider,created_at&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=15`
+        ),
+        supabaseRest(
+          env,
+          `/rest/v1/gpaway_subscriptions?select=tier,expires_at&user_id=eq.${encodeURIComponent(userId)}&expires_at=gt.${nowIso}&limit=1`
         )
       ]);
       if (!userRes.ok) return response.status(404).json({ error: '未找到该用户账号。' });
       const u = await userRes.json();
       const susp = suspRes.ok ? (await suspRes.json())?.[0] || null : null;
       const logs = logsRes.ok ? await logsRes.json() : [];
+      const subRow = subRes.ok ? (await subRes.json())?.[0] || null : null;
+      const tier = subRow && ['plus', 'pro'].includes(subRow.tier) ? subRow.tier : 'free';
 
       const resolvedMap = new Map();
       const enrichedLogs = logs.map(l => {
@@ -787,6 +848,10 @@ module.exports = async function adminHandler(request, response) {
         user: {
           id: u.id,
           email: u.email || '（无邮箱）',
+          tier,
+          tierExpiresAtFormatted: subRow?.expires_at
+            ? (Date.parse(subRow.expires_at) >= Date.parse('2090-01-01T00:00:00Z') ? '永久有效' : formatBeijingTime(subRow.expires_at))
+            : null,
           provider: formatProviderLabel(u),
           createdAtFormatted: u.created_at ? formatBeijingTime(u.created_at) : '—',
           lastSignInFormatted: u.last_sign_in_at ? formatBeijingTime(u.last_sign_in_at) : '尚未登录',
@@ -805,34 +870,35 @@ module.exports = async function adminHandler(request, response) {
 
     if (request.method === 'GET' && action === 'dashboard') {
       const page=Math.max(0,parseInt(request.query.page,10)||0);
+      const fast=request.query.fast==='1';
       const range='order=created_at.desc,id.desc&limit=26&offset='+page*25;
-      const [appealsRes, exportsRes, activityRes, activeSuspRes, authPage, inboxList, repliesRes, hiddenInboxRes] = await Promise.all([
+      const nowIso = encodeURIComponent(new Date().toISOString());
+      const [appealsRes, exportsRes, activityRes, activeSuspRes, authPage, subsRes, inboxData] = await Promise.all([
         supabaseRest(env, '/rest/v1/gpaway_appeals?'+range),
         supabaseRest(env, '/rest/v1/gpaway_export_requests?select=id,user_id,email,status,error_message,handled_status,handled_by,handled_at,handled_note,created_at,completed_at,expires_at&'+range),
         supabaseRest(env, '/rest/v1/gpaway_major_change_activity?limit=200'),
         supabaseRest(env, '/rest/v1/gpaway_account_suspensions?released_at=is.null&order=suspended_at.desc&limit=500'),
         listAuthPage(env,page),
-        fetchResendReceivedList().catch(() => []),
-        supabaseRest(env, '/rest/v1/gpaway_inbox_replies?select=received_email_id,created_at&order=created_at.desc&limit=500'),
-        supabaseRest(env, '/rest/v1/gpaway_hidden_inbox_emails?select=received_email_id&limit=1000')
+        supabaseRest(env, `/rest/v1/gpaway_subscriptions?select=user_id,tier,expires_at&expires_at=gt.${nowIso}&limit=500`),
+        fast ? Promise.resolve(null) : loadDecoratedInbox(env, page, false)
       ]);
 
       const appeals = appealsRes.ok ? await appealsRes.json() : [];
       const exportsList = exportsRes.ok ? await exportsRes.json() : [];
       const activities = activityRes.ok ? await activityRes.json() : [];
       const activeSuspensions = activeSuspRes.ok ? await activeSuspRes.json() : [];
-      const allReplies = repliesRes.ok ? await repliesRes.json() : [];
-      const hiddenRows = hiddenInboxRes.ok ? await hiddenInboxRes.json() : [];
-      const hiddenIds = new Set(hiddenRows.map(r => r.received_email_id));
-      const replyCountByEmail = new Map();
-      for (const r of allReplies) {
-        replyCountByEmail.set(r.received_email_id, (replyCountByEmail.get(r.received_email_id) || 0) + 1);
-      }
+      const activeSubs = subsRes.ok ? await subsRes.json() : [];
 
       const activityByUser = new Map(activities.map(a => [a.user_id, a]));
       const suspByUser = new Map();
       for (const s of activeSuspensions) {
         if (!suspByUser.has(s.user_id)) suspByUser.set(s.user_id, s);
+      }
+      const subByUser = new Map();
+      if (Array.isArray(activeSubs)) {
+        for (const s of activeSubs) {
+          if (['plus', 'pro'].includes(s.tier)) subByUser.set(s.user_id, s.tier);
+        }
       }
 
       const users = authPage.users
@@ -842,6 +908,7 @@ module.exports = async function adminHandler(request, response) {
           return {
             id: u.id,
             email: u.email || '（无邮箱）',
+            tier: subByUser.get(u.id) || 'free',
             provider: formatProviderLabel(u),
             lastSignInFormatted: u.last_sign_in_at ? formatBeijingTime(u.last_sign_in_at) : '尚未登录',
             suspended: Boolean(susp),
@@ -849,19 +916,17 @@ module.exports = async function adminHandler(request, response) {
           };
         });
 
-      const inbox = inboxList
-        .filter(m => !hiddenIds.has(m.id))
-        .map(m => ({
-          ...m,
-          replyCount: replyCountByEmail.get(m.id) || 0,
-          replied: (replyCountByEmail.get(m.id) || 0) > 0
-        }));
+      const inbox = inboxData ? inboxData.items : [];
+      const hasMoreInbox = inboxData ? inboxData.hasMore : false;
 
       return response.json({
         ok: true,
         admin: { username: session.username },
-        page, hasMore:authPage.more || inbox.length>(page+1)*25 || appeals.length>25 || exportsList.length>25,
-        users, inbox:inbox.slice(page*25,page*25+25),
+        page,
+        inboxDeferred: fast,
+        paidMembersCount: subByUser.size,
+        hasMore:authPage.more || hasMoreInbox || appeals.length>25 || exportsList.length>25,
+        users, inbox,
         appeals: appeals.slice(0,25).map(a => {
           const act = activityByUser.get(a.user_id);
           return {
