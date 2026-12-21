@@ -175,7 +175,8 @@ module.exports = async function deleteAccountHandler(request, response) {
       await sendRawTransactionalEmail({
         to: user.email,
         subject: '确认删除账号',
-        html: renderDeleteAccountCodeEmail(user.email, token)
+        html: renderDeleteAccountCodeEmail(user.email, token),
+        ...require('./_lib/mail-copy').localized('DeleteAccountCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
       });
 
       return response.json({ ok: true });
@@ -258,6 +259,7 @@ module.exports = async function deleteAccountHandler(request, response) {
     }
 
     await sendAutomatedEmail(env, {
+        lang: require('./_lib/mail-locale').requestLang(request),
       eventKey: `account_deleted:${user.id}`,
       eventType: 'account_deleted',
       to: user.email,

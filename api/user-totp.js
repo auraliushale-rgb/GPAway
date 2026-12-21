@@ -287,19 +287,22 @@ module.exports = async function userTotpHandler(request, response) {
         await sendUserTotpEmail({
           to: user.email,
           subject: '确认添加动态验证器',
-          html: renderUserTotpBindCodeEmail(user.email, token)
+          html: renderUserTotpBindCodeEmail(user.email, token),
+          ...require('./_lib/mail-copy').localized('UserTotpBindCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
         });
       } else if (purpose === 'disable') {
         await sendUserTotpEmail({
           to: user.email,
           subject: '确认关闭登录动态验证',
-          html: renderUserTotpDisableCodeEmail(user.email, token)
+          html: renderUserTotpDisableCodeEmail(user.email, token),
+          ...require('./_lib/mail-copy').localized('UserTotpDisableCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
         });
       } else {
         await sendUserTotpEmail({
           to: user.email,
           subject: '登录安全验证码',
-          html: renderUserTotpLoginFallbackCodeEmail(user.email, token)
+          html: renderUserTotpLoginFallbackCodeEmail(user.email, token),
+          ...require('./_lib/mail-copy').localized('UserTotpLoginFallbackCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
         });
       }
 
@@ -394,7 +397,8 @@ module.exports = async function userTotpHandler(request, response) {
       await sendUserTotpEmail({
         to: user.email,
         subject: '已绑定新的动态验证器',
-        html: renderUserTotpBoundNoticeEmail(user.email, finalLabel, formatBeijingTime(nowIso))
+        html: renderUserTotpBoundNoticeEmail(user.email, finalLabel, formatBeijingTime(nowIso)),
+        ...require('./_lib/mail-copy').localized('UserTotpBoundNotice', require('./_lib/mail-locale').requestLang(request), {email:user.email, time:formatBeijingTime(nowIso), label:finalLabel})
       }).catch(() => {});
 
       return response.json({
@@ -444,7 +448,8 @@ module.exports = async function userTotpHandler(request, response) {
       await sendUserTotpEmail({
         to: user.email,
         subject: '登录动态验证已关闭',
-        html: renderUserTotpDisabledNoticeEmail(user.email, formatBeijingTime(nowIso))
+        html: renderUserTotpDisabledNoticeEmail(user.email, formatBeijingTime(nowIso)),
+        ...require('./_lib/mail-copy').localized('UserTotpDisabledNotice', require('./_lib/mail-locale').requestLang(request), {email:user.email, time:formatBeijingTime(nowIso)})
       }).catch(() => {});
       return response.json({ ok: true, enabled: false, count: entries.length, authenticators: toPublicAuthenticators(entries) });
     }
@@ -596,7 +601,8 @@ module.exports = async function userTotpHandler(request, response) {
       await sendUserTotpEmail({
         to: user.email,
         subject: '已绑定新的动态验证器',
-        html: renderUserTotpBoundNoticeEmail(user.email, deviceLabel, formatBeijingTime(nowIso))
+        html: renderUserTotpBoundNoticeEmail(user.email, deviceLabel, formatBeijingTime(nowIso)),
+        ...require('./_lib/mail-copy').localized('UserTotpBoundNotice', require('./_lib/mail-locale').requestLang(request), {email:user.email, time:formatBeijingTime(nowIso), label:deviceLabel})
       }).catch(() => {});
 
       await proveSession(authResult)

@@ -84,7 +84,7 @@ async function resolveCityLocation(ip,request) {
  * @param {object} request HTTP 请求对象
  * @param {object} response HTTP 响应对象
  */
-async function notifyTerms(env, user) {
+async function notifyTerms(env, user, lang) {
   if (!user.email_confirmed_at || !user.email) return;
   const res = await supabaseRest(env, '/rest/v1/gpaway_legal_documents?doc_key=eq.terms&email_notice=not.is.null&select=revision,updated_at,email_notice');
   if (!res.ok) throw new Error('Notice unavailable');
@@ -93,7 +93,7 @@ async function notifyTerms(env, user) {
       !(Date.now() < Date.parse(doc.email_notice.effective_date + 'T00:00:00+08:00'))) return;
   await require('./_lib/email').sendAutomatedEmail(env, {
     eventKey: 'terms_updated:' + doc.revision + ':' + user.id,
-    eventType: 'terms_updated', to: user.email, variables: doc.email_notice
+    lang, eventType: 'terms_updated', to: user.email, variables: doc.email_notice
   });
 }
 
@@ -117,13 +117,22 @@ module.exports = async function accountStatus(request, response) {
   const authResult = await getAuthenticatedUser(request,{allowSuspended:!ticket || ticket === 'issue',challenge:ticket === 'issue'});
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   const { user, env } = authResult;
+  const {requestLang,remember} = require('./_lib/mail-locale');
+  const lang = requestLang(request);
+  if (ticket === 'mail-locale') {
+    if (!request.headers.authorization || request.headers.origin !== 'https://' + request.headers.host)
+      return response.status(403).json({ok:false});
+    const selected = request.body.language;
+    const ok = await remember(env,user,['zh','zh-Hant','en'].includes(selected)?selected:lang);
+    return response.status(ok?200:503).json({ok});
+  }
   if (ticket==='password-changed') {
     const changed=Date.parse(user.updated_at)
     if (!(changed>Date.now()-120000) || !request.headers.authorization) return response.status(403).json({ok:false})
     const limit=await require('./_lib/admin-auth').checkBruteForce(env,'password-notice:'+user.id)
     if (limit.blocked) return response.status(429).json({ok:false})
     const result=await require('./_lib/email').sendAutomatedEmail(env,{
-      eventType:'password_changed',eventKey:'password_changed:'+user.id+':'+changed,to:user.email
+      lang, eventType:'password_changed',eventKey:'password_changed:'+user.id+':'+changed,to:user.email
     })
     return response.status(result.sent || result.skipped?200:503).json({ok:result.sent || result.skipped})
   }
@@ -156,7 +165,7 @@ module.exports = async function accountStatus(request, response) {
       if (!rpcRes.ok) throw new Error('Login log unavailable');
       const inserted = await rpcRes.json();
       if (typeof inserted !== 'boolean') throw new Error('Invalid login log response');
-      if (inserted) await notifyTerms(env, user).catch(() => console.warn('terms notice unavailable'));
+      if (inserted) await notifyTerms(env, user, lang).catch(() => console.warn('terms notice unavailable'));
       return response.json({ ok: true, deduped: !inserted });
     } catch {
       console.warn('login log unavailable');

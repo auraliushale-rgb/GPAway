@@ -66,6 +66,7 @@ module.exports = async function majorChange(request, response) {
           ? `https://gpaway.cn/account/appeal#token=${encodeURIComponent(appealToken)}`
           : 'https://gpaway.cn/account/appeal';
         await sendAutomatedEmail(env, {
+        lang: require('./_lib/mail-locale').requestLang(request),
           eventKey: `account_suspended:${suspensionId}`,
           eventType: 'account_suspended',
           to: user.email,
@@ -96,7 +97,8 @@ module.exports = async function majorChange(request, response) {
     await sendRawTransactionalEmail({
       to: user.email,
       subject: '确认更换专业',
-      html: renderMajorChangeCodeEmail(user.email, token)
+      html: renderMajorChangeCodeEmail(user.email, token),
+      ...require('./_lib/mail-copy').localized('MajorChangeCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
     });
     return response.json({ ok: true });
   } catch {

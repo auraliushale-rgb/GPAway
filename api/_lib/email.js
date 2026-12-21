@@ -163,6 +163,7 @@ async function submitMail({ to, from = FROM_NO_REPLY, replyTo, subject, html, te
 
 /** 为事务通知包裹统一的品牌样式和页脚。 */
 function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
+  const en = options.lang === 'en', tc = options.lang === 'zh-Hant';
   const preheader = options.preheader || title;
   const greeting = options.greeting || '尊敬的用户：';
   const securityNote = options.securityNote || DEFAULT_SECURITY_NOTE;
@@ -172,7 +173,7 @@ function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
     : bodyRowsHtml;
 
   return `<!DOCTYPE html>
-<html lang="zh-CN" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<html lang="${en ? 'en' : tc ? 'zh-Hant' : 'zh-CN'}" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -222,7 +223,7 @@ function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
         </tr>
         <tr>
           <td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:#4a3f32; letter-spacing:1px;">
-            GPAway 团队
+            ${en ? "The GPAway team" : tc ? "GPAway 團隊" : "GPAway 团队"}
           </td>
         </tr>
       </table>
@@ -242,12 +243,12 @@ function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
       <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="width:100%; max-width:500px;">
         <tr>
           <td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#6f634b;">
-            GPAway 是由温州肯恩大学学生构建、面向本校学生的独立学业管理工具，与温州肯恩大学及美国肯恩大学无隶属关系，未获校方授权或背书。
+            ${en ? "GPAway is an independent academic planning tool built by Wenzhou-Kean University students. It is not affiliated with or endorsed by Wenzhou-Kean University or Kean University." : tc ? "GPAway 是由溫州肯恩大學學生開發的獨立學業管理工具，與溫州肯恩大學及美國肯恩大學無隸屬關係，未獲校方授權或背書。" : "GPAway 是由温州肯恩大学学生构建、面向本校学生的独立学业管理工具，与温州肯恩大学及美国肯恩大学无隶属关系，未获校方授权或背书。"}
           </td>
         </tr>
         <tr>
           <td align="left" style="padding:8px 0 0 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#6f634b;">
-            此邮件由系统自动发送（no-reply@gpaway.cn），请勿直接回复。
+            ${en ? "This automated email was sent by no-reply@gpaway.cn. Please do not reply." : tc ? "此郵件由系統自動傳送（no-reply@gpaway.cn），請勿直接回覆。" : "此邮件由系统自动发送（no-reply@gpaway.cn），请勿直接回复。"}
           </td>
         </tr>
       </table>
@@ -521,7 +522,7 @@ async function sendViaAliyunDirectMail(message) {
 }
 
 /** 发送事务邮件并记录事件，供重复发送检查。 */
-async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}, replyTo }) {
+async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}, replyTo, lang }) {
   if (!mailConfigured() || !to) {
     console.error('aliyun-dm configuration missing', eventType);
     return { sent: false, skipped: false, error: 'Missing Aliyun DirectMail configuration' };
@@ -571,7 +572,8 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
     const vars = { appeal_url: 'https://gpaway.cn/account/appeal',
       download_url: 'https://privacy.gpaway.cn/portal/history', ...variables };
     const message = { to, from: tpl.from_address || FROM_NO_REPLY, replyTo,
-      subject: renderTemplateString(tpl.subject, vars), html: renderTemplateString(tpl.html_body, vars) };
+      subject: renderTemplateString(tpl.subject, vars), html: renderTemplateString(tpl.html_body, vars),
+      ...require('./mail-copy').localized(eventType,lang || await require('./mail-locale').recipientLang(env,to),vars) };
     submitted = true;
     const data = await sendViaAliyunDirectMail(message);
     await finish({ status: 'sent', resend_id: data.id });
