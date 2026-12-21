@@ -31,9 +31,8 @@
     join:['加入等待名单','加入等候名單','Join waitlist'],
     joined:['已加入等待名单','已加入等候名單','On waitlist'],
     summary:['已加入 # 等待名单','已加入 # 等候名單','On the # waitlist'],
-    email:['订阅上线时将邮件通知 #','訂閱上線時將寄信通知 #','We’ll email # at launch.'],
-    cancel:['取消等待','取消等候','Leave waitlist'],
-    confirm:['确认取消等待？','確定取消等候？','Leave the waitlist?'],
+    cancel:['退出名单','退出名單','Leave waitlist'],
+    confirm:['确认退出名单？','確定退出名單？','Leave the waitlist?'],
     keep:['保留','保留','Stay'],
     yes:['确认取消','確認取消','Confirm'],
     loading:['加载中…','載入中…','Loading…'],
@@ -57,7 +56,7 @@
     el.onclick=action
     return el
   }
-  let state, busy='', error=false, confirming=false, period=1, generation=0
+  let state, busy='', error=false, confirming=false, period=2, generation=0
   const waiting = () => state?.waitlist?.status==='waiting' ? state.waitlist.tier : null
   async function request(operation='status',tier){
     if(busy)return
@@ -103,19 +102,38 @@
     early:'m4 18 14-14m-11 0h11v11'
   }
   icons.autoPro=icons.pro
+  function updatePrices(){
+    $('plan-cards').querySelectorAll('.plan-card').forEach((el,j)=>{
+      const p=state.plans[j]
+      el.querySelectorAll('.auth-tab').forEach((b,i)=>b.setAttribute('aria-pressed',i===period))
+      el.querySelector('.auth-tab-indicator').style.transform='translateX('+period*100+'%)'
+      const amount=p.prices[period], months=Object.values(state.periods)[period]
+      el.querySelector('.plan-price').replaceChildren(node('span','','¥'+amount),node('small','muted',amount?' / '+t('units')[period]:''))
+      const detail=el.querySelector('.plan-saving')
+      detail.textContent=''
+      if(amount&&period){
+        const avg=Math.round(amount/months*10)/10, saving=period===1?Math.round(1000*(1-amount/months/p.prices[0]))/10:Math.round(100*(1-amount/months/p.prices[0]))
+        detail.textContent=index()===2?months+' months · ≈ ¥'+avg+'/month · Save '+saving+'%':
+          months+(index()?' 個月 · 約 ':' 个月 · 约 ')+'¥'+avg+'/月 · '+(period===2?'年付':t('semester'))+'省 '+saving+'%'
+      }
+    })
+  }
   function card(p){
     const current=p.id===state.current, joined=p.id===waiting()
     const el=node('section','card plan-card'+(p.featured?' featured':'')+(joined?' joined':''))
     const heading=node('h3','',p.name[index()])
     if(p.featured)heading.append(node('small','settings-row-sub',t('popular')))
-    const amount=p.prices[period], months=Object.values(state.periods)[period]
-    const price=node('strong','plan-price','¥'+amount+(amount?' / '+t('units')[period]:''))
+    const tabs=node('div','auth-tabs plan-periods')
+    tabs.setAttribute('role','group')
+    tabs.ariaLabel=p.name[index()]
+    tabs.append(node('span','auth-tab-indicator'))
+    Object.keys(state.periods).forEach((key,i)=>{
+      tabs.append(button(t(key),()=>{period=i;updatePrices()},'auth-tab'))
+    })
+    const top=node('div','plan-top')
+    top.append(heading,tabs)
+    const price=node('strong','plan-price')
     const detail=node('small','muted plan-saving')
-    if(amount&&period){
-      const avg=Math.round(amount/months*10)/10, saving=period===1?Math.round(1000*(1-amount/months/p.prices[0]))/10:Math.round(100*(1-amount/months/p.prices[0]))
-      detail.textContent=index()===2?months+' months · ≈ ¥'+avg+'/month · Save '+saving+'%':
-        months+(index()?' 個月 · 約 ':' 个月 · 约 ')+'¥'+avg+'/月 · '+(period===2?'年付':t('semester'))+'省 '+saving+'%'
-    }
     const list=node('ul','')
     for(const key of p.features){
       const item=node('li','')
@@ -133,9 +151,8 @@
     action.disabled=current||joined||!!busy
     const controls=node('div','plan-controls')
     controls.append(action)
-    if(joined)controls.append(node('small','muted',t('email',state.email)))
     if(error===p.id)controls.append(node('small','muted',t('retry')))
-    el.append(heading,node('strong','plan-tagline',t(p.id+'Title')),node('p','muted',t(p.id+'Intro')),controls,price,detail,list)
+    el.append(top,price,detail,node('strong','plan-tagline',t(p.id+'Title')),node('p','muted',t(p.id+'Intro')),list,controls)
     return el
   }
   function render(){
@@ -147,27 +164,15 @@
     $('plan-status').hidden=!selected
     modal.querySelector('.close').ariaLabel=t('close')
     for(const id of ['intro','note','done'])$('plan-'+id).textContent=t(id)
-    const tabs=$('plan-periods')
-    tabs.hidden=!state
-    if(state){
-      Object.keys(state.periods).forEach((key,i)=>{
-        let b=tabs.children[i+1]
-        if(!b){
-          b=button('',()=>{period=i;render()},'auth-tab')
-          tabs.append(b)
-        }
-        b.textContent=t(key)
-        b.setAttribute('aria-pressed',i===period)
-      })
-      tabs.firstElementChild.style.transform='translateX('+period*100+'%)'
-    }
     $('plan-cards').replaceChildren(...(state?.plans||[]).map(card))
+    updatePrices()
     const feedback=$('plan-feedback')
     feedback.replaceChildren()
     if(error===true)feedback.append(button(t('retry'),()=>request(),'button secondary'))
     if(!state&&!error)feedback.textContent=t('loading')
+    const target=$('plan-manage')
+    target.replaceChildren()
     if(selected){
-      const target=$('plan-cards').querySelector('.joined .plan-controls')
       if(confirming){
         target.append(node('small','',t('confirm')),button(t('keep'),()=>{confirming=false;render()},'plan-link'),
           button(t('yes'),()=>request('cancel'),'plan-link'))
@@ -179,7 +184,7 @@
     }
   }
   $('plan-open').onclick=()=>{
-    period=1
+    period=2
     confirming=false
     render()
     window.__gpawayOpenDialog(modal)
@@ -211,7 +216,7 @@
       if(shell.hidden||!window.__gpawayActiveAccount||!window.__gpawayOpenDialog)return
       observer.disconnect()
       document.querySelector('nav [data-page="settings"]')?.click()
-      $('plan-open').click()
+      $('subscription-row').scrollIntoView({block:'center'})
       history.replaceState(history.state,'',location.pathname+location.search)
     }
     const observer=new MutationObserver(openFromNotice)
