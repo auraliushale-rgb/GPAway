@@ -39,6 +39,14 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
               ])
             }
           }
+          if (path.startsWith('/rest/v1/gpaway_analysis_logs?')) {
+            return {
+              ok: true,
+              json: async () => ([
+                { user_id: '00000000-0000-4000-8000-000000000001', cost_nano_cny: 12_340_000 }
+              ])
+            }
+          }
           return {
             ok: true,
             json: async () => ({
@@ -64,7 +72,7 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
     const uid = '00000000-0000-4000-8000-000000000001'
     const session = { username: 'admin' }
 
-    // Verify tier defaults (30/3, 100/15, 300/50)
+    // Verify tier defaults (30/3, 100/15, 300/50) and cost mapping
     const overviewRes = makeRes()
     await handleAdminAi({ method: 'GET', query: {} }, overviewRes, {}, session, 'ai-overview')
     assert.equal(overviewRes.code, 200)
@@ -78,6 +86,7 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
     assert.equal(byTier.plus.tierProLimit, 15)
     assert.equal(byTier.pro.tierDefaultLimit, 300)
     assert.equal(byTier.pro.tierProLimit, 50)
+    assert.ok(Math.abs(Number(byTier.free.costCny) - 0.01234) < 1e-6)
     calls.length = 0
 
     const badUserRes = makeRes()
@@ -310,7 +319,7 @@ test('Admin members overview fallback, RPC, and plan update validation', async (
   }
 })
 
-test('Build outputs wire Admin AI panel, members center, aligned logs, dual quotas, and homepage hero fade-in', () => {
+test('Build outputs wire Admin AI panel, members center, cost dashboard, passkeys, aligned logs, dual quotas, and homepage hero fade-in', () => {
   const adminHtml = fs.readFileSync('admin.html', 'utf8')
   assert.match(adminHtml, /data-dash-tab="ai"/)
   assert.match(adminHtml, /id="panel-ai"/)
@@ -322,7 +331,7 @@ test('Build outputs wire Admin AI panel, members center, aligned logs, dual quot
   assert.match(adminHtml, /dialog\.ad-modal::backdrop[\s\S]{0,120}backdrop-filter:\s*none/)
   assert.ok(adminHtml.includes('syncAdminStylesheets'))
 
-  // Membership center, standardized UID, restored logs/IP/device/browser/timestamps, aligned columns
+  // Membership center, cost dashboard, passkeys, standardized UID, restored logs/IP/device/browser/timestamps
   assert.match(adminHtml, /data-dash-tab="members"/)
   assert.match(adminHtml, /id="panel-members"/)
   assert.match(adminHtml, /id="member-plan-dialog"/)
@@ -336,6 +345,21 @@ test('Build outputs wire Admin AI panel, members center, aligned logs, dual quot
   assert.ok(adminHtml.includes('IP 与城市'))
   assert.ok(adminHtml.includes('注册 IP：'))
   assert.ok(adminHtml.includes('ad-uid-inline'))
+  assert.ok(adminHtml.includes('id="cost-dashboard-body"'))
+  assert.match(adminHtml, /data-dash-tab="passkeys"/)
+  assert.match(adminHtml, /id="panel-passkeys"/)
+  assert.match(adminHtml, /id="member-detail-dialog"/)
+  assert.match(adminHtml, /id="passkey-detail-dialog"/)
+  assert.match(adminHtml, /\/assets\/admin-dashboard\.js\?v=[0-9a-f]{12}/)
+  assert.match(adminHtml, /\/assets\/admin-passkeys\.js\?v=[0-9a-f]{12}/)
+  assert.ok(!adminHtml.includes('id="members-kpi-pro"'))
+  assert.ok(!adminHtml.includes('id="ai-kpi-calls"'))
+  const adminApi = fs.readFileSync('api/admin.js', 'utf8')
+  assert.ok(adminApi.includes('ip_address,location,user_agent'))
+  assert.ok(adminApi.includes('cost-dashboard'))
+  const adminAuthApi = fs.readFileSync('api/admin-authenticators.js', 'utf8')
+  assert.ok(adminAuthApi.includes('gpaway_admin_list_passkeys'))
+  assert.ok(adminAuthApi.includes('gpaway_admin_manage_passkey'))
   assert.ok(adminHtml.includes('ad-col-provider'))
   assert.ok(!adminHtml.includes('hasLogMeta'))
   assert.ok(!adminHtml.includes('shortTime'))
