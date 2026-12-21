@@ -1,6 +1,6 @@
 /**
  * 用户端动态验证器（TOTP 2FA）邮件模板模块
- * 严格拆分首次绑定与重置模板，禁止一模多用。
+ * 严格拆分首次绑定、重置、关闭、本人移除及管理员人工操作模板，禁止一模多用。
  */
 const { wrapEmailLayout, sendRawTransactionalEmail, FROM_NO_REPLY, escapeHtml } = require('./email');
 
@@ -108,6 +108,50 @@ function renderUserTotpDisabledNoticeEmail(email, timeStr) {
   );
 }
 
+function renderUserTotpRemovedNoticeEmail(email, timeStr) {
+  return wrapEmailLayout(
+    '动态验证器已移除',
+    `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您的 GPAway 账号已手动移除一个动态验证器。账号邮箱：</td></tr>
+    <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">${escapeHtml(email)}</td></tr>
+    <tr><td align="left" style="padding:14px 18px; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:#7a2a25; background-color:#f4efe3; border-left:3px solid #7a2a25;">操作时间：${escapeHtml(timeStr)}<br>变更内容：已移除动态验证器</td></tr>
+    <tr><td align="left" style="padding:20px 0 0 0; font-family:${SERIF_FONT}; font-size:15px; line-height:26px; color:#4a3f32;">若移除的是最后一个验证器，登录动态验证保护已同步关闭。您可在「设置 → 动态验证器」中随时重新绑定并开启保护。</td></tr>`,
+    {
+      preheader: '您的 GPAway 账号已移除一个动态验证器。',
+      securityNote: '如果这不是您本人进行的操作，请立即修改登录密码并检查账号安全，同时联系 support@gpaway.cn。'
+    }
+  );
+}
+
+function renderAdminTotpRemovedNoticeEmail(email, timeStr, reason) {
+  const safeReason = escapeHtml(reason || '经 GPAway 团队人工核查处理');
+  return wrapEmailLayout(
+    '动态验证器已由管理员移除',
+    `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">GPAway 团队已通过人工处理为您移除了账号下的一个动态验证器。账号邮箱：</td></tr>
+    <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">${escapeHtml(email)}</td></tr>
+    <tr><td align="left" style="padding:14px 18px; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:#7a2a25; background-color:#f4efe3; border-left:3px solid #7a2a25;">操作时间：${escapeHtml(timeStr)}<br>处理方式：GPAway 团队人工处理<br>操作说明：${safeReason}</td></tr>
+    <tr><td align="left" style="padding:20px 0 0 0; font-family:${SERIF_FONT}; font-size:15px; line-height:26px; color:#4a3f32;">若移除的是最后一个动态验证器，您的登录动态验证保护已同步关闭。您可以随时前往「设置 → 动态验证器」重新绑定验证器以恢复双重保护。</td></tr>`,
+    {
+      preheader: '您的 GPAway 动态验证器已由管理员人工移除。',
+      securityNote: '如果您未向 GPAway 申请协助或对此操作存在疑问，请立即修改登录密码并发送邮件至 support@gpaway.cn 说明情况。'
+    }
+  );
+}
+
+function renderAdminTotpDisabledNoticeEmail(email, timeStr, reason) {
+  const safeReason = escapeHtml(reason || '经 GPAway 团队人工核查处理');
+  return wrapEmailLayout(
+    '登录动态验证已由管理员关闭',
+    `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">GPAway 团队已通过人工处理为您关闭了账号的登录动态验证（2FA）功能。账号邮箱：</td></tr>
+    <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">${escapeHtml(email)}</td></tr>
+    <tr><td align="left" style="padding:14px 18px; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:#7a2a25; background-color:#f4efe3; border-left:3px solid #7a2a25;">操作时间：${escapeHtml(timeStr)}<br>处理方式：GPAway 团队人工处理<br>操作说明：${safeReason}</td></tr>
+    <tr><td align="left" style="padding:20px 0 0 0; font-family:${SERIF_FONT}; font-size:15px; line-height:26px; color:#4a3f32;">您已绑定的验证器仍保留在设置中，如需重新启用双重保护，可随时在「设置 → 动态验证器」中一键开启。</td></tr>`,
+    {
+      preheader: '您的 GPAway 登录动态验证已由管理员人工关闭。',
+      securityNote: '如果您未向 GPAway 申请协助或对此操作存在疑问，请立即修改登录密码并发送邮件至 support@gpaway.cn 说明情况。'
+    }
+  );
+}
+
 async function sendUserTotpEmail({ to, subject, html }) {
   return sendRawTransactionalEmail({
     to,
@@ -125,5 +169,8 @@ module.exports = {
   renderUserTotpBoundNoticeEmail,
   renderUserTotpResetNoticeEmail,
   renderUserTotpDisabledNoticeEmail,
+  renderUserTotpRemovedNoticeEmail,
+  renderAdminTotpRemovedNoticeEmail,
+  renderAdminTotpDisabledNoticeEmail,
   sendUserTotpEmail
 };

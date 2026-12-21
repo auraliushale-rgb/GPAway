@@ -25,6 +25,7 @@ const {
   renderUserTotpBoundNoticeEmail,
   renderUserTotpResetNoticeEmail,
   renderUserTotpDisabledNoticeEmail,
+  renderUserTotpRemovedNoticeEmail,
   sendUserTotpEmail
 } = require('./_lib/user-totp-email');
 const {
@@ -1099,7 +1100,14 @@ module.exports = async function userTotpHandler(request, response) {
         }
         nextEnabled = false;
       }
-      await saveAuthenticator(env,user.id,row,{totp_secrets:nextEntries,enabled:nextEnabled,pending_secret:null,pending_label:null,pending_expires_at:null})
+      const nowIso = new Date().toISOString();
+      await saveAuthenticator(env,user.id,row,{totp_secrets:nextEntries,enabled:nextEnabled,pending_secret:null,pending_label:null,pending_expires_at:null});
+      await sendUserTotpEmail({
+        to: user.email,
+        subject: '动态验证器已移除',
+        html: renderUserTotpRemovedNoticeEmail(user.email, formatBeijingTime(nowIso)),
+        ...require('./_lib/mail-copy').localized('UserTotpRemovedNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
+      }).catch(() => {});
       return response.json({
         ok: true,
         enabled: nextEnabled,

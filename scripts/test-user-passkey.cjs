@@ -15,6 +15,7 @@ const {
   verifyAuthProofToken
 } = require('../api/_lib/user-passkey');
 const passkeyEmails = require('../api/_lib/user-passkey-email');
+const totpEmails = require('../api/_lib/user-totp-email');
 const mailCopy = require('../api/_lib/mail-copy');
 
 function cborEncode(val) {
@@ -124,14 +125,19 @@ test('recovery codes and auth proof tokens validate strictly', () => {
   assert.equal(verifyAuthProofToken(token + '0', 'user-abc'), false);
 });
 
-test('trilingual passkey setup, reset, and disable automated emails render cleanly', () => {
+test('trilingual passkey and authenticator removal/disable automated emails render cleanly', () => {
   const zhBodies = [
     passkeyEmails.renderUserPasskeyBindCodeEmail('u@example.invalid', '654321'),
     passkeyEmails.renderUserPasskeyResetCodeEmail('u@example.invalid', '654321'),
     passkeyEmails.renderUserPasskeyDisableCodeEmail('u@example.invalid', '654321'),
     passkeyEmails.renderUserPasskeyBoundNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)'),
     passkeyEmails.renderUserPasskeyResetNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)'),
-    passkeyEmails.renderUserPasskeyDisabledNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)')
+    passkeyEmails.renderUserPasskeyDisabledNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)'),
+    passkeyEmails.renderAdminPasskeyRemovedNoticeEmail('u@example.invalid', '2026/12/22 01:00:00 (UTC+8)', '用户申请重置'),
+    passkeyEmails.renderAdminPasskeyDisabledNoticeEmail('u@example.invalid', '2026/12/22 01:00:00 (UTC+8)', '用户申请协助'),
+    totpEmails.renderUserTotpRemovedNoticeEmail('u@example.invalid', '2026/12/22 01:00:00 (UTC+8)'),
+    totpEmails.renderAdminTotpRemovedNoticeEmail('u@example.invalid', '2026/12/22 01:00:00 (UTC+8)', '用户申请重置'),
+    totpEmails.renderAdminTotpDisabledNoticeEmail('u@example.invalid', '2026/12/22 01:00:00 (UTC+8)', '用户申请协助')
   ];
   for (const html of zhBodies) {
     assert.match(html, /#fcf9f2/);
@@ -140,14 +146,31 @@ test('trilingual passkey setup, reset, and disable automated emails render clean
   assert.match(zhBodies[0], /首次设置/);
   assert.match(zhBodies[1], /重置/);
   assert.match(zhBodies[4], /已重置/);
+  assert.match(zhBodies[6], /人工处理/);
+  assert.match(zhBodies[7], /人工处理/);
+  assert.match(zhBodies[8], /已移除/);
+  assert.match(zhBodies[9], /人工处理/);
+  assert.match(zhBodies[10], /人工处理/);
 
-  const kinds = ['UserPasskeyBindCode', 'UserPasskeyResetCode', 'UserPasskeyDisableCode', 'UserPasskeyBoundNotice', 'UserPasskeyResetNotice', 'UserPasskeyDisabledNotice'];
-  for (const kind of kinds) {
-    const en = mailCopy.localized(kind, 'en', { email: 'u@example.invalid', code: '654321', time: '2026/12/21 20:30:00' });
-    const tc = mailCopy.localized(kind, 'zh-Hant', { email: 'u@example.invalid', code: '654321', time: '2026/12/21 20:30:00' });
+  const pkKinds = [
+    'UserPasskeyBindCode', 'UserPasskeyResetCode', 'UserPasskeyDisableCode',
+    'UserPasskeyBoundNotice', 'UserPasskeyResetNotice', 'UserPasskeyDisabledNotice',
+    'AdminPasskeyRemovedNotice', 'AdminPasskeyDisabledNotice'
+  ];
+  const totpKinds = [
+    'UserTotpRemovedNotice', 'AdminTotpRemovedNotice', 'AdminTotpDisabledNotice'
+  ];
+  for (const kind of [...pkKinds, ...totpKinds]) {
+    const en = mailCopy.localized(kind, 'en', { email: 'u@example.invalid', code: '654321', time: '2026/12/21 20:30:00', reason: 'Manual support request' });
+    const tc = mailCopy.localized(kind, 'zh-Hant', { email: 'u@example.invalid', code: '654321', time: '2026/12/21 20:30:00', reason: '使用者申請協助' });
     assert.ok(en.subject && en.html && !/[\u4e00-\u9fff]/.test(en.subject + en.html), `CJK leaked in EN email ${kind}`);
+    assert.ok(!/[\u2013\u2014]/.test(en.subject + en.html), `Dash leaked in EN email ${kind}`);
     assert.match(en.html, /#fcf9f2/);
-    assert.ok(tc.subject && tc.html && tc.html.includes('通行密鑰'), `Missing zh-Hant copy in ${kind}`);
+    if (pkKinds.includes(kind)) {
+      assert.ok(tc.subject && tc.html && tc.html.includes('通行密鑰'), `Missing zh-Hant copy in ${kind}`);
+    } else {
+      assert.ok(tc.subject && tc.html && tc.html.includes('動態驗證器'), `Missing zh-Hant copy in ${kind}`);
+    }
   }
 });
 
@@ -204,11 +227,19 @@ test('frosted glass modal rendering preserved, true lag fixes applied, CTA renam
   assert.ok(userTotpApi.includes('UserPasskeyBoundNotice'));
   assert.ok(userTotpApi.includes('UserPasskeyResetNotice'));
   assert.ok(userTotpApi.includes('UserPasskeyDisabledNotice'));
+  assert.ok(userTotpApi.includes('UserTotpRemovedNotice'));
   assert.ok(!userTotpApi.includes('动态验证器服务暂不可用'));
   assert.ok(userTotpApi.includes('通行密钥服务暂不可用，请稍后重试。'));
   assert.ok(userTotpApi.includes('安全验证服务暂不可用，请稍后重试。'));
   assert.ok(userTotpApi.includes("'user-pk-login:'"));
   assert.ok(userTotpApi.includes('clearFailedLogin(env, pkLoginKey)'));
+
+  const adminAuthApi = fs.readFileSync('api/admin-authenticators.js', 'utf8');
+  assert.ok(adminAuthApi.includes('AdminPasskeyRemovedNotice'));
+  assert.ok(adminAuthApi.includes('AdminPasskeyDisabledNotice'));
+  assert.ok(adminAuthApi.includes('AdminTotpRemovedNotice'));
+  assert.ok(adminAuthApi.includes('AdminTotpDisabledNotice'));
+  assert.ok(adminAuthApi.includes('recipientLang'));
 
   const userTotpUi = fs.readFileSync('assets/user-totp.js', 'utf8');
   assert.ok(userTotpUi.includes('登录时额外输入动态验证码'));

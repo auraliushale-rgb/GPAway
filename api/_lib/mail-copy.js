@@ -469,6 +469,54 @@ function buildTemplates() {
       pRow('您已綁定的驗證器仍保留在設定中，如需重新啟用保護，可在「設定 → 動態驗證器」中隨時一鍵開啟。', '20px 0 0 0', '#4a3f32', 15, 26),
       DEFAULT_NOTES['zh-Hant']
     ),
+    UserTotpRemovedNotice: mk(
+      'Authenticator removed',
+      'An authenticator app has been removed from your GPAway account.',
+      pRow('An authenticator app was manually removed from your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Removed at: {{time}} (UTC+8)<br>Change: Authenticator app removed', '#7a2a25') +
+      pRow('If that was your last authenticator app, two-factor authentication has also been turned off. You can bind a new authenticator anytime in Settings.', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES.en,
+      '動態驗證器已移除',
+      '您的 GPAway 帳號已移除一個動態驗證器。',
+      pRow('您的 GPAway 帳號已手動移除一個動態驗證器。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('操作時間：{{time}}（UTC+8）<br>變更內容：已移除動態驗證器', '#7a2a25') +
+      pRow('若移除的是最後一個驗證器，登入動態驗證保護已同步關閉。您可在「設定 → 動態驗證器」中隨時重新綁定並開啟保護。', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    AdminTotpRemovedNotice: mk(
+      'Authenticator removed by administrator',
+      'An administrator manually removed an authenticator app from your GPAway account.',
+      pRow('The GPAway team has manually removed an authenticator app from your account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Removed at: {{time}} (UTC+8)<br>Action type: Manual review by the GPAway team<br>Details: {{reason}}', '#7a2a25') +
+      pRow('If that was your last authenticator app, two-factor authentication has also been turned off. You can bind a new authenticator anytime in Settings to restore two-factor protection.', '20px 0 0 0', '#4a3f32', 15, 26),
+      'If you did not request assistance from GPAway or have any questions about this action, please change your password right away and contact support@gpaway.cn.',
+      '動態驗證器已由管理員移除',
+      '您的 GPAway 動態驗證器已由管理員人工移除。',
+      pRow('GPAway 團隊已透過人工核查與處理，為您移除了帳號下的一個動態驗證器。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('操作時間：{{time}}（UTC+8）<br>處理方式：GPAway 團隊人工核查處理<br>操作說明：{{reason}}', '#7a2a25') +
+      pRow('若移除的是最後一個動態驗證器，您的登入動態驗證保護已同步關閉。您可以隨時前往「設定 → 動態驗證器」重新綁定驗證器以恢復雙重保護。', '20px 0 0 0', '#4a3f32', 15, 26),
+      '若您未向 GPAway 申請協助或對此操作存在疑問，請立即修改登入密碼並傳送郵件至 support@gpaway.cn 說明情況。'
+    ),
+    AdminTotpDisabledNotice: mk(
+      'Two-factor authentication disabled by administrator',
+      'An administrator manually turned off two-factor authentication on your GPAway account.',
+      pRow('The GPAway team has manually turned off two-factor authentication (2FA) on your account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Disabled at: {{time}} (UTC+8)<br>Action type: Manual review by the GPAway team<br>Details: {{reason}}', '#7a2a25') +
+      pRow('Your bound authenticator remains saved in Settings so you can re-enable two-factor protection anytime with one click.', '20px 0 0 0', '#4a3f32', 15, 26),
+      'If you did not request assistance from GPAway or have any questions about this action, please change your password right away and contact support@gpaway.cn.',
+      '登入動態驗證已由管理員關閉',
+      '您的 GPAway 登入動態驗證已由管理員人工關閉。',
+      pRow('GPAway 團隊已透過人工核查與處理，為您關閉了帳號的登入動態驗證（2FA）功能。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('操作時間：{{time}}（UTC+8）<br>處理方式：GPAway 團隊人工核查處理<br>操作說明：{{reason}}', '#7a2a25') +
+      pRow('您已綁定的驗證器仍保留在設定中，如需重新啟用雙重保護，可隨時在「設定 → 動態驗證器」中一鍵開啟。', '20px 0 0 0', '#4a3f32', 15, 26),
+      '若您未向 GPAway 申請協助或對此操作存在疑問，請立即修改登入密碼並傳送郵件至 support@gpaway.cn 說明情況。'
+    ),
     UserPasskeyBindCode: mk(
       'Confirm passkey setup',
       'Enter this verification code in GPAway to set up a passkey.',
@@ -564,6 +612,38 @@ function buildTemplates() {
       boxRow('操作時間：{{time}}（UTC+8）<br>目前狀態：通行密鑰登入已關閉', '#7a2a25') +
       pRow('您已設定的通行密鑰仍保留在設定中，如需重新啟用保護，可在「設定 → 通行密鑰」中隨時一鍵開啟。', '20px 0 0 0', '#4a3f32', 15, 26),
       DEFAULT_NOTES['zh-Hant']
+    ),
+    AdminPasskeyRemovedNotice: mk(
+      'Passkey removed by administrator',
+      'An administrator manually removed a passkey from your GPAway account.',
+      pRow('The GPAway team has manually removed a passkey credential from your account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Removed at: {{time}} (UTC+8)<br>Action type: Manual review by the GPAway team<br>Details: {{reason}}', '#7a2a25') +
+      pRow('The removed passkey can no longer be used to sign in. You can set up a new passkey anytime in Settings.', '20px 0 0 0', '#4a3f32', 15, 26),
+      'If you did not request assistance from GPAway or have any questions about this action, please change your password right away and contact support@gpaway.cn.',
+      '通行密鑰已由管理員刪除',
+      '您的 GPAway 通行密鑰已由管理員人工刪除。',
+      pRow('GPAway 團隊已透過人工核查與處理，為您刪除了帳號下的通行密鑰憑據。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('操作時間：{{time}}（UTC+8）<br>處理方式：GPAway 團隊人工核查處理<br>操作說明：{{reason}}', '#7a2a25') +
+      pRow('被刪除的通行密鑰已失效。如需繼續使用通行密鑰登入，您可隨時前往「設定 → 通行密鑰」重新設定。', '20px 0 0 0', '#4a3f32', 15, 26),
+      '若您未向 GPAway 申請協助或對此操作存在疑問，請立即修改登入密碼並傳送郵件至 support@gpaway.cn 說明情況。'
+    ),
+    AdminPasskeyDisabledNotice: mk(
+      'Passkey sign-in disabled by administrator',
+      'An administrator manually disabled passkey sign-in on your GPAway account.',
+      pRow('The GPAway team has manually disabled passkey sign-in on your account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Disabled at: {{time}} (UTC+8)<br>Action type: Manual review by the GPAway team<br>Details: {{reason}}', '#7a2a25') +
+      pRow('Your configured passkey remains saved in Settings, and you can re-enable passkey sign-in anytime with one click.', '20px 0 0 0', '#4a3f32', 15, 26),
+      'If you did not request assistance from GPAway or have any questions about this action, please change your password right away and contact support@gpaway.cn.',
+      '通行密鑰登入已由管理員關閉',
+      '您的 GPAway 通行密鑰登入已由管理員人工關閉。',
+      pRow('GPAway 團隊已透過人工核查與處理，為您關閉了帳號的通行密鑰登入功能。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('操作時間：{{time}}（UTC+8）<br>處理方式：GPAway 團隊人工核查處理<br>操作說明：{{reason}}', '#7a2a25') +
+      pRow('您已綁定的通行密鑰仍保留在設定中，如需重新啟用保護，可隨時在「設定 → 通行密鑰」中一鍵開啟。', '20px 0 0 0', '#4a3f32', 15, 26),
+      '若您未向 GPAway 申請協助或對此操作存在疑問，請立即修改登入密碼並傳送郵件至 support@gpaway.cn 說明情況。'
     )
   };
 }
@@ -603,6 +683,7 @@ function localized(kind, lang, vars = {}) {
   const merged = {
     appeal_url: 'https://gpaway.cn/account/appeal',
     download_url: 'https://privacy.gpaway.cn/portal/history',
+    reason: en ? 'Handled manually by the GPAway team.' : '經 GPAway 團隊人工核查處理。',
     reason_note: en ? 'Reviewed manually by the GPAway team.' : '經 GPAway 團隊人工核查處理。',
     decision_note: en ? 'Appeal approved after manual review.' : '經人工核實，申訴通過。',
     decision_reason: en ? 'The suspension decision remains in effect after manual review.' : '經人工覆核，維持暫停決定。',

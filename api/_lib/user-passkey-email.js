@@ -1,6 +1,6 @@
 /**
  * 用户端通行密钥（Passkey）自动化事务邮件模板模块
- * 严格拆分首次设置与重置模板，禁止一模多用。
+ * 严格拆分首次设置、重置、关闭及管理员人工操作模板，禁止一模多用。
  */
 const { wrapEmailLayout, escapeHtml } = require('./email');
 
@@ -93,11 +93,43 @@ function renderUserPasskeyDisabledNoticeEmail(email, timeStr) {
   );
 }
 
+function renderAdminPasskeyRemovedNoticeEmail(email, timeStr, reason) {
+  const safeReason = escapeHtml(reason || '经 GPAway 团队人工核查处理');
+  return wrapEmailLayout(
+    '通行密钥已由管理员删除',
+    `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">GPAway 团队已通过人工处理为您删除了账号下的通行密钥凭据。账号邮箱：</td></tr>
+    <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">${escapeHtml(email)}</td></tr>
+    <tr><td align="left" style="padding:14px 18px; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:#7a2a25; background-color:#f4efe3; border-left:3px solid #7a2a25;">操作时间：${escapeHtml(timeStr)}<br>处理方式：GPAway 团队人工处理<br>操作说明：${safeReason}</td></tr>
+    <tr><td align="left" style="padding:20px 0 0 0; font-family:${SERIF_FONT}; font-size:15px; line-height:26px; color:#4a3f32;">被删除的通行密钥已失效。如需继续使用通行密钥登录，您可随时前往「设置 → 通行密钥」重新设置。</td></tr>`,
+    {
+      preheader: '您的 GPAway 通行密钥已由管理员人工删除。',
+      securityNote: '如果您未向 GPAway 申请协助或对此操作存在疑问，请立即修改登录密码并发送邮件至 support@gpaway.cn 说明情况。'
+    }
+  );
+}
+
+function renderAdminPasskeyDisabledNoticeEmail(email, timeStr, reason) {
+  const safeReason = escapeHtml(reason || '经 GPAway 团队人工核查处理');
+  return wrapEmailLayout(
+    '通行密钥登录已由管理员关闭',
+    `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">GPAway 团队已通过人工处理为您关闭了账号的通行密钥登录功能。账号邮箱：</td></tr>
+    <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">${escapeHtml(email)}</td></tr>
+    <tr><td align="left" style="padding:14px 18px; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:#7a2a25; background-color:#f4efe3; border-left:3px solid #7a2a25;">操作时间：${escapeHtml(timeStr)}<br>处理方式：GPAway 团队人工处理<br>操作说明：${safeReason}</td></tr>
+    <tr><td align="left" style="padding:20px 0 0 0; font-family:${SERIF_FONT}; font-size:15px; line-height:26px; color:#4a3f32;">您已绑定的通行密钥仍保留在设置中，如需重新启用保护，可随时在「设置 → 通行密钥」中一键开启。</td></tr>`,
+    {
+      preheader: '您的 GPAway 通行密钥登录已由管理员人工关闭。',
+      securityNote: '如果您未向 GPAway 申请协助或对此操作存在疑问，请立即修改登录密码并发送邮件至 support@gpaway.cn 说明情况。'
+    }
+  );
+}
+
 module.exports = {
   renderUserPasskeyBindCodeEmail,
   renderUserPasskeyResetCodeEmail,
   renderUserPasskeyDisableCodeEmail,
   renderUserPasskeyBoundNoticeEmail,
   renderUserPasskeyResetNoticeEmail,
-  renderUserPasskeyDisabledNoticeEmail
+  renderUserPasskeyDisabledNoticeEmail,
+  renderAdminPasskeyRemovedNoticeEmail,
+  renderAdminPasskeyDisabledNoticeEmail
 };

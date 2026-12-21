@@ -1,10 +1,62 @@
-const { getSupabaseEnv, supabaseRest } = require('./_lib/supabase');
+const { getSupabaseEnv, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { getAdminSession } = require('./_lib/admin-auth');
+const { getAuthUserById } = require('./_lib/user-passkey');
+const { recipientLang } = require('./_lib/mail-locale');
+const { localized } = require('./_lib/mail-copy');
+const {
+  sendUserTotpEmail,
+  renderAdminTotpRemovedNoticeEmail,
+  renderAdminTotpDisabledNoticeEmail
+} = require('./_lib/user-totp-email');
+const {
+  renderAdminPasskeyRemovedNoticeEmail,
+  renderAdminPasskeyDisabledNoticeEmail
+} = require('./_lib/user-passkey-email');
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const errors = { invalid: [400, '请求参数无效。'], missing: [404, '目标记录已不存在。'], conflict: [409, '记录已变化，请刷新后重试。'] };
 
-/** 管理员查看与管理动态验证器（TOTP）及通行密钥（Passkey），通过数据库事务记录审计。 */
+async function notifyAdminCredentialAction(env, { target, operation, userId, reason }) {
+  try {
+    const user = await getAuthUserById(env, userId);
+    if (!user?.email) return;
+    const lang = await recipientLang(env, user.email);
+    const time = formatBeijingTime(new Date().toISOString());
+    const cleanReason = String(reason || '').trim();
+    let kind;
+    let zhSubject;
+    let zhHtml;
+    if (target === 'passkey') {
+      if (operation === 'remove') {
+        kind = 'AdminPasskeyRemovedNotice';
+        zhSubject = 'GPAway · 通行密钥已由管理员删除';
+        zhHtml = renderAdminPasskeyRemovedNoticeEmail(user.email, time, cleanReason);
+      } else {
+        kind = 'AdminPasskeyDisabledNotice';
+        zhSubject = 'GPAway · 通行密钥登录已由管理员关闭';
+        zhHtml = renderAdminPasskeyDisabledNoticeEmail(user.email, time, cleanReason);
+      }
+    } else if (operation === 'remove') {
+      kind = 'AdminTotpRemovedNotice';
+      zhSubject = 'GPAway · 动态验证器已由管理员移除';
+      zhHtml = renderAdminTotpRemovedNoticeEmail(user.email, time, cleanReason);
+    } else {
+      kind = 'AdminTotpDisabledNotice';
+      zhSubject = 'GPAway · 登录动态验证已由管理员关闭';
+      zhHtml = renderAdminTotpDisabledNoticeEmail(user.email, time, cleanReason);
+    }
+    const loc = localized(kind, lang, { email: user.email, time, reason: cleanReason });
+    await sendUserTotpEmail({
+      to: user.email,
+      subject: loc.subject || zhSubject,
+      html: loc.html || zhHtml
+    }).catch(() => {});
+  } catch {
+    // Email notification failure must never revert a completed admin transaction.
+  }
+}
+
+/** 管理员查看与管理动态验证器（TOTP）及通行密钥（Passkey），通过数据库事务记录审计并发送三语通知邮件。 */
 module.exports = async function adminAuthenticators(request, response) {
   response.setHeader('Cache-Control', 'no-store');
   if (!['GET', 'POST'].includes(request.method)) {
@@ -62,7 +114,11 @@ module.exports = async function adminAuthenticators(request, response) {
       });
       if (!result.ok) throw new Error('passkey operation failed');
       const outcome = await result.json();
-      if (outcome === 'ok' || outcome === 'unchanged') return response.json({ ok: true });
+      if (outcome === 'ok') {
+        await notifyAdminCredentialAction(env, { target: 'passkey', operation, userId, reason });
+        return response.json({ ok: true });
+      }
+      if (outcome === 'unchanged') return response.json({ ok: true });
       const [status, error] = errors[outcome] || [503, '操作未完成。'];
       return response.status(status).json({ error });
     }
@@ -82,7 +138,11 @@ module.exports = async function adminAuthenticators(request, response) {
     });
     if (!result.ok) throw new Error('operation failed');
     const outcome = await result.json();
-    if (outcome === 'ok' || outcome === 'unchanged') return response.json({ ok: true });
+    if (outcome === 'ok') {
+      await notifyAdminCredentialAction(env, { target: 'totp', operation, userId, reason });
+      return response.json({ ok: true });
+    }
+    if (outcome === 'unchanged') return response.json({ ok: true });
     const [status, error] = errors[outcome] || [503, '操作未完成。'];
     return response.status(status).json({ error });
   } catch {

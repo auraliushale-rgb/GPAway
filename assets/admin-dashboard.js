@@ -71,6 +71,30 @@
     return `<div class="cost-bar-track" aria-label="占比 ${pct.toFixed(1)}%"><div class="cost-bar-fill ${cls}" style="width:${width.toFixed(2)}%"></div></div>`;
   }
 
+  function ringCardHtml({ title, used, limit, valueText, subText }) {
+    const pct = fmtPct(used, limit);
+    const visualPct = pct > 0 ? Math.max(pct, 2.5) : 0;
+    const radius = 35;
+    const circumference = 2 * Math.PI * radius;
+    const offset = circumference * (1 - visualPct / 100);
+    const tone = pct >= 85 ? 'is-danger' : (pct >= 65 ? 'is-warn' : '');
+    return `
+      <div class="cost-ring-card">
+        <div class="cost-ring-wrap" aria-label="${esc(title)} 占比 ${pct.toFixed(2)}%">
+          <svg class="cost-ring-svg" viewBox="0 0 88 88" aria-hidden="true">
+            <circle class="cost-ring-track" cx="44" cy="44" r="${radius}" />
+            <circle class="cost-ring-arc ${tone}" cx="44" cy="44" r="${radius}"
+              stroke-dasharray="${circumference.toFixed(2)}"
+              stroke-dashoffset="${offset.toFixed(2)}"
+              transform="rotate(-90 44 44)" />
+          </svg>
+          <span class="cost-ring-pct">${fmtPctText(pct)}</span>
+        </div>
+        <div class="cost-ring-title">${esc(title)}</div>
+        <div class="cost-ring-meta">${valueText}${subText ? `<br>${esc(subText)}` : ''}</div>
+      </div>`;
+  }
+
   function fmtTime(iso) {
     if (!iso) return '—';
     const d = new Date(iso);
@@ -199,22 +223,22 @@
             <a class="ad-btn ad-btn-ghost ad-btn-sm" href="https://supabase.com/dashboard/project/rnjjntlaschljwdhihrk" target="_blank" rel="noopener noreferrer">Supabase 官网 ›</a>
           </div>
         </div>
+        <div class="cost-ring-grid">
+          ${ringCardHtml({
+            title: '数据库用量',
+            used: dbBytes,
+            limit: dbLimit,
+            valueText: `<strong style="color:#EDEDED;">${fmtBytes(dbBytes)}</strong> / ${fmtBytes(dbLimit)}`
+          })}
+          ${ringCardHtml({
+            title: 'Storage 文件存储',
+            used: stBytes,
+            limit: stLimit,
+            valueText: `<strong style="color:#EDEDED;">${fmtBytes(stBytes)}</strong> / ${fmtBytes(stLimit)}`,
+            subText: `存储对象 ${fmtInt(sb?.storage_objects_count)} 个`
+          })}
+        </div>
         <div class="cost-quota-list">
-          <div class="cost-quota-item">
-            <div class="cost-quota-label">
-              <span>数据库用量</span>
-              <span class="cost-quota-right"><strong>${fmtBytes(dbBytes)}</strong> / ${fmtBytes(dbLimit)}<span class="cost-pct">${fmtPctText(fmtPct(dbBytes, dbLimit))}</span></span>
-            </div>
-            ${barHtml(dbBytes, dbLimit)}
-          </div>
-          <div class="cost-quota-item">
-            <div class="cost-quota-label">
-              <span>Storage 文件存储</span>
-              <span class="cost-quota-right"><strong>${fmtBytes(stBytes)}</strong> / ${fmtBytes(stLimit)}<span class="cost-pct">${fmtPctText(fmtPct(stBytes, stLimit))}</span></span>
-            </div>
-            ${barHtml(stBytes, stLimit)}
-            <span class="cost-quota-note">当前存储对象 ${fmtInt(sb?.storage_objects_count)} 个</span>
-          </div>
           <div class="cost-quota-item">
             <div class="cost-quota-label">
               <span>Auth 30 天月活 (MAU)</span>
