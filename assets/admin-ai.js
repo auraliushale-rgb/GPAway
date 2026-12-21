@@ -4,63 +4,6 @@
 
   const listView = document.getElementById('ai-list-view');
   const detailView = document.getElementById('ai-detail-view');
-  const weekly=document.createElement('details')
-  const heading=document.createElement('summary')
-  weekly.className='ad-card'
-  heading.textContent='AI 质量周报与待评测池'
-  weekly.append(heading)
-  const report=document.createElement('div')
-  weekly.append(report)
-  listView.append(weekly)
-  const endpoint='/api/admin?action=ai-quality'
-  async function loadWeekly(){
-    report.replaceChildren()
-    function line(value){
-      const el=document.createElement('p')
-      el.textContent=value
-      report.append(el)
-      return el
-    }
-    try{
-      const r=await fetch(endpoint,{cache:'no-store'})
-      if(!r.ok) throw Error()
-      const {stats,pool,rules,templates}=await r.json()
-      line('近 7 天 · 回退率超过 10% 或失败率超过 5% 时提示')
-      if(!stats?.length) line('暂无记录')
-      for(const s of stats||[]){
-        const f=s.fallbacks/s.calls,e=s.failures/s.calls
-        line((f>.10||e>.05?'⚠ 超阈值 · ':'')+s.model+' · '+s.calls+' 次 · 回退 '+(100*f).toFixed(1)+'% · 失败 '+(100*e).toFixed(1)+'% · 耗时 P50/P95 '+s.p50+'/'+s.p95+' ms · Token P50/P95 '+s.tokens50+'/'+s.tokens95+' · 总计 '+s.tokens)
-      }
-      line(Object.entries(rules||{}).map(([k,v])=>k+' '+v).join(' · '))
-      line('待评测池 · 仅保留问题类型，以下为同类合成示例')
-      for(const {kind,pending,cutoff} of pool||[]){
-        if(!pending) continue
-        const row=line(kind+' × '+pending+' · '+templates[kind][0])
-        for(const approved of [true,false]){
-          const btn=document.createElement('button')
-          btn.type='button'
-          btn.textContent=approved?'纳入评测':'忽略'
-          btn.onclick=async()=>{
-            try{
-              const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind,cutoff,approved})})
-              if(!r.ok) throw Error()
-              await loadWeekly()
-            }catch{line('审核失败，请重试')}
-          }
-          row.append(btn)
-        }
-      }
-      const accepted=(pool||[]).filter(p=>p.accepted).map(p=>p.kind)
-      if(accepted.length){
-        const a=document.createElement('a')
-        a.download='reviewed.json'
-        a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(accepted))
-        a.textContent='导出已审核的评测类型'
-        report.append(a)
-      }
-    }catch{line('周报加载失败，请重新展开')}
-  }
-  weekly.ontoggle=()=>{if(weekly.open) loadWeekly()}
   const statusEl = document.getElementById('ai-status');
   const listEl = document.getElementById('ai-accounts-list');
   const recentLogsWrap = document.getElementById('ai-recent-logs-wrap');
@@ -113,6 +56,9 @@
   let activeFilter = 'all';
   let queryText = '';
   let loadedAt = 0;
+  let logsLoaded = false;
+  let logsLoading = false;
+  let dirtyOverview = false;
   let pending = false;
   let listSeq = 0;
   let detailSeq = 0;
@@ -139,6 +85,27 @@
       .replaceAll("'", '&#39;');
   }
 
+  function fmtUid(id) {
+    if (typeof window.GPAwayFormatUserId === 'function') return window.GPAwayFormatUserId(id);
+    const hex = String(id || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
+    if (hex.length < 8) return hex ? `UID-${hex}` : 'UID-—';
+    return `UID-${hex.slice(0, 4)}-${hex.slice(-4)}`;
+  }
+
+  function copyUid(uid) {
+    const label = fmtUid(uid);
+    if (typeof window.GPAwayCopyText === 'function') {
+      window.GPAwayCopyText(label, `已复制 ${label}`);
+      return;
+    }
+    navigator.clipboard?.writeText(label).then(() => showToast(`已复制 ${label}`)).catch(() => {});
+  }
+
+  function shortTime(raw) {
+    if (!raw || raw === '—' || raw === '暂未调用') return raw || '—';
+    return String(raw).replace(/\s*\(UTC\+8\)$/, '').replace(/^\d{4}\//, '');
+  }
+
   function fmtInt(n) {
     const num = Number(n);
     if (!Number.isFinite(num)) return '0';
@@ -158,20 +125,33 @@
     else history.replaceState(null, '', path);
   }
 
+  function tierTagHtml(acc) {
+    if (acc.subscriptionTier === 'pro') return '<span class="ad-tag ad-tier-pro">Pro</span>';
+    if (acc.subscriptionTier === 'plus') return '<span class="ad-tag ad-tier-plus">Plus</span>';
+    if (acc.hasPro) return '<span class="ad-tag ad-tier-pro">Pro</span>';
+    return '';
+  }
+
+  function defaultLimitLabel(acc) {
+    const def = Number.isInteger(acc.tierDefaultLimit) ? acc.tierDefaultLimit : (acc.subscriptionTier === 'pro' ? 300 : (acc.subscriptionTier === 'plus' ? 100 : 5));
+    return def;
+  }
+
   function quotaStatusHtml(acc) {
     if (acc.unlimited) {
-      return '<span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>无限使用</span>';
+      return '<span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>无限</span>';
     }
     if (acc.dailyLimit !== null) {
       const exhausted = acc.todayRemaining === 0;
       const cls = exhausted ? 'ad-status-red' : 'ad-status-amber';
       const dot = exhausted ? 'ad-dot-red' : 'ad-dot-amber';
-      return `<span class="ad-status ${cls}"><span class="ad-dot ${dot}"></span>自定义 ${fmtInt(acc.dailyLimit)} 次/日</span>`;
+      return `<span class="ad-status ${cls}"><span class="ad-dot ${dot}"></span>${fmtInt(acc.dailyLimit)} 次/日</span>`;
     }
+    const def = defaultLimitLabel(acc);
     if (acc.todayRemaining === 0) {
-      return '<span class="ad-status ad-status-red"><span class="ad-dot ad-dot-red"></span>默认 5 次/日（已用完）</span>';
+      return `<span class="ad-status ad-status-red"><span class="ad-dot ad-dot-red"></span>${fmtInt(def)} 次/日 · 已用完</span>`;
     }
-    return '<span class="ad-status"><span class="ad-dot"></span>默认 5 次/日</span>';
+    return `<span class="ad-status"><span class="ad-dot"></span>默认 ${fmtInt(def)} 次/日</span>`;
   }
 
   function logStatusHtml(status, label) {
@@ -198,52 +178,50 @@
   function renderKpis() {
     const t = state.totals || {};
     kpiCalls.textContent = fmtInt(t.totalCalls);
-    kpiCallsSub.textContent = `今日 ${fmtInt(t.todayCalls)} · 成功 ${fmtInt(t.successCalls)} · 异常 ${fmtInt(t.errorCalls)}`;
+    kpiCallsSub.textContent = `今日 ${fmtInt(t.todayCalls)} · 异常 ${fmtInt(t.errorCalls)}`;
     kpiTokens.textContent = fmtInt(t.totalTokens);
-    kpiTokensSub.textContent = `输入 ${fmtInt(t.promptTokens)} · 输出 ${fmtInt(t.completionTokens)}`;
+    kpiTokensSub.textContent = `入 ${fmtInt(t.promptTokens)} · 出 ${fmtInt(t.completionTokens)}`;
     kpiAccounts.textContent = fmtInt(t.activeAccounts);
-    kpiAccountsSub.textContent = `总有效账号 ${fmtInt(t.totalAccounts)} · Pro ${fmtInt(t.proAccounts)}`;
+    kpiAccountsSub.textContent = `共 ${fmtInt(t.totalAccounts)} 账号`;
     kpiSpecial.textContent = fmtInt((t.unlimitedAccounts || 0) + (t.customAccounts || 0));
     kpiSpecialSub.textContent = `无限 ${fmtInt(t.unlimitedAccounts)} · 自定义 ${fmtInt(t.customAccounts)}`;
   }
 
   function buildLogsTableHtml(logs, showEmail) {
     if (!logs || !logs.length) {
-      return '<div class="ad-empty">暂无模型调用记录（仅统计本功能上线后的新调用）</div>';
+      return '<div class="ad-empty">暂无模型调用记录</div>';
     }
     return `
       <div class="ad-table-wrap">
         <table class="ad-table">
           <thead>
             <tr>
-              <th>调用时间</th>
+              <th>时间</th>
               ${showEmail ? '<th>账号</th>' : ''}
-              <th>模型与配置</th>
-              <th>Token 消耗</th>
-              <th>状态与耗时</th>
+              <th>模型</th>
+              <th>Token</th>
+              <th>状态</th>
             </tr>
           </thead>
           <tbody>
             ${logs.map(l => {
-              const tags = [
-                `思考：${l.effortLabel}`,
-                l.online ? '联网搜索' : '',
-                l.hasScan ? '截图识别' : ''
+              const shortModel = l.model === 'deepseek-v4-pro' ? 'Pro' : 'Flash';
+              const meta = [
+                `思考${l.effortLabel || '关'}`,
+                l.online ? '联网' : '',
+                l.hasScan ? '截图' : ''
               ].filter(Boolean).join(' · ');
-              const extraTok = [];
-              if (l.reasoningTokens > 0) extraTok.push(`思考 ${fmtInt(l.reasoningTokens)}`);
-              if (l.cacheHitTokens > 0) extraTok.push(`缓存 ${fmtInt(l.cacheHitTokens)}`);
               return `
                 <tr>
-                  <td style="white-space:nowrap;">${esc(l.createdAtFormatted)}</td>
-                  ${showEmail ? `<td><div class="ad-cell-primary">${esc(l.email || '—')}</div>${l.userId ? `<div class="ad-cell-sub">${esc(l.userId.slice(0, 8))}…</div>` : ''}</td>` : ''}
+                  <td style="white-space:nowrap;">${esc(shortTime(l.createdAtFormatted))}</td>
+                  ${showEmail ? `<td><div class="ad-cell-primary">${esc(l.email || '—')}</div></td>` : ''}
                   <td>
-                    <div class="ad-cell-primary">${esc(l.modelLabel)}</div>
-                    <div class="ad-cell-sub">${esc(tags)}</div>
+                    <div class="ad-cell-primary">${esc(shortModel)}</div>
+                    <div class="ad-cell-sub">${esc(meta)}</div>
                   </td>
-                  <td>
-                    <div class="ad-cell-primary">${fmtInt(l.totalTokens)} tokens</div>
-                    <div class="ad-cell-sub">输入 ${fmtInt(l.promptTokens)} · 输出 ${fmtInt(l.completionTokens)}${extraTok.length ? ' · ' + extraTok.join(' · ') : ''}</div>
+                  <td style="white-space:nowrap;">
+                    <div class="ad-cell-primary">${fmtInt(l.totalTokens)}</div>
+                    <div class="ad-cell-sub">${fmtInt(l.promptTokens)} / ${fmtInt(l.completionTokens)}</div>
                   </td>
                   <td style="white-space:nowrap;">
                     <div>${logStatusHtml(l.status, l.statusLabel)}</div>
@@ -256,15 +234,42 @@
       </div>`;
   }
 
+  async function loadRecentLogs(force = false) {
+    if (logsLoading) return;
+    if (logsLoaded && !force) return;
+    logsLoading = true;
+    recentLogsWrap.innerHTML = '<div class="ad-empty" role="status">加载调用流水…</div>';
+    try {
+      const res = await fetch('/api/admin?action=ai-recent-logs&limit=50', {
+        credentials: 'include',
+        signal: AbortSignal.timeout(12000)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '无法读取调用流水。');
+      state.recentLogs = Array.isArray(data.recentLogs) ? data.recentLogs : [];
+      logsLoaded = true;
+      renderList();
+    } catch (err) {
+      recentLogsWrap.innerHTML = `<div class="ad-empty">${esc(err.message || '流水加载失败')}</div>`;
+    } finally {
+      logsLoading = false;
+    }
+  }
+
   function renderList() {
     const showRecent = activeFilter === 'recent';
     listEl.hidden = showRecent;
     recentLogsWrap.hidden = !showRecent;
 
     if (showRecent) {
+      if (!logsLoaded && !logsLoading) {
+        loadRecentLogs(false);
+        return;
+      }
+      if (logsLoading) return;
       const logs = (state.recentLogs || []).filter(l => {
         if (!queryText) return true;
-        const hay = `${l.email || ''} ${l.userId || ''} ${l.modelLabel || ''} ${l.statusLabel || ''}`.toLowerCase();
+        const hay = `${l.email || ''} ${fmtUid(l.userId)} ${l.modelLabel || ''} ${l.statusLabel || ''}`.toLowerCase();
         return hay.includes(queryText);
       });
       recentLogsWrap.innerHTML = buildLogsTableHtml(logs, true);
@@ -275,7 +280,7 @@
       if (activeFilter === 'used' && acc.totalCalls <= 0 && acc.todayUsed <= 0) return false;
       if (activeFilter === 'special' && !acc.unlimited && acc.dailyLimit === null) return false;
       if (queryText) {
-        const hay = `${acc.email || ''} ${acc.userId || ''}`.toLowerCase();
+        const hay = `${acc.email || ''} ${fmtUid(acc.userId)} ${acc.quotaNote || ''} ${acc.userId || ''}`.toLowerCase();
         if (!hay.includes(queryText)) return false;
       }
       return true;
@@ -294,21 +299,25 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ad-list-row';
-      const todayText = acc.unlimited
-        ? `今日已用 ${fmtInt(acc.todayUsed)} 次（无限）`
-        : `今日 ${fmtInt(acc.todayUsed)} / ${fmtInt(acc.effectiveLimit)} 次`;
-      const proTag = acc.hasPro ? '<span class="ad-tag">Pro</span>' : '';
+      const uidLabel = fmtUid(acc.userId);
+      let subHtml;
+      if (acc.totalCalls <= 0 && acc.todayUsed <= 0) {
+        subHtml = `<span>${esc(uidLabel)}</span><span>暂无调用</span>`;
+      } else {
+        subHtml = [
+          `<span>${esc(uidLabel)}</span>`,
+          `<span>累计 ${fmtInt(acc.totalCalls)} 次</span>`,
+          `<span>今日 ${fmtInt(acc.todayUsed)} 次</span>`,
+          `<span>${fmtInt(acc.totalTokens)} tokens</span>`,
+          `<span>${esc(shortTime(acc.lastCallAtFormatted))}</span>`
+        ].join('');
+      }
       btn.innerHTML = `
         <span class="ad-row-main">
           <span class="ad-row-title">${esc(acc.email)}</span>
-          <span class="ad-row-sub">
-            <span>累计 ${fmtInt(acc.totalCalls)} 次</span>
-            <span>${esc(todayText)}</span>
-            <span>Token ${fmtInt(acc.totalTokens)}（入 ${fmtInt(acc.promptTokens)} / 出 ${fmtInt(acc.completionTokens)}）</span>
-            <span>最近调用：${esc(acc.lastCallAtFormatted)}</span>
-          </span>
+          <span class="ad-row-sub">${subHtml}</span>
         </span>
-        <span class="ad-row-right">${proTag}${quotaStatusHtml(acc)}<span class="ad-chevron" aria-hidden="true">›</span></span>`;
+        <span class="ad-row-right">${tierTagHtml(acc)}${quotaStatusHtml(acc)}<span class="ad-chevron" aria-hidden="true">›</span></span>`;
       btn.addEventListener('click', () => openUserDetail(acc.userId, true));
       item.appendChild(btn);
 
@@ -332,9 +341,9 @@
   function openQuotaModal(acc) {
     modalTarget = acc;
     modalTitle.textContent = '调整 AI 调用配额';
-    modalSub.textContent = `${acc.email} · 当前今日已用 ${fmtInt(acc.todayUsed)} 次`;
+    modalSub.textContent = `${acc.email} · ${fmtUid(acc.userId)} · 今日已用 ${fmtInt(acc.todayUsed)} 次`;
     modalMode = acc.quotaMode || 'default';
-    modalLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : (modalMode === 'custom' ? '20' : '20');
+    modalLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : '20';
     modalResetCheck.checked = false;
     modalNoteInput.value = acc.quotaNote || '';
     modalError.textContent = '';
@@ -350,17 +359,15 @@
     setModeButtons(inlineMode, inlineModeBtns, inlineLimitWrap, inlineLimitInput);
   }
 
-  function renderDetail(acc, logs) {
+  function renderDetailSummary(acc) {
     detailHeading.textContent = acc.email;
-    const proTag = acc.hasPro ? '<span class="ad-tag">DeepSeek V4 Pro 已开放</span>' : '<span class="ad-tag">默认 Flash</span>';
-    detailBadges.innerHTML = `${quotaStatusHtml(acc)} ${proTag}`;
+    const tierBadge = tierTagHtml(acc);
+    detailBadges.innerHTML = `${quotaStatusHtml(acc)} ${tierBadge}`;
 
+    const uidLabel = fmtUid(acc.userId);
     const todayMeta = acc.unlimited
-      ? `今日已用 ${fmtInt(acc.todayUsed)} 次 · 剩余 无限`
-      : `今日已用 ${fmtInt(acc.todayUsed)} / ${fmtInt(acc.effectiveLimit)} 次 · 剩余 ${fmtInt(acc.todayRemaining)} 次`;
-    const updatedMeta = acc.quotaUpdatedAtFormatted
-      ? `<span>上次修改：<strong>${esc(acc.quotaUpdatedBy || 'admin')}</strong> · ${esc(acc.quotaUpdatedAtFormatted)}</span>`
-      : '';
+      ? `今日已用 ${fmtInt(acc.todayUsed)} 次（无限）`
+      : `今日 ${fmtInt(acc.todayUsed)} / ${fmtInt(acc.effectiveLimit)} 次 · 剩余 ${fmtInt(acc.todayRemaining)} 次`;
     const noteMeta = acc.quotaNote ? `<span>备注：<strong>${esc(acc.quotaNote)}</strong></span>` : '';
 
     detailInfoWrap.innerHTML = `
@@ -368,33 +375,32 @@
         <div class="ad-stat-card">
           <small>总调用次数</small>
           <strong>${fmtInt(acc.totalCalls)}</strong>
-          <span class="ad-stat-sub">成功 ${fmtInt(acc.successCalls)} · 异常 ${fmtInt(acc.errorCalls)}</span>
+          <span class="ad-stat-sub">Flash ${fmtInt(acc.flashCalls)} · Pro ${fmtInt(acc.proCalls)}</span>
         </div>
         <div class="ad-stat-card">
-          <small>累计消耗 Token</small>
+          <small>累计 Token</small>
           <strong>${fmtInt(acc.totalTokens)}</strong>
-          <span class="ad-stat-sub">输入 ${fmtInt(acc.promptTokens)} · 输出 ${fmtInt(acc.completionTokens)}</span>
+          <span class="ad-stat-sub">入 ${fmtInt(acc.promptTokens)} · 出 ${fmtInt(acc.completionTokens)}</span>
         </div>
         <div class="ad-stat-card">
-          <small>思考与缓存 Token</small>
-          <strong>${fmtInt(acc.reasoningTokens)}</strong>
-          <span class="ad-stat-sub">缓存命中 ${fmtInt(acc.cacheHitTokens)}</span>
-        </div>
-        <div class="ad-stat-card">
-          <small>最近调用时间</small>
-          <strong>${esc(acc.lastCallAtFormatted)}</strong>
-          <span class="ad-stat-sub">首次：${esc(acc.firstCallAtFormatted)}</span>
+          <small>最近调用</small>
+          <strong>${esc(shortTime(acc.lastCallAtFormatted))}</strong>
+          <span class="ad-stat-sub">异常 ${fmtInt(acc.errorCalls)} 次</span>
         </div>
       </div>
       <div class="ad-meta-strip">
+        <span>编号：<button type="button" class="ad-uid-badge" data-copy-uid="${esc(acc.userId)}" title="点击复制编号">${esc(uidLabel)}</button></span>
         <span>${esc(todayMeta)}</span>
-        <span>模型分布：<strong>Flash ${fmtInt(acc.flashCalls)} · Pro ${fmtInt(acc.proCalls)}</strong></span>
-        <span>ID：<strong>${esc(acc.userId)}</strong></span>
-        ${updatedMeta}
         ${noteMeta}
       </div>`;
 
+    const copyBtn = detailInfoWrap.querySelector('[data-copy-uid]');
+    if (copyBtn) copyBtn.addEventListener('click', () => copyUid(acc.userId));
     populateInlineQuota(acc);
+  }
+
+  function renderDetail(acc, logs) {
+    renderDetailSummary(acc);
     detailLogsEl.innerHTML = buildLogsTableHtml(logs, false);
   }
 
@@ -433,12 +439,14 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || '无法读取 AI 管理数据。');
       if (seq !== listSeq) return;
-      state = {
-        totals: data.totals || {},
-        accounts: Array.isArray(data.accounts) ? data.accounts : [],
-        recentLogs: Array.isArray(data.recentLogs) ? data.recentLogs : []
-      };
+      state.totals = data.totals || {};
+      state.accounts = Array.isArray(data.accounts) ? data.accounts : [];
+      if (data.logsLoaded && Array.isArray(data.recentLogs)) {
+        state.recentLogs = data.recentLogs;
+        logsLoaded = true;
+      }
       loadedAt = Date.now();
+      dirtyOverview = false;
       statusEl.textContent = '';
       renderKpis();
       renderList();
@@ -468,11 +476,14 @@
     syncPath('/ai/' + encodeURIComponent(userId), push);
 
     const summary = state.accounts.find(a => a.userId === userId);
-    detailHeading.textContent = summary?.email || '正在读取账号…';
-    detailBadges.replaceChildren();
-    detailInfoWrap.replaceChildren();
-    detailLogsEl.innerHTML = '<div class="ad-empty" role="status">正在读取调用记录与 Token 统计…</div>';
-    if (summary) populateInlineQuota(summary);
+    if (summary) {
+      renderDetailSummary(summary);
+    } else {
+      detailHeading.textContent = '正在读取账号…';
+      detailBadges.replaceChildren();
+      detailInfoWrap.replaceChildren();
+    }
+    detailLogsEl.innerHTML = '<div class="ad-empty" role="status">正在读取调用记录…</div>';
 
     try {
       const res = await fetch('/api/admin?action=ai-user-detail&userId=' + encodeURIComponent(userId), {
@@ -507,14 +518,17 @@
     }, 120);
   });
 
-  reloadBtn.addEventListener('click', () => loadOverview(true));
+  reloadBtn.addEventListener('click', () => {
+    if (activeFilter === 'recent') loadRecentLogs(true);
+    loadOverview(true);
+  });
 
   backBtn.addEventListener('click', () => {
     currentUserId = null;
     detailView.hidden = true;
     listView.hidden = false;
     syncPath('/ai', true);
-    loadOverview(true);
+    if (dirtyOverview) loadOverview(true);
   });
 
   detailReloadBtn.addEventListener('click', () => {
@@ -549,8 +563,9 @@
         resetToday: inlineResetCheck.checked,
         note: inlineNoteInput.value
       });
+      dirtyOverview = true;
       showToast('已保存配额设置');
-      await Promise.all([openUserDetail(currentUserId, false), loadOverview(true)]);
+      await openUserDetail(currentUserId, false);
     } catch (err) {
       showToast(err.message, true);
     } finally {
@@ -603,11 +618,16 @@
   });
 
   function ensureLoaded() {
-    if (!pending && Date.now() - loadedAt > 60000) return loadOverview(false);
+    if (!pending && (dirtyOverview || Date.now() - loadedAt > 60000)) return loadOverview(false);
   }
 
   window.GPAwayAdminAiLoad = ensureLoaded;
   window.GPAwayAdminAiOpenUser = openUserDetail;
+  window.GPAwayAdminAiInvalidate = () => {
+    loadedAt = 0;
+    dirtyOverview = true;
+    logsLoaded = false;
+  };
 
   const dashboard = document.getElementById('admin-dashboard-section');
   function onVisibility() {
@@ -616,6 +636,8 @@
       detailSeq++;
       pending = false;
       loadedAt = 0;
+      logsLoaded = false;
+      dirtyOverview = false;
       currentUserId = null;
       state = { totals: null, accounts: [], recentLogs: [] };
       listEl.replaceChildren();
