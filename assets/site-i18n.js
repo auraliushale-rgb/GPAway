@@ -454,7 +454,8 @@
   function syncFloatingPillVisibility() {
     if (!fixedWrapRef) return;
     const topbarSwitchers = document.querySelectorAll('header.auth-topbar .gp-auth-lang, header.terms-topbar .gp-topbar-lang');
-    let hasVisibleTopbarSwitcher = false;
+    const app = document.getElementById('app-shell');
+    let hasVisibleTopbarSwitcher = !!app && !app.hidden;
     for (const sw of topbarSwitchers) {
       if (isElementVisible(sw)) {
         hasVisibleTopbarSwitcher = true;

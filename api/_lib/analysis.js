@@ -227,7 +227,9 @@ async function handle(req,res) {
     input.layer=meta.layer=route.layer(input.question,input.history,req.body.scan||input.extracted)
     if(input.layer==='sensitive')return finish({answer:route.sensitive(input.question)||'请改问当前账号的学业记录。',sources:[]},'boundary')
     if(input.layer==='fact')input.question=route.factQuery(input.question)
-    const options=modelOptions(req.body.model,req.body.model==='pro' && await hasPro(auth),req.body.effort)
+    const budgetLimited=await require('./subscriptions').limited(auth).catch(()=>true)
+    const options=budgetLimited?modelOptions('flash'):modelOptions(req.body.model,req.body.model==='pro' && await hasPro(auth),req.body.effort)
+    if(budgetLimited)meta.model='flash'
     if(!options) return res.status(403).json({error:'该模型暂未开放'})
     if(req.body.file) return res.status(400).json({error:'为保护隐私，不接收原始附件。请刷新后只提交课号。'})
     const unknown=(!input.extracted&&input.safe.question.match(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi)||[])
@@ -270,6 +272,7 @@ async function handle(req,res) {
             online:req.body.online===true,
             has_scan:Boolean(req.body.scan),
             status:logStatus,
+            cost_nano_cny:require('./subscriptions').cost(options.model,promptTokens,cacheHitTokens,completionTokens,startedAt),
             prompt_tokens:promptTokens,
             completion_tokens:completionTokens,
             reasoning_tokens:reasoningTokens,
@@ -280,7 +283,7 @@ async function handle(req,res) {
         }).catch(()=>{})
       }catch{}
     }
-    if(result.status==='ok') return finish({...result,sources,...(preview&&{preview})})
+    if(result.status==='ok') return finish({...result,budgetLimited:budgetLimited&&!!meta.called,sources,...(preview&&{preview})})
     if(result.status==='filtered'){
       if(!result.reason) return finish({error:'安全检查拦截了本次对话，请调整后重试。'},result.status,422)
       await require('./analysis-safety').suspend(auth,result.reason,requestId)

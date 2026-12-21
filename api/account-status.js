@@ -116,6 +116,7 @@ module.exports = async function accountStatus(request, response) {
   }
   const authResult = await getAuthenticatedUser(request,{allowSuspended:!ticket || ticket === 'issue',challenge:ticket === 'issue'});
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
+  if (ticket === 'subscription') return require('./_lib/subscriptions').handle(request,response,authResult);
   const { user, env } = authResult;
   const {requestLang,remember} = require('./_lib/mail-locale');
   const lang = requestLang(request);

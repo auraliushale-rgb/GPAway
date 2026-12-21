@@ -1,0 +1,221 @@
+(() => {
+  const $ = id => document.getElementById(id)
+  const modal = $('plan-dialog'), page = $('settings-page')
+  const words = {
+    heading:['订阅','訂閱','Subscription'],
+    title:['升级订阅','升級訂閱','Upgrade plan'],
+    intro:['订阅即将推出，加入后仅通过账号邮箱通知上线。','訂閱即將推出，加入後僅透過帳號信箱通知上線。','Join the waitlist to get a launch notice at your account email.'],
+    monthly:['月付','月付','Monthly'], semester:['学期','學期','Semester'],annual:['年付','年付','Annual'],
+    units:[['月','学期','年'],['月','學期','年'],['month','semester','year']],
+    popular:['最受欢迎','最受歡迎','Most popular'],
+    freeTitle:['日常学业管理','日常學業管理','Everyday essentials'],
+    plusTitle:['进阶选课规划','進階選課規劃','Smarter planning'],
+    proTitle:['深度学业分析','深度學業分析','Deeper analysis'],
+    freeIntro:['适合日常学业规划','適合日常學業規劃','For everyday academic planning'],
+    plusIntro:['适合经常用 AI 规划选课和申研的同学','適合經常用 AI 規劃選課和申請研究所的同學','For frequent course planning and graduate applications with AI'],
+    proIntro:['适合高强度使用 AI 做深度规划的同学','適合高頻率使用 AI 深入規劃的同學','For intensive, in-depth planning with AI'],
+    courses:['课程同步、学业规划与辅修对照','課程同步、學業規劃與輔修比對','Course sync, planning and minor comparisons'],
+    backup:['GPA 试算、成绩记录与数据备份','GPA 試算、成績紀錄與資料備份','GPA projections, grades and backups'],
+    flash:['每天 # 次','每天 # 次','# per day'],
+    autoPro:['（规划时自动使用）','（規劃時自動使用）',' (automatic for planning)'],
+    search:['联网搜索与图片识别','網路搜尋與圖片辨識','Web search and image recognition'],
+    free:['包含免费计划全部功能','包含免費方案全部功能','Everything in Free'],
+    thinking:['思考模式不限档位使用','可使用所有思考強度','All reasoning levels'],
+    context:['更长的对话上下文，规划可连续追问','更長的對話脈絡，規劃時可持續追問','Longer context for planning follow-ups'],
+    early:['新功能优先体验','優先體驗新功能','Early access to new features'],
+    plus:['包含 Plus 全部功能','包含 Plus 全部功能','Everything in Plus'],
+    priority:['深度规划模式优先响应，排队时优先处理','深度規劃模式優先回應，排隊時優先處理','Priority queue for deep planning'],
+    files:['图片与文件分析次数大幅提高','大幅提高圖片與檔案分析次數','Higher image and file analysis limits'],
+    support:['专属支持，问题优先回复','專屬支援，優先回覆問題','Dedicated support with priority replies'],
+    current:['当前计划','目前方案','Current plan'],
+    join:['加入等待名单','加入等候名單','Join waitlist'],
+    joined:['已加入等待名单','已加入等候名單','On waitlist'],
+    summary:['已加入 # 等待名单','已加入 # 等候名單','On the # waitlist'],
+    email:['订阅上线时将邮件通知 #','訂閱上線時將寄信通知 #','We’ll email # at launch.'],
+    cancel:['取消等待','取消等候','Leave waitlist'],
+    confirm:['确认取消等待？','確定取消等候？','Leave the waitlist?'],
+    keep:['保留','保留','Stay'],
+    yes:['确认取消','確認取消','Confirm'],
+    loading:['加载中…','載入中…','Loading…'],
+    saving:['提交中…','提交中…','Saving…'],
+    retry:['操作失败，请重试','操作失敗，請重試','Something went wrong. Retry'],
+    note:['价格以正式上线为准。加入等待名单免费，不会自动订阅。','價格以正式上線為準。加入等候名單免費，不會自動訂閱。','Preview prices may change. Joining is free and won’t start a subscription.'],
+    done:['知道了','知道了','Got it'],close:['关闭','關閉','Close']
+  }
+  const language = () => document.documentElement.dataset.lang || 'zh'
+  const index = () => Math.max(0,['zh','zh-Hant','en'].indexOf(language()))
+  const t = (key,arg) => arg===undefined ? words[key][index()] : words[key][index()].replace('#',()=>arg)
+  const node = (tag,cls,text) => {
+    const el=document.createElement(tag)
+    el.className=cls
+    if(text!==undefined) el.textContent=text
+    return el
+  }
+  function button(text,action,cls='button secondary'){
+    const el=node('button',cls,text)
+    el.type='button'
+    el.onclick=action
+    return el
+  }
+  let state, busy='', error=false, confirming=false, period=1, generation=0
+  const waiting = () => state?.waitlist?.status==='waiting' ? state.waitlist.tier : null
+  async function request(operation='status',tier){
+    if(busy)return
+    const owner=window.__gpawayActiveAccount?.keyId
+    const seq=++generation
+    busy=tier||operation
+    confirming=error=false
+    render()
+    try{
+      const token=await window.__gpawayGetAccessToken()
+      if(!token||!owner?.startsWith('cloud-')||owner!==window.__gpawayActiveAccount?.keyId)throw Error()
+      const response=await fetch('/api/account-status',{
+        method:'POST',cache:'no-store',signal:AbortSignal.timeout(12000),
+        headers:{'X-GPAway-Account':owner.slice(6),Authorization:'Bearer '+token,'Content-Type':'application/json'},
+        body:JSON.stringify({ticket:'subscription',operation,tier,language:language()})
+      })
+      if(!response.ok)throw Error()
+      const data=await response.json()
+      if(!data.plans?.length||!data.email)throw Error()
+      if(seq===generation&&owner===window.__gpawayActiveAccount?.keyId)state=data
+    }catch{
+      if(seq===generation)error=tier||true
+    }finally{
+      if(seq===generation){busy='';render()}
+    }
+  }
+  function feature(key,p){
+    if(!['flash','pro','autoPro'].includes(key))return t(key)
+    const flash=key==='flash'
+    return 'GPAway AI '+(flash?'Flash ':'Pro ')+t('flash',flash?p.flash:p.pro)+(key==='autoPro'?t('autoPro'):'')
+  }
+  const icons={
+    courses:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    backup:'M4 20V10m8 10V4m8 16v-7',
+    flash:'M14 2 4 14h7l-1 8 10-12h-7z',
+    pro:'M12 2Q12 12 2 12q10 0 10 10 0-10 10-10Q12 12 12 2Z',
+    search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+    context:'M4 4h16v13H9l-5 4zM8 9h8m-8 4h5',
+    priority:'m5 12 7-7 7 7m-14 7 7-7 7 7',
+    files:'M3 4h18v16H3zM3 17l6-6 4 4 3-3 5 5M16 8h.1',
+    support:'M3 14v-3a9 9 0 0 1 18 0v5q0 5-8 5M3 11h4v6H3zm14 0h4v6h-4z',
+    thinking:'M9 17c0-3-4-4-4-8a7 7 0 1 1 14 0c0 4-4 5-4 8zM10 21h4',
+    early:'m4 18 14-14m-11 0h11v11'
+  }
+  icons.autoPro=icons.pro
+  function card(p){
+    const current=p.id===state.current, joined=p.id===waiting()
+    const el=node('section','card plan-card'+(p.featured?' featured':'')+(joined?' joined':''))
+    const heading=node('h3','',p.name[index()])
+    if(p.featured)heading.append(node('small','settings-row-sub',t('popular')))
+    const amount=p.prices[period], months=Object.values(state.periods)[period]
+    const price=node('strong','plan-price','¥'+amount+(amount?' / '+t('units')[period]:''))
+    const detail=node('small','muted plan-saving')
+    if(amount&&period){
+      const avg=Math.round(amount/months*10)/10, saving=period===1?Math.round(1000*(1-amount/months/p.prices[0]))/10:Math.round(100*(1-amount/months/p.prices[0]))
+      detail.textContent=index()===2?months+' months · ≈ ¥'+avg+'/month · Save '+saving+'%':
+        months+(index()?' 個月 · 約 ':' 个月 · 约 ')+'¥'+avg+'/月 · '+(period===2?'年付':t('semester'))+'省 '+saving+'%'
+    }
+    const list=node('ul','')
+    for(const key of p.features){
+      const item=node('li','')
+      const icon=document.createElementNS('http://www.w3.org/2000/svg','svg')
+      icon.setAttribute('viewBox','0 0 24 24')
+      icon.setAttribute('aria-hidden','true')
+      const path=document.createElementNS(icon.namespaceURI,'path')
+      path.setAttribute('d',icons[key]||'M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4')
+      icon.append(path)
+      item.append(icon,document.createTextNode(feature(key,p)))
+      list.append(item)
+    }
+    const label=current?t('current'):busy===p.id?t('saving'):joined?t('joined'):t('join')
+    const action=button(label,()=>request('join',p.id),p.featured?'button primary':'button secondary')
+    action.disabled=current||joined||!!busy
+    const controls=node('div','plan-controls')
+    controls.append(action)
+    if(joined)controls.append(node('small','muted',t('email',state.email)))
+    if(error===p.id)controls.append(node('small','muted',t('retry')))
+    el.append(heading,node('strong','plan-tagline',t(p.id+'Title')),node('p','muted',t(p.id+'Intro')),controls,price,detail,list)
+    return el
+  }
+  function render(){
+    $('plan-heading').textContent=t('heading')
+    $('plan-open').textContent=$('plan-title').textContent=t('title')
+    $('plan-current').textContent=state?.plans.find(p=>p.id===state.current)?.name[index()]||t(error?'retry':'loading')
+    const selected=state?.plans.find(p=>p.id===waiting())
+    $('plan-status').textContent=selected?t('summary',selected.name[index()]):''
+    $('plan-status').hidden=!selected
+    modal.querySelector('.close').ariaLabel=t('close')
+    for(const id of ['intro','note','done'])$('plan-'+id).textContent=t(id)
+    const tabs=$('plan-periods')
+    tabs.hidden=!state
+    if(state){
+      Object.keys(state.periods).forEach((key,i)=>{
+        let b=tabs.children[i+1]
+        if(!b){
+          b=button('',()=>{period=i;render()},'auth-tab')
+          tabs.append(b)
+        }
+        b.textContent=t(key)
+        b.setAttribute('aria-pressed',i===period)
+      })
+      tabs.firstElementChild.style.transform='translateX('+period*100+'%)'
+    }
+    $('plan-cards').replaceChildren(...(state?.plans||[]).map(card))
+    const feedback=$('plan-feedback')
+    feedback.replaceChildren()
+    if(error===true)feedback.append(button(t('retry'),()=>request(),'button secondary'))
+    if(!state&&!error)feedback.textContent=t('loading')
+    if(selected){
+      const target=$('plan-cards').querySelector('.joined .plan-controls')
+      if(confirming){
+        target.append(node('small','',t('confirm')),button(t('keep'),()=>{confirming=false;render()},'plan-link'),
+          button(t('yes'),()=>request('cancel'),'plan-link'))
+      }else{
+        const cancel=button(t(busy==='cancel'?'saving':'cancel'),()=>{confirming=true;render()},'plan-link')
+        cancel.disabled=!!busy
+        target.append(cancel)
+      }
+    }
+  }
+  $('plan-open').onclick=()=>{
+    period=1
+    confirming=false
+    render()
+    window.__gpawayOpenDialog(modal)
+    modal.querySelector('.dialog-body').scrollTop=0
+    if(!state)request()
+  }
+  modal.addEventListener('click',e=>{
+    if(e.target!==modal)return
+    const box=modal.getBoundingClientRect()
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)window.__gpawayCloseDialog(modal)
+  })
+  function sync(){
+    if(page.hidden){
+      generation++
+      state=null
+      busy=''
+      if(modal.open)window.__gpawayCloseDialog(modal)
+      render()
+    }else request()
+  }
+  new MutationObserver(sync).observe(page,{attributes:true,attributeFilter:['hidden']})
+  window.addEventListener('gpaway:langchange',render)
+  render()
+  if(!page.hidden)request()
+  // The notice opens the signed-in account's controls. A GET never cancels.
+  if(location.hash==='#subscription'){
+    const shell=$('app-shell')
+    const openFromNotice=()=>{
+      if(shell.hidden||!window.__gpawayActiveAccount||!window.__gpawayOpenDialog)return
+      observer.disconnect()
+      document.querySelector('nav [data-page="settings"]')?.click()
+      $('plan-open').click()
+      history.replaceState(history.state,'',location.pathname+location.search)
+    }
+    const observer=new MutationObserver(openFromNotice)
+    observer.observe(shell,{attributes:true,attributeFilter:['hidden']})
+    window.addEventListener('load',openFromNotice,{once:true})
+  }
+})()

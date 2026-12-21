@@ -1,0 +1,49 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {plans,periods,cost,limited,handle,launchNotice}=require('../api/_lib/subscriptions')
+const auth={user:{id:'synthetic',email:'student@example.invalid'},env:{}}
+async function call(body,headers={authorization:'Bearer synthetic','x-gpaway-account':'synthetic'}){
+  const res={setHeader(){},status(n){this.code=n;return this},json(data){return {data,status:this.code||200}}}
+  return handle({headers,body:{ticket:'subscription',...body}},res,auth,async (env,path,{body:b})=>{
+    assert.equal(b.p_user,auth.user.id)
+    assert.ok(!JSON.stringify(b).includes('@'))
+    return Response.json({current:'free',waitlist:{status:'waiting',tier:b.p_tier,language:b.p_language}})
+  })
+}
+test('catalog has display prices and features without monthly costs',async()=>{
+  const {data}=await call({operation:'status'})
+  assert.deepEqual(data.plans.map(p=>p.prices),[[0,0,0],[3,12,20],[8,35,68]])
+  assert.deepEqual(Object.values(periods),[1,5,12])
+  assert.deepEqual(plans.map(p=>[p.flash,p.pro]),[[30,3],[100,15],[300,50]])
+  assert.doesNotMatch(JSON.stringify(data),/budget|spent|cost/i)
+})
+test('credentials, account isolation, server email and closed checkout',async()=>{
+  const join={operation:'join',tier:'plus',language:'zh-Hant'}
+  assert.equal((await call(join,{})).status,403)
+  assert.equal((await call(join,{authorization:'Bearer synthetic','x-gpaway-account':'other'})).status,409)
+  for(const bad of [{email:'fake@example.invalid'},{user_id:'other'},{tier:'free'},{language:'de'},{operation:'upgrade'}])
+    assert.equal((await call({...join,...bad})).status,400)
+  const {data}=await call(join)
+  assert.equal(data.email,auth.user.email)
+  assert.equal(data.current,'free')
+  assert.equal(data.waitlist.language,'zh-Hant')
+  assert.equal((await call({operation:'checkout'})).data.error,'not_open')
+})
+test('launch notice only for waiting users and links to signed-in cancellation',()=>{
+  for(const language of ['zh','en','zh-Hant']){
+    assert.match(launchNotice({tier:'plus',language,status:'waiting'}).html,/app#subscription/)
+    assert.equal(launchNotice({tier:'pro',language,status:'cancelled'}),null)
+  }
+})
+test('cached, uncached, output and peak billing in nano CNY',()=>{
+  const monday=Date.parse('2026-12-21T02:00Z')
+  assert.equal(cost('deepseek-flash',100,50,10,monday),182000)
+  assert.equal(cost('deepseek-v4-pro',100,50,10,monday),735000)
+  assert.equal(cost('deepseek-v4-pro',100,50,10,monday-86400000),367500)
+})
+test('monthly threshold reflects paid entitlement only',async()=>{
+  for(const [tier,cap] of [['plus',9],['pro',24]]){
+    for(const n of [-1,0,1])assert.equal(await limited(auth,async()=>Response.json({tier,spent:cap*1e9+n})),n>=0)
+  }
+  assert.equal(await limited(auth,async()=>Response.json(null)),false)
+})

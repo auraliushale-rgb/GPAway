@@ -877,6 +877,10 @@ html body .tabbar>button[aria-current="page"]{
         </button>
 
 
+        <div id="subscription-row" class="card settings-major-row" data-i18n-skip>
+          <div class="settings-row-copy"><strong id="plan-heading"></strong><span class="settings-row-sub" id="plan-current"></span><small class="muted" id="plan-status"></small></div>
+          <button type="button" class="button secondary" id="plan-open" aria-haspopup="dialog"></button>
+        </div>
         <div class="card settings-major-row">
           <strong>专业</strong>
           <span id="settings-major-name">金融学（国际金融方向）</span>
@@ -1157,6 +1161,18 @@ html body .tabbar>button[aria-current="page"]{
     </form>
   </dialog>
 
+  <dialog id="plan-dialog" aria-labelledby="plan-title" data-i18n-skip>
+    <header class="dialog-head"><h2 id="plan-title"></h2><button type="button" class="close" data-close>×</button></header>
+    <div class="dialog-body">
+      <p id="plan-intro" class="muted"></p>
+      <div id="plan-periods" class="auth-tabs"><span class="auth-tab-indicator"></span></div>
+      <div id="plan-cards"></div>
+      <div id="plan-feedback" role="status"></div>
+      <p id="plan-note" class="field-hint muted"></p>
+    </div>
+    <footer class="dialog-actions"><button type="button" class="button primary" data-close id="plan-done"></button></footer>
+  </dialog>
+  <script defer src="./assets/subscription.js"></script>
   <dialog id="export-dialog" aria-labelledby="export-title">
     <header class="dialog-head">
       <div><p class="kicker">数据备份</p><h2 id="export-title">导出备份</h2></div>

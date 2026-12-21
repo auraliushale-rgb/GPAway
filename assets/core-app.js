@@ -1941,11 +1941,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           success=true
           reply.replaceChildren()
           let cards=[]
-          if(result.privacyMode||result.layer==='general'){
+          if(result.budgetLimited||result.privacyMode||result.layer==='general'){
             const hint=document.createElement('small')
             const lang=document.documentElement.lang
             const en=lang.startsWith('en'),trad=lang==='zh-Hant'
-            hint.textContent=[result.privacyMode&&(en?'Privacy mode applied':trad?'本次已按隱私保護模式處理':'本次已按隐私保护模式处理'),result.layer==='general'&&(en?'AI-generated, for reference only':trad?'AI 生成，僅供參考':'AI 生成，仅供参考')].filter(Boolean).join(' · ')
+            hint.textContent=[result.budgetLimited&&(en?'Using Flash for now. Local answers remain available.':trad?'目前改用 Flash，仍可使用站內回答。':'目前改用 Flash，仍可使用站内回答。'),result.privacyMode&&(en?'Privacy mode applied':trad?'本次已按隱私保護模式處理':'本次已按隐私保护模式处理'),result.layer==='general'&&(en?'AI-generated, for reference only':trad?'AI 生成，僅供參考':'AI 生成，仅供参考')].filter(Boolean).join(' · ')
             reply.append(hint)
           }
           result.answer.trim().split(/\n+/).forEach((line,index)=>{
