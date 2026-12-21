@@ -184,9 +184,11 @@ async function handle(req,res) {
     return status===200?res.json(body):res.status(status).json(body)
   }
   const requestId=randomUUID()
-  async function quota(action) {
+  async function quota(action,modelKind='flash') {
+    const body={p_user:auth.user.id,p_action:action,p_request:requestId}
+    if(modelKind==='pro') body.p_model='pro'
     const response=await supabaseRest(auth.env,'/rest/v1/rpc/gpaway_analysis_quota',{
-      method:'POST',body:{p_user:auth.user.id,p_action:action,p_request:requestId}
+      method:'POST',body
     })
     if(!response.ok) throw Error('Quota unavailable')
     const state=await response.json()
@@ -236,8 +238,31 @@ async function handle(req,res) {
     if(input.layer==='sensitive')return finish({answer:route.sensitive(input.question)||'请改问当前账号的学业记录。',sources:[]},'boundary')
     if(input.layer==='fact')input.question=route.factQuery(input.question)
     const budgetLimited=await require('./subscriptions').limited(auth).catch(()=>true)
-    const options=budgetLimited?modelOptions('flash'):modelOptions(req.body.model,req.body.model==='pro' && await hasPro(auth),req.body.effort)
-    if(budgetLimited)meta.model='flash'
+    let quotaModel='flash'
+    let options
+    if(budgetLimited){
+      options=modelOptions('flash')
+      meta.model='flash'
+    }else if(req.body.model==='pro'){
+      options=modelOptions('pro',await hasPro(auth),req.body.effort)
+      quotaModel='pro'
+      meta.model='pro'
+    }else if(input.layer==='planning' && (!req.body.model || req.body.model==='flash')){
+      const st=await quota('status').catch(()=>null)
+      const canAutoPro=st&&(st.unlimited===true||(Number.isInteger(st.proRemaining)&&st.proRemaining>0))
+      if(canAutoPro){
+        options=modelOptions('pro',true,req.body.effort)
+        quotaModel='pro'
+        meta.model='pro'
+        meta.autoPro=true
+      }else{
+        options=modelOptions(req.body.model,false,req.body.effort)
+        meta.model='flash'
+      }
+    }else{
+      options=modelOptions(req.body.model,false,req.body.effort)
+      meta.model='flash'
+    }
     if(!options) return res.status(403).json({error:'该模型暂未开放'})
     if(req.body.file) return res.status(400).json({error:'为保护隐私，不接收原始附件。请刷新后只提交课号。'})
     const unknown=(!input.extracted&&input.safe.question.match(/[A-Z]{2,8}\s*\d{3,4}[A-Z]?(?!\d)/gi)||[])
@@ -245,7 +270,7 @@ async function handle(req,res) {
     if(unknown&&input.layer!=='general') return finish({answer:'站内课程导览无法核实这个课号。站内公开数据未收录，需核对课程大纲/教务确认。',sources:[]},'unknown')
     const sources=[]
     let preview
-    const result=await run(input,quota,async data=>{
+    const askWithModel=async(data,opts)=>{
       if(req.body.scan){
         data.extracted=await require('./study-ocr.cjs').extract(req.body.scan)
         if(data.extracted.length&&JSON.stringify(req.body.confirmedPairs)!==JSON.stringify(data.extracted)){
@@ -254,12 +279,20 @@ async function handle(req,res) {
         }
         if(!data.extracted.length) return {notice:'未能可靠识别。请裁剪浅底深字的截图，每行只保留课号和等级，例如 ECON 1020 A。图片未发给模型。'}
       }
-      if(data.layer==='general'||data.extracted||!needsAcademic(data.question)) return ask({...data,summaries:[]},options,req.body.online===true,sources,meta)
+      if(data.layer==='general'||data.extracted||!needsAcademic(data.question)) return ask({...data,summaries:[]},opts,req.body.online===true,sources,meta)
       const {loadAcademic}=require('./academic-state')
       const snapshot=await loadAcademic(auth,data.question,req.body.scenario,req.body.revision)
       if(snapshot.summaries.some(s=>!summary(s))) throw Error('Invalid computed summary')
-      return ask({...data,...snapshot},options,req.body.online===true,sources,meta)
-    })
+      return ask({...data,...snapshot},opts,req.body.online===true,sources,meta)
+    }
+    let result=await run(input,action=>quota(action,quotaModel),data=>askWithModel(data,options))
+    if(result.status==='pro_limit' && meta.autoPro){
+      meta.autoPro=false
+      meta.model='flash'
+      quotaModel='flash'
+      options=modelOptions(req.body.model,false,req.body.effort)
+      result=await run(input,action=>quota(action,'flash'),data=>askWithModel(data,options))
+    }
     if(meta.called){
       try{
         const usage=meta.usage||{}
@@ -299,6 +332,7 @@ async function handle(req,res) {
     }
     if(result.status==='timeout') return finish({...result,error:'AI 响应超时，未扣次数。可先查看首页学业进度，稍后再试。'},result.status,504)
     if(result.status==='funds') return finish({...result,error:'平台分析额度不足，未扣个人次数'},result.status,503)
+    if(result.status==='pro_limit') return finish({...result,error:'今日 Pro 次数已用完，可切换 Flash 继续使用，或北京时间零点恢复'},result.status,429)
     if(result.status==='limit') return finish({...result,error:'今日次数已用完，北京时间零点恢复'},result.status,429)
     if(result.status==='busy') return finish({...result,error:'正在分析，请稍后再试'},result.status,409)
     return finish({...result,error:'暂时无法完成分析，未扣次数'},result.status,503)
