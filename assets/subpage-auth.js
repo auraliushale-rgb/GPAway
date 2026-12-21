@@ -1,14 +1,27 @@
-/* GPAway 账号与隐私门户统一登录组件（直连 Google OAuth + 原版 Liquid Glass 双栏手绘动画 + 仅登录） */
+/* GPAway 账号与隐私门户统一登录组件（直连 Google OAuth + 通行密钥 + 原版 Liquid Glass 双栏手绘动画 + 仅登录） */
 (function () {
   let cachedConfig = null;
   let stopSketch = null;
 
-  /** 判断当前页面是否运行在 gpaway.cn 主域或子域下。 */
+  function b64uToBytes(str) {
+    const pad = '='.repeat((4 - (str.length % 4)) % 4);
+    const raw = atob((String(str || '').replace(/-/g, '+').replace(/_/g, '/')) + pad);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function bytesToB64u(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+
   function isGpawayHost() {
     return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
   }
 
-  /** 从 /api/cloud-config 拉取并缓存 Supabase 与 Google 登录公开配置。 */
   async function getCloudConfig() {
     if (cachedConfig) return cachedConfig;
     const res = await fetch('/api/cloud-config', { signal: AbortSignal.timeout(15000), credentials: 'include' });
@@ -49,7 +62,6 @@
     try { sessionStorage.removeItem('gpaway_tab_alive'); } catch {}
   }
 
-  /** 退出当前子页面登录状态并跳转至指定目标地址。 */
   async function logout(redirectUrl) {
     try { await clearSessionCookies(); }
     catch { window.alert('退出未完成，请检查网络后重试。'); return; }
@@ -65,7 +77,6 @@
     else location.reload();
   }
 
-  /** 在子页面指定容器中挂载与主站视觉一致的邮箱/Google 登录面板。 */
   function mount(containerId, {
     title,
     subtitle = '温州肯恩大学个人学业系统',
@@ -156,6 +167,15 @@
                   <span class="auth-microsoft-mark" aria-hidden="true"></span>
                   <span class="auth-provider-label"><span>使用</span> <span lang="en">Microsoft</span> <span>继续</span></span>
                 </button>
+                <button class="auth-provider-button" type="button" id="sub-passkey-login" data-auth-provider="passkey">
+                  <svg class="auth-passkey-sketch" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="9" cy="7.5" r="3.4"/>
+                    <path d="M3.2 19.2c.6-3.3 2.9-5.2 5.8-5.2 1.2 0 2.3.3 3.2.9"/>
+                    <circle cx="17.2" cy="14.2" r="2.5"/>
+                    <path d="M17.2 16.7v4.5m0-2.1h2.2"/>
+                  </svg>
+                  <span class="auth-provider-label"><span>使用通行密钥登录</span></span>
+                </button>
               </div>
             </section>
 
@@ -183,19 +203,18 @@
     const submitBtn = host.querySelector('#sub-login-submit');
     const googleBtn = host.querySelector('#sub-google-login');
     const microsoft = host.querySelector('#sub-ms-login');
+    const passkeyBtn = host.querySelector('#sub-passkey-login');
     const errEl = host.querySelector('#sub-login-error');
     const subtitleEl = host.querySelector('#sub-auth-subtitle');
     let passwordStepOpen = false;
     let oauthInFlightBtn = null;
     let oauthSavedHtml = '';
 
-    /** 在登录表单区域展示或清空错误提示信息。 */
     function showErr(msg) {
       errEl.textContent = msg || '';
       errEl.classList.toggle('is-visible', Boolean(msg));
     }
 
-    /** 切换登录/发送验证码按钮的加载转圈动画与禁用状态。 */
     function setBtnSpinner(btn, loading, restoreHtml) {
       btn.disabled = loading;
       btn.innerHTML = loading
@@ -226,7 +245,6 @@
     };
     window.addEventListener('pageshow', window.__gpawaySubpagePageshow);
 
-    /** 展开邮箱登录的第二步密码输入区域。 */
     function revealPasswordStep() {
       const email = emailInput.value.trim();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -286,6 +304,98 @@
         }
       });
     }
+
+    passkeyBtn?.addEventListener('click', async () => {
+      if (oauthInFlightBtn) return;
+      showErr('');
+      const currentHtml = passkeyBtn.innerHTML;
+      oauthInFlightBtn = passkeyBtn;
+      oauthSavedHtml = currentHtml;
+      setBtnSpinner(passkeyBtn, true, currentHtml);
+      try {
+        if (!window.PublicKeyCredential || !navigator.credentials?.get) {
+          throw new Error('当前浏览器不支持通行密钥。');
+        }
+        const optRes = await fetch('/api/user-totp', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'passkey-login-options' })
+        });
+        const optData = await optRes.json().catch(() => ({}));
+        if (!optRes.ok || !optData?.ok || !optData?.options) {
+          throw new Error(optData.error || '无法启动通行密钥验证。');
+        }
+        const cred = await navigator.credentials.get({
+          publicKey: {
+            challenge: b64uToBytes(optData.options.challenge),
+            rpId: optData.options.rpId,
+            timeout: optData.options.timeout || 60000,
+            userVerification: optData.options.userVerification || 'required'
+          }
+        });
+        if (!cred) throw new Error('已取消通行密钥验证。');
+        const verRes = await fetch('/api/user-totp', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'passkey-login-verify',
+            challengeId: optData.challengeId,
+            credential: {
+              id: cred.id,
+              rawId: bytesToB64u(cred.rawId),
+              type: cred.type,
+              response: {
+                clientDataJSON: bytesToB64u(cred.response.clientDataJSON),
+                authenticatorData: bytesToB64u(cred.response.authenticatorData),
+                signature: bytesToB64u(cred.response.signature),
+                userHandle: cred.response.userHandle ? bytesToB64u(cred.response.userHandle) : null
+              }
+            }
+          })
+        });
+        const verData = await verRes.json().catch(() => ({}));
+        if (!verRes.ok || !verData?.ok || !verData?.tokenHash || !verData?.proofToken) {
+          throw new Error(verData.error || '通行密钥验证失败。');
+        }
+        const cfg = await getCloudConfig();
+        const verifyRes = await fetch(`${cfg.url.replace(/\/$/, '')}/auth/v1/verify`, {
+          method: 'POST',
+          headers: { apikey: cfg.key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token_hash: verData.tokenHash, type: 'magiclink' })
+        });
+        const sessionData = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok || !sessionData?.access_token) {
+          throw new Error('登录会话创建失败。');
+        }
+        await fetch('/api/user-totp', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + sessionData.access_token
+          },
+          body: JSON.stringify({ action: 'prove-auth-session', proofToken: verData.proofToken })
+        });
+        if (sketchTheme !== 'privacy') await setSessionCookie(sessionData.access_token);
+        oauthInFlightBtn = null;
+        oauthSavedHtml = '';
+        if (stopSketch) { stopSketch(); stopSketch = null; }
+        host.hidden = true;
+        host.innerHTML = '';
+        if (typeof onSuccess === 'function') await onSuccess(sessionData.access_token);
+      } catch (err) {
+        oauthInFlightBtn = null;
+        oauthSavedHtml = '';
+        setBtnSpinner(passkeyBtn, false, currentHtml);
+        showErr(
+          err?.name === 'NotAllowedError'
+            ? '已取消通行密钥验证。如无法验证，请前往 gpaway.cn 使用恢复码或发送邮件至 support@gpaway.cn 说明情况。'
+            : (err.message || '通行密钥登录失败，请前往 gpaway.cn 使用恢复码或发送邮件至 support@gpaway.cn 说明情况。')
+        );
+      }
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();

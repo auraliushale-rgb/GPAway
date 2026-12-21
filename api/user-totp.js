@@ -1,23 +1,15 @@
 const getAuthenticatedUser=(req,...args)=>new URL(req.url,'https://privacy.gpaway.cn').searchParams.get('action')==='privacy-status'||req.query?.action==='privacy-status'?require('./_lib/portal-user')(req,...args):baseAuth(req,...args);
 /**
- * 用户端动态验证器（TOTP 2FA）管理与登录二次验证接口（GET / POST /api/user-totp）
- * 支持：
- * - 查询绑定状态与验证器列表（GET ?action=status）
- * - 发送邮箱验证码（POST action=send-code，支持 bind / disable / login_fallback）
- * - 初始化绑定生成二维码（POST action=init-bind，需先通过邮箱验证，不允许自定义名称）
- * - 确认绑定新验证器（POST action=confirm-bind，自动记录客户端机型并默认开启登录动态验证）
- * - 开启登录动态验证（POST action=enable，无需邮箱验证）
- * - 关闭登录动态验证（POST action=disable，优先动态验证码，不可用时支持邮箱验证码且不重置）
- * - 移除已绑定验证器（POST action=remove）
- * - 登录页动态验证码校验（POST action=verify-login）
- * - 登录页备用邮箱验证码校验并生成重绑二维码（POST action=verify-login-email，此步不发变更通知）
- * - 登录页确认重绑新动态验证器并放行登录（POST action=confirm-rebind-login，重置完毕后发通知邮件）
+ * 用户端动态验证器（TOTP 2FA）、通行密钥（Passkey）与恢复码重置接口（GET / POST /api/user-totp）
+ * - 登录二次验证不再支持邮箱验证码恢复；若无法验证，仅可通过离线恢复码验证并在验证后强制重置通行密钥或动态验证器。
+ * - 若通行密钥、动态验证器与恢复码均无法使用，引导用户发邮件至 support@gpaway.cn 说明情况。
  */
-const { createHmac, randomInt, randomUUID } = require('node:crypto');
+const { createHmac, randomBytes, randomInt, randomUUID } = require('node:crypto');
 const QRCode = require('qrcode');
 const { setPrivacyProof, privacyVerificationRequired } = require('./_lib/privacy-verification');
-const { applyCors, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
+const { applyCors, isAllowedOrigin, getSupabaseEnv, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
 const { checkBruteForce, recordFailedLogin, clearFailedLogin } = require('./_lib/admin-auth');
+const { sha256Hex } = require('./_lib/admin-passkey');
 const {
   generateTotpSecret,
   encryptTotpSecret,
@@ -28,23 +20,33 @@ const {
 const {
   renderUserTotpBindCodeEmail,
   renderUserTotpDisableCodeEmail,
-  renderUserTotpLoginFallbackCodeEmail,
   renderUserTotpBoundNoticeEmail,
   renderUserTotpDisabledNoticeEmail,
   sendUserTotpEmail
 } = require('./_lib/user-totp-email');
+const {
+  getUserWebAuthnContext,
+  verifyUserRegistrationResponse,
+  verifyUserAuthenticationResponse,
+  issueUserRecoveryCodes,
+  consumeUserRecoveryCode,
+  countUnusedRecoveryCodes,
+  countActiveUserPasskeys,
+  createChallengeRow,
+  consumeChallengeRow,
+  createRecoveryResetSession,
+  peekRecoveryResetSession,
+  consumeRecoveryResetSession,
+  issueAuthProofToken,
+  verifyAuthProofToken,
+  getAuthUserById,
+  generateMagicLinkTokenHash
+} = require('./_lib/user-passkey');
 
-const ALLOWED_PURPOSES = new Set(['bind', 'disable', 'login_fallback']);
+const ALLOWED_PURPOSES = new Set(['bind', 'disable']);
 const MAX_AUTHENTICATORS = 10;
+const LOGIN_FALLBACK_BLOCKED_MSG = '登录验证不支持通过邮箱恢复，请使用恢复码验证或发送邮件至 support@gpaway.cn 说明情况。';
 
-
-/**
- * 计算用户动态验证器 6 位邮箱验证码的 HMAC-SHA256 摘要，避免明文存库。
- * @param {string} userId 用户 UUID
- * @param {string} purpose 验证码用途（bind / disable / login_fallback）
- * @param {string} code 6 位数字验证码
- * @returns {string} 十六进制摘要
- */
 function hashUserTotpEmailCode(userId, purpose, code) {
   const secret = require('./_lib/keys')('TOTP_EMAIL');
   if (!secret) throw new Error('Missing HMAC secret');
@@ -53,12 +55,6 @@ function hashUserTotpEmailCode(userId, purpose, code) {
     .digest('hex');
 }
 
-/**
- * 读取指定用户的动态验证器配置记录。
- * @param {object} env Supabase 环境配置
- * @param {string} userId 用户 UUID
- * @returns {Promise<object|null>} 用户 TOTP 配置行或 null
- */
 function pendingLabel(auth,purpose) {
   const claims=JSON.parse(Buffer.from(auth.bearer.split('.')[1],'base64url').toString())
   if (!claims.session_id || claims.sub !== auth.user.id) throw Error('Invalid session')
@@ -79,7 +75,6 @@ async function saveAuthenticator(env,id,row,values) {
 }
 
 async function proveSession({bearer,env,user}) {
-  // The bearer was authenticated by Auth /user and PostgREST before reading its claims.
   const claims = JSON.parse(Buffer.from(bearer.split('.')[1],'base64url').toString())
   if (claims.sub !== user.id || !claims.session_id) throw Error('Invalid session')
   const result = await supabaseRest(env,'/rest/v1/gpaway_session_proofs',{
@@ -100,11 +95,6 @@ async function getUserTotpRow(env, userId) {
   return rows?.[0] || null;
 }
 
-/**
- * 规范化用户已绑定的动态验证器数组，确保字段完整。
- * @param {object|null} row 数据库行
- * @returns {Array<{id: string, label: string, provider: string, secret: string, last_step: number|null, created_at: string|null}>}
- */
 function getNormalizedEntries(row) {
   const list = Array.isArray(row?.totp_secrets) ? row.totp_secrets : [];
   return list
@@ -119,11 +109,6 @@ function getNormalizedEntries(row) {
     }));
 }
 
-/**
- * 构造可安全返回给前端的脱敏验证器列表（绝不包含密钥字段）。
- * @param {Array} entries 规范化验证器列表
- * @returns {Array<{id: string, label: string, provider: string, createdAt: string|null, createdAtFormatted: string}>}
- */
 function toPublicAuthenticators(entries) {
   return entries.map(e => ({
     id: e.id,
@@ -134,12 +119,6 @@ function toPublicAuthenticators(entries) {
   }));
 }
 
-/**
- * 在用户所有已绑定的动态验证器中核验 6 位动态验证码（带防重放时间步长检查）。
- * @param {Array} entries 已绑定的验证器条目列表
- * @param {string} rawCode 用户输入的 6 位动态验证码
- * @returns {{matchedIndex: number, matchedStep: number|null}}
- */
 function matchBoundTotpCode(entries, rawCode) {
   const cleanCode = String(rawCode || '').replace(/\s+/g, '');
   if (!/^\d{6}$/.test(cleanCode)) return { matchedIndex: -1, matchedStep: null };
@@ -154,14 +133,6 @@ function matchBoundTotpCode(entries, rawCode) {
   return { matchedIndex: -1, matchedStep: null };
 }
 
-/**
- * 核验并一次性消费用户的 6 位邮箱验证码（5 分钟有效期、最多 5 次尝试）。
- * @param {object} env Supabase 环境配置
- * @param {string} userId 用户 UUID
- * @param {string} purpose 验证码用途
- * @param {string} rawCode 用户输入的 6 位验证码
- * @returns {Promise<{ok: boolean, error?: string, status?: number}>}
- */
 async function verifyUserEmailCode(env, userId, purpose, rawCode) {
   const cleanCode = String(rawCode || '').replace(/\s+/g, '');
   if (!/^\d{6}$/.test(cleanCode)) {
@@ -190,11 +161,22 @@ async function verifyUserEmailCode(env, userId, purpose, rawCode) {
   return { ok: true };
 }
 
-/**
- * 用户动态验证器（TOTP 2FA）API 主处理函数。
- * @param {object} request HTTP 请求对象
- * @param {object} response HTTP 响应对象
- */
+function gpDeviceName(request){
+  const name=request.body?.deviceName
+  if(typeof name!=='string')return '动态验证器'
+  return Array.from(name.normalize('NFC').replace(/[^\p{L}\p{N}\p{M} ._()（）-]/gu,'').trim()).slice(0,32).join('')||'动态验证器'
+}
+
+const PUBLIC_POST_ACTIONS = new Set([
+  'passkey-login-options',
+  'passkey-login-verify',
+  'login-with-recovery',
+  'recovery-reset-totp-init',
+  'recovery-reset-totp-confirm',
+  'recovery-reset-passkey-options',
+  'recovery-reset-passkey-verify'
+]);
+
 module.exports = async function userTotpHandler(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -203,17 +185,411 @@ module.exports = async function userTotpHandler(request, response) {
     return response.status(405).end();
   }
 
+  const action = request.method === 'GET' ? (request.query?.action || 'status') : request.body?.action;
+
+  // Hard-block email fallback during login regardless of auth state
+  if (request.method === 'POST' && (
+    (action === 'send-code' && request.body?.purpose === 'login_fallback') ||
+    action === 'verify-login-email' ||
+    action === 'confirm-rebind-login'
+  )) {
+    return response.status(403).json({ error: LOGIN_FALLBACK_BLOCKED_MSG });
+  }
+
+  // Unauthenticated Passkey login & recovery-reset flows
+  if (request.method === 'POST' && PUBLIC_POST_ACTIONS.has(action)) {
+    if (!isAllowedOrigin(request.headers.origin)) {
+      return response.status(403).json({ error: '来源无效' });
+    }
+    const env = getSupabaseEnv();
+    if (!env) return response.status(503).json({ error: '服务配置暂不可用。' });
+    const ip = getClientIp(request);
+
+    try {
+      const ipKey = 'user-ip:' + ip;
+      const ipBf = await checkBruteForce(env, ipKey);
+      if (ipBf.blocked) {
+        return response.status(429).json({ error: '操作过于频繁，请稍后再试。' });
+      }
+
+      if (action === 'passkey-login-options') {
+        const ctx = getUserWebAuthnContext(request);
+        const challenge = randomBytes(32).toString('base64url');
+        const row = await createChallengeRow(env, {
+          userId: null,
+          purpose: 'login',
+          challenge,
+          ip,
+          ttlMs: 5 * 60_000
+        });
+        return response.json({
+          ok: true,
+          challengeId: row.id,
+          options: {
+            challenge,
+            rpId: ctx.rpId,
+            timeout: 60000,
+            userVerification: 'required'
+          }
+        });
+      }
+
+      if (action === 'passkey-login-verify') {
+        const { challengeId, credential } = request.body || {};
+        const ctx = getUserWebAuthnContext(request);
+        const chRow = await consumeChallengeRow(env, { challengeId, purpose: 'login' });
+        if (!chRow) {
+          return response.status(400).json({ error: '验证请求已过期，请重试。' });
+        }
+        const credId = String(credential?.rawId || credential?.id || '');
+        if (!credId) {
+          await recordFailedLogin(env, ipKey, ipBf.row);
+          return response.status(401).json({ error: '通行密钥验证失败，请重试或使用恢复码验证。' });
+        }
+        const keyRes = await supabaseRest(
+          env,
+          `/rest/v1/gpaway_user_passkeys?credential_id=eq.${encodeURIComponent(credId)}&revoked_at=is.null&limit=1`
+        );
+        const storedKey = keyRes.ok ? (await keyRes.json())?.[0] : null;
+        if (!storedKey) {
+          await recordFailedLogin(env, ipKey, ipBf.row);
+          return response.status(401).json({ error: '未找到有效的通行密钥，请使用恢复码验证或联系 support@gpaway.cn。' });
+        }
+        let verified;
+        try {
+          verified = verifyUserAuthenticationResponse({
+            credential,
+            expectedChallenge: chRow.challenge,
+            storedKey,
+            rpId: ctx.rpId,
+            allowedOrigins: ctx.allowedOrigins
+          });
+        } catch {
+          await recordFailedLogin(env, ipKey, ipBf.row);
+          return response.status(401).json({ error: '通行密钥签名校验失败，请重试或使用恢复码验证。' });
+        }
+
+        const nowIso = new Date().toISOString();
+        await supabaseRest(
+          env,
+          `/rest/v1/gpaway_user_passkeys?id=eq.${encodeURIComponent(storedKey.id)}`,
+          { method: 'PATCH', body: { sign_count: verified.signCount, last_used_at: nowIso } }
+        );
+        const user = await getAuthUserById(env, storedKey.user_id);
+        if (!user) throw new Error('User unavailable');
+        const tokenHash = await generateMagicLinkTokenHash(env, user.email);
+        const proofToken = issueAuthProofToken(user.id);
+        await clearFailedLogin(env, ipKey);
+        return response.json({ ok: true, tokenHash, proofToken });
+      }
+
+      if (action === 'login-with-recovery') {
+        const email = String(request.body?.email || '').trim().toLowerCase();
+        const recoveryCode = String(request.body?.recoveryCode || '').trim();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !recoveryCode) {
+          return response.status(400).json({ error: '请输入有效的邮箱地址和恢复码。' });
+        }
+        const recKey = 'user-recovery:' + sha256Hex(email);
+        const recBf = await checkBruteForce(env, recKey);
+        if (recBf.blocked) {
+          return response.status(429).json({ error: '恢复码尝试次数过多，请稍后再试或发送邮件至 support@gpaway.cn 说明情况。' });
+        }
+
+        const lookupRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_lookup_auth_user_by_email', {
+          method: 'POST',
+          body: { p_email: email }
+        });
+        const lookupRows = lookupRes.ok ? await lookupRes.json() : [];
+        const target = Array.isArray(lookupRows) ? lookupRows[0] : null;
+        if (!target?.id) {
+          await recordFailedLogin(env, ipKey, ipBf.row);
+          await recordFailedLogin(env, recKey, recBf.row);
+          return response.status(401).json({ error: '邮箱或恢复码不正确，请检查后重试。如无法验证，请发送邮件至 support@gpaway.cn 说明情况。' });
+        }
+
+        const check = await consumeUserRecoveryCode(env, target.id, recoveryCode);
+        if (!check.ok) {
+          await recordFailedLogin(env, ipKey, ipBf.row);
+          await recordFailedLogin(env, recKey, recBf.row);
+          return response.status(401).json({ error: '邮箱或恢复码不正确，请检查后重试。如无法验证，请发送邮件至 support@gpaway.cn 说明情况。' });
+        }
+
+        await clearFailedLogin(env, recKey);
+        const recoveryResetToken = await createRecoveryResetSession(env, target.id, ip);
+        const totpRow = await getUserTotpRow(env, target.id).catch(() => null);
+        const hasTotp = Boolean(totpRow?.enabled || getNormalizedEntries(totpRow).length > 0);
+        const hasPasskey = (await countActiveUserPasskeys(env, target.id)) > 0;
+        return response.json({
+          ok: true,
+          resetRequired: true,
+          recoveryResetToken,
+          hasTotp,
+          hasPasskey
+        });
+      }
+
+      if (action === 'recovery-reset-totp-init') {
+        const { recoveryResetToken } = request.body || {};
+        const session = await peekRecoveryResetSession(env, recoveryResetToken);
+        if (!session) {
+          return response.status(401).json({ error: '恢复重置会话已失效，请重新验证恢复码。' });
+        }
+        const user = await getAuthUserById(env, session.userId);
+        if (!user) throw new Error('User unavailable');
+        const existingRow = await getUserTotpRow(env, session.userId);
+        const plainSecret = generateTotpSecret();
+        const encryptedSecret = encryptTotpSecret(plainSecret);
+        const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+        const label = 'recovery_reset|' + sha256Hex(session.id);
+
+        await saveAuthenticator(env, session.userId, existingRow, {
+          pending_secret: encryptedSecret,
+          pending_label: label,
+          pending_expires_at: expiresAt
+        });
+
+        const otpauthUri = buildOtpAuthUri({
+          issuer: 'GPAway',
+          account: user.email,
+          secret: plainSecret
+        });
+        const qrSvg = await QRCode.toString(otpauthUri, {
+          type: 'svg',
+          margin: 1,
+          width: 184,
+          color: { dark: '#1a1c20', light: '#ffffff' }
+        });
+        return response.json({ ok: true, qrSvg, secret: plainSecret });
+      }
+
+      if (action === 'recovery-reset-totp-confirm') {
+        const { recoveryResetToken, totpCode } = request.body || {};
+        const session = await peekRecoveryResetSession(env, recoveryResetToken);
+        if (!session) {
+          return response.status(401).json({ error: '恢复重置会话已失效，请重新验证恢复码。' });
+        }
+        const row = await getUserTotpRow(env, session.userId);
+        const expectedLabel = 'recovery_reset|' + sha256Hex(session.id);
+        if (!pendingMatches(row, expectedLabel)) {
+          return response.status(400).json({ error: '二维码已过期，请重新生成。' });
+        }
+        const plainSecret = decryptTotpSecret(row.pending_secret);
+        if (!plainSecret) return response.status(500).json({ error: '无法解析临时密钥，请重试。' });
+        const check = verifyTotpCode(plainSecret, totpCode, null, 1);
+        if (!check.valid) {
+          return response.status(400).json({ error: '6 位动态验证码不正确，请重试。' });
+        }
+        const consumed = await consumeRecoveryResetSession(env, recoveryResetToken);
+        if (!consumed) {
+          return response.status(401).json({ error: '恢复重置会话已使用或已过期。' });
+        }
+
+        const nowIso = new Date().toISOString();
+        const nextEntries = [{
+          id: randomUUID(),
+          label: '动态验证器',
+          provider: 'device',
+          secret: row.pending_secret,
+          last_step: check.step,
+          created_at: nowIso
+        }];
+        const patchRes = await supabaseRest(
+          env,
+          '/rest/v1/gpaway_user_totp?user_id=eq.' + encodeURIComponent(session.userId) + '&auth_revision=eq.' + row.auth_revision,
+          {
+            method: 'PATCH',
+            headers: { Prefer: 'return=representation' },
+            body: {
+              enabled: true,
+              totp_secrets: nextEntries,
+              pending_secret: null,
+              pending_label: null,
+              pending_expires_at: null,
+              updated_at: nowIso
+            }
+          }
+        );
+        if (!patchRes.ok || (await patchRes.json()).length !== 1) throw new Error('Failed to save reset TOTP');
+
+        const recoveryCodes = await issueUserRecoveryCodes(env, session.userId, 'totp');
+        const user = await getAuthUserById(env, session.userId);
+        if (user?.email) {
+          await sendUserTotpEmail({
+            to: user.email,
+            subject: '已绑定新的动态验证器',
+            html: renderUserTotpBoundNoticeEmail(user.email, '动态验证器', formatBeijingTime(nowIso)),
+            ...require('./_lib/mail-copy').localized('UserTotpBoundNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso), label: '动态验证器' })
+          }).catch(() => {});
+        }
+        await clearFailedLogin(env, `user-totp:${session.userId}`);
+
+        if (request.headers.authorization?.startsWith('Bearer ')) {
+          const authCheck = await baseAuth(request, { challenge: true, allowSuspended: true });
+          if (!authCheck.error && authCheck.user?.id === session.userId) {
+            await proveSession(authCheck);
+            setPrivacyProof(request, response, authCheck);
+            return response.json({
+              ok: true,
+              enabled: true,
+              count: nextEntries.length,
+              recoveryCodes,
+              recoveryCodeCount: recoveryCodes.length
+            });
+          }
+        }
+        if (!user) throw new Error('User unavailable');
+        const tokenHash = await generateMagicLinkTokenHash(env, user.email);
+        const proofToken = issueAuthProofToken(user.id);
+        return response.json({
+          ok: true,
+          enabled: true,
+          count: nextEntries.length,
+          tokenHash,
+          proofToken,
+          recoveryCodes,
+          recoveryCodeCount: recoveryCodes.length
+        });
+      }
+
+      if (action === 'recovery-reset-passkey-options') {
+        const { recoveryResetToken } = request.body || {};
+        const session = await peekRecoveryResetSession(env, recoveryResetToken);
+        if (!session) {
+          return response.status(401).json({ error: '恢复重置会话已失效，请重新验证恢复码。' });
+        }
+        const ctx = getUserWebAuthnContext(request);
+        const user = await getAuthUserById(env, session.userId);
+        if (!user) throw new Error('User unavailable');
+        const challenge = randomBytes(32).toString('base64url');
+        const row = await createChallengeRow(env, {
+          userId: session.userId,
+          purpose: 'register',
+          challenge,
+          ip,
+          ttlMs: 5 * 60_000
+        });
+        return response.json({
+          ok: true,
+          challengeId: row.id,
+          options: {
+            challenge,
+            rp: { id: ctx.rpId, name: ctx.rpName },
+            user: {
+              id: Buffer.from(user.id, 'utf8').toString('base64url'),
+              name: user.email,
+              displayName: user.user_metadata?.gpaway_display_name || user.email
+            },
+            pubKeyCredParams: [
+              { type: 'public-key', alg: -7 },
+              { type: 'public-key', alg: -257 },
+              { type: 'public-key', alg: -8 }
+            ],
+            authenticatorSelection: {
+              residentKey: 'required',
+              requireResidentKey: true,
+              userVerification: 'required'
+            },
+            timeout: 60000,
+            attestation: 'none'
+          }
+        });
+      }
+
+      if (action === 'recovery-reset-passkey-verify') {
+        const { recoveryResetToken, challengeId, credential } = request.body || {};
+        const session = await peekRecoveryResetSession(env, recoveryResetToken);
+        if (!session) {
+          return response.status(401).json({ error: '恢复重置会话已失效，请重新验证恢复码。' });
+        }
+        const ctx = getUserWebAuthnContext(request);
+        const chRow = await consumeChallengeRow(env, {
+          challengeId,
+          purpose: 'register',
+          userId: session.userId
+        });
+        if (!chRow) {
+          return response.status(400).json({ error: '注册请求已过期，请重试。' });
+        }
+        let parsed;
+        try {
+          parsed = verifyUserRegistrationResponse({
+            credential,
+            expectedChallenge: chRow.challenge,
+            rpId: ctx.rpId,
+            allowedOrigins: ctx.allowedOrigins
+          });
+        } catch {
+          return response.status(400).json({ error: '通行密钥校验失败，请重试。' });
+        }
+        const consumed = await consumeRecoveryResetSession(env, recoveryResetToken);
+        if (!consumed) {
+          return response.status(401).json({ error: '恢复重置会话已使用或已过期。' });
+        }
+
+        const nowIso = new Date().toISOString();
+        await supabaseRest(
+          env,
+          `/rest/v1/gpaway_user_passkeys?user_id=eq.${encodeURIComponent(session.userId)}&revoked_at=is.null`,
+          { method: 'PATCH', body: { revoked_at: nowIso } }
+        );
+        const insRes = await supabaseRest(env, '/rest/v1/gpaway_user_passkeys', {
+          method: 'POST',
+          body: {
+            user_id: session.userId,
+            credential_id: parsed.credentialId,
+            public_key_spki: parsed.publicKeySpki,
+            algorithm: parsed.algorithm,
+            sign_count: parsed.signCount,
+            transports: parsed.transports,
+            created_at: nowIso
+          }
+        });
+        if (!insRes.ok) throw new Error('Failed to store reset passkey');
+
+        const recoveryCodes = await issueUserRecoveryCodes(env, session.userId, 'passkey');
+        await clearFailedLogin(env, `user-totp:${session.userId}`);
+
+        if (request.headers.authorization?.startsWith('Bearer ')) {
+          const authCheck = await baseAuth(request, { challenge: true, allowSuspended: true });
+          if (!authCheck.error && authCheck.user?.id === session.userId) {
+            await proveSession(authCheck);
+            setPrivacyProof(request, response, authCheck);
+            return response.json({
+              ok: true,
+              hasPasskey: true,
+              passkeyCount: 1,
+              recoveryCodes,
+              recoveryCodeCount: recoveryCodes.length
+            });
+          }
+        }
+        const user = await getAuthUserById(env, session.userId);
+        if (!user) throw new Error('User unavailable');
+        const tokenHash = await generateMagicLinkTokenHash(env, user.email);
+        const proofToken = issueAuthProofToken(user.id);
+        return response.json({
+          ok: true,
+          hasPasskey: true,
+          passkeyCount: 1,
+          tokenHash,
+          proofToken,
+          recoveryCodes,
+          recoveryCodeCount: recoveryCodes.length
+        });
+      }
+    } catch {
+      return response.status(503).json({ error: '安全验证服务暂不可用，请稍后重试。' });
+    }
+  }
+
   const challenge = request.method === 'GET' ? ['status','privacy-status'].includes(request.query?.action || 'status') :
-    ['verify-login','verify-login-email','confirm-rebind-login'].includes(request.body?.action) ||
-    (request.body?.action === 'send-code' && request.body?.purpose === 'login_fallback')
+    ['verify-login','verify-login-recovery','prove-auth-session'].includes(request.body?.action)
   const authResult = await getAuthenticatedUser(request,{challenge,allowSuspended:challenge});
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   const { user, env } = authResult;
 
-  const action = request.method === 'GET' ? (request.query?.action || 'status') : request.body?.action;
-
   try {
-    if (request.method === 'POST' && ['verify-login','confirm-bind','disable','confirm-rebind-login','init-bind','verify-login-email'].includes(action)) {
+    if (request.method === 'POST' && ['verify-login','verify-login-recovery','confirm-bind','disable','init-bind','passkey-register-verify'].includes(action)) {
       for (const key of ['user-ip:'+getClientIp(request),'user-verify:'+user.id]) {
         if ((await checkBruteForce(env,key)).blocked) return response.status(429).json({error:'请稍后再试'})
       }
@@ -222,7 +598,6 @@ module.exports = async function userTotpHandler(request, response) {
       return response.json({ required: !authResult.verified || await privacyVerificationRequired(request, authResult), email: user.email });
     }
 
-    // 1. 查询当前用户的动态验证器状态与已绑定列表
     if (request.method === 'GET' && action === 'status') {
       const row = await getUserTotpRow(env, user.id);
       const entries = getNormalizedEntries(row);
@@ -230,11 +605,18 @@ module.exports = async function userTotpHandler(request, response) {
       if (enabled && !entries.length) throw Error('Missing authenticators')
       if (!enabled && !authResult.verified) return response.status(401).json({error:'请重新登录'})
       if (!authResult.verified) return response.json({ok:true,enabled,verified:false})
+      const [passkeyCount, recoveryCodeCount] = await Promise.all([
+        countActiveUserPasskeys(env, user.id),
+        countUnusedRecoveryCodes(env, user.id)
+      ]);
       return response.json({
         ok: true,
         enabled,
         verified:authResult.verified,
         count: entries.length,
+        hasPasskey: passkeyCount > 0,
+        passkeyCount,
+        recoveryCodeCount,
         authenticators: toPublicAuthenticators(entries)
       });
     }
@@ -243,7 +625,16 @@ module.exports = async function userTotpHandler(request, response) {
       return response.status(400).json({ error: '无效的请求操作。' });
     }
 
-    // 2. 发送邮箱验证码（支持：bind 添加验证器 / disable 关闭动态验证 / login_fallback 登录备用验证）
+    if (action === 'prove-auth-session') {
+      const proofToken = String(request.body?.proofToken || '');
+      if (!verifyAuthProofToken(proofToken, user.id)) {
+        return response.status(401).json({ error: '安全会话凭证无效或已过期。' });
+      }
+      await proveSession(authResult);
+      setPrivacyProof(request, response, authResult);
+      return response.json({ ok: true });
+    }
+
     if (action === 'send-code') {
       const purpose = String(request.body?.purpose || '');
       if (!ALLOWED_PURPOSES.has(purpose)) {
@@ -290,26 +681,18 @@ module.exports = async function userTotpHandler(request, response) {
           html: renderUserTotpBindCodeEmail(user.email, token),
           ...require('./_lib/mail-copy').localized('UserTotpBindCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
         });
-      } else if (purpose === 'disable') {
+      } else {
         await sendUserTotpEmail({
           to: user.email,
           subject: '确认关闭登录动态验证',
           html: renderUserTotpDisableCodeEmail(user.email, token),
           ...require('./_lib/mail-copy').localized('UserTotpDisableCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
         });
-      } else {
-        await sendUserTotpEmail({
-          to: user.email,
-          subject: '登录安全验证码',
-          html: renderUserTotpLoginFallbackCodeEmail(user.email, token),
-          ...require('./_lib/mail-copy').localized('UserTotpLoginFallbackCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
-        });
       }
 
       return response.json({ ok: true });
     }
 
-    // 3. 初始化绑定新验证器（必须先通过邮箱验证码核验，自动记录客户端机型，不允许自定义名称）
     if (action === 'init-bind') {
       const { emailCode } = request.body || {};
       const existingRow = await getUserTotpRow(env, user.id);
@@ -352,7 +735,6 @@ module.exports = async function userTotpHandler(request, response) {
       });
     }
 
-    // 4. 确认绑定新验证器（以客户端机型命名，追加至共存列表并默认自动开启登录动态验证，完成后发通知邮件）
     if (action === 'confirm-bind') {
       const { totpCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
@@ -393,6 +775,7 @@ module.exports = async function userTotpHandler(request, response) {
       });
       if (!patchRes.ok || (await patchRes.json()).length!==1) throw new Error('Failed to save bound TOTP');
       await proveSession(authResult)
+      const recoveryCodes = await issueUserRecoveryCodes(env, user.id, 'totp');
 
       await sendUserTotpEmail({
         to: user.email,
@@ -401,15 +784,116 @@ module.exports = async function userTotpHandler(request, response) {
         ...require('./_lib/mail-copy').localized('UserTotpBoundNotice', require('./_lib/mail-locale').requestLang(request), {email:user.email, time:formatBeijingTime(nowIso), label:finalLabel})
       }).catch(() => {});
 
+      const passkeyCount = await countActiveUserPasskeys(env, user.id);
       return response.json({
         ok: true,
         enabled: true,
         count: entries.length,
+        hasPasskey: passkeyCount > 0,
+        passkeyCount,
+        recoveryCodes,
+        recoveryCodeCount: recoveryCodes.length,
         authenticators: toPublicAuthenticators(entries)
       });
     }
 
-    // 5. 开启登录动态验证（无需邮箱验证，只需已至少绑定 1 个验证器）
+    if (action === 'passkey-register-options') {
+      const ctx = getUserWebAuthnContext(request);
+      const activeRes = await supabaseRest(
+        env,
+        `/rest/v1/gpaway_user_passkeys?select=credential_id,transports&user_id=eq.${encodeURIComponent(user.id)}&revoked_at=is.null`
+      );
+      const activeRows = activeRes.ok ? await activeRes.json() : [];
+      const challenge = randomBytes(32).toString('base64url');
+      const chRow = await createChallengeRow(env, {
+        userId: user.id,
+        purpose: 'register',
+        challenge,
+        ip: getClientIp(request),
+        ttlMs: 5 * 60_000
+      });
+      return response.json({
+        ok: true,
+        challengeId: chRow.id,
+        options: {
+          challenge,
+          rp: { id: ctx.rpId, name: ctx.rpName },
+          user: {
+            id: Buffer.from(user.id, 'utf8').toString('base64url'),
+            name: user.email,
+            displayName: user.user_metadata?.gpaway_display_name || user.email
+          },
+          excludeCredentials: (Array.isArray(activeRows) ? activeRows : []).map(r => ({
+            type: 'public-key',
+            id: r.credential_id,
+            ...(Array.isArray(r.transports) && r.transports.length ? { transports: r.transports } : {})
+          })),
+          pubKeyCredParams: [
+            { type: 'public-key', alg: -7 },
+            { type: 'public-key', alg: -257 },
+            { type: 'public-key', alg: -8 }
+          ],
+          authenticatorSelection: {
+            residentKey: 'required',
+            requireResidentKey: true,
+            userVerification: 'required'
+          },
+          timeout: 60000,
+          attestation: 'none'
+        }
+      });
+    }
+
+    if (action === 'passkey-register-verify') {
+      const { challengeId, credential } = request.body || {};
+      const ctx = getUserWebAuthnContext(request);
+      const chRow = await consumeChallengeRow(env, {
+        challengeId,
+        purpose: 'register',
+        userId: user.id
+      });
+      if (!chRow) {
+        return response.status(400).json({ error: '注册请求已过期，请重试。' });
+      }
+      let parsed;
+      try {
+        parsed = verifyUserRegistrationResponse({
+          credential,
+          expectedChallenge: chRow.challenge,
+          rpId: ctx.rpId,
+          allowedOrigins: ctx.allowedOrigins
+        });
+      } catch {
+        return response.status(400).json({ error: '通行密钥校验失败，请重试。' });
+      }
+
+      const insRes = await supabaseRest(env, '/rest/v1/gpaway_user_passkeys', {
+        method: 'POST',
+        body: {
+          user_id: user.id,
+          credential_id: parsed.credentialId,
+          public_key_spki: parsed.publicKeySpki,
+          algorithm: parsed.algorithm,
+          sign_count: parsed.signCount,
+          transports: parsed.transports,
+          created_at: new Date().toISOString()
+        }
+      });
+      if (!insRes.ok) throw new Error('Failed to store user passkey');
+
+      const [passkeyCount, recoveryCodes] = await Promise.all([
+        countActiveUserPasskeys(env, user.id),
+        issueUserRecoveryCodes(env, user.id, 'passkey')
+      ]);
+      return response.json({
+        ok: true,
+        hasPasskey: true,
+        passkeyCount,
+        recoveryCodes,
+        recoveryCodeCount: recoveryCodes.length
+      });
+    }
+
     if (action === 'enable') {
       const row = await getUserTotpRow(env, user.id);
       const entries = getNormalizedEntries(row);
@@ -420,7 +904,6 @@ module.exports = async function userTotpHandler(request, response) {
       return response.json({ ok: true, enabled: true, count: entries.length, authenticators: toPublicAuthenticators(entries) });
     }
 
-    // 6. 关闭登录动态验证（优先动态验证码验证，无法验证时改用邮箱验证码，不重置已绑定验证器）
     if (action === 'disable') {
       const { totpCode, emailCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
@@ -454,7 +937,6 @@ module.exports = async function userTotpHandler(request, response) {
       return response.json({ ok: true, enabled: false, count: entries.length, authenticators: toPublicAuthenticators(entries) });
     }
 
-    // 7. 移除已绑定的某个动态验证器（若移除最后一个且当前处于开启状态，必须先关闭）
     if (action === 'remove') {
       const { id, emailCode } = request.body || {};
       const row = await getUserTotpRow(env, user.id);
@@ -483,12 +965,11 @@ module.exports = async function userTotpHandler(request, response) {
       });
     }
 
-    // 8. 登录页动态验证码二次核验（带防重放与 5 次失败锁定保护）
     if (action === 'verify-login') {
       const bfKey = `user-totp:${user.id}`;
       const bf = await checkBruteForce(env, bfKey);
       if (bf.blocked) {
-        return response.status(429).json({ error: `动态验证失败次数过多，请 ${bf.minutes} 分钟后再试，或改用邮箱验证码登录。` });
+        return response.status(429).json({ error: `动态验证失败次数过多，请 ${bf.minutes} 分钟后再试，或使用恢复码验证。` });
       }
       const row = await getUserTotpRow(env, user.id);
       const entries = getNormalizedEntries(row);
@@ -503,7 +984,7 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(401).json({
           error: remain > 0
             ? `动态验证码不正确或已失效，还可尝试 ${remain} 次。`
-            : '验证失败次数过多，请 15 分钟后再试，或改用邮箱验证码登录。'
+            : '验证失败次数过多，请使用恢复码验证或发送邮件至 support@gpaway.cn 说明情况。'
         });
       }
       entries[matchedIndex].last_step = matchedStep;
@@ -517,101 +998,28 @@ module.exports = async function userTotpHandler(request, response) {
       return response.json({ ok: true });
     }
 
-    // 9. 登录页“验证器无法使用”时的备用邮箱验证码核验 -> 仅生成重绑二维码，不发送变更通知邮件
-    if (action === 'verify-login-email') {
-      const { emailCode } = request.body || {};
-      const codeCheck = await verifyUserEmailCode(env, user.id, 'login_fallback', emailCode);
-      if (!codeCheck.ok) {
-        return response.status(codeCheck.status).json({ error: codeCheck.error });
+    if (action === 'verify-login-recovery') {
+      const bfKey = `user-totp:${user.id}`;
+      const bf = await checkBruteForce(env, bfKey);
+      if (bf.blocked) {
+        return response.status(429).json({ error: '验证失败次数过多，请稍后再试或发送邮件至 support@gpaway.cn 说明情况。' });
       }
-      await clearFailedLogin(env, `user-totp:${user.id}`);
-
-      const existingRow = await getUserTotpRow(env, user.id);
-      const entries = getNormalizedEntries(existingRow);
-      const plainSecret = generateTotpSecret();
-      const encryptedSecret = encryptTotpSecret(plainSecret);
-      const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
-
-      if (!existingRow?.enabled || !entries.length) throw Error('Authenticator unavailable')
-      await saveAuthenticator(env,user.id,existingRow,{
-        pending_secret:encryptedSecret,pending_label:pendingLabel(authResult,'rebind'),pending_expires_at:expiresAt
-      })
-
-      const otpauthUri = buildOtpAuthUri({
-        issuer: 'GPAway',
-        account: user.email,
-        secret: plainSecret
-      });
-      const qrSvg = await QRCode.toString(otpauthUri, {
-        type: 'svg',
-        margin: 1,
-        width: 184,
-        color: { dark: '#1a1c20', light: '#ffffff' }
-      });
-
+      const check = await consumeUserRecoveryCode(env, user.id, request.body?.recoveryCode);
+      if (!check.ok) {
+        await recordFailedLogin(env, bfKey, bf.row);
+        return response.status(401).json({ error: '恢复码不正确或已被使用。如无法验证，请发送邮件至 support@gpaway.cn 说明情况。' });
+      }
+      await clearFailedLogin(env, bfKey);
+      const recoveryResetToken = await createRecoveryResetSession(env, user.id, getClientIp(request));
+      const row = await getUserTotpRow(env, user.id).catch(() => null);
+      const hasTotp = Boolean(row?.enabled || getNormalizedEntries(row).length > 0);
+      const hasPasskey = (await countActiveUserPasskeys(env, user.id)) > 0;
       return response.json({
         ok: true,
-        rebindRequired: true,
-        qrSvg,
-        secret: plainSecret
-      });
-    }
-
-    // 10. 登录页确认重绑新动态验证器 -> 自动记录客户端机型，重置完毕后才发送「已绑定新的动态验证器」邮件
-    if (action === 'confirm-rebind-login') {
-      const { totpCode } = request.body || {};
-      const row = await getUserTotpRow(env, user.id);
-      if (!pendingMatches(row,pendingLabel(authResult,'rebind'))) {
-        return response.status(400).json({ error: '二维码已过期，请重新发送邮箱验证码。' });
-      }
-      const plainSecret = decryptTotpSecret(row.pending_secret);
-      if (!plainSecret) {
-        return response.status(500).json({ error: '无法解析临时密钥，请重试。' });
-      }
-      const check = verifyTotpCode(plainSecret, totpCode, null, 1);
-      if (!check.valid) {
-        return response.status(400).json({ error: '6 位动态验证码不正确，请重试。' });
-      }
-
-      const nowIso = new Date().toISOString();
-      const deviceLabel = gpDeviceName(request);
-      const nextEntries = [{
-        id: randomUUID(),
-        label: deviceLabel,
-        provider: 'device',
-        secret: row.pending_secret,
-        last_step: check.step,
-        created_at: nowIso
-      }];
-
-      const patchRes = await supabaseRest(env,'/rest/v1/gpaway_user_totp?user_id=eq.'+encodeURIComponent(user.id)+'&auth_revision=eq.'+row.auth_revision,{
-        method: 'PATCH', headers:{Prefer:'return=representation'},
-        body: {
-          enabled: true,
-          totp_secrets: nextEntries,
-          pending_secret: null,
-          pending_label: null,
-          pending_expires_at: null,
-          updated_at: nowIso
-        }
-      });
-      if (!patchRes.ok || (await patchRes.json()).length!==1) throw new Error('Failed to save rebound TOTP');
-
-      // 仅在用户扫码并确认重置完毕之后，才发送安全变更通知邮件
-      await sendUserTotpEmail({
-        to: user.email,
-        subject: '已绑定新的动态验证器',
-        html: renderUserTotpBoundNoticeEmail(user.email, deviceLabel, formatBeijingTime(nowIso)),
-        ...require('./_lib/mail-copy').localized('UserTotpBoundNotice', require('./_lib/mail-locale').requestLang(request), {email:user.email, time:formatBeijingTime(nowIso), label:deviceLabel})
-      }).catch(() => {});
-
-      await proveSession(authResult)
-      setPrivacyProof(request, response, authResult);
-      return response.json({
-        ok: true,
-        enabled: true,
-        count: nextEntries.length,
-        authenticators: toPublicAuthenticators(nextEntries)
+        resetRequired: true,
+        recoveryResetToken,
+        hasTotp,
+        hasPasskey
       });
     }
 
@@ -620,9 +1028,3 @@ module.exports = async function userTotpHandler(request, response) {
     return response.status(503).json({ error: '动态验证器服务暂不可用，请稍后重试。' });
   }
 };
-
-function gpDeviceName(request){
- const name=request.body?.deviceName
- if(typeof name!=='string')return '动态验证器'
- return Array.from(name.normalize('NFC').replace(/[^\p{L}\p{N}\p{M} ._()（）-]/gu,'').trim()).slice(0,32).join('')||'动态验证器'
-}
