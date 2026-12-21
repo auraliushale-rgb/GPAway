@@ -113,18 +113,18 @@
 
       const main = document.createElement('div');
       main.className = 'ad-list-row ad-list-row-static';
-      const meta = [esc(fmtUid(m.userId))];
+      const subParts = [`<span class="ad-uid-inline">${esc(fmtUid(m.userId))}</span>`];
       if (m.tier === 'free') {
-        meta.push(m.waitlistStatus === 'waiting'
+        subParts.push(`<span class="ad-col-meta">${m.waitlistStatus === 'waiting'
           ? `等候 ${m.waitlistTier === 'pro' ? 'Pro' : 'Plus'}`
-          : '免费计划');
+          : '免费计划'}</span>`);
       } else {
-        meta.push(m.isPermanent ? '永久有效' : `到期 ${esc(m.expiresAtFormatted || '—')}`);
+        subParts.push(`<span class="ad-col-meta">${m.isPermanent ? '永久有效' : `到期 ${esc(m.expiresAtFormatted || '—')}`}</span>`);
         if (m.monthlyBudgetCny) {
-          meta.push(`本月 ¥${Number(m.monthlySpentCny || 0).toFixed(2)} / ¥${m.monthlyBudgetCny}`);
+          subParts.push(`<span class="ad-col-meta">本月 ¥${Number(m.monthlySpentCny || 0).toFixed(2)} / ¥${m.monthlyBudgetCny}</span>`);
         }
       }
-      if (m.note) meta.push(`备注：${esc(m.note)}`);
+      if (m.note) subParts.push(`<span>备注：${esc(m.note)}</span>`);
 
       const waitTag = m.waitlistStatus === 'waiting' && m.tier === 'free'
         ? `<span class="ad-status ad-status-amber"><span class="ad-dot ad-dot-amber"></span>等候 ${m.waitlistTier === 'pro' ? 'Pro' : 'Plus'}</span>`
@@ -133,7 +133,7 @@
       main.innerHTML = `
         <span class="ad-row-main">
           <span class="ad-row-title">${esc(m.email)}</span>
-          <span class="ad-row-sub">${meta.map(v => `<span>${v}</span>`).join('')}</span>
+          <span class="ad-row-sub">${subParts.join('')}</span>
         </span>
         <span class="ad-row-right">${waitTag}${tierBadgeHtml(m.tier)}</span>`;
       item.appendChild(main);
