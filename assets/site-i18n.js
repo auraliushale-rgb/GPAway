@@ -19,6 +19,7 @@
     '个人数据权利中心': 'Personal Data Center',
     '公开文档': 'Public Documents',
     '返回 GPAway': 'Back to GPAway',
+    '已包含': 'Included',
     'GPAway 是由温州肯恩大学学生构建、面向本校学生的独立学业规划平台，非学校官方系统。': 'GPAway is an independent academic planning platform built by Wenzhou-Kean University students for students, and is not an official university system.',
     'GPAway 是由温州肯恩大学学生构建、面向本校学生的独立学业规划平台，非学校官方系统。如您无法访问账号，可前往': 'GPAway is an independent academic planning platform built by Wenzhou-Kean University students for students, and is not an official university system. If you cannot access your account, visit the ',
     '语言': 'Language',
@@ -29,7 +30,6 @@
   };
   const EXACT = Object.assign({}, dict.EXACT || {}, EXTRA_EXACT);
   const PATTERNS = [...(dict.PATTERNS || []), [/(\d[\d,]*(?:\.\d+)?)\s*元/g, '$1 CNY']];
-  // Guard against single-character fragment replacements corrupting words like "门户" -> "courses户".
   const FRAGMENTS = (dict.FRAGMENTS || []).filter(([zh]) => zh && zh.length > 1);
   const CHINA_MAP = i18n.CHINA_TITLE_EN || {};
   const PLACEHOLDER_MAP = i18n.PLACEHOLDER_EN || {};
@@ -42,12 +42,13 @@
   const ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'data-label', 'aria-description', 'aria-valuetext', 'data-tooltip'];
 
   const interfaceLabels = {
-    '暂不同意':'Not now','学业问题输入框':'Academic question',
-    '我已完整阅读并主动同意《GPAway 服务条款》和《GPAway 隐私权政策》':'I have read and agree to the GPAway Terms of Service and Privacy Policy.',
-    '注册学期':'Registration Semester','计划学期':'Planning Semester',
-    '数据处理说明':'Data processing details','输入你的学业问题…':'Ask an academic question…','学业问题':'Academic question',
-    '快速':'Fast','轻度':'Light','最高':'Maximum','高':'High'
-  }
+    '暂不同意': 'Not now', '学业问题输入框': 'Academic question',
+    '我已完整阅读并主动同意《GPAway 服务条款》和《GPAway 隐私权政策》': 'I have read and agree to the GPAway Terms of Service and Privacy Policy.',
+    '注册学期': 'Registration Semester', '计划学期': 'Planning Semester',
+    '数据处理说明': 'Data processing details', '输入你的学业问题…': 'Ask an academic question…', '学业问题': 'Academic question',
+    '快速': 'Fast', '轻度': 'Light', '最高': 'Maximum', '高': 'High'
+  };
+
   function translateTextEn(raw) {
     if (!raw) return raw;
     if (/^[。；，、：]+$/.test(raw.trim())) {
@@ -65,15 +66,15 @@
     if (!core) return raw;
 
     if (interfaceLabels[core]) return lead + interfaceLabels[core] + trail;
-    const formatted=core
-      .replace(/^(成绩|均分) (.*?) · 等第 (.*?) · 绩点 (.*)$/,(_,key,n,g,v)=>(key==='均分'?'Average':'Score')+' '+n+' · Grade '+g.replaceAll('、',', ')+' · Grade points '+v)
-      .replace(/非学分课程/g,'Non-credit course')
-      .replace(/正在修读/g,'In Progress').replace(/计划课程/g,'Planned Courses')
-      .replace(/已达最低成绩要求/g,'Meeting minimum grade requirements:')
-      .replace(/(\d+)\s*门(?!课程)/g,(_,n)=>n+(n==='1'?' course':' courses'))
-      .replace(/(DeepSeek.* · )(快速|轻度|最高|高)$/,(_,name,k)=>name+interfaceLabels[k])
-    if(formatted!==core && !CJK_RE.test(formatted)) return lead+formatted+trail;
-    if(formatted!==core && formatted.includes('Meeting minimum'))return lead+formatted.replace(/学分/g,'credits')+trail;
+    const formatted = core
+      .replace(/^(成绩|均分) (.*?) · 等第 (.*?) · 绩点 (.*)$/, (_, key, n, g, v) => (key === '均分' ? 'Average' : 'Score') + ' ' + n + ' · Grade ' + g.replaceAll('、', ', ') + ' · Grade points ' + v)
+      .replace(/非学分课程/g, 'Non-credit course')
+      .replace(/正在修读/g, 'In Progress').replace(/计划课程/g, 'Planned Courses')
+      .replace(/已达最低成绩要求/g, 'Meeting minimum grade requirements:')
+      .replace(/(\d+)\s*门(?!课程)/g, (_, n) => n + (n === '1' ? ' course' : ' courses'))
+      .replace(/(DeepSeek.* · )(快速|轻度|最高|高)$/, (_, name, k) => name + interfaceLabels[k]);
+    if (formatted !== core && !CJK_RE.test(formatted)) return lead + formatted + trail;
+    if (formatted !== core && formatted.includes('Meeting minimum')) return lead + formatted.replace(/学分/g, 'credits') + trail;
     if (EXACT[core]) return lead + EXACT[core] + trail;
     if (CHINA_MAP[core]) return lead + CHINA_MAP[core] + trail;
     if (PLACEHOLDER_MAP[core]) return lead + PLACEHOLDER_MAP[core] + trail;
@@ -139,7 +140,7 @@
     const el = node.nodeType === 1 ? node : node.parentElement;
     if (!el) return true;
     const tag = el.tagName;
-    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || (tag === 'TEXTAREA' && node.nodeType===3) || tag === 'CODE' || tag === 'PRE') return true;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || (tag === 'TEXTAREA' && node.nodeType === 3) || tag === 'CODE' || tag === 'PRE') return true;
     if (el.closest?.('[data-i18n-skip], .intro-calligraphy, .gp-lang-wrap, .gp-lang-switch, .profile-lang-group')) return true;
     return false;
   }
@@ -159,29 +160,68 @@
           el.textContent = 'Continue with Google';
         } else if (/^使用\s*Microsoft\s*(?:继续|繼續|Continue|登录|登入)?$/i.test(text) || /^Continue with Microsoft\s+Continue$/i.test(text)) {
           el.textContent = 'Continue with Microsoft';
+        } else if (/^使用\s*(?:通行密钥|通行密鑰|Passkey)\s*(?:继续|繼續|Continue|登录|登入)?$/i.test(text)) {
+          el.textContent = 'Continue with Passkey';
         }
       } else if (isZhHant()) {
         if (/^使用\s*Google\s*(?:继续|繼續|Continue|登录|登入)?$/i.test(text)) {
           el.textContent = '使用 Google 繼續';
         } else if (/^使用\s*Microsoft\s*(?:继续|繼續|Continue|登录|登入)?$/i.test(text)) {
           el.textContent = '使用 Microsoft 繼續';
+        } else if (/^使用\s*(?:通行密钥|通行密鑰|Passkey)\s*(?:继续|繼續|Continue|登录|登入)?$/i.test(text)) {
+          el.textContent = '使用通行密鑰繼續';
         }
       }
     }
   }
 
-  function normalizeEnglishFootnotes(root) {
-    if (!isEn() || !root || root.nodeType !== 1) return;
-    const targets = root.matches?.('.auth-footnote, .m-cta-terms, .subpage-footer')
+  const NON_INLINE_LINK_SELECTOR = 'a.terms-nav-btn, a.subpage-row-link, a.subpage-btn-black, a.subpage-btn-outline, a.terms-logo-link, a.subpage-logo, a.privacy-topbar-btn, a.privacy-public-enter, a.terms-login-btn, .nav-link, .mobile-dock a, .dock a';
+
+  function normalizeInlineLinkSpacing(root) {
+    if (!root || root.nodeType !== 1) return;
+    if (isEn()) {
+      const footnotes = root.matches?.('.auth-footnote, .m-cta-terms, .subpage-footer')
+        ? [root]
+        : [...(root.querySelectorAll?.('.auth-footnote, .m-cta-terms, .subpage-footer') || [])];
+      for (const el of footnotes) {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let n;
+        while ((n = walker.nextNode())) {
+          if (n.nodeValue === 'and') n.nodeValue = ' and ';
+          else if (n.nodeValue === '。') n.nodeValue = '.';
+          else if (/Serviceand/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace('Serviceand', 'Service and ');
+        }
+      }
+    }
+
+    const anchors = root.matches?.('a[href]')
       ? [root]
-      : [...(root.querySelectorAll?.('.auth-footnote, .m-cta-terms, .subpage-footer') || [])];
-    for (const el of targets) {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      let n;
-      while ((n = walker.nextNode())) {
-        if (n.nodeValue === 'and') n.nodeValue = ' and ';
-        else if (n.nodeValue === '。') n.nodeValue = '.';
-        else if (/Serviceand/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace('Serviceand', 'Service and ');
+      : [...(root.querySelectorAll?.('a[href]') || [])];
+    for (const a of anchors) {
+      if (a.matches?.(NON_INLINE_LINK_SELECTOR)) continue;
+      if (a.closest?.('.gp-lang-wrap, .gp-lang-menu, header, nav, button, .terms-sidebar, .privacy-sidebar')) continue;
+      const linkText = (a.textContent || '').trim();
+      if (!linkText) continue;
+      const prev = a.previousSibling;
+      const next = a.nextSibling;
+
+      if (isEn()) {
+        if (prev && prev.nodeType === 3 && /[A-Za-z0-9,:;!?)]$/.test(prev.nodeValue) && !/\s$/.test(prev.nodeValue)) {
+          prev.nodeValue = prev.nodeValue + ' ';
+        } else if (prev && prev.nodeType === 1 && prev.tagName === 'A') {
+          a.classList.add('gp-inline-link-gap-start');
+        }
+        if (next && next.nodeType === 3 && /^[A-Za-z0-9(]/.test(next.nodeValue) && !/^\s/.test(next.nodeValue)) {
+          next.nodeValue = ' ' + next.nodeValue;
+        }
+      } else {
+        const startsBook = /^[《「『（(]/.test(linkText);
+        const endsBook = /[》」』）)]$/.test(linkText);
+        const needStart = !startsBook && prev && prev.nodeType === 3 && /[\u4e00-\u9fffA-Za-z0-9]$/.test(prev.nodeValue);
+        const needEnd = !endsBook && next && next.nodeType === 3 && /^[\u4e00-\u9fffA-Za-z0-9]/.test(next.nodeValue);
+        if (needStart && needEnd) a.classList.add('gp-inline-link-gap');
+        else if (needStart) a.classList.add('gp-inline-link-gap-start');
+        else if (needEnd) a.classList.add('gp-inline-link-gap-end');
       }
     }
   }
@@ -248,7 +288,7 @@
       if (node.nodeType === 3) translateTextNode(node);
       else if (node.nodeType === 1) translateAttrs(node);
     }
-    normalizeEnglishFootnotes(root);
+    normalizeInlineLinkSpacing(root);
   }
 
   function translateTitle() {
@@ -361,7 +401,6 @@
     bindGlobalMenuListeners();
     const cur = i18n.getLang?.() || 'zh';
     const curOpt = LANG_OPTIONS.find(([id]) => id === cur) || LANG_OPTIONS[0];
-    const isTopbar = variant === 'auth-topbar' || variant === 'terms-topbar';
     const variantClass = variant === 'auth-topbar'
       ? 'gp-auth-lang'
       : (variant === 'terms-topbar' ? 'gp-topbar-lang' : 'gp-lang-switch-fixed');
@@ -406,13 +445,9 @@
       btn.setAttribute('aria-expanded', String(open));
     });
 
-    if (isTopbar) {
-      wrap.appendChild(btn);
-      wrap.appendChild(menu);
-    } else {
-      wrap.appendChild(menu);
-      wrap.appendChild(btn);
-    }
+    // All switchers sit at the top-right, so the button always precedes the downward menu.
+    wrap.appendChild(btn);
+    wrap.appendChild(menu);
 
     dropdownInstances.push({ wrap, btn, menu });
     return wrap;
@@ -456,6 +491,28 @@
     }
   }
 
+  function mountSubpageTopbarSwitchers() {
+    const topbars = document.querySelectorAll('header.subpage-topbar');
+    for (const bar of topbars) {
+      if (bar.querySelector('.gp-topbar-lang')) continue;
+      const btn = bar.querySelector('#btn-subpage-logout, .subpage-btn-outline');
+      let actions = bar.querySelector('.subpage-topbar-actions');
+      if (!actions) {
+        actions = document.createElement('div');
+        actions.className = 'subpage-topbar-actions';
+        if (btn && btn.parentNode === bar) {
+          bar.insertBefore(actions, btn);
+        } else {
+          bar.appendChild(actions);
+        }
+      }
+      actions.appendChild(createLangDropdown('terms-topbar'));
+      if (btn && btn.parentNode !== actions) {
+        actions.appendChild(btn);
+      }
+    }
+  }
+
   function isElementVisible(el) {
     if (!el || !el.isConnected) return false;
     let cur = el;
@@ -470,7 +527,7 @@
 
   function syncFloatingPillVisibility() {
     if (!fixedWrapRef) return;
-    const topbarSwitchers = document.querySelectorAll('header.auth-topbar .gp-auth-lang, header.terms-topbar .gp-topbar-lang');
+    const topbarSwitchers = document.querySelectorAll('header.auth-topbar .gp-auth-lang, header.terms-topbar .gp-topbar-lang, header.subpage-topbar .gp-topbar-lang');
     const app = document.getElementById('app-shell');
     let hasVisibleTopbarSwitcher = !!app && !app.hidden;
     for (const sw of topbarSwitchers) {
@@ -500,8 +557,8 @@
     const copy = cur === 'en'
       ? { title: 'Language', desc: 'Choose your display language across GPAway', aria: 'Display language' }
       : (cur === 'zh-Hant'
-          ? { title: '語言', desc: '切換介面與課程顯示語言', aria: '顯示語言' }
-          : { title: '语言', desc: '切换界面与课程显示语言', aria: '显示语言' });
+        ? { title: '語言', desc: '切換介面與課程顯示語言', aria: '顯示語言' }
+        : { title: '语言', desc: '切换界面与课程显示语言', aria: '显示语言' });
 
     const row = document.createElement('div');
     row.className = 'profile-detail-row';
@@ -563,6 +620,7 @@
       layoutSyncQueued = false;
       mountAuthTopbarSwitchers();
       mountTermsTopbarSwitchers();
+      mountSubpageTopbarSwitchers();
       mountProfileLanguageRow();
       syncFloatingPillVisibility();
     };
@@ -578,8 +636,8 @@
         if (m.type === 'childList') {
           for (const n of m.addedNodes) {
             if (n.nodeType !== 1) continue;
-            if (n.matches?.('header.auth-topbar, header.terms-topbar, .auth-page, .profile-detail-card') ||
-                n.querySelector?.('header.auth-topbar, header.terms-topbar, .auth-page, .profile-detail-card')) {
+            if (n.matches?.('header.auth-topbar, header.terms-topbar, header.subpage-topbar, .auth-page, .profile-detail-card') ||
+                n.querySelector?.('header.auth-topbar, header.terms-topbar, header.subpage-topbar, .auth-page, .profile-detail-card')) {
               needsSync = true;
               break;
             }
@@ -587,8 +645,8 @@
           if (!needsSync && m.removedNodes.length) {
             for (const n of m.removedNodes) {
               if (n.nodeType !== 1) continue;
-              if (n.matches?.('header.auth-topbar, header.terms-topbar, .auth-page') ||
-                  n.querySelector?.('header.auth-topbar, header.terms-topbar')) {
+              if (n.matches?.('header.auth-topbar, header.terms-topbar, header.subpage-topbar, .auth-page') ||
+                  n.querySelector?.('header.auth-topbar, header.terms-topbar, header.subpage-topbar')) {
                 needsSync = true;
                 break;
               }
@@ -599,8 +657,8 @@
           if (t?.nodeType === 1 && (
             t === document.body ||
             t.id === 'auth-page' ||
-            t.matches?.('.auth-page, header.auth-topbar, header.terms-topbar') ||
-            (t.closest?.('.auth-page') === null && t.querySelector?.('header.auth-topbar, header.terms-topbar'))
+            t.matches?.('.auth-page, header.auth-topbar, header.terms-topbar, header.subpage-topbar') ||
+            (t.closest?.('.auth-page') === null && t.querySelector?.('header.auth-topbar, header.terms-topbar, header.subpage-topbar'))
           )) {
             needsSync = true;
           }
@@ -623,10 +681,14 @@
     mountSwitchButton();
     mountAuthTopbarSwitchers();
     mountTermsTopbarSwitchers();
+    mountSubpageTopbarSwitchers();
     mountProfileLanguageRow();
     syncFloatingPillVisibility();
     attachLayoutObserver();
     setTimeout(syncFloatingPillVisibility, 0);
+
+    // Ensure inline blue hyperlink spacing runs even in Simplified Chinese
+    normalizeInlineLinkSpacing(document.body);
 
     if (!isEn() && !isZhHant()) return;
 

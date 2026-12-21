@@ -36,20 +36,176 @@ const PAGES = {
   }
 };
 
+function patchSharedPolish() {
+  // 1. Replace hardcoded GPA dash with animated .pv-gpa in index.html & assets/auth-sketch.js
+  const sketchFile = 'assets/auth-sketch.js';
+  if (fs.existsSync(sketchFile)) {
+    const sketch = fs.readFileSync(sketchFile, 'utf8');
+    const nextSketch = sketch.replace(
+      '<div class="pv-stat"><small>累计绩点</small><b>—</b></div>',
+      '<div class="pv-stat"><small>累计绩点</small><b class="pv-gpa"></b></div>'
+    );
+    if (nextSketch !== sketch) fs.writeFileSync(sketchFile, nextSketch);
+  }
+
+  // 2. Patch assets/i18n-en.css: top-right floating language pill, subpage topbar actions,
+  //    inline blue link spacing, and animated GPA counter for the login preview card.
+  const cssFile = 'assets/i18n-en.css';
+  if (fs.existsSync(cssFile)) {
+    let css = fs.readFileSync(cssFile, 'utf8').replace(/\r\n/g, '\n');
+    if (!css.includes('/* gp-polish-v2 */')) {
+      css += `
+/* gp-polish-v2 */
+/* Floating fallback language switcher always sits in the top-right corner, never bottom-right */
+.gp-lang-wrap,
+html[data-lang="en"] .gp-lang-switch-fixed,
+html[data-lang="zh-Hant"] .gp-lang-switch-fixed {
+  top: 18px !important;
+  right: 24px !important;
+  bottom: auto !important;
+}
+.gp-lang-wrap .gp-lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  bottom: auto;
+  right: 0;
+  z-index: 130;
+}
+@media (max-width: 760px) {
+  .gp-lang-wrap,
+  html[data-lang="en"] .gp-lang-switch-fixed,
+  html[data-lang="zh-Hant"] .gp-lang-switch-fixed {
+    top: 12px !important;
+    right: 14px !important;
+    bottom: auto !important;
+  }
+}
+
+/* Subpage topbar actions (suspended.html, appeal.html) align language switcher with logout button */
+.subpage-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.subpage-topbar .gp-topbar-lang {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 120;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  flex-shrink: 0;
+}
+.subpage-topbar .gp-topbar-lang .gp-lang-switch {
+  height: 36px;
+  min-height: 0;
+  padding: 0 13px;
+  box-sizing: border-box;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 500;
+}
+.subpage-topbar .gp-topbar-lang .gp-lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 130;
+}
+.subpage-topbar .subpage-btn-outline {
+  height: 36px;
+  min-height: 0;
+  padding: 0 16px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .subpage-topbar .lang-label-full { display: none; }
+  .subpage-topbar .lang-label-short { display: inline; }
+  .subpage-topbar-actions { gap: 8px; }
+  .subpage-topbar .gp-topbar-lang .gp-lang-switch {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .subpage-topbar .subpage-btn-outline {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+}
+
+/* Natural breathing room around inline blue hyperlinks */
+a.gp-inline-link-gap {
+  margin-inline: 0.22em;
+}
+a.gp-inline-link-gap-start {
+  margin-inline-start: 0.22em;
+}
+a.gp-inline-link-gap-end {
+  margin-inline-end: 0.22em;
+}
+
+/* Animated cumulative GPA counter inside login preview card */
+@property --pv-gpa-i {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 3;
+}
+@property --pv-gpa-d {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 68;
+}
+.pv-gpa {
+  --pv-gpa-i: 3;
+  --pv-gpa-d: 86;
+  counter-reset: pvgpa-i var(--pv-gpa-i) pvgpa-d var(--pv-gpa-d);
+  font-variant-numeric: tabular-nums;
+}
+.pv-gpa::after {
+  content: counter(pvgpa-i) "." counter(pvgpa-d, decimal-leading-zero);
+}
+.auth-scene-preview.is-active .pv-gpa {
+  animation: pv-gpa-go 3.4s 0.35s ease-out forwards;
+}
+@keyframes pv-gpa-go {
+  0%   { --pv-gpa-i: 3; --pv-gpa-d: 68; }
+  36%  { --pv-gpa-i: 3; --pv-gpa-d: 74; }
+  68%  { --pv-gpa-i: 3; --pv-gpa-d: 81; }
+  100% { --pv-gpa-i: 3; --pv-gpa-d: 86; }
+}
+`;
+      fs.writeFileSync(cssFile, css);
+    }
+  }
+}
+
 function injectPage(file, cfg) {
   if (!fs.existsSync(file)) return;
   let html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
-  // Normalize relative asset paths in index.html without mutating published legal HTML text
   if (file === 'index.html') {
     html = html
       .replaceAll('src="./assets/', 'src="/assets/')
       .replaceAll('href="./assets/', 'href="/assets/')
       .replaceAll('href="./favicon.png', 'href="/favicon.png')
-      .replaceAll('href="./apple-touch-icon.png', 'href="/apple-touch-icon.png');
+      .replaceAll('href="./apple-touch-icon.png', 'href="/apple-touch-icon.png')
+      .replace(
+        '<div class="pv-stat"><small>累计绩点</small><b>—</b></div>',
+        '<div class="pv-stat"><small>累计绩点</small><b class="pv-gpa"></b></div>'
+      );
   }
 
-  // Ensure appeal.html tracks back-to-suspended state via data attribute instead of Chinese textContent
   if (file === 'appeal.html') {
     html = html.replace(
       "if (logoutBtn.textContent === '返回暂停说明') location.assign('/account/suspended');",
@@ -65,7 +221,6 @@ function injectPage(file, cfg) {
     );
   }
 
-  // Ensure privacy.html portal OAuth callback can fall back to gpaway_portal_pkce cookie if sessionStorage is empty
   if (file === 'privacy.html') {
     html = html.replace(
       "const pending=JSON.parse(sessionStorage.getItem('portal.pkce'));",
@@ -73,7 +228,6 @@ function injectPage(file, cfg) {
     );
   }
 
-  // Ensure canonical link (only once)
   if (!/<link\s+rel=["']canonical["']/i.test(html) && cfg.canonical) {
     html = html.replace('</head>', `  <link rel="canonical" href="${cfg.canonical}">\n</head>`);
   }
@@ -81,7 +235,6 @@ function injectPage(file, cfg) {
   const headMatch = html.match(/<head[^>]*>/i);
   if (!headMatch) throw new Error(`inject-i18n: missing <head> in ${file}`);
 
-  // Inject synchronous i18n-core.js + i18n-zh-hant.js + optional catalog right after <head>
   if (!html.includes('/assets/i18n-core.js')) {
     const headTags = [
       '<script src="/assets/i18n-core.js"></script>',
@@ -96,21 +249,17 @@ function injectPage(file, cfg) {
     );
   }
 
-  // Ensure i18n-en.css is loaded at the END of <head> so Times New Roman & Noto Serif TC always win cascade order
   html = html.replace(/\s*<link\s+rel=["']stylesheet["']\s+href=["']\/assets\/i18n-en\.css(?:\?v=[^"]*)?["']>\s*/gi, '\n');
   html = html.replace('</head>', '  <link rel="stylesheet" href="/assets/i18n-en.css">\n</head>');
 
-  // Independently ensure i18n-legal-en.js is loaded synchronously in <head> before legal-reader.js
   if (cfg.legal && !html.includes(cfg.legal)) {
     html = html.replace('</head>', `  <script src="${cfg.legal}"></script>\n</head>`);
   }
 
-  // Independently ensure i18n-dict-en.js is loaded synchronously in <head> before site-i18n.js
   if (cfg.dict && !html.includes(cfg.dict)) {
     html = html.replace('</head>', `  <script src="${cfg.dict}"></script>\n</head>`);
   }
 
-  // Inject homepage language toggle button inside header.site-header .header-actions
   if (file === 'welcome.html' && !html.includes('id="lang-toggle"')) {
     const anchor = '<div class="header-actions">\n    <a class="header-link"';
     if (html.includes(anchor)) {
@@ -128,14 +277,12 @@ function injectPage(file, cfg) {
     }
   }
 
-  // Inject deferred page i18n script before </body>
   if (cfg.script && !html.includes(cfg.script)) {
     if (!html.includes('</body>')) throw new Error(`inject-i18n: missing </body> in ${file}`);
     html = html.replace('</body>', `  <script defer src="${cfg.script}"></script>\n</body>`);
   }
 
   if (file === 'welcome.html' || file === 'index.html') {
-    // Preserve dictionary order ahead of the deferred readers without blocking HTML parsing.
     const tags = [];
     html = html.replace(/<script src="(\/assets\/i18n-[^"]+\.js(?:\?v=[^"]*)?)"><\/script>/g, (_, src) => {
       tags.push(`<script defer src="${src}"></script>`);
@@ -146,6 +293,7 @@ function injectPage(file, cfg) {
   fs.writeFileSync(file, html);
 }
 
+patchSharedPolish();
 for (const [file, cfg] of Object.entries(PAGES)) {
   injectPage(file, cfg);
 }
