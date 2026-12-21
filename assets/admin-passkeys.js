@@ -4,14 +4,16 @@
 
   const listEl = document.getElementById('passkey-list');
   const statusEl = document.getElementById('passkey-status');
+  const pagerEl = document.getElementById('passkey-pager');
   const prevBtn = document.getElementById('passkey-prev');
   const nextBtn = document.getElementById('passkey-next');
   const reloadBtn = document.getElementById('passkey-reload');
 
   const detailDialog = document.getElementById('passkey-detail-dialog');
   const detailTitle = document.getElementById('passkey-detail-title');
-  const detailSub = document.getElementById('passkey-detail-sub');
+  const detailStatus = document.getElementById('passkey-detail-status');
   const detailBody = document.getElementById('passkey-detail-body');
+  const detailFootLeft = document.getElementById('passkey-detail-foot-left');
   const detailClose = document.getElementById('passkey-detail-close');
 
   const actionDialog = document.getElementById('passkey-action-dialog');
@@ -27,7 +29,10 @@
   let pending = false;
   let reqSeq = 0;
   let activeChoice = null;
-  let rowsCache = [];
+
+  function setLoading(flag) {
+    window.GPAwayAdminSetPanelLoading?.(panel, Boolean(flag));
+  }
 
   function esc(str) {
     return String(str ?? '')
@@ -38,35 +43,33 @@
       .replaceAll("'", '&#39;');
   }
 
-  function fmtUid(id) {
-    if (typeof window.GPAwayFormatUserId === 'function') return window.GPAwayFormatUserId(id);
-    const hex = String(id || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
-    if (hex.length < 8) return hex ? `UID-${hex}` : 'UID-—';
-    return `UID-${hex.slice(0, 4)}-${hex.slice(-4)}`;
-  }
-
   function fmtDate(val) {
     if (!val || !Number.isFinite(Date.parse(val))) return '时间未记录';
     return dateFmt.format(new Date(val));
+  }
+
+  function statusPillHtml(enabled) {
+    return enabled
+      ? '<span class="ad-pill-box ad-pill-green"><span class="ad-dot ad-dot-green"></span>已开启</span>'
+      : '<span class="ad-pill-box ad-pill-amber"><span class="ad-dot ad-dot-amber"></span>已关闭</span>';
   }
 
   function openActionDialog({ label, row, operation, passkey }) {
     activeChoice = { row, operation, passkey: passkey || null };
     actionTitle.textContent = label;
     actionDesc.textContent = operation === 'disable'
-      ? `将关闭 ${row.email || fmtUid(row.user_id)} 的通行密钥登录，已绑定的凭据仍保留。`
+      ? `将关闭 ${row.email || '该账号'} 的通行密钥登录，已绑定的凭据仍保留。`
       : (passkey
-        ? `将永久删除 ${row.email || fmtUid(row.user_id)} 的这条通行密钥凭据，用户需重新绑定后方可再次使用。`
-        : `将永久删除 ${row.email || fmtUid(row.user_id)} 的全部通行密钥凭据。`);
+        ? `将永久删除 ${row.email || '该账号'} 的这条通行密钥凭据，用户需重新绑定后方可再次使用。`
+        : `将永久删除 ${row.email || '该账号'} 的全部通行密钥凭据。`);
     actionForm.reset();
     actionError.textContent = '';
     actionDialog.showModal();
   }
 
   function openDetailDialog(row) {
-    detailTitle.textContent = row.email || fmtUid(row.user_id);
-    const statusText = row.enabled ? '已开启' : '已关闭';
-    detailSub.textContent = `${fmtUid(row.user_id)} · ${statusText} · 共 ${(row.passkeys || []).length} 条凭据`;
+    detailTitle.textContent = row.email || '通行密钥详情';
+    if (detailStatus) detailStatus.innerHTML = statusPillHtml(row.enabled);
 
     const items = Array.isArray(row.passkeys) ? row.passkeys : [];
     const cardsHtml = items.length
@@ -75,9 +78,9 @@
           return `
             <div class="pk-item-card">
               <div class="pk-item-head">
-                <span class="ad-status ${pk.enabled ? 'ad-status-green' : 'ad-status-amber'}"><span class="ad-dot ${pk.enabled ? 'ad-dot-green' : 'ad-dot-amber'}"></span>${pk.enabled ? '已开启' : '已关闭'}</span>
+                ${statusPillHtml(pk.enabled)}
                 <span class="pk-item-actions">
-                  ${pk.enabled ? `<button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-pk-op="disable" data-pk-id="${esc(pk.id)}">关闭</button>` : ''}
+                  ${pk.enabled ? `<button type="button" class="ad-btn ad-btn-sm" data-pk-op="disable" data-pk-id="${esc(pk.id)}">关闭</button>` : ''}
                   <button type="button" class="ad-btn ad-btn-danger ad-btn-sm" data-pk-op="remove" data-pk-id="${esc(pk.id)}">删除</button>
                 </span>
               </div>
@@ -91,17 +94,22 @@
         }).join('')
       : '<div class="ad-empty">该账号暂无有效通行密钥。</div>';
 
-    detailBody.innerHTML = `
-      ${cardsHtml}
-      ${row.enabled ? '<div class="pk-footer-actions"><button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-pk-op="disable-all">关闭该账号全部通行密钥</button></div>' : ''}`;
+    detailBody.innerHTML = cardsHtml;
+    if (detailFootLeft) {
+      detailFootLeft.innerHTML = (items.length > 1 && row.enabled)
+        ? '<button type="button" class="ad-modal-btn ad-modal-btn-danger" data-pk-op="disable-all">关闭全部通行密钥</button>'
+        : '';
+      const disableAllBtn = detailFootLeft.querySelector('[data-pk-op="disable-all"]');
+      if (disableAllBtn) {
+        disableAllBtn.addEventListener('click', () => {
+          openActionDialog({ label: '关闭通行密钥登录', row, operation: 'disable', passkey: null });
+        });
+      }
+    }
 
     detailBody.querySelectorAll('[data-pk-op]').forEach(btn => {
       btn.addEventListener('click', () => {
         const op = btn.dataset.pkOp;
-        if (op === 'disable-all') {
-          openActionDialog({ label: '关闭通行密钥登录', row, operation: 'disable', passkey: null });
-          return;
-        }
         const pk = items.find(i => i.id === btn.dataset.pkId) || null;
         openActionDialog({
           label: op === 'remove' ? '删除通行密钥' : '关闭通行密钥',
@@ -116,7 +124,6 @@
   }
 
   function render(rows) {
-    rowsCache = rows;
     listEl.replaceChildren();
     if (!rows.length) {
       const empty = document.createElement('p');
@@ -131,14 +138,11 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ad-list-row';
-      const statusHtml = row.enabled
-        ? '<span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>已开启</span>'
-        : '<span class="ad-status ad-status-amber"><span class="ad-dot ad-dot-amber"></span>已关闭</span>';
       btn.innerHTML = `
         <span class="ad-row-main">
-          <span class="ad-row-title">${esc(row.email || fmtUid(row.user_id))}</span>
+          <span class="ad-row-title">${esc(row.email || '未知账号')}</span>
         </span>
-        <span class="ad-row-right">${statusHtml}<span class="ad-chevron" aria-hidden="true">›</span></span>`;
+        <span class="ad-row-right">${statusPillHtml(row.enabled)}</span>`;
       btn.addEventListener('click', () => openDetailDialog(row));
       item.append(btn);
       listEl.append(item);
@@ -149,8 +153,11 @@
     if (pending && !force) return;
     const seq = ++reqSeq;
     pending = true;
-    prevBtn.disabled = nextBtn.disabled = true;
-    if (!listEl.childElementCount) statusEl.textContent = '加载中…';
+    statusEl.textContent = '';
+    setLoading(true);
+    if (reloadBtn) reloadBtn.disabled = true;
+    if (prevBtn) prevBtn.disabled = true;
+    if (nextBtn) nextBtn.disabled = true;
     try {
       const res = await fetch('/api/admin-authenticators?type=passkeys&offset=' + offset, {
         credentials: 'include',
@@ -162,21 +169,31 @@
       const rows = Array.isArray(data.rows) ? data.rows : [];
       render(rows);
       loadedAt = Date.now();
-      prevBtn.disabled = offset === 0;
-      nextBtn.disabled = !data.hasMore;
-      prevBtn.hidden = offset === 0 && !data.hasMore;
-      nextBtn.hidden = offset === 0 && !data.hasMore;
+      const showPager = offset > 0 || Boolean(data.hasMore);
+      if (pagerEl) pagerEl.hidden = !showPager;
+      if (prevBtn) {
+        prevBtn.disabled = offset === 0;
+        prevBtn.hidden = !showPager;
+      }
+      if (nextBtn) {
+        nextBtn.disabled = !data.hasMore;
+        nextBtn.hidden = !showPager;
+      }
       statusEl.textContent = '';
     } catch (err) {
       if (seq === reqSeq) statusEl.textContent = err.message || '读取失败，请重试。';
     } finally {
-      if (seq === reqSeq) pending = false;
+      if (seq === reqSeq) {
+        pending = false;
+        setLoading(false);
+        if (reloadBtn) reloadBtn.disabled = false;
+      }
     }
   }
 
-  prevBtn.addEventListener('click', () => { offset = Math.max(0, offset - 50); load(true); });
-  nextBtn.addEventListener('click', () => { offset += 50; load(true); });
-  reloadBtn.addEventListener('click', () => load(true));
+  if (prevBtn) prevBtn.addEventListener('click', () => { offset = Math.max(0, offset - 50); load(true); });
+  if (nextBtn) nextBtn.addEventListener('click', () => { offset += 50; load(true); });
+  if (reloadBtn) reloadBtn.addEventListener('click', () => load(true));
   detailClose.addEventListener('click', () => detailDialog.close());
   detailDialog.addEventListener('click', ev => { if (ev.target === detailDialog) detailDialog.close(); });
   actionCancel.addEventListener('click', () => actionDialog.close());
@@ -234,7 +251,7 @@
       reqSeq++;
       pending = false;
       loadedAt = 0;
-      rowsCache = [];
+      setLoading(false);
       listEl.replaceChildren();
       return;
     }

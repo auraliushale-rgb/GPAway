@@ -8,21 +8,15 @@
   const searchInput = document.getElementById('members-search-input');
   const reloadBtn = document.getElementById('members-reload-btn');
 
-  const kpiPro = document.getElementById('members-kpi-pro');
-  const kpiPlus = document.getElementById('members-kpi-plus');
-  const kpiFree = document.getElementById('members-kpi-free');
-  const kpiWaitlist = document.getElementById('members-kpi-waitlist');
-
   const detailDialog = document.getElementById('member-detail-dialog');
   const detailTitle = document.getElementById('member-detail-title');
-  const detailSub = document.getElementById('member-detail-sub');
+  const detailTier = document.getElementById('member-detail-tier');
   const detailBody = document.getElementById('member-detail-body');
   const detailCloseBtn = document.getElementById('member-detail-close');
   const detailEditBtn = document.getElementById('member-detail-edit');
 
   const modal = document.getElementById('member-plan-dialog');
   const modalTitle = document.getElementById('member-plan-dialog-title');
-  const modalSub = document.getElementById('member-plan-dialog-sub');
   const modalForm = document.getElementById('member-plan-dialog-form');
   const modalDurationWrap = document.getElementById('member-duration-wrap');
   const modalCustomWrap = document.getElementById('member-custom-date-wrap');
@@ -47,6 +41,10 @@
   let detailTarget = null;
   let selectedTier = 'free';
   let selectedDuration = '30d';
+
+  function setLoading(flag) {
+    window.GPAwayAdminSetPanelLoading?.(panel, Boolean(flag));
+  }
 
   function showToast(msg, isError = false) {
     if (!msg || !toastEl) return;
@@ -73,34 +71,10 @@
     return `UID-${hex.slice(0, 4)}-${hex.slice(-4)}`;
   }
 
-  function copyUid(uid) {
-    const label = fmtUid(uid);
-    if (typeof window.GPAwayCopyText === 'function') {
-      window.GPAwayCopyText(label, `已复制 ${label}`);
-      return;
-    }
-    navigator.clipboard?.writeText(label).then(() => showToast(`已复制 ${label}`)).catch(() => {});
-  }
-
-  function fmtInt(n) {
-    const num = Number(n);
-    if (!Number.isFinite(num)) return '0';
-    return Math.trunc(num).toLocaleString('zh-CN');
-  }
-
   function tierBadgeHtml(tier) {
-    if (tier === 'pro') return '<span class="ad-tag ad-tier-pro">Pro</span>';
-    if (tier === 'plus') return '<span class="ad-tag ad-tier-plus">Plus</span>';
-    return '<span class="ad-tag">Free</span>';
-  }
-
-  function renderKpis() {
-    if (!kpiPro && !kpiPlus && !kpiFree && !kpiWaitlist) return;
-    const t = state.totals || {};
-    if (kpiPro) kpiPro.textContent = fmtInt(t.proCount);
-    if (kpiPlus) kpiPlus.textContent = fmtInt(t.plusCount);
-    if (kpiFree) kpiFree.textContent = fmtInt(t.freeCount);
-    if (kpiWaitlist) kpiWaitlist.textContent = fmtInt(t.waitlistCount);
+    if (tier === 'pro') return '<span class="ad-pill-box ad-tier-pro">Pro</span>';
+    if (tier === 'plus') return '<span class="ad-pill-box ad-tier-plus">Plus</span>';
+    return '<span class="ad-pill-box ad-pill-neutral">Free</span>';
   }
 
   function openDetailDialog(m) {
@@ -109,8 +83,6 @@
       return;
     }
     detailTarget = m;
-    const uidLabel = fmtUid(m.userId);
-    const tierName = m.tier === 'pro' ? 'Pro' : (m.tier === 'plus' ? 'Plus' : 'Free（免费计划）');
     const expiryText = m.tier === 'free'
       ? '长期有效（免费计划）'
       : (m.isPermanent ? '永久有效' : (m.expiresAtFormatted || '—'));
@@ -121,22 +93,16 @@
       ? `¥${Number(m.monthlySpentCny || 0).toFixed(2)} / ¥${m.monthlyBudgetCny}`
       : `¥${Number(m.monthlySpentCny || 0).toFixed(4)}（无固定预算）`;
 
-    detailTitle.textContent = m.email || uidLabel;
-    detailSub.textContent = tierName;
+    detailTitle.textContent = m.email || '会员详情';
+    if (detailTier) detailTier.innerHTML = tierBadgeHtml(m.tier);
     detailBody.innerHTML = `
       <div class="cost-kv-list">
-        <div class="cost-kv-row">
-          <span>用户编号</span>
-          <span><button type="button" class="ad-uid-badge" data-copy-member-uid="${esc(m.userId)}" title="点击复制编号">${esc(uidLabel)}</button></span>
-        </div>
         <div class="cost-kv-row"><span>当前套餐</span><span>${tierBadgeHtml(m.tier)}</span></div>
         <div class="cost-kv-row"><span>有效期</span><span>${esc(expiryText)}</span></div>
         <div class="cost-kv-row"><span>本月 AI 消耗 / 预算</span><span>${esc(budgetText)}</span></div>
         <div class="cost-kv-row"><span>升级等候名单</span><span>${esc(waitlistText)}</span></div>
         <div class="cost-kv-row"><span>管理员备注</span><span>${esc(m.note || '无')}</span></div>
       </div>`;
-    const copyBtn = detailBody.querySelector('[data-copy-member-uid]');
-    if (copyBtn) copyBtn.addEventListener('click', () => copyUid(m.userId));
     detailDialog.showModal();
   }
 
@@ -166,14 +132,18 @@
       const item = document.createElement('div');
       item.className = 'ad-list-item';
 
+      const noteChip = m.note
+        ? `<span class="ad-note-chip" title="${esc(m.note)}">${esc(m.note)}</span>`
+        : '';
+
       const rowBtn = document.createElement('button');
       rowBtn.type = 'button';
       rowBtn.className = 'ad-list-row';
       rowBtn.innerHTML = `
-        <span class="ad-row-main">
-          <span class="ad-row-title">${esc(m.email)}</span>
+        <span class="ad-row-main ad-row-main-inline">
+          <span class="ad-row-title">${esc(m.email)}</span>${noteChip}
         </span>
-        <span class="ad-row-right">${tierBadgeHtml(m.tier)}<span class="ad-chevron" aria-hidden="true">›</span></span>`;
+        <span class="ad-row-right">${tierBadgeHtml(m.tier)}</span>`;
       rowBtn.addEventListener('click', () => openDetailDialog(m));
       item.appendChild(rowBtn);
 
@@ -217,7 +187,6 @@
   function openPlanModal(member) {
     modalTarget = member;
     modalTitle.textContent = '调整会员套餐';
-    modalSub.textContent = `${member.email} · ${fmtUid(member.userId)}`;
     selectedTier = ['plus', 'pro'].includes(member.tier) ? member.tier : 'free';
     if (member.isPermanent) selectedDuration = 'permanent';
     else selectedDuration = '30d';
@@ -232,7 +201,8 @@
     if (pending && !force) return;
     const seq = ++listSeq;
     pending = true;
-    statusEl.textContent = state.members.length ? '' : '加载中…';
+    statusEl.textContent = '';
+    setLoading(true);
     try {
       const res = await fetch('/api/admin?action=members-overview', {
         credentials: 'include',
@@ -249,14 +219,16 @@
       };
       loadedAt = Date.now();
       statusEl.textContent = '';
-      renderKpis();
       renderList();
     } catch (err) {
       if (seq === listSeq) {
         statusEl.textContent = err.message || '读取失败，请重试。';
       }
     } finally {
-      if (seq === listSeq) pending = false;
+      if (seq === listSeq) {
+        pending = false;
+        setLoading(false);
+      }
     }
   }
 
@@ -361,6 +333,7 @@
       listSeq++;
       pending = false;
       loadedAt = 0;
+      setLoading(false);
       state = { totals: null, members: [], migrationPending: false };
       listEl.replaceChildren();
       return;

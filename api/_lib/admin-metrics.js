@@ -21,6 +21,99 @@ function getShanghaiTodayStartMs(nowMs = Date.now()) {
   return Date.parse(`${day}T00:00:00+08:00`);
 }
 
+function parseNumericMetric(val) {
+  if (val === null || val === undefined) return NaN;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
+  if (typeof val === 'string' && val.trim() !== '') {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : NaN;
+  }
+  if (typeof val === 'object') {
+    for (const k of ['value', 'sum', 'total', 'count']) {
+      const n = parseNumericMetric(val[k]);
+      if (Number.isFinite(n)) return n;
+    }
+  }
+  return NaN;
+}
+
+function extractObservabilityTotals(payload) {
+  let fdt = NaN;
+  let inv = NaN;
+  if (!payload || typeof payload !== 'object') return { fdt, inv };
+
+  const totals = payload.totals || payload.summary || payload.metrics;
+  if (totals && typeof totals === 'object' && !Array.isArray(totals)) {
+    const f = parseNumericMetric(totals.fdt ?? totals['vercel.request.fdt_total_bytes']);
+    const i = parseNumericMetric(totals.inv ?? totals['vercel.function_invocation.count']);
+    if (Number.isFinite(f)) fdt = f;
+    if (Number.isFinite(i)) inv = i;
+  }
+
+  const rows = Array.isArray(payload.data) ? payload.data
+    : (Array.isArray(payload.results) ? payload.results
+      : (Array.isArray(payload.rows) ? payload.rows : null));
+  if (rows && rows.length) {
+    let fSum = 0;
+    let fSeen = false;
+    let iSum = 0;
+    let iSeen = false;
+    for (const row of rows) {
+      if (!row || typeof row !== 'object') continue;
+      const rf = parseNumericMetric(row.fdt ?? row['vercel.request.fdt_total_bytes']);
+      const ri = parseNumericMetric(row.inv ?? row['vercel.function_invocation.count']);
+      if (Number.isFinite(rf)) { fSum += rf; fSeen = true; }
+      if (Number.isFinite(ri)) { iSum += ri; iSeen = true; }
+    }
+    if (!Number.isFinite(fdt) && fSeen) fdt = fSum;
+    if (!Number.isFinite(inv) && iSeen) inv = iSum;
+  }
+
+  return { fdt, inv };
+}
+
+function unitToBytes(quantity, unit) {
+  const q = Number(quantity);
+  if (!Number.isFinite(q) || q < 0) return 0;
+  const u = String(unit || '').trim().toLowerCase();
+  if (u === 'gb' || u === 'gib' || u.includes('gigabyte')) return q * 1024 ** 3;
+  if (u === 'mb' || u === 'mib' || u.includes('megabyte')) return q * 1024 ** 2;
+  if (u === 'kb' || u === 'kib' || u.includes('kilobyte')) return q * 1024;
+  return q;
+}
+
+function parseBillingJsonl(text) {
+  let fdt = 0;
+  let fdtSeen = false;
+  let inv = 0;
+  let invSeen = false;
+  const lines = String(text || '').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let rec;
+    try {
+      rec = JSON.parse(trimmed);
+    } catch {
+      continue;
+    }
+    const label = `${rec?.ServiceName || ''} ${rec?.ChargeDescription || ''}`.toLowerCase();
+    const qty = Number(rec?.ConsumedQuantity ?? NaN);
+    if (!Number.isFinite(qty)) continue;
+    if (label.includes('fast data transfer')) {
+      fdt += unitToBytes(qty, rec?.ConsumedUnit);
+      fdtSeen = true;
+    } else if (label.includes('function invocation')) {
+      inv += qty;
+      invSeen = true;
+    }
+  }
+  return {
+    fdt: fdtSeen ? Math.round(fdt) : NaN,
+    inv: invSeen ? Math.round(inv) : NaN
+  };
+}
+
 async function fetchDeepSeekBalance() {
   const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
   if (!apiKey) return { configured: false, available: false, balances: [] };
@@ -51,6 +144,7 @@ async function fetchVercelMetrics() {
   const token = (process.env.GPAWAY_VERCEL_API_TOKEN || process.env.VERCEL_API_TOKEN || '').trim();
   const teamId = (process.env.GPAWAY_VERCEL_TEAM_ID || 'team_Hq0vbQQ40wruhhHQCeptSxRV').trim();
   const projectId = (process.env.GPAWAY_VERCEL_PROJECT_ID || 'prj_lSJSlTZjmrYN1WhhgpknzRL6qHys').trim();
+  const consoleUrl = 'https://vercel.com/silasatisfaction-4332/~/usage';
   const limits = {
     fastDataTransferBytes: 100 * 1024 * 1024 * 1024,
     functionInvocations: 1_000_000,
@@ -63,20 +157,30 @@ async function fetchVercelMetrics() {
       deployments: null,
       bandwidthBytes: null,
       functionInvocations: null,
-      consoleUrl: 'https://vercel.com/dashboard/usage'
+      usageSource: 'unconfigured',
+      plan: null,
+      consoleUrl
     };
   }
+
   const monthStartMs = getShanghaiMonthStartMs();
   const todayStartMs = getShanghaiTodayStartMs();
+  const fromIso = new Date(monthStartMs).toISOString();
+  const toIso = new Date().toISOString();
   const headers = { Authorization: 'Bearer ' + token };
+
   let deployments = null;
   let bandwidthBytes = null;
   let functionInvocations = null;
+  let usageSource = 'unavailable';
+  let tokenInvalid = false;
 
   try {
     const depUrl = `https://api.vercel.com/v6/deployments?projectId=${encodeURIComponent(projectId)}&teamId=${encodeURIComponent(teamId)}&since=${monthStartMs}&limit=100`;
     const depRes = await fetch(depUrl, { headers, signal: AbortSignal.timeout(6000) });
-    if (depRes.ok) {
+    if (depRes.status === 401 || depRes.status === 403) {
+      tokenInvalid = true;
+    } else if (depRes.ok) {
       const data = await depRes.json();
       const list = Array.isArray(data?.deployments) ? data.deployments : [];
       const todayCount = list.filter(d => Number(d.created || d.createdAt || 0) >= todayStartMs).length;
@@ -93,21 +197,66 @@ async function fetchVercelMetrics() {
     deployments = null;
   }
 
-  // Optional usage query (may return 403/404 depending on token scope or plan)
+  // Primary: Vercel Observability Metrics API
+  let obsStatus = 0;
   try {
-    const fromIso = encodeURIComponent(new Date(monthStartMs).toISOString());
-    const toIso = encodeURIComponent(new Date().toISOString());
-    const usageUrl = `https://api.vercel.com/v1/usage?teamId=${encodeURIComponent(teamId)}&from=${fromIso}&to=${toIso}`;
-    const uRes = await fetch(usageUrl, { headers, signal: AbortSignal.timeout(6000) });
-    if (uRes.ok) {
-      const uData = await uRes.json();
-      const fdt = Number(uData?.fastDataTransfer?.bytes ?? uData?.bandwidth?.bytes ?? NaN);
-      const inv = Number(uData?.serverlessFunctionExecution?.invocations ?? uData?.functionInvocations ?? NaN);
+    const obsUrl = `https://api.vercel.com/v1/observability/metrics?teamId=${encodeURIComponent(teamId)}`;
+    const obsRes = await fetch(obsUrl, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        since: fromIso,
+        until: toIso,
+        scope: { ownerId: teamId, projectIds: [projectId] },
+        metrics: {
+          fdt: { metric: 'vercel.request.fdt_total_bytes', aggregation: 'sum' },
+          inv: { metric: 'vercel.function_invocation.count', aggregation: 'sum' }
+        }
+      }),
+      signal: AbortSignal.timeout(6000)
+    });
+    obsStatus = obsRes.status;
+    if (obsRes.ok) {
+      const obsData = await obsRes.json().catch(() => null);
+      const { fdt, inv } = extractObservabilityTotals(obsData);
       if (Number.isFinite(fdt)) bandwidthBytes = fdt;
       if (Number.isFinite(inv)) functionInvocations = inv;
+      if (bandwidthBytes !== null || functionInvocations !== null) {
+        usageSource = 'observability';
+      }
+    } else if (obsRes.status === 401 || obsRes.status === 403) {
+      tokenInvalid = true;
     }
   } catch {
-    // Keep deployments data even if usage endpoint is unavailable for this token scope
+    // Proceed to billing charges fallback
+  }
+
+  // Fallback: Vercel FOCUS v1.3 Billing Charges API
+  let billingStatus = 0;
+  if (bandwidthBytes === null && functionInvocations === null && !tokenInvalid) {
+    try {
+      const billingUrl = `https://api.vercel.com/v1/billing/charges?teamId=${encodeURIComponent(teamId)}&from=${encodeURIComponent(fromIso)}&to=${encodeURIComponent(toIso)}`;
+      const bRes = await fetch(billingUrl, { headers, signal: AbortSignal.timeout(6000) });
+      billingStatus = bRes.status;
+      if (bRes.ok) {
+        const text = await bRes.text();
+        const { fdt, inv } = parseBillingJsonl(text);
+        if (Number.isFinite(fdt)) bandwidthBytes = fdt;
+        if (Number.isFinite(inv)) functionInvocations = inv;
+        if (bandwidthBytes !== null || functionInvocations !== null) {
+          usageSource = 'billing';
+        }
+      } else if (bRes.status === 401 || bRes.status === 403) {
+        tokenInvalid = true;
+      }
+    } catch {
+      // Keep deployments data even if billing endpoint is unavailable
+    }
+  }
+
+  if (usageSource === 'unavailable') {
+    if (tokenInvalid) usageSource = 'auth_error';
+    else if (obsStatus === 402 || billingStatus === 404) usageSource = 'hobby_plan';
   }
 
   return {
@@ -116,7 +265,9 @@ async function fetchVercelMetrics() {
     deployments,
     bandwidthBytes,
     functionInvocations,
-    consoleUrl: 'https://vercel.com/dashboard/usage'
+    usageSource,
+    plan: usageSource === 'hobby_plan' ? 'Hobby' : null,
+    consoleUrl
   };
 }
 

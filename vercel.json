@@ -56,7 +56,7 @@
       "dest": "/404"
     },
     {
-      "src": "^/(?:login|overview|appeals|exports|legal|authenticators|ai(?:/[^/]+)?|users(?:/[^/]+)?|inbox(?:/[^/]+)?)?/?$",
+      "src": "^/(?:login|recovery|overview|appeals|exports|legal|authenticators|passkeys|members|ai(?:/[^/]+)?|users(?:/[^/]+)?|inbox(?:/[^/]+)?)?/?$",
       "has": [
         {
           "type": "host",

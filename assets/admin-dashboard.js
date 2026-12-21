@@ -10,6 +10,10 @@
   let pending = false;
   let reqSeq = 0;
 
+  function setLoading(flag) {
+    window.GPAwayAdminSetPanelLoading?.(panel, Boolean(flag));
+  }
+
   function esc(str) {
     return String(str ?? '')
       .replaceAll('&', '&amp;')
@@ -50,9 +54,19 @@
     return Math.max(0, Math.min(100, (u / l) * 100));
   }
 
-  function barHtml(used, limit) {
+  function fmtPctText(pct) {
+    if (pct === 0) return '0%';
+    if (pct < 1) return pct.toFixed(2) + '%';
+    if (pct < 10) return pct.toFixed(1) + '%';
+    return Math.round(pct) + '%';
+  }
+
+  function barHtml(used, limit, tone = '') {
     const pct = fmtPct(used, limit);
-    const cls = pct >= 85 ? 'is-danger' : (pct >= 65 ? 'is-warn' : '');
+    let cls = tone;
+    if (!cls) {
+      cls = pct >= 85 ? 'is-danger' : (pct >= 65 ? 'is-warn' : '');
+    }
     const width = pct > 0 && pct < 1.5 ? 1.5 : pct;
     return `<div class="cost-bar-track" aria-label="占比 ${pct.toFixed(1)}%"><div class="cost-bar-fill ${cls}" style="width:${width.toFixed(2)}%"></div></div>`;
   }
@@ -72,31 +86,69 @@
     }).format(d);
   }
 
+  function modelDisplayName(id) {
+    if (id === 'deepseek-v4-pro') return 'DeepSeek V4 Pro';
+    if (id === 'deepseek-flash' || id === 'deepseek-v4-flash') return 'DeepSeek V4.1 Flash';
+    return id || '未知模型';
+  }
+
   function renderAiCard(ai) {
     const total = ai?.total || {};
     const month = ai?.month || {};
     const today = ai?.today || {};
     const bal = ai?.balance || {};
-    const overrides = ai?.quota_overrides || {};
     const byModel = Array.isArray(ai?.by_model) ? ai.by_model : [];
 
+    const totalCostCny = Number(total.cost_nano_cny || 0) / 1_000_000_000;
+    let balanceNum = 0;
+    let balanceAvailable = false;
     let balanceText = '未读取';
-    let balanceSub = '未配置 DEEPSEEK_API_KEY 或接口超时';
+    let balanceSub = '未配置 API 密钥或超时';
+    let balDotCls = 'ad-dot-amber';
     if (bal.configured && bal.available && Array.isArray(bal.balances) && bal.balances.length) {
       const cny = bal.balances.find(b => b.currency === 'CNY') || bal.balances[0];
       const prefix = cny.currency === 'USD' ? '$' : '¥';
-      balanceText = `${prefix}${Number(cny.total || 0).toFixed(2)}`;
+      balanceNum = Math.max(0, Number(cny.total || 0));
+      balanceAvailable = true;
+      balanceText = `${prefix}${balanceNum.toFixed(2)}`;
       balanceSub = `充值 ${prefix}${Number(cny.toppedUp || 0).toFixed(2)} · 赠金 ${prefix}${Number(cny.granted || 0).toFixed(2)}`;
+      balDotCls = balanceNum < 1 ? 'ad-dot-red' : (balanceNum < 5 ? 'ad-dot-amber' : 'ad-dot-green');
     } else if (bal.configured && !bal.available) {
       balanceSub = bal.error ? `查询失败 (${bal.error})` : '账户不可用';
+      balDotCls = 'ad-dot-red';
     }
 
-    const modelRows = byModel.length
+    const totalPool = balanceAvailable ? (balanceNum + totalCostCny) : 0;
+    const balancePct = totalPool > 0 ? fmtPct(balanceNum, totalPool) : 0;
+    const balanceTone = balanceAvailable
+      ? (balanceNum < 1 ? 'is-danger' : (balanceNum < 5 ? 'is-warn' : ''))
+      : 'is-muted';
+
+    const balanceBarBlock = balanceAvailable
+      ? `<div class="cost-quota-item">
+           <div class="cost-quota-label">
+             <span>DeepSeek 余额余量</span>
+             <span class="cost-quota-right"><strong>${esc(balanceText)}</strong><span class="cost-pct">${fmtPctText(balancePct)}</span></span>
+           </div>
+           ${barHtml(balanceNum, totalPool, balanceTone)}
+         </div>`
+      : '';
+
+    const totalModelCost = byModel.reduce((sum, m) => sum + Math.max(0, Number(m.cost_nano_cny || 0)), 0);
+    const modelBars = byModel.length
       ? byModel.map(m => {
-          const name = m.model === 'deepseek-v4-pro' ? 'DeepSeek V4 Pro' : (m.model === 'deepseek-v4-flash' ? 'DeepSeek V4 Flash' : m.model);
-          return `<div class="cost-kv-row"><span>${esc(name)}</span><span>${fmtInt(m.calls)} 次 · ${fmtInt(m.total_tokens)} tok · <strong>${fmtCny(m.cost_nano_cny, true)}</strong></span></div>`;
+          const mCost = Math.max(0, Number(m.cost_nano_cny || 0));
+          const mPct = totalModelCost > 0 ? fmtPct(mCost, totalModelCost) : 0;
+          const tone = m.model === 'deepseek-v4-pro' ? 'is-warn' : 'is-blue';
+          return `<div class="cost-quota-item">
+            <div class="cost-quota-label">
+              <span>${esc(modelDisplayName(m.model))}</span>
+              <span class="cost-quota-right"><span>${fmtInt(m.calls)} 次 · ${fmtCny(mCost, true)}</span><span class="cost-pct">${fmtPctText(mPct)}</span></span>
+            </div>
+            ${barHtml(mCost, totalModelCost || 1, tone)}
+          </div>`;
         }).join('')
-      : '<div class="cost-kv-row"><span>本月模型调用</span><span>暂无记录</span></div>';
+      : '';
 
     return `
       <section class="cost-card">
@@ -106,21 +158,23 @@
         </div>
         <div class="cost-metrics-row">
           <div class="cost-metric">
+            <small><span class="ad-dot ${balDotCls}"></span>DeepSeek 账户余额</small>
+            <strong class="cost-value">${esc(balanceText)}</strong>
+            <span class="cost-sub">${esc(balanceSub)}</span>
+          </div>
+          <div class="cost-metric">
             <small>累计调用成本</small>
             <strong class="cost-value">${fmtCny(total.cost_nano_cny, true)}</strong>
             <span class="cost-sub">本月 ${fmtCny(month.cost_nano_cny, true)} · 今日 ${fmtCny(today.cost_nano_cny, true)}</span>
           </div>
-          <div class="cost-metric">
-            <small>DeepSeek 账户余额</small>
-            <strong class="cost-value">${esc(balanceText)}</strong>
-            <span class="cost-sub">${esc(balanceSub)}</span>
-          </div>
+        </div>
+        <div class="cost-quota-list">
+          ${balanceBarBlock}
+          ${modelBars}
         </div>
         <div class="cost-kv-list">
-          <div class="cost-kv-row"><span>累计调用 / 异常</span><span>${fmtInt(total.calls)} 次 / ${fmtInt(total.error_calls)} 次（今日 ${fmtInt(today.calls)}）</span></div>
+          <div class="cost-kv-row"><span>累计调用（总 / 今日 / 异常）</span><span><strong>${fmtInt(total.calls)}</strong> / ${fmtInt(today.calls)} / ${fmtInt(total.error_calls)}</span></div>
           <div class="cost-kv-row"><span>Token 总量</span><span>${fmtInt(total.total_tokens)}（入 ${fmtInt(total.prompt_tokens)} · 出 ${fmtInt(total.completion_tokens)} · 缓存 ${fmtInt(total.cache_hit_tokens)}）</span></div>
-          <div class="cost-kv-row"><span>特殊配额账号</span><span>无限 ${fmtInt(overrides.unlimited_count)} · 自定义 ${fmtInt(overrides.custom_count)} · 活跃 ${fmtInt(ai?.active_users_total)}</span></div>
-          ${modelRows}
         </div>
       </section>`;
   }
@@ -132,11 +186,6 @@
     const stLimit = Number(sb?.storage_limit_bytes || 1073741824);
     const mau = Number(sb?.auth_mau_30d || 0);
     const mauLimit = Number(sb?.auth_mau_limit || 50000);
-    const tables = Array.isArray(sb?.top_tables) ? sb.top_tables : [];
-
-    const tableRows = tables.length
-      ? tables.map(t => `<div class="cost-kv-row"><span class="cost-mono">${esc(t.name)}</span><span>${fmtBytes(t.bytes)}</span></div>`).join('')
-      : '<div class="cost-kv-row"><span>主要数据表</span><span>暂无数据</span></div>';
 
     return `
       <section class="cost-card">
@@ -146,40 +195,67 @@
         </div>
         <div class="cost-quota-list">
           <div class="cost-quota-item">
-            <div class="cost-quota-label"><span>数据库用量</span><span><strong>${fmtBytes(dbBytes)}</strong> / ${fmtBytes(dbLimit)}（${fmtPct(dbBytes, dbLimit).toFixed(2)}%）</span></div>
+            <div class="cost-quota-label">
+              <span>数据库用量</span>
+              <span class="cost-quota-right"><strong>${fmtBytes(dbBytes)}</strong> / ${fmtBytes(dbLimit)}<span class="cost-pct">${fmtPctText(fmtPct(dbBytes, dbLimit))}</span></span>
+            </div>
             ${barHtml(dbBytes, dbLimit)}
           </div>
           <div class="cost-quota-item">
-            <div class="cost-quota-label"><span>Storage 文件存储</span><span><strong>${fmtBytes(stBytes)}</strong> / ${fmtBytes(stLimit)}（${fmtInt(sb?.storage_objects_count)} 个对象）</span></div>
+            <div class="cost-quota-label">
+              <span>Storage 文件存储</span>
+              <span class="cost-quota-right"><strong>${fmtBytes(stBytes)}</strong> / ${fmtBytes(stLimit)}<span class="cost-pct">${fmtPctText(fmtPct(stBytes, stLimit))}</span></span>
+            </div>
             ${barHtml(stBytes, stLimit)}
+            <span class="cost-quota-note">当前存储对象 ${fmtInt(sb?.storage_objects_count)} 个</span>
           </div>
           <div class="cost-quota-item">
-            <div class="cost-quota-label"><span>Auth 30 天活跃用户 (MAU)</span><span><strong>${fmtInt(mau)}</strong> / ${fmtInt(mauLimit)}（总注册 ${fmtInt(sb?.auth_users_total)}）</span></div>
+            <div class="cost-quota-label">
+              <span>Auth 30 天月活 (MAU)</span>
+              <span class="cost-quota-right"><strong>${fmtInt(mau)}</strong> / ${fmtInt(mauLimit)}<span class="cost-pct">${fmtPctText(fmtPct(mau, mauLimit))}</span></span>
+            </div>
             ${barHtml(mau, mauLimit)}
+            <span class="cost-quota-note">总注册用户 ${fmtInt(sb?.auth_users_total)} 人</span>
           </div>
         </div>
-        <div class="cost-kv-list">${tableRows}</div>
       </section>`;
+  }
+
+  function renderVercelMetricFallback(label, limitLabel, source) {
+    let note = 'Hobby 套餐仅支持控制台查看';
+    if (source === 'auth_error') note = '令牌权限异常，请检查 GPAWAY_VERCEL_API_TOKEN';
+    else if (source === 'unconfigured') note = '尚未配置 GPAWAY_VERCEL_API_TOKEN';
+    else if (source === 'unavailable') note = '暂未获取到实时数据，请稍后刷新';
+    return `
+      <div class="cost-quota-item">
+        <div class="cost-quota-label">
+          <span>${esc(label)}</span>
+          <span class="cost-quota-right"><span>免费额度 ${esc(limitLabel)}</span></span>
+        </div>
+        <div class="cost-bar-track"><div class="cost-bar-fill is-muted" style="width:100%"></div></div>
+        <span class="cost-quota-note">${esc(note)}</span>
+      </div>`;
   }
 
   function renderVercelCard(vc) {
     const limits = vc?.limits || { fastDataTransferBytes: 100 * 1024 ** 3, functionInvocations: 1_000_000, deploymentsDaily: 100 };
-    const consoleUrl = esc(vc?.consoleUrl || 'https://vercel.com/dashboard/usage');
+    const consoleUrl = esc(vc?.consoleUrl || 'https://vercel.com/silasatisfaction-4332/~/usage');
+    const source = vc?.usageSource || (vc?.configured ? 'unavailable' : 'unconfigured');
+    const planLabel = vc?.plan || 'Hobby';
 
     if (!vc?.configured) {
       return `
         <section class="cost-card">
           <div class="cost-card-head">
             <h2>Vercel 流量、函数与部署</h2>
-            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">控制台 ›</a>
+            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">用量控制台 ›</a>
           </div>
           <div class="cost-notice">
-            暂未接入 Vercel 只读令牌。请在 Vercel 环境变量中添加 <code>GPAWAY_VERCEL_API_TOKEN</code>（Read-only Scope）后即可实时拉取本月部署次数、流量与函数调用量。
+            暂未配置 <code>GPAWAY_VERCEL_API_TOKEN</code> 环境变量。
           </div>
-          <div class="cost-kv-list">
-            <div class="cost-kv-row"><span>Fast Data Transfer 免费上限</span><span>${fmtBytes(limits.fastDataTransferBytes)} / 月</span></div>
-            <div class="cost-kv-row"><span>Function Invocations 免费上限</span><span>${fmtInt(limits.functionInvocations)} 次 / 月</span></div>
-            <div class="cost-kv-row"><span>每日部署上限 (Hobby)</span><span>${fmtInt(limits.deploymentsDaily)} 次 / 日</span></div>
+          <div class="cost-quota-list">
+            ${renderVercelMetricFallback('Fast Data Transfer（月度流量）', `${fmtBytes(limits.fastDataTransferBytes)} / 月`, 'unconfigured')}
+            ${renderVercelMetricFallback('Function Invocations（月度函数调用）', `${fmtInt(limits.functionInvocations)} 次 / 月`, 'unconfigured')}
           </div>
         </section>`;
     }
@@ -188,33 +264,51 @@
     const bw = vc.bandwidthBytes;
     const inv = vc.functionInvocations;
 
-    const depRow = dep
-      ? `<div class="cost-kv-row"><span>部署次数（今日 / 本月）</span><span><strong>${fmtInt(dep.today)}</strong> / ${fmtInt(limits.deploymentsDaily)}（本月 ${fmtInt(dep.month)}${dep.capped ? '+' : ''}）</span></div>
-         <div class="cost-kv-row"><span>最近部署状态</span><span>${esc(dep.latestState || '—')} · ${esc(fmtTime(dep.latestAt))}</span></div>`
-      : '<div class="cost-kv-row"><span>部署次数</span><span>暂未获取（请检查令牌权限）</span></div>';
+    const depBlock = dep
+      ? `<div class="cost-quota-item">
+           <div class="cost-quota-label">
+             <span>今日部署次数</span>
+             <span class="cost-quota-right"><strong>${fmtInt(dep.today)}</strong> / ${fmtInt(limits.deploymentsDaily)}<span class="cost-pct">${fmtPctText(fmtPct(dep.today, limits.deploymentsDaily))}</span></span>
+           </div>
+           ${barHtml(dep.today, limits.deploymentsDaily, 'is-blue')}
+           <span class="cost-quota-note">本月累计 ${fmtInt(dep.month)}${dep.capped ? '+' : ''} 次 · 最近状态 ${esc(dep.latestState || '—')}（${esc(fmtTime(dep.latestAt))}）</span>
+         </div>`
+      : renderVercelMetricFallback('今日部署次数', `${fmtInt(limits.deploymentsDaily)} 次 / 日`, source === 'auth_error' ? 'auth_error' : 'unavailable');
 
     const bwBlock = bw !== null && Number.isFinite(Number(bw))
       ? `<div class="cost-quota-item">
-           <div class="cost-quota-label"><span>本月流量 (Fast Data Transfer)</span><span><strong>${fmtBytes(bw)}</strong> / ${fmtBytes(limits.fastDataTransferBytes)}（${fmtPct(bw, limits.fastDataTransferBytes).toFixed(2)}%）</span></div>
+           <div class="cost-quota-label">
+             <span>Fast Data Transfer（月度流量）</span>
+             <span class="cost-quota-right"><strong>${fmtBytes(bw)}</strong> / ${fmtBytes(limits.fastDataTransferBytes)}<span class="cost-pct">${fmtPctText(fmtPct(bw, limits.fastDataTransferBytes))}</span></span>
+           </div>
            ${barHtml(bw, limits.fastDataTransferBytes)}
          </div>`
-      : `<div class="cost-kv-row"><span>本月流量 (Fast Data Transfer)</span><span>当前令牌未返回（上限 ${fmtBytes(limits.fastDataTransferBytes)}）</span></div>`;
+      : renderVercelMetricFallback('Fast Data Transfer（月度流量）', `${fmtBytes(limits.fastDataTransferBytes)} / 月`, source);
 
     const invBlock = inv !== null && Number.isFinite(Number(inv))
       ? `<div class="cost-quota-item">
-           <div class="cost-quota-label"><span>本月函数调用 (Invocations)</span><span><strong>${fmtInt(inv)}</strong> / ${fmtInt(limits.functionInvocations)}（${fmtPct(inv, limits.functionInvocations).toFixed(2)}%）</span></div>
+           <div class="cost-quota-label">
+             <span>Function Invocations（月度函数调用）</span>
+             <span class="cost-quota-right"><strong>${fmtInt(inv)}</strong> / ${fmtInt(limits.functionInvocations)}<span class="cost-pct">${fmtPctText(fmtPct(inv, limits.functionInvocations))}</span></span>
+           </div>
            ${barHtml(inv, limits.functionInvocations)}
          </div>`
-      : `<div class="cost-kv-row"><span>本月函数调用 (Invocations)</span><span>当前令牌未返回（上限 ${fmtInt(limits.functionInvocations)}）</span></div>`;
+      : renderVercelMetricFallback('Function Invocations（月度函数调用）', `${fmtInt(limits.functionInvocations)} 次 / 月`, source);
 
     return `
       <section class="cost-card">
         <div class="cost-card-head">
           <h2>Vercel 流量、函数与部署</h2>
-          <a class="ad-btn ad-btn-ghost ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">控制台 ›</a>
+          <div style="display:inline-flex;align-items:center;gap:8px;">
+            <span class="cost-pill">${esc(planLabel)}</span>
+            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">用量控制台 ›</a>
+          </div>
         </div>
-        <div class="cost-quota-list">${bwBlock}${invBlock}</div>
-        <div class="cost-kv-list">${depRow}</div>
+        <div class="cost-quota-list">
+          ${depBlock}
+          ${bwBlock}
+          ${invBlock}
+        </div>
       </section>`;
   }
 
@@ -224,28 +318,39 @@
     const resendMonth = Number(email?.resend_replies_month || 0) + Number(email?.resend_received_month || 0);
     const resendLimit = Number(email?.resend_monthly_limit || 3000);
     const mem = accounts?.members || {};
+    const totalAcc = Math.max(0, Number(accounts?.total || 0));
+    const paidAcc = Math.max(0, Number(mem.pro || 0) + Number(mem.plus || 0));
 
     return `
       <section class="cost-card">
         <div class="cost-card-head">
-          <h2>邮件额度与会员分布</h2>
+          <h2>邮件服务与会员分布</h2>
           <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-dash-jump="members">会员管理 ›</button>
         </div>
         <div class="cost-quota-list">
           <div class="cost-quota-item">
-            <div class="cost-quota-label"><span>阿里云邮件推送 (今日)</span><span><strong>${fmtInt(aliyunToday)}</strong> / ${fmtInt(aliyunLimit)} 封（累计 ${fmtInt(email?.aliyun_total)}）</span></div>
+            <div class="cost-quota-label">
+              <span>阿里云邮件推送 (今日)</span>
+              <span class="cost-quota-right"><strong>${fmtInt(aliyunToday)}</strong> / ${fmtInt(aliyunLimit)} 封<span class="cost-pct">${fmtPctText(fmtPct(aliyunToday, aliyunLimit))}</span></span>
+            </div>
             ${barHtml(aliyunToday, aliyunLimit)}
+            <span class="cost-quota-note">本月已发 ${fmtInt(email?.aliyun_month)} 封 · 累计 ${fmtInt(email?.aliyun_total)} 封</span>
           </div>
           <div class="cost-quota-item">
-            <div class="cost-quota-label"><span>Resend 收件与回复 (本月)</span><span><strong>${fmtInt(resendMonth)}</strong> / ${fmtInt(resendLimit)} 封</span></div>
+            <div class="cost-quota-label">
+              <span>Resend 收发额度 (本月)</span>
+              <span class="cost-quota-right"><strong>${fmtInt(resendMonth)}</strong> / ${fmtInt(resendLimit)} 封<span class="cost-pct">${fmtPctText(fmtPct(resendMonth, resendLimit))}</span></span>
+            </div>
             ${barHtml(resendMonth, resendLimit)}
           </div>
-        </div>
-        <div class="cost-kv-list">
-          <div class="cost-kv-row"><span>有效账号 / 暂停账号</span><span><strong>${fmtInt(accounts?.total)}</strong> / ${fmtInt(accounts?.suspended)}</span></div>
-          <div class="cost-kv-row"><span>会员分布</span><span>Pro ${fmtInt(mem.pro)} · Plus ${fmtInt(mem.plus)} · 免费 ${fmtInt(mem.free)}</span></div>
-          <div class="cost-kv-row"><span>升级等候名单</span><span>Plus ${fmtInt(mem.waitlist_plus)} · Pro ${fmtInt(mem.waitlist_pro)}</span></div>
-          <div class="cost-kv-row"><span>阿里云本月已发 / Resend 回复累计</span><span>${fmtInt(email?.aliyun_month)} / ${fmtInt(email?.resend_replies_total)}</span></div>
+          <div class="cost-quota-item">
+            <div class="cost-quota-label">
+              <span>付费会员占比</span>
+              <span class="cost-quota-right"><strong>${fmtInt(paidAcc)}</strong> / ${fmtInt(totalAcc)} 人<span class="cost-pct">${fmtPctText(fmtPct(paidAcc, totalAcc || 1))}</span></span>
+            </div>
+            ${barHtml(paidAcc, totalAcc || 1, 'is-warn')}
+            <span class="cost-quota-note">Pro ${fmtInt(mem.pro)} · Plus ${fmtInt(mem.plus)} · 免费 ${fmtInt(mem.free)}</span>
+          </div>
         </div>
       </section>`;
   }
@@ -270,20 +375,18 @@
     });
 
     if (data.accounts?.pending) {
-      const aEl = document.getElementById('kpi-appeals-pending');
-      const eEl = document.getElementById('kpi-exports-pending');
-      if (aEl && Number.isFinite(Number(data.accounts.pending.appeals))) {
-        aEl.textContent = String(data.accounts.pending.appeals);
+      if (Number.isFinite(Number(data.accounts.pending.appeals))) {
+        window.GPAwayAdminUpdatePendingBadge?.('kpi-appeals-pending', data.accounts.pending.appeals);
       }
-      if (eEl && Number.isFinite(Number(data.accounts.pending.exports))) {
-        eEl.textContent = String(data.accounts.pending.exports);
+      if (Number.isFinite(Number(data.accounts.pending.exports))) {
+        window.GPAwayAdminUpdatePendingBadge?.('kpi-exports-pending', data.accounts.pending.exports);
       }
     }
     if (data.accounts) {
       const line = document.getElementById('overview-account-line');
       const paid = Number(data.accounts.members?.pro || 0) + Number(data.accounts.members?.plus || 0);
       if (line) {
-        line.textContent = `有效账号 ${fmtInt(data.accounts.total)} · 付费会员 ${fmtInt(paid)} · 暂停中 ${fmtInt(data.accounts.suspended)}`;
+        line.textContent = `账号 ${fmtInt(data.accounts.total)} · 付费会员 ${fmtInt(paid)} · 暂停中 ${fmtInt(data.accounts.suspended)}`;
       }
     }
   }
@@ -294,7 +397,7 @@
     const seq = ++reqSeq;
     pending = true;
     if (refreshBtn) refreshBtn.disabled = true;
-    if (statusEl && !bodyEl.children.length) statusEl.textContent = '正在读取成本与资源用量…';
+    setLoading(true);
     try {
       const url = '/api/admin?action=cost-dashboard' + (force ? '&refresh=1' : '');
       const res = await fetch(url, { credentials: 'include', signal: AbortSignal.timeout(15000) });
@@ -315,6 +418,7 @@
     } finally {
       if (seq === reqSeq) {
         pending = false;
+        setLoading(false);
         if (refreshBtn) refreshBtn.disabled = false;
       }
     }
@@ -334,6 +438,7 @@
       reqSeq++;
       pending = false;
       loadedAt = 0;
+      setLoading(false);
       if (bodyEl) bodyEl.replaceChildren();
       if (statusEl) statusEl.textContent = '';
       return;

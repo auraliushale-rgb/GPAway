@@ -12,32 +12,13 @@
   const backBtn = document.getElementById('btn-back-ai');
   const detailReloadBtn = document.getElementById('ai-detail-reload-btn');
 
-  const kpiCalls = document.getElementById('ai-kpi-calls');
-  const kpiCallsSub = document.getElementById('ai-kpi-calls-sub');
-  const kpiTokens = document.getElementById('ai-kpi-tokens');
-  const kpiTokensSub = document.getElementById('ai-kpi-tokens-sub');
-  const kpiAccounts = document.getElementById('ai-kpi-accounts');
-  const kpiAccountsSub = document.getElementById('ai-kpi-accounts-sub');
-  const kpiSpecial = document.getElementById('ai-kpi-special');
-  const kpiSpecialSub = document.getElementById('ai-kpi-special-sub');
-
   const detailHeading = document.getElementById('ai-detail-email-heading');
   const detailBadges = document.getElementById('ai-detail-badges');
   const detailInfoWrap = document.getElementById('ai-detail-info-wrap');
   const detailLogsEl = document.getElementById('ai-detail-logs');
 
-  const inlineForm = document.getElementById('ai-quota-form');
-  const inlineLimitWrap = document.getElementById('ai-inline-limit-wrap');
-  const inlineLimitInput = document.getElementById('ai-inline-limit-input');
-  const inlineResetCheck = document.getElementById('ai-inline-reset-today');
-  const inlineNoteInput = document.getElementById('ai-inline-note');
-  const inlineSaveBtn = document.getElementById('ai-inline-save-btn');
-  const inlineModeBtns = [...panel.querySelectorAll('[data-ai-inline-mode]')];
-  const inlinePresetBtns = [...panel.querySelectorAll('[data-ai-inline-preset]')];
-
   const modal = document.getElementById('ai-quota-dialog');
   const modalTitle = document.getElementById('ai-quota-dialog-title');
-  const modalSub = document.getElementById('ai-quota-dialog-sub');
   const modalForm = document.getElementById('ai-quota-dialog-form');
   const modalLimitWrap = document.getElementById('ai-modal-limit-wrap');
   const modalLimitInput = document.getElementById('ai-modal-limit-input');
@@ -63,9 +44,12 @@
   let listSeq = 0;
   let detailSeq = 0;
   let currentUserId = null;
-  let inlineMode = 'default';
   let modalMode = 'default';
   let modalTarget = null;
+
+  function setLoading(flag) {
+    window.GPAwayAdminSetPanelLoading?.(panel, Boolean(flag));
+  }
 
   function showToast(msg, isError = false) {
     if (!msg || !toastEl) return;
@@ -127,10 +111,10 @@
   }
 
   function tierTagHtml(acc) {
-    if (acc.subscriptionTier === 'pro') return '<span class="ad-tag ad-tier-pro">Pro</span>';
-    if (acc.subscriptionTier === 'plus') return '<span class="ad-tag ad-tier-plus">Plus</span>';
-    if (acc.hasPro) return '<span class="ad-tag ad-tier-pro">Pro</span>';
-    return '<span class="ad-tag">Free</span>';
+    if (acc.subscriptionTier === 'pro') return '<span class="ad-pill-box ad-tier-pro">Pro</span>';
+    if (acc.subscriptionTier === 'plus') return '<span class="ad-pill-box ad-tier-plus">Plus</span>';
+    if (acc.hasPro) return '<span class="ad-pill-box ad-tier-pro">Pro</span>';
+    return '<span class="ad-pill-box ad-pill-neutral">Free</span>';
   }
 
   function defaultLimitLabel(acc) {
@@ -151,26 +135,26 @@
   function syncDefaultButtonText(btns, acc) {
     const def = defaultLimitLabel(acc);
     btns.forEach(btn => {
-      const val = btn.dataset.aiInlineMode || btn.dataset.aiModalMode;
+      const val = btn.dataset.aiModalMode;
       if (val === 'default') btn.textContent = `默认 ${fmtInt(def)} 次/日`;
     });
   }
 
   function quotaStatusHtml(acc) {
     if (acc.unlimited) {
-      return '<span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>无限</span>';
+      return '<span class="ad-pill-box ad-pill-green"><span class="ad-dot ad-dot-green"></span>无限</span>';
     }
     if (acc.dailyLimit !== null) {
       const exhausted = acc.todayRemaining === 0;
-      const cls = exhausted ? 'ad-status-red' : 'ad-status-amber';
+      const cls = exhausted ? 'ad-pill-red' : 'ad-pill-amber';
       const dot = exhausted ? 'ad-dot-red' : 'ad-dot-amber';
-      return `<span class="ad-status ${cls}"><span class="ad-dot ${dot}"></span>${fmtInt(acc.dailyLimit)} 次/日</span>`;
+      return `<span class="ad-pill-box ${cls}"><span class="ad-dot ${dot}"></span>${fmtInt(acc.dailyLimit)} 次</span>`;
     }
     const def = defaultLimitLabel(acc);
     if (acc.todayRemaining === 0) {
-      return `<span class="ad-status ad-status-red"><span class="ad-dot ad-dot-red"></span>${fmtInt(def)} 次/日 · 已用完</span>`;
+      return `<span class="ad-pill-box ad-pill-red"><span class="ad-dot ad-dot-red"></span>已用完</span>`;
     }
-    return `<span class="ad-status"><span class="ad-dot"></span>默认 ${fmtInt(def)} 次/日</span>`;
+    return `<span class="ad-pill-box ad-pill-neutral">${fmtInt(def)} 次/日</span>`;
   }
 
   function logStatusHtml(status, label) {
@@ -185,26 +169,13 @@
 
   function setModeButtons(mode, btns, wrapEl, inputEl) {
     btns.forEach(btn => {
-      const val = btn.dataset.aiInlineMode || btn.dataset.aiModalMode;
+      const val = btn.dataset.aiModalMode;
       const active = val === mode;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
     });
     wrapEl.hidden = mode !== 'custom';
     if (mode === 'custom' && inputEl && !inputEl.value.trim()) inputEl.value = '30';
-  }
-
-  function renderKpis() {
-    if (!kpiCalls && !kpiTokens && !kpiAccounts && !kpiSpecial) return;
-    const t = state.totals || {};
-    if (kpiCalls) kpiCalls.textContent = fmtInt(t.totalCalls);
-    if (kpiCallsSub) kpiCallsSub.textContent = `今日 ${fmtInt(t.todayCalls)} · 异常 ${fmtInt(t.errorCalls)}`;
-    if (kpiTokens) kpiTokens.textContent = fmtInt(t.totalTokens);
-    if (kpiTokensSub) kpiTokensSub.textContent = `入 ${fmtInt(t.promptTokens)} · 出 ${fmtInt(t.completionTokens)}`;
-    if (kpiAccounts) kpiAccounts.textContent = fmtInt(t.activeAccounts);
-    if (kpiAccountsSub) kpiAccountsSub.textContent = `共 ${fmtInt(t.totalAccounts)} 账号`;
-    if (kpiSpecial) kpiSpecial.textContent = fmtInt((t.unlimitedAccounts || 0) + (t.customAccounts || 0));
-    if (kpiSpecialSub) kpiSpecialSub.textContent = `无限 ${fmtInt(t.unlimitedAccounts)} · 自定义 ${fmtInt(t.customAccounts)}`;
   }
 
   function buildLogsTableHtml(logs, showEmail) {
@@ -258,7 +229,7 @@
     if (logsLoading) return;
     if (logsLoaded && !force) return;
     logsLoading = true;
-    recentLogsWrap.innerHTML = '<div class="ad-empty" role="status">加载调用流水…</div>';
+    setLoading(true);
     try {
       const res = await fetch('/api/admin?action=ai-recent-logs&limit=50', {
         credentials: 'include',
@@ -273,6 +244,7 @@
       recentLogsWrap.innerHTML = `<div class="ad-empty">${esc(err.message || '流水加载失败')}</div>`;
     } finally {
       logsLoading = false;
+      setLoading(false);
     }
   }
 
@@ -316,14 +288,18 @@
       const item = document.createElement('div');
       item.className = 'ad-list-item';
 
+      const noteChip = acc.quotaNote
+        ? `<span class="ad-note-chip" title="${esc(acc.quotaNote)}">${esc(acc.quotaNote)}</span>`
+        : '';
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ad-list-row';
       btn.innerHTML = `
-        <span class="ad-row-main">
-          <span class="ad-row-title">${esc(acc.email)}</span>
+        <span class="ad-row-main ad-row-main-inline">
+          <span class="ad-row-title">${esc(acc.email)}</span>${noteChip}
         </span>
-        <span class="ad-row-right">${tierTagHtml(acc)}<span class="ad-chevron" aria-hidden="true">›</span></span>`;
+        <span class="ad-row-right">${tierTagHtml(acc)}</span>`;
       btn.addEventListener('click', () => openUserDetail(acc.userId, true));
       item.appendChild(btn);
 
@@ -347,11 +323,7 @@
   function openQuotaModal(acc) {
     modalTarget = acc;
     const def = defaultLimitLabel(acc);
-    const proDef = defaultProLimitLabel(acc);
     modalTitle.textContent = '调整 AI 调用配额';
-    modalSub.textContent = acc.unlimited
-      ? `${acc.email} · ${fmtUid(acc.userId)} · 今日 Flash ${fmtInt(acc.todayUsed)} / Pro ${fmtInt(acc.todayProUsed || 0)}（无限）`
-      : `${acc.email} · ${fmtUid(acc.userId)} · 今日 Flash ${fmtInt(acc.todayUsed)}/${fmtInt(acc.effectiveLimit || def)} · Pro ${fmtInt(acc.todayProUsed || 0)}/${fmtInt(proDef)}`;
     modalMode = acc.quotaMode || 'default';
     modalLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : String(def);
     modalResetCheck.checked = false;
@@ -362,20 +334,9 @@
     modal.showModal();
   }
 
-  function populateInlineQuota(acc) {
-    const def = defaultLimitLabel(acc);
-    inlineMode = acc.quotaMode || 'default';
-    inlineLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : String(def);
-    inlineResetCheck.checked = false;
-    inlineNoteInput.value = acc.quotaNote || '';
-    syncDefaultButtonText(inlineModeBtns, acc);
-    setModeButtons(inlineMode, inlineModeBtns, inlineLimitWrap, inlineLimitInput);
-  }
-
   function renderDetailSummary(acc) {
     detailHeading.textContent = acc.email;
-    const tierBadge = tierTagHtml(acc);
-    detailBadges.innerHTML = `${quotaStatusHtml(acc)} ${tierBadge}`;
+    detailBadges.innerHTML = `${quotaStatusHtml(acc)} ${tierTagHtml(acc)}`;
 
     const uidLabel = fmtUid(acc.userId);
     const proDef = defaultProLimitLabel(acc);
@@ -417,7 +378,6 @@
 
     const copyBtn = detailInfoWrap.querySelector('[data-copy-uid]');
     if (copyBtn) copyBtn.addEventListener('click', () => copyUid(acc.userId));
-    populateInlineQuota(acc);
   }
 
   function renderDetail(acc, logs) {
@@ -450,7 +410,8 @@
     if (pending && !force) return;
     const seq = ++listSeq;
     pending = true;
-    statusEl.textContent = state.accounts.length ? '' : '加载中…';
+    statusEl.textContent = '';
+    setLoading(true);
     try {
       const res = await fetch('/api/admin?action=ai-overview', {
         credentials: 'include',
@@ -469,14 +430,16 @@
       loadedAt = Date.now();
       dirtyOverview = false;
       statusEl.textContent = '';
-      renderKpis();
       renderList();
     } catch (err) {
       if (seq === listSeq) {
         statusEl.textContent = err.message || '读取失败，请重试。';
       }
     } finally {
-      if (seq === listSeq) pending = false;
+      if (seq === listSeq) {
+        pending = false;
+        if (!logsLoading) setLoading(false);
+      }
     }
   }
 
@@ -495,16 +458,7 @@
     listView.hidden = true;
     detailView.hidden = false;
     syncPath('/ai/' + encodeURIComponent(userId), push);
-
-    const summary = state.accounts.find(a => a.userId === userId);
-    if (summary) {
-      renderDetailSummary(summary);
-    } else {
-      detailHeading.textContent = '正在读取账号…';
-      detailBadges.replaceChildren();
-      detailInfoWrap.replaceChildren();
-    }
-    detailLogsEl.innerHTML = '<div class="ad-empty" role="status">正在读取调用记录…</div>';
+    setLoading(true);
 
     try {
       const res = await fetch('/api/admin?action=ai-user-detail&userId=' + encodeURIComponent(userId), {
@@ -519,6 +473,10 @@
       if (seq === detailSeq && currentUserId === userId) {
         detailLogsEl.innerHTML = '<div class="ad-empty">读取失败</div>';
         showToast(err.message, true);
+      }
+    } finally {
+      if (seq === detailSeq && currentUserId === userId) {
+        setLoading(false);
       }
     }
   }
@@ -554,45 +512,6 @@
 
   detailReloadBtn.addEventListener('click', () => {
     if (currentUserId) openUserDetail(currentUserId, false);
-  });
-
-  inlineModeBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      inlineMode = btn.dataset.aiInlineMode;
-      setModeButtons(inlineMode, inlineModeBtns, inlineLimitWrap, inlineLimitInput);
-    });
-  });
-  inlinePresetBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      inlineMode = 'custom';
-      inlineLimitInput.value = btn.dataset.aiInlinePreset;
-      setModeButtons(inlineMode, inlineModeBtns, inlineLimitWrap, inlineLimitInput);
-    });
-  });
-
-  inlineForm.addEventListener('submit', async ev => {
-    ev.preventDefault();
-    if (!currentUserId || inlineSaveBtn.disabled) return;
-    inlineSaveBtn.disabled = true;
-    const prev = inlineSaveBtn.textContent;
-    inlineSaveBtn.textContent = '保存中…';
-    try {
-      await saveQuota({
-        userId: currentUserId,
-        mode: inlineMode,
-        dailyLimit: inlineLimitInput.value,
-        resetToday: inlineResetCheck.checked,
-        note: inlineNoteInput.value
-      });
-      dirtyOverview = true;
-      showToast('已保存配额设置');
-      await openUserDetail(currentUserId, false);
-    } catch (err) {
-      showToast(err.message, true);
-    } finally {
-      inlineSaveBtn.disabled = false;
-      inlineSaveBtn.textContent = prev;
-    }
   });
 
   modalModeBtns.forEach(btn => {
@@ -660,6 +579,7 @@
       logsLoaded = false;
       dirtyOverview = false;
       currentUserId = null;
+      setLoading(false);
       state = { totals: null, accounts: [], recentLogs: [] };
       listEl.replaceChildren();
       recentLogsWrap.replaceChildren();
