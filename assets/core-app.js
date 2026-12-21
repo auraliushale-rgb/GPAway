@@ -1652,6 +1652,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const find=s=>panel.querySelector(s)
     const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),counter=find('small')
     find('.study-intro').append(find('.study-notice'))
+    const policyNote=document.querySelector('#plan-dialog .data-policy-note')
+    if(policyNote)find('.study-intro').append(policyNote.cloneNode(true))
     if(matchMedia('(max-width: 760px)').matches && window.visualViewport) {
       const vv=window.visualViewport
       const setKb=()=>{

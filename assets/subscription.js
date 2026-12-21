@@ -1,6 +1,27 @@
 (() => {
   const $ = id => document.getElementById(id)
   const modal = $('plan-dialog'), page = $('settings-page')
+  function renderPolicyNote(el){
+    const [lead,terms,join,privacy,end]=({
+      en:['Read the ','Terms of Service',' and ','Privacy Policy',' to learn how we handle your data.'],
+      'zh-Hant':['查看','《服務條款》','與','《隱私權政策》','，了解我們會如何處理你的資料。']
+    })[document.documentElement.dataset.lang]||['查看','《服务条款》','与','《隐私权政策》','，了解我们会如何处理你的数据。']
+    function link(path,label){
+      const a=document.createElement('a')
+      a.href='/legal/'+path
+      a.target='_blank'
+      a.rel='noopener noreferrer'
+      a.textContent=label
+      return a
+    }
+    el.replaceChildren(lead,link('terms',terms),join,link('privacy',privacy),end)
+  }
+  const policy=document.createElement('p')
+  policy.className='data-policy-note'
+  policy.dataset.i18nSkip=''
+  $('plan-feedback').after(policy)
+  renderPolicyNote(policy)
+  window.addEventListener('gpaway:langchange',()=>document.querySelectorAll('.data-policy-note').forEach(renderPolicyNote))
   const words = {
     heading:['订阅','訂閱','Subscription'],
     title:['升级订阅','升級訂閱','Upgrade plan'],

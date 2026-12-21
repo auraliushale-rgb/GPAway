@@ -5588,7 +5588,7 @@ button.email-resend[data-login-spinner]::after {
 .study-reply[data-pending] {display:flex;align-items:center;gap:5px;min-height:32px;color:var(--muted);font-size:13px}
 .study-reply[data-pending] i {width:5px;height:5px;border-radius:50%;background:currentColor}
 .study-tools .button:active {transform:scale(.9)}
-.study-notice a {white-space:nowrap;color:inherit;text-underline-offset:3px}
+.study-notice a {white-space:nowrap;color:var(--gp-policy-blue,#1d4ed8);text-decoration:none;border-bottom:none;margin-inline-start:.35em}
 @media(prefers-reduced-motion:no-preference){
   .study-mine,.study-reply p {animation:study-arrive .34s cubic-bezier(.2,.75,.25,1) both}
   .study-reply[data-pending] i {animation:study-pulse 1.15s ease-in-out infinite}
@@ -5731,3 +5731,11 @@ body:has(#plan-dialog[open]),html:has(#plan-dialog[open]) { overflow:hidden; }
  #plan-dialog .plan-card ul {grid-area:5/1/6/-1;border-top:1px solid #8794a93b;padding-top:16px;margin:10px 0 2px}
  #plan-dialog li+li {margin-top:9px}
 }
+
+#plan-dialog .data-policy-note,.study-intro .data-policy-note {
+  margin:clamp(10px,1.7vh,20px) auto 0;text-align:center;color:var(--muted);
+  font-size:12px;line-height:1.55;text-wrap:balance;
+}
+.study-intro .data-policy-note {margin-top:5px}
+.data-policy-note a,.study-notice a:hover {color:var(--gp-policy-blue,#1d4ed8);text-decoration:none;white-space:nowrap}
+@media(max-width:760px){.study-intro .data-policy-note {max-width:330px;font-size:11px}}
