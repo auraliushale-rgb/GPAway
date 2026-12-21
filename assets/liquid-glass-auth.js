@@ -2974,7 +2974,7 @@
         const enrollmentYear = window.__gpawayGetEnrollmentYear?.() || null;
         const currentTerm = window.__gpawayGetCurrentTerm?.() || null;
         const existingCourses = window.__gpawayGetExistingSummary?.() || { us: {}, china: {} };
-        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, targetAccount:window.__gpawayActiveAccount?.keyId, account: activeLabel, enrollmentYear, currentTerm, existingCourses, bootPending }, location.origin);
+        window.postMessage({ type: 'GPAWAY_AUTH_STATUS_RES', reqId: e.data.reqId, ok: true, loggedIn, targetAccount:window.__gpawayActiveAccount?.keyId, account: activeLabel, enrollmentYear, currentTerm, existingCourses, language:document.documentElement.dataset.lang, bootPending }, location.origin);
         return;
       }
       if (e.data.type === 'GPAWAY_AUTO_SYNC_REQ') {

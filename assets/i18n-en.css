@@ -861,7 +861,7 @@ html[data-lang="zh-Hant"] .gp-lang-switch-fixed {
   html[data-lang] header.site-header .header-nav { position:static; transform:none; margin-inline:auto; }
 }
 #ai-progress .ai-tag { white-space:normal; line-height:1.55; border-radius:12px; padding-block:5px; }
-html[data-lang="en"] .badge:is(.complete,.scheduled,.in-progress) {
+html[data-lang="en"] .badge:is(.complete,.scheduled,.in-progress,.not-started),html[data-lang="en"] .course-actions .badge {
   box-sizing:border-box; width:8em; min-width:8em; padding-inline:5px; white-space:nowrap; justify-content:center;
 }
 html[data-lang="en"] .pv-badges { width:90px; }

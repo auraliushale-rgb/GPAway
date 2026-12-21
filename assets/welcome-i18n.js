@@ -214,7 +214,7 @@
     // Intro (#features): preserve see-beyond-cn.svg calligraphy untouched
     setHtml(
       qs('#features > p'),
-      'Built for Wenzhou-Kean University students to plan four years of coursework and track GPA<sup class="fn"><a href="#fn-1" aria-label="Note 1">1</a></sup>. Degree plans, dual-campus courses, minors, automatic extension sync, what-if GPA forecasts, and GPAway AI, all in one workspace.'
+      'Plan four years at Wenzhou-Kean University and track your GPA<sup class="fn"><a href="#fn-1" aria-label="Note 1">1</a></sup>. Compare minors, sync courses across campuses and explore options with GPAway AI.'
     );
     const metrics = qsa('#features .metric');
     if (metrics[0]) {
@@ -223,11 +223,11 @@
     }
     if (metrics[1]) {
       setText(qs('span', metrics[1]), 'Dual-Campus Minors');
-      setText(qs('small', metrics[1]), 'Wenzhou-Kean 20 · Kean USA 54');
+      setText(qs('small', metrics[1]), 'Wenzhou Campus 20 · US Campus 54');
     }
     if (metrics[2]) {
       setText(qs('span', metrics[2]), 'United States Course Codes');
-      setText(qs('small', metrics[2]), 'Wenzhou 471 · Union 4,551');
+      setText(qs('small', metrics[2]), 'Wenzhou Campus 471 · US Campus 4,551');
     }
     if (metrics[3]) {
       setText(qs('span', metrics[3]), 'Chinese-Side Courses');

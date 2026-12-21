@@ -39,9 +39,7 @@
     support:['专属支持，问题优先回复','專屬支援，優先回覆問題','Dedicated support with priority replies'],
     current:['当前计划','目前方案','Current plan'],
     join:['加入等待名单','加入等候名單','Join waitlist'],
-    joined:['已加入等待名单','已加入等候名單','On waitlist'],
-    summary:['已加入 # 等待名单','已加入 # 等候名單','On the # waitlist'],
-    cancel:['退出名单','退出名單','Leave waitlist'],
+    cancel:['取消等待名单','取消等候名單','Leave waitlist'],
     confirm:['确认退出名单？','確定退出名單？','Leave the waitlist?'],
     keep:['保留','保留','Stay'],
     yes:['确认取消','確認取消','Confirm'],
@@ -65,7 +63,7 @@
     el.onclick=action
     return el
   }
-  let state, busy='', error=false, confirming=false, period=2, generation=0
+  let state, busy='', error=false, confirming=false, periods={}, generation=0
   const waiting = () => state?.waitlist?.status==='waiting' ? state.waitlist.tier : null
   async function request(operation='status',tier){
     if(busy)return
@@ -122,7 +120,9 @@
 
   function updatePrices(){
     $('plan-cards').querySelectorAll('.plan-card').forEach((el,j)=>{
-      const p=state.plans[j]
+      const p=state.plans[j], period=periods[p.id]??2
+      if(el.dataset.period===String(period))return
+      el.dataset.period=String(period)
       el.querySelectorAll('.auth-tab').forEach((b,i)=>b.setAttribute('aria-pressed',i===period))
       const indicator=el.querySelector('.auth-tab-indicator')
       if(indicator)indicator.style.transform='translateX('+period*100+'%)'
@@ -165,7 +165,7 @@
     tabs.ariaLabel=p.name[index()]
     tabs.append(node('span','auth-tab-indicator'))
     Object.keys(state.periods).forEach((key,i)=>{
-      tabs.append(button(t(key),()=>{period=i;updatePrices()},'auth-tab'))
+      tabs.append(button(t(key),()=>{periods[p.id]=i;updatePrices()},'auth-tab'))
     })
     const top=node('div','plan-top')
     top.append(heading)
@@ -183,48 +183,54 @@
       item.append(icon,document.createTextNode(feature(key,p)))
       list.append(item)
     }
-    const label=current?t('current'):busy===p.id?t('saving'):joined?t('joined'):t('join')
-    const action=button(label,()=>request('join',p.id),p.featured?'button primary':'button secondary')
-    action.disabled=current||joined||!!busy
+    const label=current?t('current'):joined?t('cancel'):t('join')
+    const action=button(label,()=>joined?(confirming=true,render()):request('join',p.id),p.featured?'button primary':'button secondary')
+    action.disabled=current||!!busy
+    if(busy===p.id||(joined&&busy==='cancel')){
+      action.setAttribute('aria-label',t('saving'))
+      action.setAttribute('aria-busy','true')
+      action.replaceChildren(node('span','plan-spinner',''))
+    }
     const controls=node('div','plan-controls')
-    controls.append(action)
+    if(joined&&confirming){
+      controls.append(node('small','',t('confirm')),button(t('keep'),()=>{confirming=false;render()},'plan-link'),button(t('yes'),()=>request('cancel'),'plan-link'))
+    }else controls.append(action)
     if(error===p.id)controls.append(node('small','muted',t('retry')))
     el.append(top,price,node('strong','plan-tagline',t(p.id+'Title')),node('p','muted',t(p.id+'Intro')),list,controls)
     return el
+  }
+  let animateCards=false
+  function revealCards(){
+    if(!animateCards||!modal.open||!state)return
+    animateCards=false
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    modal.querySelectorAll('.plan-card').forEach((el,i)=>el.animate([
+      {opacity:0,transform:'translateY(12px) scale(.985)'},
+      {opacity:1,transform:'none'}
+    ],{duration:340,delay:65*i,easing:'cubic-bezier(.2,.75,.25,1)',fill:'backwards'}))
   }
   function render(){
     $('plan-heading').textContent=t('heading')
     $('plan-open').textContent=$('plan-title').textContent=t('title')
     $('plan-current').textContent=state?.plans.find(p=>p.id===state.current)?.name[index()]||t(error?'retry':'loading')
-    const selected=state?.plans.find(p=>p.id===waiting())
-    $('plan-status').textContent=selected?t('summary',selected.name[index()]):''
-    $('plan-status').hidden=!selected
+    $('plan-status').hidden=true
     modal.querySelector('.close').ariaLabel=t('close')
     $('plan-intro').textContent=t('intro')
     $('plan-cards').replaceChildren(...(state?.plans||[]).map(card))
     updatePrices()
+    revealCards()
     const feedback=$('plan-feedback')
     feedback.replaceChildren()
     if(error===true)feedback.append(button(t('retry'),()=>request(),'button secondary'))
     if(!state&&!error)feedback.textContent=t('loading')
-    const target=$('plan-manage')
-    target.replaceChildren()
-    if(selected){
-      if(confirming){
-        target.append(node('small','',t('confirm')),button(t('keep'),()=>{confirming=false;render()},'plan-link'),
-          button(t('yes'),()=>request('cancel'),'plan-link'))
-      }else{
-        const cancel=button(t(busy==='cancel'?'saving':'cancel'),()=>{confirming=true;render()},'plan-link')
-        cancel.disabled=!!busy
-        target.append(cancel)
-      }
-    }
   }
   $('plan-open').onclick=()=>{
-    period=2
+    periods={}
     confirming=false
+    animateCards=true
     render()
     window.__gpawayOpenDialog(modal)
+    revealCards()
     modal.querySelector('.dialog-body').scrollTop=0
     if(!state)request()
   }
@@ -255,6 +261,7 @@
       document.querySelector('nav [data-page="settings"]')?.click()
       $('subscription-row').scrollIntoView({block:'center'})
       history.replaceState(history.state,'',location.pathname+location.search)
+      $('plan-open').click()
     }
     const observer=new MutationObserver(openFromNotice)
     observer.observe(shell,{attributes:true,attributeFilter:['hidden']})

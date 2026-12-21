@@ -36,7 +36,7 @@
     if (!msg || !msg.type) return;
     if (msg.type === 'GPAWAY_CHECK_AUTH') {
       requestPage('GPAWAY_AUTH_STATUS_REQ', 'GPAWAY_AUTH_STATUS_RES', {}, 4000)
-        .then((res) => sendResponse(res))
+        .then((res) => sendResponse({...res,language:document.documentElement.dataset.lang}))
         .catch((err) => sendResponse({ ok: false, loggedIn: false, error: String(err?.message || err) }));
       return true;
     }

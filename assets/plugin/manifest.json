@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "GPAway · 课程同步助手",
-  "version": "3.1.0",
-  "description": "实时热更新版：支持 KeanWISE 美方课表/成绩与温肯 PeopleSoft 中方课表/学业报告识别，结合 GPAway 入学级数与当前学期精准校准状态并实时同步至云端。",
+  "name": "__MSG_extensionName__",
+  "version": "3.1.1",
+  "description": "__MSG_description__",
   "icons": {
     "32": "icon-32.png",
     "128": "icon-128.png"
@@ -25,7 +25,7 @@
     "file:///*"
   ],
   "action": {
-    "default_title": "GPAway · 课程同步助手",
+    "default_title": "__MSG_extensionName__",
     "default_icon": {
       "32": "icon-32.png",
       "128": "icon-128.png"
@@ -64,5 +64,6 @@
       "id": "gpaway-sync@wku.edu.cn",
       "strict_min_version": "109.0"
     }
-  }
+  },
+  "default_locale": "en"
 }

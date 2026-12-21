@@ -32,7 +32,7 @@ const group=Object.fromEntries(Object.entries(fields).flatMap(([key,codes])=>cod
 const namesZh={w:'温州肯恩大学',u:'美国肯恩大学'}
 const namesEn={w:'Wenzhou-Kean',u:'Kean USA'}
 const norm=s=>s.toLowerCase().replace(/[\s*\-]+/g,'')
-const international=new Set(['CNCC 1005','CNCC 1006','CNCC 1007','CNCC 1008','CNCC 1009','CNCC 1010','CNCC 1011'])
+const international={has:id=>/^CNCC\s*1\d{3}$/i.test(id)}
 const chinaRows=[
  ["体育","321001","篮球","Beginning Basketball","1"],
  ["体育","321002","排球","Beginning Volleyball","1"],

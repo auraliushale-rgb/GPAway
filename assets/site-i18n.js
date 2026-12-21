@@ -41,6 +41,13 @@
   const CJK_RE = /[\u4e00-\u9fff]/;
   const ATTRS = ['placeholder', 'aria-label', 'title', 'alt', 'data-label', 'aria-description', 'aria-valuetext', 'data-tooltip'];
 
+  const interfaceLabels = {
+    '暂不同意':'Not now','学业问题输入框':'Academic question',
+    '我已完整阅读并主动同意《GPAway 服务条款》和《GPAway 隐私权政策》':'I have read and agree to the GPAway Terms of Service and Privacy Policy.',
+    '注册学期':'Registration Semester','计划学期':'Planning Semester',
+    '数据处理说明':'Data processing details','输入你的学业问题…':'Ask an academic question…','学业问题':'Academic question',
+    '快速':'Fast','轻度':'Light','最高':'Maximum','高':'High'
+  }
   function translateTextEn(raw) {
     if (!raw) return raw;
     if (/^[。；，、：]+$/.test(raw.trim())) {
@@ -57,6 +64,16 @@
     const core = raw.trim();
     if (!core) return raw;
 
+    if (interfaceLabels[core]) return lead + interfaceLabels[core] + trail;
+    const formatted=core
+      .replace(/^(成绩|均分) (.*?) · 等第 (.*?) · 绩点 (.*)$/,(_,key,n,g,v)=>(key==='均分'?'Average':'Score')+' '+n+' · Grade '+g.replaceAll('、',', ')+' · Grade points '+v)
+      .replace(/非学分课程/g,'Non-credit course')
+      .replace(/正在修读/g,'In Progress').replace(/计划课程/g,'Planned Courses')
+      .replace(/已达最低成绩要求/g,'Meeting minimum grade requirements:')
+      .replace(/(\d+)\s*门(?!课程)/g,(_,n)=>n+(n==='1'?' course':' courses'))
+      .replace(/(DeepSeek.* · )(快速|轻度|最高|高)$/,(_,name,k)=>name+interfaceLabels[k])
+    if(formatted!==core && !CJK_RE.test(formatted)) return lead+formatted+trail;
+    if(formatted!==core && formatted.includes('Meeting minimum'))return lead+formatted.replace(/学分/g,'credits')+trail;
     if (EXACT[core]) return lead + EXACT[core] + trail;
     if (CHINA_MAP[core]) return lead + CHINA_MAP[core] + trail;
     if (PLACEHOLDER_MAP[core]) return lead + PLACEHOLDER_MAP[core] + trail;
@@ -122,7 +139,7 @@
     const el = node.nodeType === 1 ? node : node.parentElement;
     if (!el) return true;
     const tag = el.tagName;
-    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'TEXTAREA' || tag === 'CODE' || tag === 'PRE') return true;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || (tag === 'TEXTAREA' && node.nodeType===3) || tag === 'CODE' || tag === 'PRE') return true;
     if (el.closest?.('[data-i18n-skip], .intro-calligraphy, .gp-lang-wrap, .gp-lang-switch, .profile-lang-group')) return true;
     return false;
   }

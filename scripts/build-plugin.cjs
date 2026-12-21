@@ -6,6 +6,7 @@ const root = path.resolve(__dirname, '..');
 const pluginDir = path.join(root, 'assets', 'plugin');
 
 const zipEntries = [
+  ...['en','zh_CN','zh_TW'].map(locale=>({name:'_locales/'+locale+'/messages.json',src:path.join(pluginDir,'_locales',locale,'messages.json')})),
   { name: 'content-gpaway.js', src: path.join(pluginDir, 'content-gpaway.js') },
   { name: 'content-keanwise.js', src: path.join(pluginDir, 'content-keanwise.js') },
   { name: 'manifest.json', src: path.join(pluginDir, 'manifest.json') },

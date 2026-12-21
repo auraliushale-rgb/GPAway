@@ -1666,7 +1666,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const picker=find('.study-model'),toggle=find('.study-model > button'),menu=find('#study-options')
     const model=find('.study-version'),versions=find('#study-versions'),slider=find('.study-track input')
     const models=Array.from(versions.querySelectorAll('button[value]'))
-    const levels=['快速','轻度','高','最高']
+    const levels=window.GPAwayI18n?.isEn()?['Fast','Light','High','Maximum']:['快速','轻度','高','最高']
     const effort=()=>['off','low','high','max'][slider.valueAsNumber]
     model.value='flash'
     function expandVersions(open){
@@ -1689,7 +1689,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       slider.setAttribute('aria-valuetext',label)
       model.querySelector('span').textContent=name
       toggle.querySelector('span').textContent=name+' · '+label
-      toggle.setAttribute('aria-label',name+'，推理强度'+label)
+      toggle.setAttribute('aria-label',name+(window.GPAwayI18n?.isEn()?', reasoning level: ':'，推理强度')+label)
       models.forEach(b=>b.setAttribute('aria-pressed',String(b.value===model.value)))
     }
     slider.oninput=updatePicker
@@ -3614,7 +3614,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     field.hidden = $('edit-grade').value !== '__custom__'
     if (appearing) enter(field, 4)
     const record = courseDraft()
-    $('edit-status').value = Core.statuses[record.status]
+    $('edit-status').value = window.GPAwayI18n?.isEn() ? ['Planned','In Progress','Completed'][record.status] : Core.statuses[record.status]
     const rule = Core.matchGrade(parseRules(data[activeCourse.system].rules), record.grade)
     const point = courseCreditNote({...activeCourse,...record}) ? null : rule?.point
     $('edit-gpa').textContent = point == null ? '—' : point.toFixed(2)

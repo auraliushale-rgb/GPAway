@@ -1,9 +1,37 @@
 (() => {
   'use strict';
 
+  let lang = /^zh/i.test(navigator.language) ? (/TW|HK|MO|Hant/i.test(navigator.language)?'zh-Hant':'zh') : 'en'
+  const english = {
+    '正在验证平台端登录状态…':'Checking your GPAway sign-in…','请先完成平台端登录':'Sign in to GPAway first.',
+    '正在识别新增与状态变更的课程…':'Checking for new or updated courses…',
+    '确认导入':'Import selected','取消全选':'Deselect all','全选':'Select all','已登录':'Signed in',
+    '中方课程':'Chinese-side courses','其他学期':'Other terms',
+    '退课 · 移除同步记录':'Dropped · Remove synced record',
+    '请先进入 KeanWISE 的 Plan & Schedule 或 Grades 页面。':'Open Plan & Schedule or Grades in KeanWISE.',
+    '请先在温肯教务系统进入 My Class Schedule（我的课表）页面。':'Open My Class Schedule in PeopleSoft.',
+    '当前 CCC 报告尚无在修/已修记录，请切换至 My Class Schedule（我的课表）页面同步。':'No current or completed courses in this report. Open My Class Schedule to sync.',
+    '当前页面未识别到课程记录。':'No courses found on this page.',
+    '无法获取当前标签页。':'Cannot access this tab.',
+    '读取失败，请刷新当前教务页面后重试。':'Refresh the course page and try again.',
+    '请打开 KeanWISE（美方课表/成绩）或温肯中方教务系统（My Class Schedule）后再点开插件。':'Open KeanWISE or My Class Schedule in PeopleSoft, then reopen this extension.',
+    '插件需要更新。请重新下载 GPAway 课程同步插件，并在浏览器扩展管理中重新加载。':'Download the latest GPAway extension and reload it in your browser.'
+  }
+  function tr(text){
+    if(lang==='zh')return text
+    if(lang==='zh-Hant')return window.GPAwayI18n.toTraditional(text).replaceAll('级','級')
+    if(english[text])return english[text]
+    return text.replace(/^当前页面的 (\d+) 门课程均已是最新状态，暂无新增或变更。$/,'All $1 courses on this page are up to date.')
+      .replace(/^已选 (\d+) \/ (\d+) 门$/,'$1 of $2 selected')
+      .replace(/^已写入本机 (\d+) 门，云端待确认$/,'Saved $1 locally. Cloud sync pending.')
+      .replace(/^导入完成 · 已实时同步 (\d+) 门课程至云端$/,'Synced $1 courses to the cloud.')
+      .replace(/^同步失败：.*/,'Sync failed. Refresh and try again.')
+      .replace('更新 · ','Update · ').replace('成绩 ','Grade ').replace('已注册未开课','Registered').replace('计划中','Planned').replace('在读','In progress')
+      .replace('秋季','Fall').replace('冬季','Winter').replace('春季','Spring').replace('夏季','Summer').replace('学期','Semester')
+  }
   const extensionOrigin = decodeURIComponent(location.hash.slice(1))
   if (!/^(?:chrome|moz)-extension:\/\/[a-z0-9-]+$/i.test(extensionOrigin)) {
-    document.body.textContent='插件需要更新。请重新下载 GPAway 课程同步插件，并在浏览器扩展管理中重新加载。'
+    document.body.textContent=tr('插件需要更新。请重新下载 GPAway 课程同步插件，并在浏览器扩展管理中重新加载。')
     return
   }
   const shellEl = document.getElementById('shell');
@@ -156,7 +184,7 @@
   }
 
   function displayLabelForCourse(item, mode) {
-    if (mode !== 'CHINA') return item.code;
+    if (lang==='en'||mode !== 'CHINA') return item.code;
     const normCode = String(item.code || '').toUpperCase().replace(/\s+/g, ' ').trim();
     if (CN_CODE_LABELS[normCode]) return `${normCode} · ${CN_CODE_LABELS[normCode]}`;
     const t = String(item.title || '');
@@ -206,7 +234,7 @@
   function showUnauth(text) {
     viewMain.hidden = true;
     viewUnauth.hidden = false;
-    unauthMsg.textContent = text;
+    unauthMsg.textContent = tr(text);
     notifyHeight();
   }
 
@@ -218,14 +246,14 @@
 
   function setStatus(msg, state = '') {
     statusEl.hidden = !msg;
-    statusEl.textContent = msg || '';
+    statusEl.textContent = tr(msg || '');
     statusEl.classList.toggle('ok', state === 'ok');
     statusEl.classList.toggle('warn', state === 'warn');
     notifyHeight();
   }
 
   function showResult(text, isWarn = false) {
-    resultBanner.textContent = text;
+    resultBanner.textContent = tr(text);
     resultBanner.classList.toggle('warn', Boolean(isWarn));
     resultBanner.hidden = !text;
     notifyHeight();
@@ -243,14 +271,14 @@
   function updateSelectionUI() {
     const boxes = Array.from(checklistEl.querySelectorAll('input[type="checkbox"]'));
     const checked = boxes.filter((b) => b.checked);
-    selectedCountEl.textContent = `已选 ${checked.length} / ${boxes.length} 门`;
-    selectAllBtn.textContent = checked.length === boxes.length ? '取消全选' : '全选';
+    selectedCountEl.textContent = tr(`已选 ${checked.length} / ${boxes.length} 门`);
+    selectAllBtn.textContent = tr(checked.length === boxes.length ? '取消全选' : '全选');
     btnConfirm.disabled = importing || checked.length === 0;
     btnConfirm.classList.toggle('is-loading', importing);
     if (importing) {
       btnConfirm.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>';
     } else {
-      btnConfirm.textContent = '确认导入';
+      btnConfirm.textContent = tr('确认导入');
     }
   }
 
@@ -283,7 +311,7 @@
     for (const [termName, entries] of groups.entries()) {
       const head = document.createElement('div');
       head.className = 'term-group-head';
-      head.textContent = termName;
+      head.textContent = tr(termName);
       checklistEl.appendChild(head);
 
       for (const { item, idx } of entries) {
@@ -301,11 +329,11 @@
         const info = document.createElement('span');
         info.className = 'course-check-info';
         const codeEl = document.createElement('strong');
-        codeEl.textContent = displayLabelForCourse(item, data.mode);
+        codeEl.textContent = tr(displayLabelForCourse(item, data.mode));
         const meta = stateMeta(item);
         const pill = document.createElement('span');
         pill.className = 'state-pill ' + meta.cls;
-        pill.textContent = meta.text;
+        pill.textContent = tr(meta.text);
         info.appendChild(codeEl);
         info.appendChild(pill);
 
@@ -423,6 +451,9 @@
   (async () => {
     showUnauth('正在验证平台端登录状态…');
     const auth = await rpc('CHECK_AUTH');
+    if(['zh','zh-Hant','en'].includes(auth?.language))lang=auth.language
+    document.documentElement.lang=lang
+    document.title=lang==='en'?'GPAway · Course Sync':tr('GPAway · 课程同步助手')
     if (!auth || !auth.loggedIn) {
       showUnauth('请先完成平台端登录');
       return;
@@ -431,8 +462,8 @@
     gpawayCurrentTerm = auth.currentTerm || null;
     existingSummary = auth.existingCourses || { us: {}, china: {} };
     calibratedTerm = computeCalibratedTerm(gpawayCohort, gpawayCurrentTerm);
-    const cohortTag = gpawayCohort ? ` · ${gpawayCohort} 级` : '';
-    authInfo.textContent = `${auth.account || '已登录'}${cohortTag}`;
+    const cohortTag = gpawayCohort ? lang==='en'?' · Entry year ' + gpawayCohort : ` · ${gpawayCohort} 级` : '';
+    authInfo.textContent = `${auth.account || tr('已登录')}${tr(cohortTag)}`;
     showMain();
     await scanCurrentPage();
   })();
