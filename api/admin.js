@@ -389,211 +389,13 @@ module.exports = async function adminHandler(request, response) {
       });
     }
 
-    let checkedAdmin
-    if (request.method === 'POST' && ['request-setup-code','init-totp','confirm-totp','login-totp'].includes(action)) {
-      const admin = checkedAdmin = await getPrimaryAdmin(env)
-      if (admin?.auth_mode === 'locked') {
-        return response.status(403).json({
-          error: action === 'login-totp'
-            ? '请使用通行密钥和动态验证码登录。'
-            : '已禁用邮箱验证，请使用离线恢复码重置。'
-        });
-      }
-      if (action !== 'login-totp' && getAdminTotpEntries(admin).length) {
-        const current = await getAdminSession(env,request)
-        if (!current || current.admin_id !== admin.id || Date.parse(current.created_at)<Date.now()-300000)
-          return response.status(403).json({error:'请先使用已有验证器重新登录'})
-      }
-      const reserved = await checkBruteForce(env,'admin-account:'+action)
-      if (reserved.blocked) return response.status(429).json({error:'请稍后再试'})
-    }
-
-    // Authorized email code — ONLY for adding a new TOTP authenticator (cannot log in directly)
-    if (request.method === 'POST' && action === 'request-setup-code') {
-      const admin = checkedAdmin || await getPrimaryAdmin(env);
-      if (!admin) return response.status(404).json({ error: '未找到管理员账号。' });
-      const bfKey = `setup:${clientIp}`;
-      const bf = await checkBruteForce(env, bfKey);
-      if (bf.blocked) {
-        return response.status(429).json({ error: `请求过于频繁，请 ${bf.minutes} 分钟后再试。` });
-      }
-      const latestRes = await supabaseRest(
-        env,
-        `/rest/v1/gpaway_admin_setup_codes?approver_email=eq.${encodeURIComponent(ADMIN_APPROVER_EMAIL)}&order=issued_at.desc&limit=1`
-      );
-      if (!latestRes.ok) throw Error('Setup lookup failed')
-      const latest = (await latestRes.json())?.[0];
-      if (latest && Date.now() - new Date(latest.issued_at).getTime() < 60_000) {
-        return response.status(429).json({ error: '验证码已发送，请 60 秒后再重新获取。' });
-      }
-
-      const code = generateNumericCode();
-      const digest = hmacSetupCode(code);
-      const insRes = await supabaseRest(env, '/rest/v1/gpaway_admin_setup_codes', {
-        method: 'POST',
-        body: {
-          approver_email: ADMIN_APPROVER_EMAIL,
-          digest,
-          issued_at: new Date().toISOString(),
-          attempts: 0,
-          consumed: false
-        }
+    // Phase 2 permanent lockdown: reject all legacy pure-TOTP, email setup-code, and direct enrollment endpoints (totp_pending_expires_at is managed strictly inside /recovery)
+    if (['request-setup-code', 'init-totp', 'confirm-totp', 'login-totp', 'security-status', 'passkey-register-options', 'passkey-register-verify', 'reset-totp-init', 'reset-totp-confirm'].includes(action)) {
+      return response.status(403).json({
+        error: action === 'login-totp'
+          ? '请使用通行密钥和动态验证码登录。'
+          : '已锁定，请使用离线恢复码重置。'
       });
-      if (!insRes.ok) throw new Error('Setup code insert failed');
-
-      await sendRawTransactionalEmail({
-        to: ADMIN_APPROVER_EMAIL,
-        subject: '动态验证器绑定验证码',
-        html: renderAdminAuthorizeCodeEmail(ADMIN_APPROVER_EMAIL, code),
-        ...require('./_lib/mail-copy').localized('AdminAuthorizeCode', await require('./_lib/mail-locale').recipientLang(env,ADMIN_APPROVER_EMAIL), {email:ADMIN_APPROVER_EMAIL, code:code})
-      });
-      return response.json({ ok: true, message: '验证码已发送至授权邮箱，请查收。' });
-    }
-
-    // Step 1 of adding a TOTP authenticator: verify email code & stage pending secret
-    if (request.method === 'POST' && action === 'init-totp') {
-      const admin = checkedAdmin || await getPrimaryAdmin(env);
-      if (!admin) return response.status(404).json({ error: '未找到管理员账号。' });
-      const bfKey = `init-totp:${clientIp}`;
-      const bf = await checkBruteForce(env, bfKey);
-      if (bf.blocked) {
-        return response.status(429).json({ error: `尝试次数过多，请 ${bf.minutes} 分钟后再试。` });
-      }
-      const { emailCode } = request.body || {};
-      const verify = await verifyAdminEmailCode(env, emailCode, bfKey, bf.row);
-      if (verify.error) return response.status(verify.status).json({ error: verify.error });
-
-      const secret = generateTotpSecret();
-      const encryptedSecret = encryptTotpSecret(secret);
-      const patchRes = await supabaseRest(env, `/rest/v1/gpaway_admins?id=eq.${encodeURIComponent(admin.id)}&auth_revision=eq.${admin.auth_revision}`, {
-        method:'PATCH',headers:{Prefer:'return=representation'},
-        body: { totp_pending_secret: encryptedSecret, totp_pending_expires_at:new Date(Date.now()+900000).toISOString() }
-      });
-      if (!patchRes.ok || !(await patchRes.json()).length) throw new Error('TOTP pending secret save failed');
-
-      const otpauthUri = buildOtpAuthUri({
-        issuer: 'GPAway Admin',
-        account: admin.username,
-        secret
-      });
-      const qrSvg = await QRCode.toString(otpauthUri, {
-        type: 'svg',
-        margin: 2,
-        width: 200,
-        color: { dark: '#141415', light: '#FFFFFF' }
-      });
-
-      await clearFailedLogin(env, bfKey);
-      return response.json({
-        ok: true,
-        qrSvg,
-        secret,
-        issuer: 'GPAway Admin',
-        account: admin.username
-      });
-    }
-
-    // Step 2 of adding a TOTP authenticator: confirm 6-digit code & APPEND to existing authenticators (all coexist)
-    if (request.method === 'POST' && action === 'confirm-totp') {
-      const admin = checkedAdmin || await getPrimaryAdmin(env);
-      const candidateEncrypted = Date.parse(admin?.totp_pending_expires_at)>Date.now() ? admin.totp_pending_secret : null;
-      if (!admin || !candidateEncrypted) {
-        return response.status(403).json({ error: '请先通过邮箱验证生成新的绑定二维码。' });
-      }
-      const bfKey = `confirm-totp:${clientIp}`;
-      const bf = await checkBruteForce(env, bfKey);
-      if (bf.blocked) {
-        return response.status(429).json({ error: `尝试次数过多，请 ${bf.minutes} 分钟后再试。` });
-      }
-      const { code } = request.body || {};
-      const secret = decryptTotpSecret(candidateEncrypted);
-      if (!secret) return response.status(500).json({ error: '验证器密钥读取失败，请重新生成二维码。' });
-
-      const check = verifyTotpCode(secret, code, null, 1);
-      if (!check.valid) {
-        await recordFailedLogin(env, bfKey, bf.row);
-        return response.status(400).json({ error: '动态验证码不正确，请检查手机时间后重试。' });
-      }
-
-      const nowIso = new Date().toISOString();
-      const existingEntries = getAdminTotpEntries(admin);
-      if (!existingEntries.some(e => e.secret === candidateEncrypted)) {
-        existingEntries.push({
-          id: randomUUID(),
-          secret: candidateEncrypted,
-          last_step: check.step,
-          created_at: nowIso
-        });
-      }
-
-      const patchRes = await supabaseRest(env, '/rest/v1/gpaway_admins?id=eq.' + encodeURIComponent(admin.id) +
-        '&auth_revision=eq.'+admin.auth_revision+'&totp_pending_expires_at=eq.' + encodeURIComponent(admin.totp_pending_expires_at), {
-        method:'PATCH',headers:{Prefer:'return=representation'},
-        body: {
-          totp_pending_expires_at:null,
-          totp_secret: admin.totp_secret || candidateEncrypted,
-          totp_secrets: existingEntries,
-          totp_pending_secret: null,
-          totp_enabled: true,
-          totp_last_step: check.step,
-          last_login_at: nowIso
-        }
-      });
-      if (!patchRes.ok || !(await patchRes.json()).length) throw new Error('TOTP enable failed');
-
-      await clearFailedLogin(env, bfKey);
-      const sessionToken = await createAdminSession(env, admin);
-      setAdminSessionCookie(response, sessionToken);
-      return response.json({ ok: true, admin: { username: admin.username }, totalAuthenticators: existingEntries.length });
-    }
-
-    // Daily TOTP-only login — temporary Phase 1 fallback ONLY (blocked when auth_mode === 'locked')
-    if (request.method === 'POST' && action === 'login-totp') {
-      const bfKey = `login-totp:${clientIp}`;
-      const bf = await checkBruteForce(env, bfKey);
-      if (bf.blocked) {
-        return response.status(429).json({ error: `验证失败次数过多，已触发安全锁定，请 ${bf.minutes} 分钟后再试。` });
-      }
-      const admin = checkedAdmin || await getPrimaryAdmin(env);
-      const entries = getAdminTotpEntries(admin);
-      if (!admin || !admin.totp_enabled || !entries.length) {
-        return response.status(403).json({ error: '尚未完成动态验证器绑定。' });
-      }
-      const { code } = request.body || {};
-
-      let matchedIndex = -1;
-      let matchedStep = null;
-      for (let i = 0; i < entries.length; i++) {
-        const plain = decryptTotpSecret(entries[i].secret);
-        if (!plain) continue;
-        const check = verifyTotpCode(plain, code, entries[i].last_step, 1);
-        if (check.valid) {
-          matchedIndex = i;
-          matchedStep = check.step;
-          break;
-        }
-      }
-
-      if (matchedIndex === -1) {
-        await recordFailedLogin(env, bfKey, bf.row);
-        return response.status(401).json({ error: '动态验证码不正确或已过期。' });
-      }
-
-      entries[matchedIndex] = { ...entries[matchedIndex], last_step: matchedStep };
-      await clearFailedLogin(env, bfKey);
-      const used=await supabaseRest(env,'/rest/v1/gpaway_admins?id=eq.'+encodeURIComponent(admin.id)+'&auth_revision=eq.'+admin.auth_revision,{
-        method: 'PATCH',headers:{Prefer:'return=representation'},
-        body: {
-          totp_secrets: entries,
-          totp_last_step: matchedStep,
-          last_login_at: new Date().toISOString()
-        }
-      })
-      if (!used.ok || (await used.json()).length!==1) throw Error('Authenticator changed')
-
-      const sessionToken = await createAdminSession(env, admin);
-      setAdminSessionCookie(response, sessionToken);
-      return response.json({ ok: true, admin: { username: admin.username } });
     }
 
     if (request.method === 'POST' && action === 'logout') {
@@ -612,17 +414,11 @@ module.exports = async function adminHandler(request, response) {
 
     const session = await getAdminSession(env, request);
     if (!session) {
-      return response.status(401).json({ error: '请先使用动态验证码登录。' });
+      return response.status(401).json({ error: '请先使用通行密钥和动态验证码登录。' });
     }
 
     if (request.method === 'GET' && action === 'me') {
       return response.json({ ok: true, admin: { username: session.username } });
-    }
-
-    if (['security-status', 'passkey-register-options', 'passkey-register-verify', 'reset-totp-init', 'reset-totp-confirm'].includes(action)) {
-      return require('./_lib/admin-security').handleAdminSecurity(request, response, env, {
-        action, clientIp, session, getPrimaryAdmin, getAdminTotpEntries
-      });
     }
 
     if (action === 'ai-quality') return require('./_lib/ai-quality').admin(request,response,env);
