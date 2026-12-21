@@ -356,7 +356,7 @@
           })
         });
         const verData = await verRes.json().catch(() => ({}));
-        if (!verRes.ok || !verData?.ok || !verData?.tokenHash || !verData?.proofToken) {
+        if (!verRes.ok || !verData?.ok || !verData?.tokenHash) {
           throw new Error(verData.error || '通行密钥验证失败。');
         }
         const cfg = await getCloudConfig();
@@ -369,15 +369,7 @@
         if (!verifyRes.ok || !sessionData?.access_token) {
           throw new Error('登录会话创建失败。');
         }
-        await fetch('/api/user-totp', {
-          method: 'POST',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: 'Bearer ' + sessionData.access_token
-          },
-          body: JSON.stringify({ action: 'prove-auth-session', proofToken: verData.proofToken })
-        });
+        // The privacy portal checks privacy-status before setting its session cookie.
         if (sketchTheme !== 'privacy') await setSessionCookie(sessionData.access_token);
         oauthInFlightBtn = null;
         oauthSavedHtml = '';

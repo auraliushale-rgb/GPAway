@@ -1,6 +1,38 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const vm = require('node:vm');
+
+test('passkey login reaches the normal authenticator gate without issuing recovery proof', async () => {
+  const api = fs.readFileSync('api/user-totp.js', 'utf8');
+  const login = api.slice(api.indexOf("if (action === 'passkey-login-verify')"), api.indexOf("if (action === 'login-with-recovery')"));
+  assert.match(login, /generateMagicLinkTokenHash/);
+  assert.doesNotMatch(login, /issueAuthProofToken|proveSession\(|setPrivacyProof\(/);
+  assert.doesNotMatch(fs.readFileSync('assets/subpage-auth.js','utf8'), /prove-auth-session/);
+  const src = fs.readFileSync('assets/cloud-account-entry.js','utf8');
+  const method = src.slice(src.indexOf('async passkeyLogin()'),src.indexOf('async finishRecoveryResetLogin('));
+  const gate = src.slice(src.indexOf('async function enforceTotpIfEnabled'),src.indexOf('async function attach('));
+  assert.match(src, /if \(!await enforceTotpIfEnabled\(user,activeSession\)\) throw/);
+  for (const enabled of [true, false]) {
+    const events = [];
+    const env = {
+      atob, btoa, AbortSignal, pending2faKey:'pending', sessionStorage:new Map(),
+      clearSharedCookie(){}, window:{PublicKeyCredential:true, __gpawayPromptTotpChallenge:async()=>{events.push('challenge');return true}},
+      navigator:{credentials:{get:async()=>({response:{}})}},
+      client:{auth:{verifyOtp:async()=>({data:{user:{id:'test'},session:{access_token:'test'}}})}},
+      fetch:async(url,opts)=>{
+        const action = opts.body ? JSON.parse(opts.body).action : 'status';
+        events.push(action);
+        return {ok:true,json:async()=>({ok:true,options:{challenge:'YQ'},tokenHash:'test',enabled,verified:!enabled})};
+      }
+    };
+    env.sessionStorage.setItem = env.sessionStorage.set;
+    env.sessionStorage.removeItem = env.sessionStorage.delete;
+    await vm.runInNewContext(gate+'\nconst attach=enforceTotpIfEnabled; ({'+method+'}).passkeyLogin()',env);
+    assert.deepEqual(events,['passkey-login-options','passkey-login-verify','status',...(enabled?['challenge']:[])]);
+    assert.equal(env.sessionStorage.size,0);
+  }
+});
 const { createHash, generateKeyPairSync, sign } = require('node:crypto');
 
 process.env.GPAWAY_KEY_ROOT = 'test-user-passkey-key-root-0123456789';

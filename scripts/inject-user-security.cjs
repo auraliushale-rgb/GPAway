@@ -433,10 +433,24 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
         })
       });
       const verData = await verRes.json().catch(() => ({}));
-      if (!verRes.ok || !verData?.ok || !verData?.tokenHash || !verData?.proofToken) {
+      if (!verRes.ok || !verData?.ok || !verData?.tokenHash) {
         throw new Error(verData.error || '通行密钥验证失败。');
       }
-      return this.finishRecoveryResetLogin(verData.tokenHash, verData.proofToken);
+      sessionStorage.setItem(pending2faKey, '1');
+      try {
+        const { data, error } = await client.auth.verifyOtp({ token_hash: verData.tokenHash, type: 'magiclink' });
+        if (error || !data?.user || !data?.session?.access_token) {
+          throw error || new Error('登录会话创建失败。');
+        }
+        // attach checks the server's TOTP status before opening the app.
+        await attach(data.user, data.session);
+      } catch (err) {
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        clearSharedCookie('gpaway_at');
+        throw err;
+      } finally {
+        sessionStorage.removeItem(pending2faKey);
+      }
     },
     async finishRecoveryResetLogin(tokenHash, proofToken) {
       sessionStorage.setItem(pending2faKey, '1');
@@ -544,7 +558,7 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
     '已添加': 'Added',
     '保存备用恢复码': 'Save Recovery Codes',
     '保存新的恢复码': 'Save New Recovery Codes',
-    '复制全部恢复码': 'Copy All Recovery Codes',
+    '下载恢复码': 'Download Recovery Codes',
     '我已妥善保存': 'I Have Saved Them',
     '我已妥善保存并进入系统': 'I Have Saved Them and Continue',
     '无法使用动态验证器？使用恢复码验证': 'Cannot use your authenticator? Use a recovery code',
@@ -562,8 +576,8 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
     '创建新通行密钥': 'Create New Passkey',
     '完成重置并继续': 'Complete Reset and Continue',
     '点击下方按钮创建新的通行密钥，完成后原有通行密钥将全部失效。': 'Click below to create a new passkey. Any previous passkeys will be invalidated.',
-    '请立即复制并妥善离线保存以下恢复码，关闭后将无法再次查看。': 'Copy and store these recovery codes offline now. You will not be able to view them again after closing.',
-    '无法使用通行密钥或动态验证器时，可使用以下恢复码登录并重置验证方式。请立即复制并离线保存，关闭后将无法再次查看。': 'Use these recovery codes to sign in and reset your verification method if your passkey or authenticator is unavailable. Save them offline now; you will not see them again after closing.'
+    '请立即下载并妥善离线保存以下恢复码，关闭后将无法再次查看。': 'Download and store these recovery codes offline now. You will not be able to view them again after closing.',
+    '无法使用通行密钥或动态验证器时，可使用以下恢复码登录并重置验证方式。请立即下载并离线保存，关闭后将无法再次查看。': 'Use these recovery codes to sign in and reset your verification method if your passkey or authenticator is unavailable. Download and store them offline now. You cannot view them again after closing.'
   });
 `;
     js = patchOnce(

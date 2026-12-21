@@ -122,26 +122,16 @@
       .join('');
   }
 
-  async function copyCodesToClipboard(codes, btn) {
-    const text = (Array.isArray(codes) ? codes : []).join('\n');
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch {}
-      ta.remove();
-    }
-    if (btn) {
-      const old = btn.textContent;
-      btn.textContent = '已复制 ✓';
-      setTimeout(() => { btn.textContent = old; }, 1600);
-    }
-    window.__gpawayAnnounce?.('恢复码已复制到剪贴板。');
+  function downloadRecoveryCodes(codes) {
+    if (!Array.isArray(codes) || !codes.length) return;
+    const file = new Blob([codes.join('\r\n') + '\r\n'], {type: 'text/plain;charset=utf-8'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = 'GPAway-recovery-codes.txt';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
   }
 
   function closeDialogAnimated(dlg) {
@@ -262,10 +252,10 @@
         </div>
 
         <div id="gp-login-codes-mode" class="gp-totp-step" hidden>
-          <p class="gp-totp-hint">请立即复制并妥善离线保存以下恢复码，关闭后将无法再次查看。</p>
+          <p class="gp-totp-hint">请立即下载并妥善离线保存以下恢复码，关闭后将无法再次查看。</p>
           <div id="gp-login-codes-grid" class="gp-recovery-grid"></div>
           <div class="gp-recovery-actions">
-            <button type="button" id="gp-login-codes-copy" class="button secondary">复制全部恢复码</button>
+            <button type="button" id="gp-login-codes-download" class="button secondary">下载恢复码</button>
             <button type="button" id="gp-login-codes-done" class="button primary">我已妥善保存并进入系统</button>
           </div>
         </div>
@@ -301,7 +291,7 @@
       const pkResetBtn = panel.querySelector('#gp-login-reset-passkey-submit');
 
       const codesGrid = panel.querySelector('#gp-login-codes-grid');
-      const codesCopy = panel.querySelector('#gp-login-codes-copy');
+      const codesDownload = panel.querySelector('#gp-login-codes-download');
       const codesDone = panel.querySelector('#gp-login-codes-done');
 
       let recoveryResetToken = '';
@@ -475,7 +465,7 @@
       });
       pkResetBtn.addEventListener('click', submitResetPasskey);
 
-      codesCopy.addEventListener('click', () => void copyCodesToClipboard(freshCodes, codesCopy));
+      codesDownload.addEventListener('click', () => downloadRecoveryCodes(freshCodes));
       codesDone.addEventListener('click', () => resolve(true));
 
       panel.addEventListener('cancel', event => event.preventDefault());
@@ -545,10 +535,10 @@
         </div>
 
         <div id="gp-reclog-step3" class="gp-totp-step" hidden>
-          <p class="gp-totp-hint">请立即复制并妥善离线保存以下恢复码，关闭后将无法再次查看。</p>
+          <p class="gp-totp-hint">请立即下载并妥善离线保存以下恢复码，关闭后将无法再次查看。</p>
           <div id="gp-reclog-codes-grid" class="gp-recovery-grid"></div>
           <div class="gp-recovery-actions">
-            <button type="button" id="gp-reclog-copy" class="button secondary">复制全部恢复码</button>
+            <button type="button" id="gp-reclog-download" class="button secondary">下载恢复码</button>
             <button type="button" id="gp-reclog-enter" class="button primary">我已妥善保存并进入系统</button>
           </div>
         </div>
@@ -577,7 +567,7 @@
     const totpErr = dlg.querySelector('#gp-reclog-totp-err');
     const totpBtn = dlg.querySelector('#gp-reclog-totp-btn');
     const codesGrid = dlg.querySelector('#gp-reclog-codes-grid');
-    const copyBtn = dlg.querySelector('#gp-reclog-copy');
+    const downloadBtn = dlg.querySelector('#gp-reclog-download');
     const enterBtn = dlg.querySelector('#gp-reclog-enter');
 
     if (prefillEmail) emailInput.value = prefillEmail;
@@ -704,7 +694,7 @@
       }
     });
 
-    copyBtn.addEventListener('click', () => void copyCodesToClipboard(freshCodes, copyBtn));
+    downloadBtn.addEventListener('click', () => downloadRecoveryCodes(freshCodes));
     enterBtn.addEventListener('click', async () => {
       setBtnBusy(enterBtn, true);
       try {
@@ -926,10 +916,10 @@
 
           <!-- 视图 5：一次性展示 8 个备用恢复码 -->
           <div id="gp-totp-recovery-view" class="gp-totp-step" hidden>
-            <p class="gp-totp-hint">无法使用通行密钥或动态验证器时，可使用以下恢复码登录并重置验证方式。请立即复制并离线保存，关闭后将无法再次查看。</p>
+            <p class="gp-totp-hint">无法使用通行密钥或动态验证器时，可使用以下恢复码登录并重置验证方式。请立即下载并离线保存，关闭后将无法再次查看。</p>
             <div id="gp-recovery-codes-grid" class="gp-recovery-grid"></div>
             <div class="gp-recovery-actions">
-              <button type="button" id="gp-recovery-copy-btn" class="button secondary">复制全部恢复码</button>
+              <button type="button" id="gp-recovery-download-btn" class="button secondary">下载恢复码</button>
               <button type="button" id="gp-recovery-done-btn" class="button primary">我已妥善保存</button>
             </div>
           </div>
@@ -1352,9 +1342,9 @@
     });
 
     // 恢复码视图按钮
-    const recoveryCopyBtn = dlg.querySelector('#gp-recovery-copy-btn');
+    const recoveryDownloadBtn = dlg.querySelector('#gp-recovery-download-btn');
     const recoveryDoneBtn = dlg.querySelector('#gp-recovery-done-btn');
-    recoveryCopyBtn.addEventListener('click', () => void copyCodesToClipboard(lastIssuedCodes, recoveryCopyBtn));
+    recoveryDownloadBtn.addEventListener('click', () => downloadRecoveryCodes(lastIssuedCodes));
     recoveryDoneBtn.addEventListener('click', () => closeDialogAnimated(dlg));
 
     // 关闭动态验证

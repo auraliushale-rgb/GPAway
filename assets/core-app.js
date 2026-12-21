@@ -1350,7 +1350,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   function announce(text, undo) {
     clearTimeout(toastTimer)
     const toast = $('toast')
-    renderToast(text, undo)
+    renderToast(window.GPAwayI18n?.translateText?.(text) ?? text, undo)
     toast.classList.remove('is-leaving', 'is-entering')
     void toast.offsetWidth
     toast.classList.add('is-entering')

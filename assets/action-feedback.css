@@ -26,6 +26,12 @@ button :is(.gp-spinner, .gp-totp-spinner) {
   box-sizing: border-box;
   width: 18px !important;
   height: 18px !important;
+  min-width: 18px;
+  max-width: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  flex: none;
+  aspect-ratio: 1;
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;

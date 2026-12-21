@@ -293,9 +293,10 @@ module.exports = async function userTotpHandler(request, response) {
         const user = await getAuthUserById(env, storedKey.user_id);
         if (!user) throw new Error('User unavailable');
         const tokenHash = await generateMagicLinkTokenHash(env, user.email);
-        const proofToken = issueAuthProofToken(user.id);
+        // A passkey authenticates the first factor only. Session proof requires
+        // the authenticator challenge or a completed recovery reset.
         await clearFailedLogin(env, pkLoginKey);
-        return response.json({ ok: true, tokenHash, proofToken });
+        return response.json({ ok: true, tokenHash });
       }
 
       if (action === 'login-with-recovery') {
