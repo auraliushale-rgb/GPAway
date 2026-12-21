@@ -233,6 +233,10 @@ test('frosted glass modal rendering preserved, true lag fixes applied, CTA renam
   assert.ok(subpageAuth.includes('使用通行密钥继续'));
   assert.ok(!subpageAuth.includes('使用通行密钥登录'));
 
+  const migrationSql = fs.readFileSync('supabase/migrations/20261221214500_user_totp_codes_passkey_purposes.sql', 'utf8');
+  assert.ok(migrationSql.includes("'passkey_bind'"));
+  assert.ok(migrationSql.includes("'passkey_disable'"));
+
   const userTotpApi = fs.readFileSync('api/user-totp.js', 'utf8');
   assert.ok(userTotpApi.includes("ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable'])"));
   assert.ok(userTotpApi.includes("verifyUserEmailCode(env, user.id, 'passkey_bind', emailCode)"));
@@ -242,6 +246,11 @@ test('frosted glass modal rendering preserved, true lag fixes applied, CTA renam
   assert.ok(userTotpApi.includes('storedKey.enabled === false'));
   assert.ok(userTotpApi.includes('UserPasskeyBoundNotice'));
   assert.ok(userTotpApi.includes('UserPasskeyDisabledNotice'));
+  assert.ok(!userTotpApi.includes('动态验证器服务暂不可用'));
+  assert.ok(userTotpApi.includes('通行密钥服务暂不可用，请稍后重试。'));
+  assert.ok(userTotpApi.includes('安全验证服务暂不可用，请稍后重试。'));
+  assert.ok(userTotpApi.includes("'user-pk-login:'"));
+  assert.ok(userTotpApi.includes('clearFailedLogin(env, pkLoginKey)'));
 
   const userTotpUi = fs.readFileSync('assets/user-totp.js', 'utf8');
   assert.ok(userTotpUi.includes('登录时额外输入动态验证码'));
@@ -251,6 +260,8 @@ test('frosted glass modal rendering preserved, true lag fixes applied, CTA renam
   assert.ok(userTotpUi.includes('gp-pk-email-code'));
   assert.ok(userTotpUi.includes('gp-pk-send-code'));
   assert.ok(userTotpUi.includes('gp-pk-create'));
+  assert.ok(userTotpUi.includes('gp-pk-step1-hint'));
+  assert.ok(userTotpUi.includes('gp-pk-step2-hint'));
   assert.ok(userTotpUi.includes('gp-pk-disable-email-code'));
   assert.ok(userTotpUi.includes('support@gpaway.cn'));
   assert.ok(!userTotpUi.includes('gp-totp-list'));

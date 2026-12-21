@@ -892,7 +892,7 @@
           <!-- 视图 3：设置 / 重置通行密钥（先验证邮箱 -> 创建通行密钥 -> 恢复码） -->
           <div id="gp-totp-passkey-view" hidden>
             <div id="gp-passkey-step1" class="gp-totp-step">
-              <p class="gp-totp-hint">为保障账号安全，设置通行密钥前需先验证您的注册邮箱。</p>
+              <p id="gp-pk-step1-hint" class="gp-totp-hint">为保障账号安全，设置通行密钥前需先验证您的注册邮箱。</p>
               <label class="auth-field gp-totp-field">
                 <span>邮箱验证码</span>
                 <div class="gp-totp-code-row">
@@ -905,7 +905,7 @@
             </div>
 
             <div id="gp-passkey-step2" class="gp-totp-step" hidden>
-              <p class="gp-totp-hint">邮箱验证已通过，点击下方按钮在当前设备创建通行密钥。</p>
+              <p id="gp-pk-step2-hint" class="gp-totp-hint">邮箱验证已通过，点击下方按钮在当前设备创建通行密钥。</p>
               <p id="gp-pk-err2" class="auth-error" role="alert"></p>
               <button type="button" id="gp-pk-create" class="button primary auth-submit">创建通行密钥</button>
             </div>
@@ -1084,11 +1084,13 @@
     recoveryView.hidden = mode !== 'recovery';
 
     if (mode === 'bind') {
-      titleEl.textContent = totpState.count > 0 ? '重置动态验证器' : '添加动态验证器';
+      const hasTotp = totpState.count > 0;
+      titleEl.textContent = hasTotp ? '重置动态验证器' : '添加动态验证器';
       dlg.querySelector('#gp-totp-bind-step1').hidden = false;
       dlg.querySelector('#gp-totp-bind-step2').hidden = true;
       dlg.querySelector('#gp-bind-email-code').value = '';
       dlg.querySelector('#gp-bind-totp-code').value = '';
+      dlg.querySelector('#gp-bind-confirm').textContent = hasTotp ? '确认并完成重置' : '确认并完成绑定';
       dlg.querySelector('#gp-bind-err1').textContent = '';
       dlg.querySelector('#gp-bind-err1').classList.remove('is-visible');
       dlg.querySelector('#gp-bind-err2').textContent = '';
@@ -1111,7 +1113,15 @@
       sendBtn.textContent = '发送验证码';
     } else if (mode === 'passkey') {
       pendingPasskeyReg = null;
-      titleEl.textContent = totpState.hasPasskey ? '重置通行密钥' : '设置通行密钥';
+      const hasPk = Boolean(totpState.hasPasskey);
+      titleEl.textContent = hasPk ? '重置通行密钥' : '设置通行密钥';
+      dlg.querySelector('#gp-pk-step1-hint').textContent = hasPk
+        ? '为保障账号安全，重置通行密钥前需先验证您的注册邮箱。'
+        : '为保障账号安全，设置通行密钥前需先验证您的注册邮箱。';
+      dlg.querySelector('#gp-pk-step2-hint').textContent = hasPk
+        ? '邮箱验证已通过，点击下方按钮创建新的通行密钥，完成后原有通行密钥将立即失效。'
+        : '邮箱验证已通过，点击下方按钮在当前设备创建通行密钥。';
+      dlg.querySelector('#gp-pk-create').textContent = hasPk ? '创建新通行密钥' : '创建通行密钥';
       dlg.querySelector('#gp-passkey-step1').hidden = false;
       dlg.querySelector('#gp-passkey-step2').hidden = true;
       dlg.querySelector('#gp-pk-email-code').value = '';
@@ -1219,7 +1229,7 @@
         bindErr2.textContent = err.message || '动态验证码不正确。';
         bindErr2.classList.add('is-visible');
       } finally {
-        setBtnBusy(bindConfirmBtn, false, '确认并完成绑定');
+        setBtnBusy(bindConfirmBtn, false, totpState.count > 0 ? '确认并完成重置' : '确认并完成绑定');
       }
     });
 
@@ -1294,7 +1304,7 @@
           : (err.message || '创建通行密钥失败，请重试。');
         pkErr2.classList.add('is-visible');
       } finally {
-        setBtnBusy(pkCreateBtn, false, '创建通行密钥');
+        setBtnBusy(pkCreateBtn, false, totpState.hasPasskey ? '创建新通行密钥' : '创建通行密钥');
       }
     });
 

@@ -522,6 +522,7 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
 // 8. assets/i18n-dict-en.js: exact English translations (zero em/en dashes)
 {
   let js = fs.readFileSync('assets/i18n-dict-en.js', 'utf8').replace(/\r\n/g, '\n');
+  let changed = false;
   if (!js.includes("'使用通行密钥继续'")) {
     const entries = `
   Object.assign(EXACT, {
@@ -569,13 +570,37 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
       entries + '\n  const DICT_EN = { EXACT, PATTERNS, FRAGMENTS };',
       'i18n-dict-en.js security strings'
     );
-    fs.writeFileSync('assets/i18n-dict-en.js', js);
+    changed = true;
   }
+  if (!js.includes("'通行密钥服务暂不可用，请稍后重试。'")) {
+    const entriesV2 = `
+  Object.assign(EXACT, {
+    '为保障账号安全，重置通行密钥前需先验证您的注册邮箱。': 'To protect your account, verify your registered email before resetting your passkey.',
+    '邮箱验证已通过，点击下方按钮创建新的通行密钥，完成后原有通行密钥将立即失效。': 'Email verified. Click below to create a new passkey. Any previous passkeys will be invalidated immediately.',
+    '确认并完成重置': 'Confirm and Reset',
+    '通行密钥服务暂不可用，请稍后重试。': 'Passkey service is temporarily unavailable. Please try again later.',
+    '安全验证服务暂不可用，请稍后重试。': 'Security verification service is temporarily unavailable. Please try again later.',
+    '验证码邮件发送失败，请稍后重试。': 'Failed to send verification code email. Please try again later.',
+    '验证尝试次数过多，请稍后再试。': 'Too many verification attempts. Please try again later.',
+    '通行密钥验证尝试次数过多，请稍后再试或使用恢复码验证。': 'Too many passkey verification attempts. Please try again later or use a recovery code.',
+    '重置验证尝试次数过多，请稍后再试。': 'Too many reset verification attempts. Please try again later.'
+  });
+`;
+    js = patchOnce(
+      js,
+      '  const DICT_EN = { EXACT, PATTERNS, FRAGMENTS };',
+      entriesV2 + '\n  const DICT_EN = { EXACT, PATTERNS, FRAGMENTS };',
+      'i18n-dict-en.js security error and reset strings'
+    );
+    changed = true;
+  }
+  if (changed) fs.writeFileSync('assets/i18n-dict-en.js', js);
 }
 
 // 9. assets/i18n-zh-hant.js: unambiguous Traditional Chinese security phrases
 {
   let js = fs.readFileSync('assets/i18n-zh-hant.js', 'utf8').replace(/\r\n/g, '\n');
+  let changed = false;
   if (!js.includes('["使用通行密钥继续"')) {
     const phrases = `    ["使用通行密钥继续", "使用通行密鑰繼續"],
     ["关闭通行密钥登录", "關閉通行密鑰登入"],
@@ -601,6 +626,26 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
       '  const PHRASES = [\n' + phrases,
       'i18n-zh-hant.js security phrases'
     );
-    fs.writeFileSync('assets/i18n-zh-hant.js', js);
+    changed = true;
   }
+  if (!js.includes('["通行密钥服务暂不可用，请稍后重试。"')) {
+    const phrasesV2 = `    ["为保障账号安全，重置通行密钥前需先验证您的注册邮箱。", "為保障帳號安全，重設通行密鑰前需先驗證您的註冊電子郵件。"],
+    ["邮箱验证已通过，点击下方按钮创建新的通行密钥，完成后原有通行密钥将立即失效。", "電子郵件驗證已通過，點擊下方按鈕建立新的通行密鑰，完成後原有通行密鑰將立即失效。"],
+    ["确认并完成重置", "確認並完成重設"],
+    ["通行密钥服务暂不可用，请稍后重试。", "通行密鑰服務暫不可用，請稍後重試。"],
+    ["安全验证服务暂不可用，请稍后重试。", "安全驗證服務暫不可用，請稍後重試。"],
+    ["验证码邮件发送失败，请稍后重试。", "驗證碼郵件寄送失敗，請稍後重試。"],
+    ["验证尝试次数过多，请稍后再试。", "驗證嘗試次數過多，請稍後再試。"],
+    ["通行密钥验证尝试次数过多，请稍后再试或使用恢复码验证。", "通行密鑰驗證嘗試次數過多，請稍後再試或使用復原碼驗證。"],
+    ["重置验证尝试次数过多，请稍后再试。", "重設驗證嘗試次數過多，請稍後再試。"],
+`;
+    js = patchOnce(
+      js,
+      '  const PHRASES = [\n',
+      '  const PHRASES = [\n' + phrasesV2,
+      'i18n-zh-hant.js security error and reset phrases'
+    );
+    changed = true;
+  }
+  if (changed) fs.writeFileSync('assets/i18n-zh-hant.js', js);
 }
