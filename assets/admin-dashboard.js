@@ -154,7 +154,10 @@
       <section class="cost-card">
         <div class="cost-card-head">
           <h2>AI 成本与 DeepSeek 余额</h2>
-          <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-dash-jump="ai">AI 管理 ›</button>
+          <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="https://platform.deepseek.com/usage" target="_blank" rel="noopener noreferrer">DeepSeek 官网 ›</a>
+            <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-dash-jump="ai">AI 管理 ›</button>
+          </div>
         </div>
         <div class="cost-metrics-row">
           <div class="cost-metric">
@@ -191,7 +194,10 @@
       <section class="cost-card">
         <div class="cost-card-head">
           <h2>Supabase 免费额度与存储</h2>
-          <span class="cost-pill">Free Tier</span>
+          <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <span class="cost-pill">Free Tier</span>
+            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="https://supabase.com/dashboard/project/rnjjntlaschljwdhihrk" target="_blank" rel="noopener noreferrer">Supabase 官网 ›</a>
+          </div>
         </div>
         <div class="cost-quota-list">
           <div class="cost-quota-item">
@@ -248,7 +254,9 @@
         <section class="cost-card">
           <div class="cost-card-head">
             <h2>Vercel 流量、函数与部署</h2>
-            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">用量控制台 ›</a>
+            <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+              <a class="ad-btn ad-btn-ghost ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">Vercel 官网 ›</a>
+            </div>
           </div>
           <div class="cost-notice">
             暂未配置 <code>GPAWAY_VERCEL_API_TOKEN</code> 环境变量。
@@ -299,9 +307,9 @@
       <section class="cost-card">
         <div class="cost-card-head">
           <h2>Vercel 流量、函数与部署</h2>
-          <div style="display:inline-flex;align-items:center;gap:8px;">
+          <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
             <span class="cost-pill">${esc(planLabel)}</span>
-            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">用量控制台 ›</a>
+            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">Vercel 官网 ›</a>
           </div>
         </div>
         <div class="cost-quota-list">
@@ -325,7 +333,11 @@
       <section class="cost-card">
         <div class="cost-card-head">
           <h2>邮件服务与会员分布</h2>
-          <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-dash-jump="members">会员管理 ›</button>
+          <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="https://dm.console.aliyun.com/" target="_blank" rel="noopener noreferrer">阿里云邮件 ›</a>
+            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="https://resend.com/emails" target="_blank" rel="noopener noreferrer">Resend ›</a>
+            <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-dash-jump="members">会员管理 ›</button>
+          </div>
         </div>
         <div class="cost-quota-list">
           <div class="cost-quota-item">
