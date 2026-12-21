@@ -57,7 +57,8 @@ html.portal-callback #auth-boot-overlay .auth-boot-spinner{border-color:#454549!
   <base href="/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <script src="/assets/desktop-scale.js?v=837f0ddeddae"></script>
+  <link rel="preload" href="/api/cloud-config" as="fetch" crossorigin>
+  <script defer src="/assets/desktop-scale.js?v=837f0ddeddae"></script>
   <meta name="color-scheme" content="light">
   <title>GPAway</title>
   <meta name="description" content="GPAway 是面向温州肯恩大学本科生的 GPA 计算与学业规划平台，支持绩点试算、成绩预估、课程规划与 what-if 情景模拟。">
@@ -81,10 +82,14 @@ html.portal-callback #auth-boot-overlay .auth-boot-spinner{border-color:#454549!
   <meta name="format-detection" content="telephone=no">
 
   <script defer src="/assets/legal-reader.js?v=4b144da0d6b7"></script>
-  <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
-  <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
-  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap"></noscript>
+  <script>
+    if (matchMedia('(min-width:781px)').matches) {
+      const font = document.createElement('link')
+      font.rel = 'stylesheet'
+      font.href = 'https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap'
+      document.head.append(font)
+    }
+  </script>
   <link rel="stylesheet" href="./assets/compliance-overrides.css?v=4dd78812c400">
 <link rel="stylesheet" href="/assets/action-feedback.css?v=e5dcf960cdc0">
 <style id="gp-policy-links">html:has(#gp-policy-links) body a:not(#profile-legal-link):is([href="/legal/privacy"],[href="/legal/terms"],[href="https://gpaway.cn/legal/privacy"],[href="https://gpaway.cn/legal/terms"],.privacy-login-policy):not(.terms-nav-item):not([role="tab"]){color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:none!important;background-image:none!important;box-shadow:none!important}html[data-theme="dark"]{--gp-policy-blue:#93c5fd}</style>
@@ -1693,6 +1698,6 @@ html body .tabbar>button[aria-current="page"]{
   <script src="./assets/user-totp.js?v=659098abab70" defer></script>
   <script src="/assets/oauth-request.js?v=0e3adebb7ee3" defer></script>
   <script src="./assets/cloud-account.js?v=2116854f4ece" defer></script>
-  <script src="./assets/glisse-ui.js?v=c93820d85ec8" defer></script>
+  <script src="./assets/glisse-ui.js?v=c93820d85ec8" defer fetchpriority="low"></script>
 </body>
 </html>

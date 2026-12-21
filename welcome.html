@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <script src="/assets/desktop-scale.js?v=837f0ddeddae"></script>
+  <script defer src="/assets/desktop-scale.js?v=837f0ddeddae"></script>
 <script>
 (function(){
   if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) {
@@ -28,12 +28,12 @@
 </script>
 <title>GPAway</title>
 <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/welcome-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/fonts/welcome-ext.woff2?v=20261220-2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/welcome-400.woff2" as="font" type="font/woff2" crossorigin media="(min-width:781px)">
+<link rel="preload" href="/assets/fonts/welcome-ext.woff2?v=20261220-2" as="font" type="font/woff2" crossorigin media="(min-width:781px)">
 <meta name="description" content="在 GPAway 查阅两校课程与主辅修方案、通过浏览器插件自动同步课表与成绩、试算绩点，并使用由 DeepSeek 驱动的 GPAway AI 规划每个学期，最大限度保护个人隐私。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
-<link rel="preload" href="/assets/shell.webp" as="image">
+<link rel="preload" href="/assets/shell.webp" as="image" fetchpriority="high">
 <link rel="preload" href="/assets/see-beyond-cn.svg" as="image">
 <noscript><style>.shell-scene video,.shell-scene img{opacity:1!important;transform:none!important}</style></noscript>
 <style>
@@ -1088,6 +1088,9 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
   .lg--dark,#options{background:#18191c;-webkit-backdrop-filter:none;backdrop-filter:none}
   .lg>.lg-specular,.lg>.lg-sheen{display:none}
 }
+@media(max-width:780px){
+ :root{--font-serif:"Times New Roman",EnTimes,"Songti SC","Noto Serif CJK SC","Noto Serif SC",serif}
+}
 </style>
 </head>
 <body>
@@ -1382,7 +1385,7 @@ still.addEventListener('change',updateFilm);
   <div id="options" role="listbox" tabindex="-1" aria-label="选择成绩" hidden></div>
 
   <section class="end"><div class="wrap kn"><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><h2>从现在开始</h2><a class="pill" href="/app">开始使用</a></div>
-  <video class="kn" poster="/assets/astrolabe.webp" width="1600" height="900" style="height:auto;--kn-delay:calc(var(--step) * 3)" muted loop playsinline disablepictureinpicture aria-hidden="true"></video></section>
+  <video class="kn" data-poster="/assets/astrolabe.webp" width="1600" height="900" style="height:auto;--kn-delay:calc(var(--step) * 3)" muted loop playsinline disablepictureinpicture aria-hidden="true"></video></section>
 
   <section class="wrap footnotes" id="footnotes" aria-label="页面注释与说明">
     <p class="footnotes-eyebrow">页面说明</p>
@@ -1835,7 +1838,8 @@ still.addEventListener('change',updateFilm);
  const baseline=3.67;
 
  function playDial(visible){
-  if(still.matches || !visible){dial.pause();return}
+  if(visible && !dial.poster)dial.poster=dial.dataset.poster;
+  if(still.matches || !visible || navigator.connection?.saveData){dial.pause();return}
   if(!dial.hasAttribute('src'))dial.src='/assets/dial-ambient.mp4';
   dial.muted=true;
   dial.play().catch(()=>{});

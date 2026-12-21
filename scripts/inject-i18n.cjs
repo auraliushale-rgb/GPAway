@@ -134,6 +134,15 @@ function injectPage(file, cfg) {
     html = html.replace('</body>', `  <script defer src="${cfg.script}"></script>\n</body>`);
   }
 
+  if (file === 'welcome.html' || file === 'index.html') {
+    // Preserve dictionary order ahead of the deferred readers without blocking HTML parsing.
+    const tags = [];
+    html = html.replace(/<script src="(\/assets\/i18n-[^"]+\.js(?:\?v=[^"]*)?)"><\/script>/g, (_, src) => {
+      tags.push(`<script defer src="${src}"></script>`);
+      return '';
+    });
+    if (tags.length) html = html.replace(headMatch[0], headMatch[0] + '\n  ' + tags.join('\n  '));
+  }
   fs.writeFileSync(file, html);
 }
 

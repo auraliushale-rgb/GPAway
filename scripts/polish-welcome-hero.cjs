@@ -81,6 +81,7 @@ header.site-header .pill{
   display:flex;flex-direction:column;justify-content:flex-end;
   overflow:hidden;background:#000;color:#fff;
 }
+.hero-sketch{display:none}
 .hero-copy{
   position:relative;z-index:3;
   width:min(88%,760px);
@@ -154,9 +155,12 @@ section.wrap,section.dark{contain:layout style}
   .header-link{display:none}
   header.site-header .pill{height:36px;padding:0 18px;font-size:13px}
   .shell{min-height:min(100dvh,720px)}
-  .hero-copy{width:100%;margin:auto auto -26px;padding:92px 6% 0}
+  .hero-sketch{display:block;position:relative;flex:1 0 clamp(146px,45vw,210px);margin:18px 0 -8vw;z-index:3;pointer-events:none}
+  .hero-sketch canvas{position:absolute;inset:0;margin:auto;width:min(82%,420px);height:100%;object-fit:contain}
+  .hero-copy{width:100%;margin:0 auto;padding:clamp(90px,14svh,118px) 6% 0}
+  .shell-scene{background:url(/assets/shell.webp) center bottom/cover no-repeat}
   .hero-headline{gap:12px}
-  .hero-headline > span:first-child{font-size:clamp(24px,6.4vw,34px)}
+  .hero-headline > span:first-child{font-size:clamp(20px,6.4vw,34px)}
   .hero-headline-sub{font-size:clamp(18px,4.8vw,24px)}
   .hero-actions{margin-top:26px}
   .hero-cta-primary,.hero-cta-secondary{height:42px;min-width:124px;padding:0 24px;font-size:14.5px}
@@ -296,6 +300,9 @@ section.wrap,section.dark{contain:layout style}
   </div>
   <p class="hero-note">现阶段仅面向温州肯恩大学推出，后续也将与更多院校见面</p>
 </div>
+<div class="hero-sketch" id="auth-scene-sketch" aria-hidden="true" data-src="/assets/auth-sketch.js">
+  <canvas id="auth-sketch-canvas" width="468" height="210"></canvas>
+</div>
 <div class="shell-scene" lang="en">`;
   html = replaceOnce(html, oldShellHtml, newShellHtml, 'hero copy html');
 
@@ -371,8 +378,32 @@ if(still.matches){
 updateFilm();
 still.addEventListener('change',updateFilm);`,
     `let heroVisible=true;
+const phone=matchMedia('(max-width:760px),(max-width:780px) and (pointer:coarse)');
+const sketch=document.querySelector('.hero-sketch');
+let requested=false, stopSketch;
+function syncSketch(){
+ if(!phone.matches || !heroVisible){
+  stopSketch?.();
+  stopSketch=null;
+  return;
+ }
+ if(window.GPAwayAuthSketch){
+  if(!stopSketch)stopSketch=window.GPAwayAuthSketch.start(shellEl);
+ }else if(!requested){
+  requested=true;
+  const script=document.createElement('script');
+  script.src=sketch.dataset.src;
+  script.onload=syncSketch;
+  document.head.append(script);
+ }
+}
 function updateFilm(){
- if(still.matches){scene.removeAttribute('src');scene.load();return}
+ syncSketch();
+ if(phone.matches) shellEl.classList.add('is-ready');
+ if(still.matches || phone.matches || navigator.connection?.saveData){
+  if(scene.hasAttribute('src')){scene.removeAttribute('src');scene.load()}
+  return;
+ }
  scene.muted=true;
  if(!scene.getAttribute('src'))scene.src='/assets/shell-ambient.mp4';
  if(heroVisible)scene.play().catch(()=>{});
@@ -381,12 +412,11 @@ function updateFilm(){
 if('IntersectionObserver' in window&&shellEl){
  new IntersectionObserver(([entry])=>{
   heroVisible=entry.isIntersecting;
-  if(still.matches)return;
-  if(heroVisible)scene.play().catch(()=>{});
-  else scene.pause();
+  updateFilm();
  },{rootMargin:'120px'}).observe(shellEl);
 }
 updateFilm();
+phone.addEventListener('change',updateFilm);
 still.addEventListener('change',updateFilm);`,
     'hero video intersection pause'
   );

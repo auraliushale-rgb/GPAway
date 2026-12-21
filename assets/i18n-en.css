@@ -278,9 +278,11 @@ header.site-header .lang-menu-item.is-active {
 }
 
 /* Generous hero vertical clearance below the 78px topbar (all 3 languages) */
-.shell .hero-copy {
-  padding-top: clamp(144px, 16.5vh, 188px);
-  margin-bottom: clamp(-144px, -9.8vw, -80px);
+@media (min-width:781px), (min-width:761px) and (pointer:fine) {
+  .shell .hero-copy {
+    padding-top: clamp(144px, 16.5vh, 188px);
+    margin-bottom: clamp(-144px, -9.8vw, -80px);
+  }
 }
 
 @media (max-width: 760px), (max-width: 780px) and (pointer: coarse) {
@@ -303,10 +305,6 @@ header.site-header .lang-menu-item.is-active {
     padding: 0 16px;
     font-size: 12.5px;
     line-height: 1;
-  }
-  .shell .hero-copy {
-    padding-top: 96px;
-    margin-bottom: -26px;
   }
 }
 
