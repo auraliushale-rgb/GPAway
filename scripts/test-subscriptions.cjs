@@ -47,3 +47,11 @@ test('monthly threshold reflects paid entitlement only',async()=>{
   }
   assert.equal(await limited(auth,async()=>Response.json(null)),false)
 })
+
+test('preview tiers distinguish retention, reminders and attachments',()=>{
+  const [free,plus,pro]=plans.map(p=>p.features)
+  assert.ok(free.includes('dayHistory')&&!free.includes('alerts'))
+  assert.ok(plus.includes('yearHistory')&&plus.includes('images')&&!plus.includes('files'))
+  assert.ok(pro.includes('permanent')&&pro.includes('archive')&&pro.includes('files'))
+  for(const key of ['alerts','early','priority'])assert.ok(plus.includes(key)&&pro.includes(key))
+})

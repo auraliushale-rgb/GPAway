@@ -22,10 +22,16 @@
     free:['包含免费计划全部功能','包含免費方案全部功能','Everything in Free'],
     thinking:['思考模式不限档位使用','可使用所有思考強度','All reasoning levels'],
     context:['更长的对话上下文，规划可连续追问','更長的對話脈絡，規劃時可持續追問','Longer context for planning follow-ups'],
-    early:['新功能优先体验','優先體驗新功能','Early access to new features'],
+    dayHistory:['AI 对话保存 24 小时，到期自动删除','AI 對話保留 24 小時，到期自動刪除','AI chats are deleted automatically after 24 hours'],
+    yearHistory:['AI 对话保存 1 年','AI 對話保留 1 年','AI chats saved for 1 year'],
+    permanent:['AI 对话永久保存','AI 對話永久保留','Unlimited chat retention'],
+    archive:['历史对话搜索、收藏与导出','歷史對話搜尋、收藏與匯出','Search, favorite and export past chats'],
+    images:['附件仅支持图片','附件僅支援圖片','Image attachments only'],
+    alerts:['选课、退课与成绩公布智能提醒','選課、退課與成績公布智慧提醒','Smart reminders for registration, withdrawals and grade releases'],
+    early:['新功能内测资格','新功能搶先測試資格','Beta access to new features'],
     plus:['包含 Plus 全部功能','包含 Plus 全部功能','Everything in Plus'],
-    priority:['深度规划模式优先响应，排队时优先处理','深度規劃模式優先回應，排隊時優先處理','Priority queue for deep planning'],
-    files:['图片与文件分析次数大幅提高','大幅提高圖片與檔案分析次數','Higher image and file analysis limits'],
+    priority:['无广告，AI 优先响应','無廣告，AI 優先回應','Ad-free with priority AI responses'],
+    files:['支持图片与文件分析，额度更高','支援圖片與檔案分析，額度更高','Image and file analysis with higher limits'],
     support:['专属支持，问题优先回复','專屬支援，優先回覆問題','Dedicated support with priority replies'],
     current:['当前计划','目前方案','Current plan'],
     join:['加入等待名单','加入等候名單','Join waitlist'],
@@ -101,6 +107,11 @@
     early:'m4 18 14-14m-11 0h11v11'
   }
   icons.autoPro=icons.pro
+  icons.dayHistory=icons.yearHistory=icons.permanent='M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2'
+  icons.images=icons.files
+  icons.archive=icons.search
+  icons.alerts='M5 11a7 7 0 0 1 14 0v3l2 3H3l2-3ZM10 20q2 3 4 0'
+
   function updatePrices(){
     $('plan-cards').querySelectorAll('.plan-card').forEach((el,j)=>{
       const p=state.plans[j]
