@@ -213,6 +213,12 @@
     const stLimit = Number(sb?.storage_limit_bytes || 1073741824);
     const mau = Number(sb?.auth_mau_30d || 0);
     const mauLimit = Number(sb?.auth_mau_limit || 50000);
+    const dbRemain = Math.max(0, dbLimit - dbBytes);
+    const stRemain = Math.max(0, stLimit - stBytes);
+    const topTables = Array.isArray(sb?.top_tables) ? sb.top_tables.slice(0, 2) : [];
+
+    const topTableRows = topTables.map((t, idx) => `
+          <div class="cost-kv-row"><span>${idx === 0 ? '占用最高数据表' : '次高数据表'}</span><span><span class="cost-mono">${esc(t?.name || '—')}</span> · ${fmtBytes(t?.bytes)}</span></div>`).join('');
 
     return `
       <section class="cost-card">
@@ -247,6 +253,10 @@
             ${barHtml(mau, mauLimit)}
             <span class="cost-quota-note">总注册用户 ${fmtInt(sb?.auth_users_total)} 人</span>
           </div>
+        </div>
+        <div class="cost-kv-list">
+          <div class="cost-kv-row"><span>剩余额度（数据库 / 存储）</span><span><strong>${fmtBytes(dbRemain)}</strong> / ${fmtBytes(stRemain)}</span></div>
+          ${topTableRows}
         </div>
       </section>`;
   }
