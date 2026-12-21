@@ -1,5 +1,6 @@
 const {supabaseRest}=require('./supabase')
 const periods={monthly:1,semester:5,annual:12}
+const TIER_RANK={free:0,plus:1,pro:2}
 const plans=[
   {id:'free',name:['免费计划','免費方案','Free Plan'],prices:[0,0,0],flash:30,pro:3,features:['courses','backup','flash','autoPro','search','dayHistory']},
   {id:'plus',name:['Plus','Plus','Plus'],prices:[3,12,20],flash:100,pro:15,shortcutLimit:10,features:['free','flash','pro','yearHistory','savedCourses','shortcuts','images','thinking','context','priority','early']},
@@ -34,6 +35,16 @@ async function handle(req,res,{env,user},read=supabaseRest){
     (operation==='join'&&(!['plus','pro'].includes(tier)||!['zh','zh-Hant','en'].includes(language))))
     return res.status(400).json({error:'invalid_request'})
   try{
+    if(operation==='join'){
+      const curRes=await read(env,'/rest/v1/rpc/gpaway_subscription_state',{method:'POST',body:{
+        p_user:user.id,p_action:'status',p_tier:null,p_language:null}})
+      if(!curRes.ok)throw Error()
+      const curState=await curRes.json()
+      const curTier=plans.some(p=>p.id===curState?.current)?curState.current:'free'
+      if((TIER_RANK[tier]??0)<=(TIER_RANK[curTier]??0)){
+        return res.status(400).json({error:'already_included',message:'当前计划已包含该档位权益，无需加入等待名单'})
+      }
+    }
     const r=await read(env,'/rest/v1/rpc/gpaway_subscription_state',{method:'POST',body:{
       p_user:user.id,p_action:operation,p_tier:operation==='join'?tier:null,p_language:operation==='join'?language:null}})
     if(!r.ok)throw Error()
@@ -46,11 +57,13 @@ async function handle(req,res,{env,user},read=supabaseRest){
 function launchNotice(row){
   if(row?.status!=='waiting'||!['plus','pro'].includes(row.tier))return null
   const lang=row.language, name=plans.find(p=>p.id===row.tier).name[0]
-  const [title,body,link]=lang==='en'?
-    [name+' is available','You can now review the plan in Settings. No subscription has been activated.','Leave waitlist']:
-    lang==='zh-Hant'?[name+' 已上線','請至設定查看方案。尚未開通任何訂閱。','取消等候']:
-    [name+' 已上线','请在设置中查看计划。尚未开通任何订阅。','取消等待']
-  const content=body+'<p><a href="https://gpaway.cn/app#subscription">'+link+'</a></p>'
-  return {subject:'GPAway · '+title,html:lang==='zh'?require('./email').wrapEmailLayout(title,content,{rawBody:true}):require('./mail-copy').layout(lang,title,content,body)}
+  const email=require('./email')
+  const [title,body,link,greeting,note]=lang==='en'?
+    [name+' is available','You can now review the plan details in Settings. No subscription has been activated automatically.','Review Plan in Settings','Hello,','We will never ask for your password or verification code. If you did not join the waitlist, you can ignore this email.']:
+    lang==='zh-Hant'?[name+' 已上線','您現在可以前往設定查看方案詳情。系統不會自動開通任何訂閱或扣款。','前往設定查看方案','您好：','GPAway 團隊不會以任何方式向您索取密碼或驗證碼。如非本人加入等候名單，請忽略此郵件。']:
+    [name+' 已上线','您现在可以前往设置查看计划详情。系统不会自动开通任何订阅或扣费。','前往设置查看计划','尊敬的用户：','GPAway 团队不会以任何方式向您索取密码或验证码。如非本人加入等待名单，请忽略此邮件。']
+  const rows=`<tr><td align="left" style="padding:0 0 22px 0; font-family:'Tinos','Noto Serif SC',serif; font-size:16px; line-height:28px; color:#4a3f32;">${email.escapeHtml(body)}</td></tr>
+    <tr><td align="left" style="padding:0;">${email.renderEmailButton('https://gpaway.cn/app#subscription',link)}</td></tr>`
+  return {subject:'GPAway · '+title,html:email.wrapEmailLayout(title,rows,{lang,greeting,preheader:title,securityNote:note})}
 }
-module.exports={plans,periods,cost,limited,handle,launchNotice}
+module.exports={plans,periods,cost,limited,handle,launchNotice,TIER_RANK}
