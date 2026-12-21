@@ -10,7 +10,6 @@ async function review(res,question,part,send=fetch,meta=null){
   const blocked=()=>{throw Error('filtered')}
   if(!res.ok){
     if(!await risk(res)) throw Object.assign(Error('Provider unavailable'),{status:res.status})
-    // Exclude search results, previous turns, academic data and system instructions.
     try{
       const content=part?[{type:'text',text:question},part]:question
       const check=await send('https://api.deepseek.com/chat/completions',{
@@ -48,7 +47,7 @@ async function suspend({env,user},reason,id,rest=supabaseRest,notify=sendAutomat
     const base='https://gpaway.cn/account/appeal'
     let token=''
     try{token=signAppealToken(user.id,row.id)}catch{ /* Keep the standard appeal link available. */ }
-    const result=await notify(env,{eventKey:'account_suspended:'+row.id,eventType:'account_suspended',to:user.email,
+    const result=await notify(env,{eventKey:'account_suspended_ai:'+row.id,eventType:'account_suspended_ai',to:user.email,
       replyTo:'support@gpaway.cn',variables:{email:user.email,suspended_at:formatBeijingTime(now),risk:reason,ai_reason:reasons[reason],
         appeal_url:token?base+'#token='+encodeURIComponent(token):base}})
     if(result.sent) await rest(env,path+'?id=eq.'+encodeURIComponent(row.id),{method:'PATCH',body:{notification_sent_at:new Date().toISOString()}})
