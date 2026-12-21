@@ -13,6 +13,13 @@
   const kpiFree = document.getElementById('members-kpi-free');
   const kpiWaitlist = document.getElementById('members-kpi-waitlist');
 
+  const detailDialog = document.getElementById('member-detail-dialog');
+  const detailTitle = document.getElementById('member-detail-title');
+  const detailSub = document.getElementById('member-detail-sub');
+  const detailBody = document.getElementById('member-detail-body');
+  const detailCloseBtn = document.getElementById('member-detail-close');
+  const detailEditBtn = document.getElementById('member-detail-edit');
+
   const modal = document.getElementById('member-plan-dialog');
   const modalTitle = document.getElementById('member-plan-dialog-title');
   const modalSub = document.getElementById('member-plan-dialog-sub');
@@ -37,6 +44,7 @@
   let pending = false;
   let listSeq = 0;
   let modalTarget = null;
+  let detailTarget = null;
   let selectedTier = 'free';
   let selectedDuration = '30d';
 
@@ -65,6 +73,15 @@
     return `UID-${hex.slice(0, 4)}-${hex.slice(-4)}`;
   }
 
+  function copyUid(uid) {
+    const label = fmtUid(uid);
+    if (typeof window.GPAwayCopyText === 'function') {
+      window.GPAwayCopyText(label, `已复制 ${label}`);
+      return;
+    }
+    navigator.clipboard?.writeText(label).then(() => showToast(`已复制 ${label}`)).catch(() => {});
+  }
+
   function fmtInt(n) {
     const num = Number(n);
     if (!Number.isFinite(num)) return '0';
@@ -78,11 +95,49 @@
   }
 
   function renderKpis() {
+    if (!kpiPro && !kpiPlus && !kpiFree && !kpiWaitlist) return;
     const t = state.totals || {};
-    kpiPro.textContent = fmtInt(t.proCount);
-    kpiPlus.textContent = fmtInt(t.plusCount);
-    kpiFree.textContent = fmtInt(t.freeCount);
-    kpiWaitlist.textContent = fmtInt(t.waitlistCount);
+    if (kpiPro) kpiPro.textContent = fmtInt(t.proCount);
+    if (kpiPlus) kpiPlus.textContent = fmtInt(t.plusCount);
+    if (kpiFree) kpiFree.textContent = fmtInt(t.freeCount);
+    if (kpiWaitlist) kpiWaitlist.textContent = fmtInt(t.waitlistCount);
+  }
+
+  function openDetailDialog(m) {
+    if (!detailDialog) {
+      openPlanModal(m);
+      return;
+    }
+    detailTarget = m;
+    const uidLabel = fmtUid(m.userId);
+    const tierName = m.tier === 'pro' ? 'Pro' : (m.tier === 'plus' ? 'Plus' : 'Free（免费计划）');
+    const expiryText = m.tier === 'free'
+      ? '长期有效（免费计划）'
+      : (m.isPermanent ? '永久有效' : (m.expiresAtFormatted || '—'));
+    const waitlistText = m.waitlistStatus === 'waiting'
+      ? `正在等候 ${m.waitlistTier === 'pro' ? 'Pro' : 'Plus'}`
+      : '无';
+    const budgetText = m.monthlyBudgetCny
+      ? `¥${Number(m.monthlySpentCny || 0).toFixed(2)} / ¥${m.monthlyBudgetCny}`
+      : `¥${Number(m.monthlySpentCny || 0).toFixed(4)}（无固定预算）`;
+
+    detailTitle.textContent = m.email || uidLabel;
+    detailSub.textContent = tierName;
+    detailBody.innerHTML = `
+      <div class="cost-kv-list">
+        <div class="cost-kv-row">
+          <span>用户编号</span>
+          <span><button type="button" class="ad-uid-badge" data-copy-member-uid="${esc(m.userId)}" title="点击复制编号">${esc(uidLabel)}</button></span>
+        </div>
+        <div class="cost-kv-row"><span>当前套餐</span><span>${tierBadgeHtml(m.tier)}</span></div>
+        <div class="cost-kv-row"><span>有效期</span><span>${esc(expiryText)}</span></div>
+        <div class="cost-kv-row"><span>本月 AI 消耗 / 预算</span><span>${esc(budgetText)}</span></div>
+        <div class="cost-kv-row"><span>升级等候名单</span><span>${esc(waitlistText)}</span></div>
+        <div class="cost-kv-row"><span>管理员备注</span><span>${esc(m.note || '无')}</span></div>
+      </div>`;
+    const copyBtn = detailBody.querySelector('[data-copy-member-uid]');
+    if (copyBtn) copyBtn.addEventListener('click', () => copyUid(m.userId));
+    detailDialog.showModal();
   }
 
   function renderList() {
@@ -111,32 +166,16 @@
       const item = document.createElement('div');
       item.className = 'ad-list-item';
 
-      const main = document.createElement('div');
-      main.className = 'ad-list-row ad-list-row-static';
-      const subParts = [`<span class="ad-uid-inline">${esc(fmtUid(m.userId))}</span>`];
-      if (m.tier === 'free') {
-        subParts.push(`<span class="ad-col-meta">${m.waitlistStatus === 'waiting'
-          ? `等候 ${m.waitlistTier === 'pro' ? 'Pro' : 'Plus'}`
-          : '免费计划'}</span>`);
-      } else {
-        subParts.push(`<span class="ad-col-meta">${m.isPermanent ? '永久有效' : `到期 ${esc(m.expiresAtFormatted || '—')}`}</span>`);
-        if (m.monthlyBudgetCny) {
-          subParts.push(`<span class="ad-col-meta">本月 ¥${Number(m.monthlySpentCny || 0).toFixed(2)} / ¥${m.monthlyBudgetCny}</span>`);
-        }
-      }
-      if (m.note) subParts.push(`<span>备注：${esc(m.note)}</span>`);
-
-      const waitTag = m.waitlistStatus === 'waiting' && m.tier === 'free'
-        ? `<span class="ad-status ad-status-amber"><span class="ad-dot ad-dot-amber"></span>等候 ${m.waitlistTier === 'pro' ? 'Pro' : 'Plus'}</span>`
-        : '';
-
-      main.innerHTML = `
+      const rowBtn = document.createElement('button');
+      rowBtn.type = 'button';
+      rowBtn.className = 'ad-list-row';
+      rowBtn.innerHTML = `
         <span class="ad-row-main">
           <span class="ad-row-title">${esc(m.email)}</span>
-          <span class="ad-row-sub">${subParts.join('')}</span>
         </span>
-        <span class="ad-row-right">${waitTag}${tierBadgeHtml(m.tier)}</span>`;
-      item.appendChild(main);
+        <span class="ad-row-right">${tierBadgeHtml(m.tier)}<span class="ad-chevron" aria-hidden="true">›</span></span>`;
+      rowBtn.addEventListener('click', () => openDetailDialog(m));
+      item.appendChild(rowBtn);
 
       const actionSlot = document.createElement('div');
       actionSlot.className = 'ad-list-del-slot';
@@ -144,7 +183,10 @@
       editBtn.type = 'button';
       editBtn.className = 'ad-btn ad-btn-sm';
       editBtn.textContent = '调整套餐';
-      editBtn.addEventListener('click', () => openPlanModal(m));
+      editBtn.addEventListener('click', ev => {
+        ev.stopPropagation();
+        openPlanModal(m);
+      });
       actionSlot.appendChild(editBtn);
       item.appendChild(actionSlot);
 
@@ -235,6 +277,18 @@
   });
 
   reloadBtn.addEventListener('click', () => loadOverview(true));
+
+  if (detailCloseBtn && detailDialog) {
+    detailCloseBtn.addEventListener('click', () => detailDialog.close());
+    detailDialog.addEventListener('click', ev => { if (ev.target === detailDialog) detailDialog.close(); });
+  }
+  if (detailEditBtn && detailDialog) {
+    detailEditBtn.addEventListener('click', () => {
+      const target = detailTarget;
+      detailDialog.close();
+      if (target) openPlanModal(target);
+    });
+  }
 
   tierBtns.forEach(btn => {
     btn.addEventListener('click', () => {

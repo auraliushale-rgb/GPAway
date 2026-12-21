@@ -114,6 +114,12 @@
     return Math.round(num) + ' ms';
   }
 
+  function fmtCost(cny) {
+    const num = Number(cny);
+    if (!Number.isFinite(num) || num <= 0) return '¥0.0000';
+    return '¥' + num.toFixed(4);
+  }
+
   function syncPath(path, push = true) {
     if (location.pathname === path && !location.hash) return;
     if (push) history.pushState(null, '', path);
@@ -124,7 +130,7 @@
     if (acc.subscriptionTier === 'pro') return '<span class="ad-tag ad-tier-pro">Pro</span>';
     if (acc.subscriptionTier === 'plus') return '<span class="ad-tag ad-tier-plus">Plus</span>';
     if (acc.hasPro) return '<span class="ad-tag ad-tier-pro">Pro</span>';
-    return '';
+    return '<span class="ad-tag">Free</span>';
   }
 
   function defaultLimitLabel(acc) {
@@ -189,15 +195,16 @@
   }
 
   function renderKpis() {
+    if (!kpiCalls && !kpiTokens && !kpiAccounts && !kpiSpecial) return;
     const t = state.totals || {};
-    kpiCalls.textContent = fmtInt(t.totalCalls);
-    kpiCallsSub.textContent = `今日 ${fmtInt(t.todayCalls)} · 异常 ${fmtInt(t.errorCalls)}`;
-    kpiTokens.textContent = fmtInt(t.totalTokens);
-    kpiTokensSub.textContent = `入 ${fmtInt(t.promptTokens)} · 出 ${fmtInt(t.completionTokens)}`;
-    kpiAccounts.textContent = fmtInt(t.activeAccounts);
-    kpiAccountsSub.textContent = `共 ${fmtInt(t.totalAccounts)} 账号`;
-    kpiSpecial.textContent = fmtInt((t.unlimitedAccounts || 0) + (t.customAccounts || 0));
-    kpiSpecialSub.textContent = `无限 ${fmtInt(t.unlimitedAccounts)} · 自定义 ${fmtInt(t.customAccounts)}`;
+    if (kpiCalls) kpiCalls.textContent = fmtInt(t.totalCalls);
+    if (kpiCallsSub) kpiCallsSub.textContent = `今日 ${fmtInt(t.todayCalls)} · 异常 ${fmtInt(t.errorCalls)}`;
+    if (kpiTokens) kpiTokens.textContent = fmtInt(t.totalTokens);
+    if (kpiTokensSub) kpiTokensSub.textContent = `入 ${fmtInt(t.promptTokens)} · 出 ${fmtInt(t.completionTokens)}`;
+    if (kpiAccounts) kpiAccounts.textContent = fmtInt(t.activeAccounts);
+    if (kpiAccountsSub) kpiAccountsSub.textContent = `共 ${fmtInt(t.totalAccounts)} 账号`;
+    if (kpiSpecial) kpiSpecial.textContent = fmtInt((t.unlimitedAccounts || 0) + (t.customAccounts || 0));
+    if (kpiSpecialSub) kpiSpecialSub.textContent = `无限 ${fmtInt(t.unlimitedAccounts)} · 自定义 ${fmtInt(t.customAccounts)}`;
   }
 
   function buildLogsTableHtml(logs, showEmail) {
@@ -312,26 +319,11 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ad-list-row';
-      const uidLabel = fmtUid(acc.userId);
-      const todayTotal = (acc.todayUsed || 0) + (acc.todayProUsed || 0);
-      let subHtml;
-      if (acc.totalCalls <= 0 && todayTotal <= 0) {
-        subHtml = `<span class="ad-uid-inline">${esc(uidLabel)}</span><span>暂无调用</span>`;
-      } else {
-        subHtml = [
-          `<span class="ad-uid-inline">${esc(uidLabel)}</span>`,
-          `<span class="ad-col-stat">累计 ${fmtInt(acc.totalCalls)} 次</span>`,
-          `<span class="ad-col-stat">今日 ${fmtInt(todayTotal)} 次</span>`,
-          `<span class="ad-col-meta">${fmtInt(acc.totalTokens)} tokens</span>`,
-          `<span>${esc(acc.lastCallAtFormatted || '—')}</span>`
-        ].join('');
-      }
       btn.innerHTML = `
         <span class="ad-row-main">
           <span class="ad-row-title">${esc(acc.email)}</span>
-          <span class="ad-row-sub">${subHtml}</span>
         </span>
-        <span class="ad-row-right">${tierTagHtml(acc)}${quotaStatusHtml(acc)}<span class="ad-chevron" aria-hidden="true">›</span></span>`;
+        <span class="ad-row-right">${tierTagHtml(acc)}<span class="ad-chevron" aria-hidden="true">›</span></span>`;
       btn.addEventListener('click', () => openUserDetail(acc.userId, true));
       item.appendChild(btn);
 
@@ -404,6 +396,11 @@
           <small>累计 Token</small>
           <strong>${fmtInt(acc.totalTokens)}</strong>
           <span class="ad-stat-sub">入 ${fmtInt(acc.promptTokens)} · 出 ${fmtInt(acc.completionTokens)}</span>
+        </div>
+        <div class="ad-stat-card">
+          <small>累计 AI 成本</small>
+          <strong>${esc(fmtCost(acc.costCny))}</strong>
+          <span class="ad-stat-sub">Flash + Pro 估算成本</span>
         </div>
         <div class="ad-stat-card">
           <small>最近调用</small>
