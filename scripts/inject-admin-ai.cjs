@@ -138,6 +138,73 @@ const SCOPED_STYLE = `
       font-size: 13px;
       line-height: 1.5;
     }
+    #admin-dashboard-section .ad-row-sub {
+      align-items: center;
+      gap: 4px 14px;
+      line-height: 1.5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    #admin-dashboard-section .ad-row-sub > span {
+      display: inline-flex;
+      align-items: center;
+      line-height: 1.5;
+    }
+    #admin-dashboard-section .ad-uid-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      color: #B4B4BA;
+      width: 112px;
+      flex-shrink: 0;
+    }
+    #admin-dashboard-section .ad-col-provider {
+      width: 110px;
+      flex-shrink: 0;
+    }
+    #admin-dashboard-section .ad-col-stat {
+      width: 84px;
+      flex-shrink: 0;
+    }
+    #admin-dashboard-section .ad-col-meta {
+      min-width: 140px;
+      flex-shrink: 0;
+    }
+    #admin-dashboard-section .ad-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.4;
+      white-space: nowrap;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #admin-dashboard-section #panel-users .ad-status {
+      min-width: 60px;
+      justify-content: flex-start;
+    }
+    #admin-dashboard-section #panel-ai .ad-status {
+      min-width: 96px;
+      justify-content: flex-start;
+    }
+    #admin-dashboard-section .ad-meta-strip {
+      align-items: center;
+      line-height: 1.5;
+    }
+    #admin-dashboard-section .ad-table {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 720px) {
+      #admin-dashboard-section .ad-uid-inline,
+      #admin-dashboard-section .ad-col-provider,
+      #admin-dashboard-section .ad-col-stat,
+      #admin-dashboard-section .ad-col-meta,
+      #admin-dashboard-section #panel-users .ad-status,
+      #admin-dashboard-section #panel-ai .ad-status {
+        width: auto;
+        min-width: 0;
+      }
+    }
     #admin-dashboard-section .ad-home-bar-actions {
       display: inline-flex;
       align-items: center;
@@ -491,17 +558,17 @@ const MEMBERS_PANEL_MARKUP = `      <!-- 面板：会员管理中心 -->
           <div class="ai-kpi-card">
             <span class="ad-kpi-label"><span class="ad-dot ad-dot-amber"></span>Pro 会员</span>
             <span class="ad-kpi-value" id="members-kpi-pro">0</span>
-            <span class="ai-kpi-sub">300 次/日 · ¥24/月预算</span>
+            <span class="ai-kpi-sub">Flash 300 / Pro 50 次/日 · ¥24/月预算</span>
           </div>
           <div class="ai-kpi-card">
             <span class="ad-kpi-label"><span class="ad-dot ad-dot-green"></span>Plus 会员</span>
             <span class="ad-kpi-value" id="members-kpi-plus">0</span>
-            <span class="ai-kpi-sub">100 次/日 · ¥9/月预算</span>
+            <span class="ai-kpi-sub">Flash 100 / Pro 15 次/日 · ¥9/月预算</span>
           </div>
           <div class="ai-kpi-card">
             <span class="ad-kpi-label">免费计划</span>
             <span class="ad-kpi-value" id="members-kpi-free">0</span>
-            <span class="ai-kpi-sub">默认 5 次/日</span>
+            <span class="ai-kpi-sub">Flash 30 / Pro 3 次/日</span>
           </div>
           <div class="ai-kpi-card">
             <span class="ad-kpi-label">等候名单</span>
@@ -720,7 +787,7 @@ const MODAL_MARKUP = `  <!-- AI 调用额度弹窗 -->
 `;
 
 function patchAdminDashboard(html) {
-  // 1. Add shared UID formatter, clipboard copy, shortTime & exportStatusLabel helpers
+  // 1. Add shared UID formatter, clipboard copy & exportStatusLabel helpers
   html = replaceOnce(
     html,
     `      function esc(str) {
@@ -746,10 +813,6 @@ function patchAdminDashboard(html) {
         }
       }
       window.GPAwayCopyText = copyText;
-      function shortTime(raw) {
-        if (!raw || raw === '—' || raw === '尚未登录') return raw || '—';
-        return String(raw).replace(/\\s*\\(UTC\\+8\\)$/, '').replace(/^\\d{4}\\//, '');
-      }
       function exportStatusLabel(status) {
         if (status === 'completed') return '已完成';
         if (status === 'processing' || status === 'pending') return '处理中';
@@ -781,25 +844,15 @@ function patchAdminDashboard(html) {
     'overview account bar'
   );
 
-  // 3. Declutter appeals timestamps
-  html = replaceOnce(
-    html,
-    `\${esc(item.suspensionReasonLabel || item.suspensionReason)} · \${esc(item.createdAtFormatted)}
-                \${item.handledAt ? \`<br>结论：\${esc(item.decisionReason || '—')} · \${esc(item.handledAt)}\` : ''}`,
-    `\${esc(item.suspensionReasonLabel || item.suspensionReason)} · \${esc(shortTime(item.createdAtFormatted))}
-                \${item.handledAt ? \`<br>结论：\${esc(item.decisionReason || '—')} · \${esc(shortTime(item.handledAt))}\` : ''}`,
-    'appeals timestamps'
-  );
-
-  // 4. Declutter exports status label & timestamps
+  // 3. Declutter exports status label while keeping full timestamps
   html = replaceOnce(
     html,
     `\${esc(item.createdAtFormatted)} · \${esc(item.taskStatus)}`,
-    `\${esc(shortTime(item.createdAtFormatted))} · \${esc(exportStatusLabel(item.taskStatus))}`,
+    `\${esc(item.createdAtFormatted)} · \${esc(exportStatusLabel(item.taskStatus))}`,
     'exports status label'
   );
 
-  // 5. Declutter user detail view (clean UID badge, tier card, hide unrecorded device/IP & 2-col log table)
+  // 4. User detail view (clean UID badge, tier sub-line, restore device/browser/IP/full timestamps)
   html = replaceOnce(
     html,
     `          document.getElementById('detail-info-wrap').innerHTML = \`
@@ -820,20 +873,27 @@ function patchAdminDashboard(html) {
             </div>
           \`;`,
     `          const uidLabel = formatUserId(u.id);
-          const hasRealIp = u.registerIp && !['未记录', '未知 IP'].includes(u.registerIp);
           const tierLabel = u.tier === 'pro' ? 'Pro' : (u.tier === 'plus' ? 'Plus' : '免费计划');
-          const tierSub = u.tierExpiresAtFormatted ? shortTime(u.tierExpiresAtFormatted) : '';
+          const tierSub = u.tierExpiresAtFormatted ? \` · \${u.tierExpiresAtFormatted}\` : '';
           document.getElementById('detail-info-wrap').innerHTML = \`
             <div class="ad-stat-grid">
-              <div class="ad-stat-card"><small>会员套餐</small><strong>\${esc(tierLabel)}</strong>\${tierSub ? \`<span class="ad-stat-sub">\${esc(tierSub)}</span>\` : ''}</div>
-              <div class="ad-stat-card"><small>注册方式</small><strong>\${esc(u.provider)}</strong></div>
-              <div class="ad-stat-card"><small>注册时间</small><strong>\${esc(shortTime(u.createdAtFormatted))}</strong></div>
-              <div class="ad-stat-card"><small>最近登录</small><strong>\${esc(shortTime(u.lastSignInFormatted))}</strong></div>
+              <div class="ad-stat-card">
+                <small>注册方式</small>
+                <strong>\${esc(u.provider)}</strong>
+                <span class="ad-stat-sub">套餐：\${esc(tierLabel)}\${esc(tierSub)}</span>
+              </div>
+              <div class="ad-stat-card"><small>注册时间</small><strong>\${esc(u.createdAtFormatted)}</strong></div>
+              <div class="ad-stat-card"><small>最近登录</small><strong>\${esc(u.lastSignInFormatted)}</strong></div>
+              <div class="ad-stat-card">
+                <small>注册设备</small>
+                <strong>\${esc(u.registerDevice || '未记录')}</strong>
+                <span class="ad-stat-sub">\${esc(u.registerBrowser || '未记录')}</span>
+              </div>
             </div>
             <div class="ad-meta-strip">
               <span>编号：<button type="button" class="ad-uid-badge" data-copy-user-uid="\${esc(uidLabel)}" title="点击复制编号">\${esc(uidLabel)}</button></span>
-              \${hasRealIp ? \`<span>注册 IP：<strong>\${esc(u.registerIp)}</strong>\${u.registerLocation && u.registerLocation !== '未记录' ? \`（\${esc(u.registerLocation)}）\` : ''}</span>\` : ''}
-              \${u.suspended ? \`<span style="color:var(--ad-red);">暂停于 \${esc(shortTime(u.suspendedAtFormatted))}</span>\` : ''}
+              <span>注册 IP：<strong>\${esc(u.registerIp || '未记录')}</strong>\${u.registerLocation && u.registerLocation !== '未记录' ? \`（\${esc(u.registerLocation)}）\` : ''}</span>
+              \${u.suspended ? \`<span style="color:var(--ad-red);">暂停于 \${esc(u.suspendedAtFormatted)}</span>\` : ''}
             </div>
           \`;
           const copyBtn = document.querySelector('#detail-info-wrap [data-copy-user-uid]');
@@ -875,34 +935,33 @@ function patchAdminDashboard(html) {
                   </tbody>
                 </table>
               </div>\`;`,
-    `            const hasLogMeta = logs.some(l => (l.device && l.device !== '未记录') || (l.ipAddress && !['未记录', '未知 IP'].includes(l.ipAddress)));
-            logsEl.innerHTML = \`
+    `            logsEl.innerHTML = \`
               <div class="ad-table-wrap">
                 <table class="ad-table">
                   <thead>
                     <tr>
                       <th>时间</th>
                       <th>事件与方式</th>
-                      \${hasLogMeta ? '<th>设备与浏览器</th><th>IP 与城市</th>' : ''}
+                      <th>设备与浏览器</th>
+                      <th>IP 与城市</th>
                     </tr>
                   </thead>
                   <tbody>
                     \${logs.map(l => \`
                       <tr>
-                        <td style="white-space:nowrap;">\${esc(shortTime(l.createdAtFormatted))}</td>
+                        <td style="white-space:nowrap;">\${esc(l.createdAtFormatted)}</td>
                         <td>
                           <div class="ad-cell-primary">\${esc(l.eventType)}</div>
                           <div class="ad-cell-sub">\${esc(l.provider)}</div>
                         </td>
-                        \${hasLogMeta ? \`
                         <td>
-                          <div class="ad-cell-primary">\${esc(l.device || '—')}</div>
-                          <div class="ad-cell-sub">\${esc(l.browser || '—')}</div>
+                          <div class="ad-cell-primary">\${esc(l.device || '未记录')}</div>
+                          <div class="ad-cell-sub">\${esc(l.browser || '未记录')}</div>
                         </td>
                         <td>
-                          <div class="ad-cell-primary">\${esc(l.ipAddress || '—')}</div>
-                          <div class="ad-cell-sub">\${esc(l.location || '—')}</div>
-                        </td>\` : ''}
+                          <div class="ad-cell-primary">\${esc(l.ipAddress || '未记录')}</div>
+                          <div class="ad-cell-sub">\${esc(l.location || '未知归属地')}</div>
+                        </td>
                       </tr>
                     \`).join('')}
                   </tbody>
@@ -911,7 +970,15 @@ function patchAdminDashboard(html) {
     'user detail logs table'
   );
 
-  // 6. Declutter users list rows + search by UID
+  // 5b. Update users search placeholder to show UID support
+  html = replaceOnce(
+    html,
+    'id="users-search-input" class="ad-search" placeholder="搜索邮箱"',
+    'id="users-search-input" class="ad-search" placeholder="搜索邮箱 / UID"',
+    'users search placeholder'
+  );
+
+  // 6. Align users list rows + search by UID (with full timestamps)
   html = replaceOnce(
     html,
     `          if (usersQuery && !String(u.email || '').toLowerCase().includes(usersQuery)) return false;`,
@@ -927,13 +994,13 @@ function patchAdminDashboard(html) {
     `              <span class="ad-row-sub"><span>\${esc(user.provider || '邮箱注册')}</span><span>\${esc(user.lastSignInFormatted || '尚未登录')}</span></span>
             </span>
             <span class="ad-row-right">\${statusHtml}<span class="ad-chevron" aria-hidden="true">›</span></span>\`;`,
-    `              <span class="ad-row-sub"><span>\${esc(formatUserId(user.id))}</span><span>\${esc(user.provider || '邮箱注册')}</span><span>\${esc(shortTime(user.lastSignInFormatted || '尚未登录'))}</span></span>
+    `              <span class="ad-row-sub"><span class="ad-uid-inline">\${esc(formatUserId(user.id))}</span><span class="ad-col-provider">\${esc(user.provider || '邮箱注册')}</span><span>\${esc(user.lastSignInFormatted || '尚未登录')}</span></span>
             </span>
             <span class="ad-row-right">\${userTierBadgeHtml(user.tier)}\${statusHtml}<span class="ad-chevron" aria-hidden="true">›</span></span>\`;`,
-    'users list row declutter'
+    'users list row alignment'
   );
 
-  // 7. Declutter inbox timestamps and loading state when deferred
+  // 7. Inbox loading state when deferred
   html = replaceOnce(
     html,
     `        if (!list.length) { container.innerHTML = '<div class="ad-empty">暂无来信</div>'; return; }`,
@@ -944,12 +1011,6 @@ function patchAdminDashboard(html) {
           return;
         }`,
     'inbox deferred loading state'
-  );
-  html = replaceOnce(
-    html,
-    `<span class="ad-row-sub"><span>\${esc(item.from)}</span><span>\${esc(item.createdAtFormatted)}</span></span>`,
-    `<span class="ad-row-sub"><span>\${esc(item.from)}</span><span>\${esc(shortTime(item.createdAtFormatted))}</span></span>`,
-    'inbox row timestamps'
   );
 
   // 8. Fast dashboard load + async background inbox-list fetch
@@ -1144,7 +1205,7 @@ function injectAdminAi() {
         else if (path === '/legal' || hash === 'legal') switchDashTab('legal', false, true);`;
   html = replaceOnce(html, routeAnchor, routeReplacement, 'applyDashRouteFromPath /members and /ai routing');
 
-  // 7. Apply UID formatting, decluttering, and fast background inbox loading
+  // 7. Apply UID formatting, alignment, restored logs, and fast background inbox loading
   html = patchAdminDashboard(html);
 
   fs.writeFileSync(file, html);
