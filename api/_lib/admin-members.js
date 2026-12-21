@@ -27,10 +27,9 @@ function getShanghaiMonthStartIso(nowMs = Date.now()) {
   return `${y}-${m}-01T00:00:00+08:00`;
 }
 
-function formatDateShort(iso) {
+function formatFullTime(iso) {
   if (!iso) return null;
-  const full = formatBeijingTime(iso);
-  return typeof full === 'string' ? full.replace(/\s*\(UTC\+8\)$/, '') : null;
+  return formatBeijingTime(iso);
 }
 
 function formatMemberRow(row) {
@@ -45,20 +44,20 @@ function formatMemberRow(row) {
     userId: row.user_id,
     email: row.email || '（无邮箱）',
     accountCreatedAt: row.account_created_at || null,
-    accountCreatedAtFormatted: row.account_created_at ? formatDateShort(row.account_created_at) : '—',
+    accountCreatedAtFormatted: row.account_created_at ? formatFullTime(row.account_created_at) : '—',
     lastSignInAt: row.last_sign_in_at || null,
-    lastSignInFormatted: row.last_sign_in_at ? formatDateShort(row.last_sign_in_at) : '尚未登录',
+    lastSignInFormatted: row.last_sign_in_at ? formatFullTime(row.last_sign_in_at) : '尚未登录',
     tier,
     expiresAt: active ? row.expires_at : null,
-    expiresAtFormatted: active ? (isPermanent ? '永久有效' : formatDateShort(row.expires_at)) : null,
+    expiresAtFormatted: active ? (isPermanent ? '永久有效' : formatFullTime(row.expires_at)) : null,
     isPermanent,
     updatedBy: active ? (row.updated_by || null) : null,
     updatedAt: active ? (row.updated_at || null) : null,
-    updatedAtFormatted: active && row.updated_at ? formatDateShort(row.updated_at) : null,
+    updatedAtFormatted: active && row.updated_at ? formatFullTime(row.updated_at) : null,
     note: active ? (row.note || null) : null,
     waitlistTier: row.waitlist_tier || null,
     waitlistStatus: row.waitlist_status || null,
-    waitlistJoinedAtFormatted: row.waitlist_joined_at ? formatDateShort(row.waitlist_joined_at) : null,
+    waitlistJoinedAtFormatted: row.waitlist_joined_at ? formatFullTime(row.waitlist_joined_at) : null,
     monthlySpentCny: Number(spentCny.toFixed(2)),
     monthlyBudgetCny: TIER_BUDGETS[tier] ?? null
   };
@@ -238,8 +237,8 @@ async function handleAdminMembers(request, response, env, session, action) {
         ...result,
         expiresAtFormatted: result?.tier === 'free'
           ? null
-          : (result?.is_permanent ? '永久有效' : formatDateShort(result?.expires_at)),
-        updatedAtFormatted: result?.updated_at ? formatDateShort(result.updated_at) : null
+          : (result?.is_permanent ? '永久有效' : formatFullTime(result?.expires_at)),
+        updatedAtFormatted: result?.updated_at ? formatFullTime(result.updated_at) : null
       }
     });
   }
