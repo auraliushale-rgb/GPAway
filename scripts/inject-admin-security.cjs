@@ -31,10 +31,7 @@ const SECURITY_STYLE = `
     #admin-auth-section #recovery-code-form[hidden],
     #admin-auth-section #recovery-passkey-step[hidden],
     #admin-auth-section #recovery-totp-step[hidden],
-    #admin-auth-section #recovery-codes-step[hidden],
-    #admin-auth-section #passkey-legacy-fallback-wrap[hidden],
-    #admin-dashboard-section #security-enroll-bar[hidden],
-    #security-enroll-dialog [hidden] {
+    #admin-auth-section #recovery-codes-step[hidden] {
       display: none !important;
     }
     #admin-auth-section #btn-admin-passkey-login {
@@ -52,8 +49,7 @@ const SECURITY_STYLE = `
       letter-spacing: 0.32em;
       font-variant-numeric: tabular-nums;
     }
-    #admin-auth-section .ad-recovery-codes-grid,
-    #security-enroll-dialog .ad-recovery-codes-grid {
+    #admin-auth-section .ad-recovery-codes-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
@@ -73,94 +69,16 @@ const SECURITY_STYLE = `
       letter-spacing: 0.04em;
       user-select: all;
     }
-    #security-enroll-dialog {
-      width: min(468px, calc(100vw - 32px));
-    }
-    #security-enroll-dialog .ad-modal-head {
-      padding: 20px 24px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    #security-enroll-dialog .ad-modal-body {
-      padding: 18px 24px 20px;
-      display: grid;
-      gap: 16px;
-      color: #EDEDED;
-    }
-    #security-enroll-dialog .ad-modal-foot {
-      padding: 14px 24px;
-      gap: 10px;
-    }
-    #security-enroll-dialog .ad-enroll-section {
-      display: grid;
-      gap: 10px;
-    }
-    #security-enroll-dialog #enroll-modal-error {
-      font-size: 13px;
-      color: #FCA5A5;
-      background: rgba(229, 72, 77, 0.12);
-      border: 1px solid rgba(229, 72, 77, 0.28);
-      border-radius: 8px;
-      padding: 8px 12px;
-      line-height: 1.45;
-    }
-    #security-enroll-dialog #enroll-modal-error:empty {
-      display: none;
-    }
     @media (max-width: 540px) {
-      #admin-auth-section .ad-recovery-codes-grid,
-      #security-enroll-dialog .ad-recovery-codes-grid {
+      #admin-auth-section .ad-recovery-codes-grid {
         grid-template-columns: 1fr;
       }
     }
   </style>`;
 
-const ENROLL_MODAL_MARKUP = `  <!-- 阶段一：一次性安全绑定弹窗（完成并锁定后彻底隐藏） -->
-  <dialog id="security-enroll-dialog" class="ad-modal" aria-labelledby="security-enroll-dialog-title">
-    <div class="ad-modal-head">
-      <h2 id="security-enroll-dialog-title">安全设置</h2>
-    </div>
-    <div class="ad-modal-body">
-      <div id="enroll-passkey-section" class="ad-enroll-section" hidden>
-        <button type="button" id="btn-enroll-add-passkey" class="ad-btn ad-btn-primary">添加通行密钥</button>
-      </div>
-      <div id="enroll-totp-section" class="ad-enroll-section" hidden>
-        <button type="button" id="btn-enroll-init-totp" class="ad-btn">重置动态验证器并生成恢复码</button>
-        <div id="enroll-totp-confirm-wrap" class="ad-enroll-section" hidden>
-          <div class="ad-qr-wrap">
-            <div id="enroll-qr-box" class="ad-qr-box" aria-label="验证器绑定二维码"></div>
-            <div class="ad-secret-row">
-              <span id="enroll-secret-text" class="ad-secret-code"></span>
-              <button type="button" id="btn-enroll-copy-secret" class="ad-copy-btn">复制密钥</button>
-            </div>
-          </div>
-          <form id="enroll-totp-form" class="ad-enroll-section" novalidate autocomplete="off">
-            <input id="enroll-totp-code" class="ad-totp-input" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字" required>
-            <button type="submit" id="btn-enroll-confirm-totp" class="ad-btn ad-btn-primary">确认重置</button>
-          </form>
-        </div>
-      </div>
-      <div id="enroll-codes-section" class="ad-enroll-section" hidden>
-        <div id="enroll-codes-list" class="ad-recovery-codes-grid"></div>
-        <div class="ai-preset-row">
-          <button type="button" id="btn-enroll-copy-all" class="ad-btn ad-btn-sm">复制全部</button>
-          <button type="button" id="btn-enroll-download" class="ad-btn ad-btn-sm">下载 (.txt)</button>
-        </div>
-      </div>
-      <div id="enroll-modal-error" class="ad-form-error" role="alert"></div>
-    </div>
-    <div class="ad-modal-foot">
-      <button type="button" id="btn-enroll-close" class="ad-modal-btn">关闭</button>
-    </div>
-  </dialog>
-
-`;
-
 const AUTH_VIEWS_MARKUP = `
         <div id="admin-passkey-view" class="auth-fields" hidden>
           <button type="button" id="btn-admin-passkey-login" class="button primary auth-submit">使用通行密钥登录</button>
-          <div class="admin-auth-aux" id="passkey-legacy-fallback-wrap" hidden>
-            <button type="button" id="btn-passkey-legacy-fallback" class="admin-auth-link">旧版登录</button>
-          </div>
         </div>
 
         <form id="admin-passkey-totp-form" class="auth-fields" hidden novalidate autocomplete="off">
@@ -215,6 +133,14 @@ function injectAdminSecurity() {
     'admin-security script and style'
   );
 
+  // Default to minimal auth card with zero flash of legacy headings/hints
+  html = replaceOnce(
+    html,
+    'class="auth-page admin-auth-page" aria-labelledby="admin-hero-heading" hidden>',
+    'class="auth-page admin-auth-page is-minimal-auth" aria-labelledby="admin-hero-heading" hidden>',
+    'default minimal auth section'
+  );
+
   html = replaceOnce(
     html,
     `          <div class="admin-auth-aux" id="confirm-back-wrap" hidden>
@@ -228,24 +154,6 @@ function injectAdminSecurity() {
         </form>${AUTH_VIEWS_MARKUP}
       </div>`,
     'passkey totp and recovery views'
-  );
-
-  html = replaceOnce(
-    html,
-    '        <div class="ad-card ad-home-bar">',
-    `        <div id="security-enroll-bar" class="ad-card ad-home-bar" hidden>
-          <span>通行密钥与恢复码设置</span>
-          <button type="button" id="btn-open-security-enroll" class="ad-btn ad-btn-primary ad-btn-sm">安全设置</button>
-        </div>
-        <div class="ad-card ad-home-bar">`,
-    'security enroll bar'
-  );
-
-  html = replaceOnce(
-    html,
-    '  <!-- 网站自有深色确认弹窗 -->',
-    `${ENROLL_MODAL_MARKUP}  <!-- 网站自有深色确认弹窗 -->`,
-    'security enroll modal'
   );
 
   html = replaceOnce(
@@ -285,16 +193,6 @@ function injectAdminSecurity() {
         }
         if (typeof window.GPAwayAdminSecurityAuth === 'function') {
           await window.GPAwayAdminSecurityAuth();
-          return;
-        }
-        try {
-          const stRes = await fetch('/api/admin?action=auth-status', { credentials: 'include' });
-          const st = await stRes.json().catch(() => ({}));
-          totpIsEnabled = Boolean(st.totpEnabled);
-          setTotpView(totpIsEnabled ? 'login' : 'init');
-        } catch {
-          totpIsEnabled = true;
-          setTotpView('login');
         }
       }`,
     'showAuthView security delegation'
