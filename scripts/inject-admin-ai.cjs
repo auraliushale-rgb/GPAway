@@ -40,7 +40,9 @@ const SCOPED_STYLE = `
     }
     dialog.ad-modal:not([open]),
     #admin-dashboard-section #panel-ai [hidden],
-    #ai-quota-dialog [hidden] {
+    #admin-dashboard-section #panel-members [hidden],
+    #ai-quota-dialog [hidden],
+    #member-plan-dialog [hidden] {
       display: none !important;
     }
 
@@ -74,7 +76,7 @@ const SCOPED_STYLE = `
       -webkit-backdrop-filter: none !important;
     }
 
-    /* 通用后台性能与分组微调 */
+    /* 通用后台性能、分组与规范化 UID / 套餐徽章 */
     #admin-dashboard-section .ad-card {
       contain: layout style;
     }
@@ -90,39 +92,99 @@ const SCOPED_STYLE = `
     #admin-dashboard-section .ad-list-item {
       gap: 8px;
     }
+    #admin-dashboard-section .ad-list-row-static {
+      cursor: default;
+    }
+    #admin-dashboard-section .ad-list-row-static:hover {
+      background: transparent;
+    }
+    #admin-dashboard-section .ad-uid-badge {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #232325;
+      color: #EDEDED;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    #admin-dashboard-section .ad-uid-badge:hover {
+      background: #2E2E32;
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+    #admin-dashboard-section .ad-tag.ad-tier-pro {
+      background: rgba(245, 158, 11, 0.16);
+      color: #FCD34D;
+      border: 1px solid rgba(245, 158, 11, 0.28);
+    }
+    #admin-dashboard-section .ad-tag.ad-tier-plus {
+      background: rgba(76, 195, 138, 0.14);
+      color: #6EE7B7;
+      border: 1px solid rgba(76, 195, 138, 0.28);
+    }
+    #admin-dashboard-section .ad-notice-bar {
+      padding: 10px 14px;
+      margin: 0 0 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      background: rgba(245, 158, 11, 0.08);
+      color: #FDE68A;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    #admin-dashboard-section .ad-home-bar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
 
-    /* GPAway AI 管理面板 */
-    #admin-dashboard-section #panel-ai .ai-status-line {
+    /* GPAway AI 与 会员管理中心 共享布局 */
+    #admin-dashboard-section #panel-ai .ai-status-line,
+    #admin-dashboard-section #panel-members .ai-status-line {
       font-size: 13px; color: #9A9AA0; margin: 0 0 12px; min-height: 18px;
     }
-    #admin-dashboard-section #panel-ai .ai-status-line:empty {
+    #admin-dashboard-section #panel-ai .ai-status-line:empty,
+    #admin-dashboard-section #panel-members .ai-status-line:empty {
       display: none;
     }
-    #admin-dashboard-section #panel-ai .ai-kpi-grid {
+    #admin-dashboard-section #panel-ai .ai-kpi-grid,
+    #admin-dashboard-section #panel-members .ai-kpi-grid {
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px;
     }
-    #admin-dashboard-section #panel-ai .ai-kpi-card {
+    #admin-dashboard-section #panel-ai .ai-kpi-card,
+    #admin-dashboard-section #panel-members .ai-kpi-card {
       display: flex; flex-direction: column; gap: 10px;
       padding: 20px 22px; border-radius: 12px !important;
       border: 1px solid var(--ad-border, rgba(255, 255, 255, 0.08));
       background: var(--ad-card, #19191B);
     }
-    #admin-dashboard-section #panel-ai .ai-kpi-card .ad-kpi-value {
+    #admin-dashboard-section #panel-ai .ai-kpi-card .ad-kpi-value,
+    #admin-dashboard-section #panel-members .ai-kpi-card .ad-kpi-value {
       font-size: 32px; line-height: 1.05;
     }
-    #admin-dashboard-section #panel-ai .ai-kpi-sub {
+    #admin-dashboard-section #panel-ai .ai-kpi-sub,
+    #admin-dashboard-section #panel-members .ai-kpi-sub {
       font-size: 12px; color: #9A9AA0; line-height: 1.4;
     }
-    #admin-dashboard-section #panel-ai .ai-toolbar-right {
+    #admin-dashboard-section #panel-ai .ai-toolbar-right,
+    #admin-dashboard-section #panel-members .ai-toolbar-right {
       display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
     }
-    #admin-dashboard-section #panel-ai #ai-reload-btn {
+    #admin-dashboard-section #panel-ai #ai-reload-btn,
+    #admin-dashboard-section #panel-members #members-reload-btn {
       height: 36px !important; padding: 0 14px !important; font-size: 13px !important; flex-shrink: 0;
     }
     #admin-dashboard-section #panel-ai #ai-detail-reload-btn {
       height: 32px; padding: 0 12px; box-sizing: border-box;
     }
-    #admin-dashboard-section #panel-ai .ad-list-del-slot .ad-btn-sm {
+    #admin-dashboard-section #panel-ai .ad-list-del-slot .ad-btn-sm,
+    #admin-dashboard-section #panel-members .ad-list-del-slot .ad-btn-sm {
       height: 30px; white-space: nowrap;
     }
     #admin-dashboard-section #panel-ai .ad-detail-head {
@@ -148,15 +210,18 @@ const SCOPED_STYLE = `
       padding: 20px 24px; display: grid; gap: 16px; margin-bottom: 24px;
     }
     #admin-dashboard-section #panel-ai .ai-field-group,
-    #ai-quota-dialog .ai-field-group {
+    #ai-quota-dialog .ai-field-group,
+    #member-plan-dialog .ai-field-group {
       display: grid; gap: 8px;
     }
     #admin-dashboard-section #panel-ai .ai-field-label,
-    #ai-quota-dialog .ai-field-label {
+    #ai-quota-dialog .ai-field-label,
+    #member-plan-dialog .ai-field-label {
       font-size: 13px; color: #EAEAEB; font-weight: 500;
     }
     #admin-dashboard-section #panel-ai .ai-input,
-    #ai-quota-dialog .ai-input {
+    #ai-quota-dialog .ai-input,
+    #member-plan-dialog .ai-input {
       color-scheme: dark;
       width: 100%; height: 38px; padding: 0 12px; margin-top: 0 !important; box-sizing: border-box;
       background: #141415 !important; border: 1px solid rgba(255, 255, 255, 0.14) !important; border-radius: 8px !important;
@@ -165,27 +230,35 @@ const SCOPED_STYLE = `
       transition: border-color 140ms ease;
     }
     #admin-dashboard-section #panel-ai .ai-input::placeholder,
-    #ai-quota-dialog .ai-input::placeholder {
+    #ai-quota-dialog .ai-input::placeholder,
+    #member-plan-dialog .ai-input::placeholder {
       color: #71717A;
     }
     #admin-dashboard-section #panel-ai .ai-input:focus,
-    #ai-quota-dialog .ai-input:focus {
+    #ai-quota-dialog .ai-input:focus,
+    #member-plan-dialog .ai-input:focus {
       border-color: rgba(255, 255, 255, 0.34) !important;
     }
     #admin-dashboard-section #panel-ai .ai-preset-row,
-    #ai-quota-dialog .ai-preset-row {
+    #ai-quota-dialog .ai-preset-row,
+    #member-plan-dialog .ai-preset-row {
       display: flex; flex-wrap: wrap; gap: 6px;
     }
     #admin-dashboard-section #panel-ai .ai-preset-btn,
-    #ai-quota-dialog .ai-preset-btn {
-      appearance: none; height: 30px; padding: 0 11px;
+    #ai-quota-dialog .ai-preset-btn,
+    #member-plan-dialog .ai-preset-btn {
+      appearance: none; height: 32px; padding: 0 12px;
       background: #232325; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 7px;
       color: #D4D4D8; font-size: 12.5px; cursor: pointer;
-      transition: background-color 140ms ease, border-color 140ms ease;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
     }
     #admin-dashboard-section #panel-ai .ai-preset-btn:hover,
-    #ai-quota-dialog .ai-preset-btn:hover {
+    #ai-quota-dialog .ai-preset-btn:hover,
+    #member-plan-dialog .ai-preset-btn:hover {
       background: #2D2D32; border-color: rgba(255, 255, 255, 0.22);
+    }
+    #member-plan-dialog .ai-preset-btn.is-active {
+      background: #EDEDED; border-color: #EDEDED; color: #141415; font-weight: 600;
     }
     #admin-dashboard-section #panel-ai .ai-check-row,
     #ai-quota-dialog .ai-check-row {
@@ -234,53 +307,65 @@ const SCOPED_STYLE = `
       white-space: nowrap;
     }
 
-    /* 配额弹窗：脱离 #admin-dashboard-section 独立完整样式 */
-    #ai-quota-dialog {
+    /* 配额与会员弹窗：脱离 #admin-dashboard-section 独立完整样式 */
+    #ai-quota-dialog,
+    #member-plan-dialog {
       width: min(468px, calc(100vw - 32px));
     }
-    #ai-quota-dialog .ad-modal-head {
+    #ai-quota-dialog .ad-modal-head,
+    #member-plan-dialog .ad-modal-head {
       padding: 20px 24px 14px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
-    #ai-quota-dialog .ai-modal-sub {
+    #ai-quota-dialog .ai-modal-sub,
+    #member-plan-dialog .ai-modal-sub {
       font-size: 13px; color: #A1A1A6; margin-top: 6px; line-height: 1.45;
     }
-    #ai-quota-dialog .ad-modal-body {
+    #ai-quota-dialog .ad-modal-body,
+    #member-plan-dialog .ad-modal-body {
       padding: 18px 24px 20px; display: grid; gap: 16px; color: #EDEDED;
     }
-    #ai-quota-dialog .ad-modal-foot {
+    #ai-quota-dialog .ad-modal-foot,
+    #member-plan-dialog .ad-modal-foot {
       padding: 14px 24px; gap: 10px;
     }
-    #ai-quota-dialog .ad-modal-btn {
+    #ai-quota-dialog .ad-modal-btn,
+    #member-plan-dialog .ad-modal-btn {
       height: 36px; min-width: 84px; padding: 0 16px; box-sizing: border-box;
       display: inline-flex; align-items: center; justify-content: center;
     }
-    #ai-quota-dialog .ad-seg {
+    #ai-quota-dialog .ad-seg,
+    #member-plan-dialog .ad-seg {
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
       padding: 4px; border-radius: 10px;
       background: #141415; border: 1px solid rgba(255, 255, 255, 0.09);
       width: 100%; box-sizing: border-box;
     }
-    #ai-quota-dialog .ad-filter-btn {
+    #ai-quota-dialog .ad-filter-btn,
+    #member-plan-dialog .ad-filter-btn {
       appearance: none; height: 32px; padding: 0 10px;
       border: 0 !important; border-radius: 7px !important;
       background: transparent !important; color: #85858B !important;
       font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
       transition: background-color 140ms ease, color 140ms ease;
     }
-    #ai-quota-dialog .ad-filter-btn:hover {
+    #ai-quota-dialog .ad-filter-btn:hover,
+    #member-plan-dialog .ad-filter-btn:hover {
       color: #D4D4D8 !important;
     }
-    #ai-quota-dialog .ad-filter-btn.is-active {
+    #ai-quota-dialog .ad-filter-btn.is-active,
+    #member-plan-dialog .ad-filter-btn.is-active {
       background: #27272A !important; color: #EDEDED !important; font-weight: 600;
     }
-    #ai-quota-dialog #ai-modal-error {
+    #ai-quota-dialog #ai-modal-error,
+    #member-plan-dialog #member-modal-error {
       font-size: 13px; color: #FCA5A5;
       background: rgba(229, 72, 77, 0.12);
       border: 1px solid rgba(229, 72, 77, 0.28);
       border-radius: 8px; padding: 8px 12px; line-height: 1.45;
     }
-    #ai-quota-dialog #ai-modal-error:empty {
+    #ai-quota-dialog #ai-modal-error:empty,
+    #member-plan-dialog #member-modal-error:empty {
       display: none;
     }
 
@@ -288,21 +373,26 @@ const SCOPED_STYLE = `
       #admin-dashboard-section .ad-nav-divider {
         display: none;
       }
-      #admin-dashboard-section #panel-ai .ai-kpi-grid {
+      #admin-dashboard-section #panel-ai .ai-kpi-grid,
+      #admin-dashboard-section #panel-members .ai-kpi-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
     @media (max-width: 640px) {
-      #admin-dashboard-section #panel-ai .ai-toolbar-right {
+      #admin-dashboard-section #panel-ai .ai-toolbar-right,
+      #admin-dashboard-section #panel-members .ai-toolbar-right {
         width: 100%;
       }
-      #admin-dashboard-section #panel-ai #ai-search-input {
+      #admin-dashboard-section #panel-ai #ai-search-input,
+      #admin-dashboard-section #panel-members #members-search-input {
         flex: 1; min-width: 0; width: auto !important;
       }
-      #admin-dashboard-section #panel-ai .ad-list-item {
+      #admin-dashboard-section #panel-ai .ad-list-item,
+      #admin-dashboard-section #panel-members .ad-list-item {
         flex-wrap: wrap; padding-bottom: 10px;
       }
-      #admin-dashboard-section #panel-ai .ad-list-del-slot {
+      #admin-dashboard-section #panel-ai .ad-list-del-slot,
+      #admin-dashboard-section #panel-members .ad-list-del-slot {
         width: 100%; padding: 0 16px 4px; justify-content: flex-end; box-sizing: border-box;
       }
       #admin-dashboard-section #panel-ai #ai-quota-form .ad-seg {
@@ -310,7 +400,8 @@ const SCOPED_STYLE = `
       }
     }
     @media (max-width: 540px) {
-      #admin-dashboard-section #panel-ai .ai-kpi-grid {
+      #admin-dashboard-section #panel-ai .ai-kpi-grid,
+      #admin-dashboard-section #panel-members .ai-kpi-grid {
         grid-template-columns: 1fr;
       }
       #admin-dashboard-section #panel-ai .ai-quota-card {
@@ -318,7 +409,10 @@ const SCOPED_STYLE = `
       }
       #ai-quota-dialog .ad-modal-head,
       #ai-quota-dialog .ad-modal-body,
-      #ai-quota-dialog .ad-modal-foot {
+      #ai-quota-dialog .ad-modal-foot,
+      #member-plan-dialog .ad-modal-head,
+      #member-plan-dialog .ad-modal-body,
+      #member-plan-dialog .ad-modal-foot {
         padding-inline: 18px;
       }
     }
@@ -371,6 +465,10 @@ const NEW_NAV_BLOCK = `<nav class="ad-nav-group" aria-label="管理员导航">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>账号管理</span>
         </button>
+        <button type="button" class="ad-nav-btn" data-dash-tab="members">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l4.5 4L12 5l4.5 6L21 7l-1.5 11h-15L3 7z"/><path d="M5 21h14"/></svg>
+          <span>会员管理中心</span>
+        </button>
         <button type="button" class="ad-nav-btn" data-dash-tab="ai">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
           <span>GPAway AI 管理</span>
@@ -379,6 +477,54 @@ const NEW_NAV_BLOCK = `<nav class="ad-nav-group" aria-label="管理员导航">
         <button type="button" class="ad-nav-btn" data-dash-tab="legal"><span>协议设置</span></button>
         <button type="button" class="ad-nav-btn" data-dash-tab="authenticators"><span>动态验证器</span></button>
       </nav>`;
+
+const MEMBERS_PANEL_MARKUP = `      <!-- 面板：会员管理中心 -->
+      <section id="panel-members" data-dash-panel="members" hidden>
+        <header class="ad-page-head">
+          <h1>会员管理中心</h1>
+        </header>
+        <p id="members-status" class="ai-status-line" aria-live="polite"></p>
+        <div id="members-migration-notice" class="ad-notice-bar" hidden>
+          当前为只读预览。请在 Supabase SQL Editor 执行 <code>supabase/migrations/20261221190000_admin_members_and_perf.sql</code> 以启用套餐保存、高速单用户查询与会员配额联动。
+        </div>
+        <div class="ai-kpi-grid">
+          <div class="ai-kpi-card">
+            <span class="ad-kpi-label"><span class="ad-dot ad-dot-amber"></span>Pro 会员</span>
+            <span class="ad-kpi-value" id="members-kpi-pro">0</span>
+            <span class="ai-kpi-sub">300 次/日 · ¥24/月预算</span>
+          </div>
+          <div class="ai-kpi-card">
+            <span class="ad-kpi-label"><span class="ad-dot ad-dot-green"></span>Plus 会员</span>
+            <span class="ad-kpi-value" id="members-kpi-plus">0</span>
+            <span class="ai-kpi-sub">100 次/日 · ¥9/月预算</span>
+          </div>
+          <div class="ai-kpi-card">
+            <span class="ad-kpi-label">免费计划</span>
+            <span class="ad-kpi-value" id="members-kpi-free">0</span>
+            <span class="ai-kpi-sub">默认 5 次/日</span>
+          </div>
+          <div class="ai-kpi-card">
+            <span class="ad-kpi-label">等候名单</span>
+            <span class="ad-kpi-value" id="members-kpi-waitlist">0</span>
+            <span class="ai-kpi-sub">已登记升级提醒</span>
+          </div>
+        </div>
+        <div class="ad-toolbar">
+          <div class="ad-seg">
+            <button type="button" class="ad-filter-btn is-active" data-filter-members="all">全部账号</button>
+            <button type="button" class="ad-filter-btn" data-filter-members="paid">付费会员</button>
+            <button type="button" class="ad-filter-btn" data-filter-members="waitlist">等候名单</button>
+            <button type="button" class="ad-filter-btn" data-filter-members="free">免费计划</button>
+          </div>
+          <div class="ai-toolbar-right">
+            <input type="search" id="members-search-input" class="ad-search" placeholder="搜索邮箱、编号或备注">
+            <button type="button" id="members-reload-btn" class="ad-btn ad-btn-sm">刷新</button>
+          </div>
+        </div>
+        <div id="members-list" class="ad-card"></div>
+      </section>
+
+`;
 
 const PANEL_MARKUP = `      <!-- 面板：GPAway AI 管理 -->
       <section id="panel-ai" data-dash-panel="ai" hidden>
@@ -394,17 +540,17 @@ const PANEL_MARKUP = `      <!-- 面板：GPAway AI 管理 -->
               <span class="ai-kpi-sub" id="ai-kpi-calls-sub">今日 0 次</span>
             </div>
             <div class="ai-kpi-card">
-              <span class="ad-kpi-label">累计消耗 Token</span>
+              <span class="ad-kpi-label">累计 Token</span>
               <span class="ad-kpi-value" id="ai-kpi-tokens">0</span>
-              <span class="ai-kpi-sub" id="ai-kpi-tokens-sub">输入 0 · 输出 0</span>
+              <span class="ai-kpi-sub" id="ai-kpi-tokens-sub">入 0 · 出 0</span>
             </div>
             <div class="ai-kpi-card">
-              <span class="ad-kpi-label">账号使用概况</span>
+              <span class="ad-kpi-label">活跃账号</span>
               <span class="ad-kpi-value" id="ai-kpi-accounts">0</span>
-              <span class="ai-kpi-sub" id="ai-kpi-accounts-sub">共 0 个账号</span>
+              <span class="ai-kpi-sub" id="ai-kpi-accounts-sub">共 0 账号</span>
             </div>
             <div class="ai-kpi-card">
-              <span class="ad-kpi-label"><span class="ad-dot ad-dot-amber"></span>特殊额度配置</span>
+              <span class="ad-kpi-label"><span class="ad-dot ad-dot-amber"></span>特殊额度</span>
               <span class="ad-kpi-value" id="ai-kpi-special">0</span>
               <span class="ai-kpi-sub" id="ai-kpi-special-sub">无限 0 · 自定义 0</span>
             </div>
@@ -417,7 +563,7 @@ const PANEL_MARKUP = `      <!-- 面板：GPAway AI 管理 -->
               <button type="button" class="ad-filter-btn" data-filter-ai="recent">最近调用流水</button>
             </div>
             <div class="ai-toolbar-right">
-              <input type="search" id="ai-search-input" class="ad-search" placeholder="搜索邮箱或备注">
+              <input type="search" id="ai-search-input" class="ad-search" placeholder="搜索邮箱、编号或备注">
               <button type="button" id="ai-reload-btn" class="ad-btn ad-btn-sm">刷新</button>
             </div>
           </div>
@@ -448,7 +594,7 @@ const PANEL_MARKUP = `      <!-- 面板：GPAway AI 管理 -->
             <div class="ai-field-group">
               <span class="ai-field-label">每日额度模式</span>
               <div class="ad-seg">
-                <button type="button" class="ad-filter-btn is-active" data-ai-inline-mode="default">默认 5 次/日</button>
+                <button type="button" class="ad-filter-btn is-active" data-ai-inline-mode="default">按套餐默认</button>
                 <button type="button" class="ad-filter-btn" data-ai-inline-mode="custom">自定义次数</button>
                 <button type="button" class="ad-filter-btn" data-ai-inline-mode="unlimited">无限使用</button>
               </div>
@@ -495,7 +641,7 @@ const MODAL_MARKUP = `  <!-- AI 调用额度弹窗 -->
         <div class="ai-field-group">
           <span class="ai-field-label">每日额度模式</span>
           <div class="ad-seg">
-            <button type="button" class="ad-filter-btn is-active" data-ai-modal-mode="default">默认 5 次/日</button>
+            <button type="button" class="ad-filter-btn is-active" data-ai-modal-mode="default">按套餐默认</button>
             <button type="button" class="ad-filter-btn" data-ai-modal-mode="custom">自定义次数</button>
             <button type="button" class="ad-filter-btn" data-ai-modal-mode="unlimited">无限使用</button>
           </div>
@@ -519,11 +665,54 @@ const MODAL_MARKUP = `  <!-- AI 调用额度弹窗 -->
           <label class="ai-field-label" for="ai-modal-note">管理员备注（可选）</label>
           <input type="text" id="ai-modal-note" class="ai-input" maxlength="200" placeholder="管理员备注（可选）">
         </div>
-        <div id="ai-modal-error" class="ai-form-error" role="alert"></div>
+        <div id="ai-modal-error" class="ad-form-error" role="alert"></div>
       </div>
       <div class="ad-modal-foot">
         <button type="button" id="ai-modal-cancel" class="ad-modal-btn">取消</button>
         <button type="submit" id="ai-modal-save" class="ad-modal-btn ad-modal-btn-primary">保存额度</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 会员套餐调整弹窗 -->
+  <dialog id="member-plan-dialog" class="ad-modal" aria-labelledby="member-plan-dialog-title">
+    <div class="ad-modal-head">
+      <h2 id="member-plan-dialog-title">调整会员套餐</h2>
+      <div id="member-plan-dialog-sub" class="ai-modal-sub"></div>
+    </div>
+    <form id="member-plan-dialog-form">
+      <div class="ad-modal-body">
+        <div class="ai-field-group">
+          <span class="ai-field-label">会员等级</span>
+          <div class="ad-seg">
+            <button type="button" class="ad-filter-btn is-active" data-member-tier="free">免费计划</button>
+            <button type="button" class="ad-filter-btn" data-member-tier="plus">Plus</button>
+            <button type="button" class="ad-filter-btn" data-member-tier="pro">Pro</button>
+          </div>
+        </div>
+        <div class="ai-field-group" id="member-duration-wrap" hidden>
+          <span class="ai-field-label">有效期</span>
+          <div class="ai-preset-row">
+            <button type="button" class="ai-preset-btn is-active" data-member-duration="30d">1 个月 (30天)</button>
+            <button type="button" class="ai-preset-btn" data-member-duration="150d">1 学期 (150天)</button>
+            <button type="button" class="ai-preset-btn" data-member-duration="365d">1 年 (365天)</button>
+            <button type="button" class="ai-preset-btn" data-member-duration="permanent">永久有效</button>
+            <button type="button" class="ai-preset-btn" data-member-duration="custom_date">自定义日期</button>
+          </div>
+        </div>
+        <div class="ai-field-group" id="member-custom-date-wrap" hidden>
+          <label class="ai-field-label" for="member-custom-date-input">到期日期（北京时间当日 23:59）</label>
+          <input type="date" id="member-custom-date-input" class="ai-input">
+        </div>
+        <div class="ai-field-group">
+          <label class="ai-field-label" for="member-note-input">管理员备注（可选）</label>
+          <input type="text" id="member-note-input" class="ai-input" maxlength="200" placeholder="例如：内测赠送 / 手动续费">
+        </div>
+        <div id="member-modal-error" class="ad-form-error" role="alert"></div>
+      </div>
+      <div class="ad-modal-foot">
+        <button type="button" id="member-modal-cancel" class="ad-modal-btn">取消</button>
+        <button type="submit" id="member-modal-save" class="ad-modal-btn ad-modal-btn-primary">保存套餐</button>
       </div>
     </form>
   </dialog>
@@ -533,30 +722,30 @@ const MODAL_MARKUP = `  <!-- AI 调用额度弹窗 -->
 function injectAdminAi() {
   const file = 'admin.html';
   let html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-  if (html.includes('id="panel-ai"')) {
+  if (html.includes('id="panel-ai"') && html.includes('id="panel-members"')) {
     return;
   }
 
-  // 1. Script tag + scoped dark Graphite styles
+  // 1. Script tags + scoped dark Graphite styles
   html = replaceOnce(
     html,
     /<script defer src="\/assets\/admin-authenticators\.js(?:\?v=[\w.-]+)?"><\/script>/,
-    match => `${match}\n  <script defer src="/assets/admin-ai.js"></script>${SCOPED_STYLE}`,
+    match => `${match}\n  <script defer src="/assets/admin-ai.js"></script>\n  <script defer src="/assets/admin-members.js"></script>${SCOPED_STYLE}`,
     'admin-authenticators script anchor'
   );
 
-  // 2. Replace entire sidebar navigation with logically grouped order
+  // 2. Replace sidebar navigation with logically grouped order including 会员管理中心
   html = replaceOnce(html, OLD_NAV_BLOCK, NEW_NAV_BLOCK, 'sidebar nav group');
 
-  // 3. Panel markup before 邮件收件箱
+  // 3. Inject 会员管理中心 and GPAway AI 管理 panels before 邮件收件箱
   const inboxMarker = '      <!-- 面板 4：邮件收件箱 -->';
-  html = replaceOnce(html, inboxMarker, `${PANEL_MARKUP}${inboxMarker}`, 'panel-inbox marker');
+  html = replaceOnce(html, inboxMarker, `${MEMBERS_PANEL_MARKUP}${PANEL_MARKUP}${inboxMarker}`, 'panel-inbox marker');
 
-  // 4. Quick quota modal before 网站自有深色确认弹窗
+  // 4. Quick quota & membership plan modals before 网站自有深色确认弹窗
   const dialogMarker = '  <!-- 网站自有深色确认弹窗 -->';
   html = replaceOnce(html, dialogMarker, `${MODAL_MARKUP}${dialogMarker}`, 'confirm dialog marker');
 
-  // 5. switchDashTab hook, global export, and stylesheet toggle to unload unused 185KB styles.css inside dashboard
+  // 5. switchDashTab hook, global export, and stylesheet toggle
   const switchAnchor = `          if (tab === 'inbox') { selectedEmailId = null; inboxDetailView.hidden = true; inboxListView.hidden = false; }
           syncPath(tab === 'overview' ? '/overview' : '/' + tab, push);
         }
@@ -572,6 +761,7 @@ function injectAdminAi() {
         updatePager();
         if (tab === 'legal') window.GPAwayAdminLegalLoad?.();
         if (tab === 'authenticators') window.GPAwayAdminAuthenticatorsLoad?.();
+        if (tab === 'members') window.GPAwayAdminMembersLoad?.();
         if (tab === 'ai') window.GPAwayAdminAiLoad?.();
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
@@ -591,7 +781,7 @@ function injectAdminAi() {
       }`;
   html = replaceOnce(html, switchAnchor, switchReplacement, 'switchDashTab hook');
 
-  // 6. applyDashRouteFromPath routing for /ai and /ai/:userId
+  // 6. applyDashRouteFromPath routing for /members, /ai and /ai/:userId
   const routeAnchor = `        if (path.startsWith('/inbox/')) {
           const eid = decodeURIComponent(path.slice('/inbox/'.length));
           if (eid) { await openInboxDetail(eid, false); return; }
@@ -613,11 +803,12 @@ function injectAdminAi() {
         if (path === '/appeals' || hash === 'appeals') switchDashTab('appeals', false, true);
         else if (path === '/exports' || hash === 'exports') switchDashTab('exports', false, true);
         else if (path === '/users' || hash === 'users') switchDashTab('users', false, true);
+        else if (path === '/members' || hash === 'members') switchDashTab('members', false, true);
         else if (path === '/inbox' || hash === 'inbox') switchDashTab('inbox', false, true);
         else if (path === '/ai' || hash === 'ai') switchDashTab('ai', false, true);
         else if (path === '/authenticators' || hash === 'authenticators') switchDashTab('authenticators', false, true);
         else if (path === '/legal' || hash === 'legal') switchDashTab('legal', false, true);`;
-  html = replaceOnce(html, routeAnchor, routeReplacement, 'applyDashRouteFromPath /ai routing');
+  html = replaceOnce(html, routeAnchor, routeReplacement, 'applyDashRouteFromPath /members and /ai routing');
 
   fs.writeFileSync(file, html);
 }
