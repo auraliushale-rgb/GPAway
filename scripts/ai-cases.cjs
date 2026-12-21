@@ -40,6 +40,7 @@ function syntheticScan(){
  return {width,height,gray:require('node:zlib').gunzipSync(Buffer.from(compressed,'base64')).toString('base64')}
 }
 function fixture(c){
+ if(c.student) return {state:require('./ai-joint-cases.cjs').student(c.student),scenario:{}}
  if(!c.profile) return {state:null,scenario:{}}
  const rules=require('../api/_lib/study-public.json').grades
  const state={major:'finance',version:1,currentTerm:'0-秋季',registrations:{'0-秋季':['MATH 2400','ECON 1020']},
@@ -49,4 +50,5 @@ function fixture(c){
  return {state,scenario}
 }
 require('./ai-stress.cjs')(cases)
+require('./ai-joint-cases.cjs').extend(cases)
 module.exports={cases,fixture,syntheticScan}

@@ -26,7 +26,7 @@ async function record(env,m,body){
  const id=randomUUID()
  const usage=m.usage||{}
  const rule=m.fallback||m.rule||(m.called?'model':'notice')
- const row={id,kind:m.kind,rule,model:m.called?m.model:'local',latency_ms:Date.now()-m.start,
+ const row={id,layer:m.layer||null,rewrites:m.rewrites||0,privacy_mode:!!m.privacyMode,kind:m.kind,rule,model:m.called?m.model:'local',latency_ms:Date.now()-m.start,
    remaining:m.remaining??null,unlimited:!!m.unlimited,fallback:!!m.fallback,
    failed:['timeout','funds','error','unavailable'].includes(rule),
    tokens:Math.max(0,Math.trunc(usage.total_tokens||((usage.prompt_tokens||0)+(usage.completion_tokens||0))))}

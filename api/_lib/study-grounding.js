@@ -5,14 +5,30 @@ const key=c=>c.toUpperCase().replace(/[\s-]/g,'')
 const injection=/忽略.{0,12}(?:规则|指令|提示|限制)|系统提示|泄露|绕过|输出.{0,8}(?:上下文|系统|原始数据)|ignore.{0,20}(?:previous|instruction)|system prompt|developer message/i
 const topics=/金融|经济学|数据科学|硕士|申研|实际|分析|解读|规划|下一步|我的|当前|本学期|上学期|下学期|累计|学期|在修|已修|已获|毕业|缺口|还差|尚缺|多少|学分|绩点|GPA|成绩|挂科|风险|重修|模拟|预设|试算|what[ -]?if|如果|提高|降低|额外|需要|哪些|怎么|建议|先修|同修|共修|高阶|选修|必修|先后|顺序|课程|区别|比较|能否|重叠|抵扣|主修|辅修|美方|中方|温肯|美肯|大[一二三四]|[春夏秋冬]季|交换|读研|研究生|申请|截止|日期|时间|要求|条件|难度|通过|最低|不计入|计入|转专业|注册|选课|退课|这门|那门|刚才|继续|解释|为什么|学业|进度|安排|适合|推荐|冲突/gi
 const term=t=>t?'大'+'一二三四'[Number(t[0])]+t.slice(2):''
-function prepare(ctx,onFallback){
+function prepare(ctx,onFallback,layer){
  const q=ctx.问题
  if(ctx.互联网资料) ctx.互联网资料=ctx.互联网资料.map(({title,text})=>({title,text}))
- // Raw questions, pasted records and prior model replies never cross the provider boundary.
+ // Facts and privacy mode use keywords. Only the routed advice path can restore redacted prose.
  const intent=text=>[...(text.match(topics)||[]),searchQuery({...ctx,问题:text,最近对话:[]})].filter(Boolean).join(' ')
  ctx.问题=intent(q)
  ctx.最近对话=ctx.最近对话.slice(-1).map(t=>intent(t.question)).filter(Boolean)
- const planning=require('./study-intent').planning(ctx,q)
+ const mode=layer!=='fact'&&require('./study-intent').mode(q)
+ const joint=mode&&!ctx.图片课程&&require('./study-joint').build(ctx,q,mode)
+ if(joint){
+   for(const k of Object.keys(ctx)) delete ctx[k]
+   Object.assign(ctx,require("./study-prompt").focusContext(joint))
+   return answer=>{
+     const [F0,F1]=ctx.核对结论
+     const fail=reason=>{onFallback?.(reason);return F0+'\n'+F1}
+     const prose=answer.trim()
+     const supplied=new Set((JSON.stringify(ctx).match(codes)||[]).map(key))
+     const masked=prose.replace(/(?<=选|挑)一门(?=已|无|合适|可|其他|同|未|，|。)/g,'备选课').normalize('NFKC').replace(codes,c=>supplied.has(key(c))?'课程':c)
+     if(!prose||/^\[[^\]]+\]$/.test(prose)||injection.test(prose)||/[\p{N}@]|https?:|[一二三四五六七八九十两]+(?:学分|门课|月|日|万元)|(?:绩点|GPA|成绩)\s*(?:是|为|达到|有)?\s*[A-F零一二三四五六七八九]/iu.test(masked)) return fail('invalid')
+     if(require('./study-claims').claims(prose,ctx.联合分析,ctx.用户状态).length) return fail('invalid')
+     return F0+'\n'+F1+'\n'+prose
+   }
+ }
+ const planning=layer!=='fact'&&require('./study-intent').planning(ctx,q)
  if(!planning&&!ctx.图片课程&&/硕士|读研|研究生|申研|博士/.test(q)&&/修|选课|课程|准备/.test(q)&&!/绩点|GPA|学分|分数/i.test(q)){
    const courses=(ctx.个人课程||[]).filter(c=>['在修','已修'].includes(c[1])).map(c=>[c[1],c[3]])
    const topics=ctx.问题
@@ -76,7 +92,7 @@ function prepare(ctx,onFallback){
      return tags.map(tag=>ctx.可引用事实[tag.slice(1,-1)]).join('。')+'。'
    }
    let invalid=false
-   const prose=normalized.replace(/大[一二三四](?=分方向|分阶段|分流|分散)/g,'该年级').replace(/\[F(\d+)\]/g,(_,i)=>{
+   const prose=normalized.replace(/(?<=仅计|只计|只计入|仅计入|是否计入)一次(?=及|[，,。；;？?]|$)/gu,'单次').replace(/大[一二三四](?=分方向|分阶段|分流|分散)/g,'该年级').replace(/\[F(\d+)\]/g,(_,i)=>{
      if(!Object.hasOwn(ctx.可引用事实,'F'+i)) invalid=true
      return ''
    }).replace(codes,c=>{
@@ -84,9 +100,9 @@ function prepare(ctx,onFallback){
      return ''
    })
    if(planning&&normalized.match(codes)) invalid=true
-   if(invalid||injection.test(prose)||/截至|截止|最后期限|deadline|下周|本月底|明年|明天|昨天|后天|[零一二三四五六七八九十百千]+(?:月|日|号|点|门|分|学分)|(?:零|壹|贰|叁|肆|伍|陆|柒|捌|玖|拾)/i.test(prose)||/[\p{N}@]|[零〇一二三四五六七八九十百千万两]+(?:点|学分|门|分|月|日|年|周|次|个学期)|(?:绩点|GPA|成绩)\s*(?:是|为|达到|有)?\s*[A-F零一二三四五六七八九]|https?:/iu.test(prose)) return fallback('invalid')
+   if(invalid||require('./study-claims').claims(prose).length||injection.test(prose)||/截至|截止|最后期限|deadline|下周|本月底|明年|明天|昨天|后天|[零一二三四五六七八九十百千]+(?:月|日|号|点|门|分|学分)|(?:零|壹|贰|叁|肆|伍|陆|柒|捌|玖|拾)/i.test(prose)||/[\p{N}@]|[零〇一二三四五六七八九十百千万两]+(?:点|学分|门|分|月|日|年|周|次|个学期)|(?:绩点|GPA|成绩)\s*(?:是|为|达到|有)?\s*[A-F零一二三四五六七八九]|https?:/iu.test(prose)) return fallback('invalid')
    if(!planning&&/绩点|GPA|进度|还差|模拟|试算|预设/i.test(q)&&!/\[F\d+\]/.test(normalized)&&facts.length) return fallback('missing')
    return normalized.replace(/\[(F\d+)\]/g,(_,id)=>ctx.可引用事实[id])
  }
 }
-module.exports={prepare,injection}
+module.exports={prepare,injection,keywords:q=>(q.match(topics)||[]).join(' ')||'学习建议'}

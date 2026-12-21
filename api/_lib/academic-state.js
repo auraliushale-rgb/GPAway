@@ -24,14 +24,14 @@ function academicState(state,question,scenario={}){
  const summaries=rows.length?snapshot():[]
  const rules=Core.parseRules(data.US.rules)
  academic.retake=[]
- if(/重修|挂科/.test(question)){
+ if(/重修|挂科/.test(question)||require('./study-intent').mode(question)){
    for(const c of rows){
      if(c.status!==2||!grade.test(c.grade)||!require('./study').knownCourse(c.code)) continue
      const system=c.side==='美方'?'US':'China'
      const record=system==='US'?registrationCourse(c.id,c.term):Core.getRecord(data,system,c.id)
      const course=Core.findCourse(system,c.id)
      const result=Core.courseResult(record,Core.parseRules(data[system].rules),course)
-     academic.retake.push({side:c.side,code:c.code,grade:c.grade,retry:result.needsRetake,
+     academic.retake.push({side:c.side,code:c.code,grade:c.grade,met:result.requirementMet,retry:result.needsRetake,
        earned:result.earnsCredit&&c.countsCredits&&Number.isFinite(c.credits)?c.credits:0})
    }
  }
@@ -68,6 +68,22 @@ function academicState(state,question,scenario={}){
    const selected=rows.filter(r=>letters.some(l=>l.key===picks.get(r.key)))
    academic.forecast.push({体系:system==='US'?'美方':'中方',预设门数:count,模拟累计绩点:value==='—'?null:Number(value),
      假设:selected.map(r=>[require('./study').knownCourse(r.code)?r.code:null,picks.get(r.key)])})
+ }
+ if(require('./study-intent').mode(question)&&/如果|假如|假设|模拟|重修后|退课/.test(question)){
+   const match=question.toUpperCase().match(/\b([A-Z]{2,7})[ *-]*(\d{4}[A-Z]?)/)
+   const candidates=rows.filter(c=>c.side==='美方'&&(match?(c.code||c.id)===match[1]+' '+match[2]:c.status===1))
+   const letter=/退课|退选/.test(question)?'W':question.toUpperCase().match(/(?:拿到?|得了?|改成|重修后?|成绩为|变成|考了?)\s*(NP|[A-FWP][+-]?)(?![A-Z])/u)?.[1]
+   if(letter&&candidates.length===1){
+     const c=candidates[0]
+     if([1,2].includes(c.status)&&state.US?.records&&c.id===c.code){
+       const copy=structuredClone(state)
+       copy.US.records[c.id]={credit:0,confirmed:true,visits:0,minutes:0,requirement:'',notes:'',...copy.US.records[c.id],status:2,grade:letter}
+       const simulated=academicState(copy,'重修核对')
+       const result=simulated.academic.retake.find(r=>r.code===c.code&&r.grade===letter)
+       const stats=simulated.summaries.find(s=>s.system==='US')
+       if(result&&stats) academic.hypothesis={...result,remaining:stats.remaining,gpa:stats.gpa}
+     }
+   }
  }
  return {academic,summaries}
 }
