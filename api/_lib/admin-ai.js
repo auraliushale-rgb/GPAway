@@ -26,7 +26,13 @@ const STATUS_LABELS = {
 const TIER_DEFAULT_LIMIT = {
   pro: 300,
   plus: 100,
-  free: 5
+  free: 30
+};
+
+const TIER_PRO_LIMIT = {
+  pro: 50,
+  plus: 15,
+  free: 3
 };
 
 function toNum(v) {
@@ -42,13 +48,20 @@ function getShanghaiDayKey(value = new Date()) {
 
 function formatAccountRow(row) {
   const tier = ['pro', 'plus'].includes(row.subscription_tier) ? row.subscription_tier : 'free';
-  const tierDefault = TIER_DEFAULT_LIMIT[tier] || 5;
+  const tierDefault = TIER_DEFAULT_LIMIT[tier] || 30;
+  const tierProLimit = tier === 'free' && row.has_pro === true ? 50 : (TIER_PRO_LIMIT[tier] || 3);
   const unlimited = row.unlimited === true;
   const dailyLimit = unlimited ? null : (Number.isInteger(row.daily_limit) ? row.daily_limit : null);
   const effectiveLimit = unlimited ? null : (dailyLimit !== null ? dailyLimit : tierDefault);
   const quotaMode = unlimited ? 'unlimited' : (dailyLimit !== null ? 'custom' : 'default');
   const todayUsed = Math.max(0, toNum(row.today_used));
   const todayRemaining = unlimited ? null : Math.max(0, effectiveLimit - todayUsed);
+  const todayProUsed = Math.max(0, toNum(row.today_pro_used));
+  const todayProRemaining = unlimited
+    ? null
+    : (Number.isInteger(row.today_pro_remaining)
+      ? Math.max(0, row.today_pro_remaining)
+      : Math.max(0, tierProLimit - todayProUsed));
 
   return {
     userId: row.user_id,
@@ -60,6 +73,7 @@ function formatAccountRow(row) {
     hasPro: row.has_pro === true || tier !== 'free',
     subscriptionTier: tier,
     tierDefaultLimit: tierDefault,
+    tierProLimit,
     unlimited,
     dailyLimit,
     effectiveLimit,
@@ -70,6 +84,8 @@ function formatAccountRow(row) {
     quotaNote: row.quota_note || null,
     todayUsed,
     todayRemaining,
+    todayProUsed,
+    todayProRemaining,
     totalCalls: toNum(row.total_calls),
     successCalls: toNum(row.success_calls),
     errorCalls: toNum(row.error_calls),
@@ -163,7 +179,7 @@ async function handleAdminAi(request, response, env, session, action) {
 
     for (const acc of accounts) {
       totalCalls += acc.totalCalls;
-      todayCalls += acc.todayUsed;
+      todayCalls += acc.todayUsed + acc.todayProUsed;
       successCalls += acc.successCalls;
       errorCalls += acc.errorCalls;
       totalTokens += acc.totalTokens;
