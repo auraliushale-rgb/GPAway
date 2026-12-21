@@ -49,7 +49,15 @@ async function hasPro(auth,read=supabaseRest) {
   const id=auth.user.id
   const response=await read(auth.env,'/rest/v1/gpaway_analysis_pro?select=user_id&user_id=eq.'+encodeURIComponent(id)+'&limit=1')
   if(!response.ok) throw Error('Model access unavailable')
-  return (await response.json())[0]?.user_id===id
+  if((await response.json())[0]?.user_id===id) return true
+  try {
+    const subRes=await read(auth.env,'/rest/v1/gpaway_subscriptions?select=tier&user_id=eq.'+encodeURIComponent(id)+'&expires_at=gt.'+encodeURIComponent(new Date().toISOString())+'&limit=1')
+    if(!subRes.ok) return false
+    const row=(await subRes.json())?.[0]
+    return ['plus','pro'].includes(row?.tier)
+  } catch {
+    return false
+  }
 }
 
 function modelOptions(model='flash',pro=false,effort) {
