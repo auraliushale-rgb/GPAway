@@ -103,7 +103,188 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
   }
 })
 
-test('Build outputs wire Admin AI panel, dynamic core-bundle quota UI, and homepage hero fade-in', () => {
+test('Admin members overview fallback, RPC, and plan update validation', async () => {
+  const supabasePath = require.resolve('../api/_lib/supabase')
+  const adminMembersPath = require.resolve('../api/_lib/admin-members')
+  const savedSupabase = require.cache[supabasePath]
+  const savedAdminMembers = require.cache[adminMembersPath]
+  const savedFetch = global.fetch
+  const realSupabase = require(supabasePath)
+
+  const env = { url: 'https://example.supabase.co', serviceKey: 'svc-key' }
+  const session = { username: 'admin' }
+  const uid1 = '00000000-0000-4000-8000-000000000001'
+  const uid2 = '00000000-0000-4000-8000-000000000002'
+  const futureIso = new Date(Date.now() + 30 * 86400_000).toISOString()
+
+  const makeRes = () => ({
+    code: 200,
+    body: null,
+    status(n) { this.code = n; return this },
+    json(d) { this.body = d; return d }
+  })
+
+  try {
+    let rpcMissing = true
+    const calls = []
+
+    global.fetch = async (url) => {
+      if (String(url).includes('/auth/v1/admin/users')) {
+        return {
+          ok: true,
+          json: async () => ({
+            users: [
+              { id: uid1, email: 'pro@example.com', created_at: '2026-10-01T00:00:00Z', email_confirmed_at: '2026-10-01T00:00:00Z', last_sign_in_at: '2026-12-20T00:00:00Z' },
+              { id: uid2, email: 'wait@example.com', created_at: '2026-11-01T00:00:00Z', email_confirmed_at: '2026-11-01T00:00:00Z', last_sign_in_at: '2026-12-19T00:00:00Z' }
+            ]
+          })
+        }
+      }
+      throw new Error('Unexpected fetch ' + url)
+    }
+
+    require.cache[supabasePath] = {
+      exports: {
+        ...realSupabase,
+        supabaseRest: async (_env, path, opts) => {
+          calls.push({ path, body: opts?.body })
+          if (path === '/rest/v1/rpc/gpaway_admin_members_summary') {
+            if (rpcMissing) return { ok: false, status: 404, text: async () => 'PGRST202' }
+            return {
+              ok: true,
+              json: async () => [
+                {
+                  user_id: uid1,
+                  email: 'pro@example.com',
+                  account_created_at: '2026-10-01T00:00:00Z',
+                  last_sign_in_at: '2026-12-20T00:00:00Z',
+                  tier: 'pro',
+                  expires_at: futureIso,
+                  is_permanent: false,
+                  monthly_spent_nano_cny: 1_500_000_000
+                }
+              ]
+            }
+          }
+          if (path.startsWith('/rest/v1/gpaway_subscriptions?')) {
+            return { ok: true, json: async () => [{ user_id: uid1, tier: 'pro', expires_at: futureIso }] }
+          }
+          if (path.startsWith('/rest/v1/gpaway_subscription_waitlist?')) {
+            return { ok: true, json: async () => [{ user_id: uid2, tier: 'plus', status: 'waiting', joined_at: '2026-12-10T00:00:00Z' }] }
+          }
+          if (path.startsWith('/rest/v1/gpaway_analysis_logs?')) {
+            return { ok: true, json: async () => [{ user_id: uid1, cost_nano_cny: 2_340_000_000 }] }
+          }
+          if (path === '/rest/v1/rpc/gpaway_admin_set_membership') {
+            if (rpcMissing) return { ok: false, status: 404, text: async () => 'Could not find the function public.gpaway_admin_set_membership (PGRST202)' }
+            return {
+              ok: true,
+              json: async () => ({
+                user_id: opts.body.p_user_id,
+                tier: opts.body.p_tier,
+                expires_at: opts.body.p_permanent ? '2099-12-31T23:59:59Z' : (opts.body.p_expires_at || futureIso),
+                is_permanent: opts.body.p_permanent === true,
+                updated_at: '2026-12-21T10:00:00Z'
+              })
+            }
+          }
+          return { ok: false, status: 404, text: async () => 'not mocked' }
+        }
+      }
+    }
+
+    delete require.cache[adminMembersPath]
+    const { handleAdminMembers } = require(adminMembersPath)
+
+    // 1. Fallback overview when RPC is missing
+    const fbRes = makeRes()
+    await handleAdminMembers({ method: 'GET' }, fbRes, env, session, 'members-overview')
+    assert.equal(fbRes.code, 200)
+    assert.equal(fbRes.body.ok, true)
+    assert.equal(fbRes.body.migrationPending, true)
+    assert.equal(fbRes.body.totals.proCount, 1)
+    assert.equal(fbRes.body.totals.freeCount, 1)
+    assert.equal(fbRes.body.totals.waitlistCount, 1)
+    assert.equal(fbRes.body.members[0].userId, uid1)
+    assert.equal(fbRes.body.members[0].monthlySpentCny, 2.34)
+    assert.equal(fbRes.body.members[0].monthlyBudgetCny, 24)
+    assert.equal(fbRes.body.members[1].waitlistStatus, 'waiting')
+
+    // 2. Missing RPC on set-plan returns 503 with migration guidance
+    const missingRpcRes = makeRes()
+    await handleAdminMembers(
+      { method: 'POST', body: { userId: uid2, tier: 'plus', durationMode: '30d' } },
+      missingRpcRes,
+      env,
+      session,
+      'members-set-plan'
+    )
+    assert.equal(missingRpcRes.code, 503)
+    assert.ok(missingRpcRes.body.error.includes('20261221190000_admin_members_and_perf.sql'))
+
+    // 3. RPC active overview
+    rpcMissing = false
+    const rpcRes = makeRes()
+    await handleAdminMembers({ method: 'GET' }, rpcRes, env, session, 'members-overview')
+    assert.equal(rpcRes.code, 200)
+    assert.equal(rpcRes.body.migrationPending, false)
+    assert.equal(rpcRes.body.totals.proCount, 1)
+    assert.equal(rpcRes.body.members[0].monthlySpentCny, 1.5)
+
+    // 4. Input validation (0 additional RPC calls)
+    const beforeValidation = calls.length
+    const badCases = [
+      { userId: 'bad-id', tier: 'plus', durationMode: '30d' },
+      { userId: uid1, tier: 'enterprise', durationMode: '30d' },
+      { userId: uid1, tier: 'plus', durationMode: '999d' },
+      { userId: uid1, tier: 'plus', durationMode: 'custom_date', expiresAt: '' },
+      { userId: uid1, tier: 'plus', durationMode: 'custom_date', expiresAt: '2020-01-01' }
+    ]
+    for (const body of badCases) {
+      const r = makeRes()
+      await handleAdminMembers({ method: 'POST', body }, r, env, session, 'members-set-plan')
+      assert.equal(r.code, 400, JSON.stringify(body))
+    }
+    assert.equal(calls.length, beforeValidation)
+
+    // 5. Valid plan updates
+    const freeRes = makeRes()
+    await handleAdminMembers({ method: 'POST', body: { userId: uid1, tier: 'free', note: 'reset' } }, freeRes, env, session, 'members-set-plan')
+    assert.equal(freeRes.code, 200)
+    assert.equal(calls.at(-1).body.p_tier, 'free')
+    assert.equal(calls.at(-1).body.p_duration_days, null)
+    assert.equal(calls.at(-1).body.p_permanent, false)
+
+    for (const [mode, days] of [['30d', 30], ['150d', 150], ['365d', 365]]) {
+      const r = makeRes()
+      await handleAdminMembers({ method: 'POST', body: { userId: uid2, tier: 'plus', durationMode: mode } }, r, env, session, 'members-set-plan')
+      assert.equal(r.code, 200)
+      assert.equal(calls.at(-1).body.p_tier, 'plus')
+      assert.equal(calls.at(-1).body.p_duration_days, days)
+    }
+
+    const permRes = makeRes()
+    await handleAdminMembers({ method: 'POST', body: { userId: uid2, tier: 'pro', durationMode: 'permanent', note: 'founder' } }, permRes, env, session, 'members-set-plan')
+    assert.equal(permRes.code, 200)
+    assert.equal(calls.at(-1).body.p_tier, 'pro')
+    assert.equal(calls.at(-1).body.p_permanent, true)
+    assert.equal(permRes.body.membership.expiresAtFormatted, '永久有效')
+
+    const customDateRes = makeRes()
+    await handleAdminMembers({ method: 'POST', body: { userId: uid2, tier: 'plus', durationMode: 'custom_date', expiresAt: '2090-06-30' } }, customDateRes, env, session, 'members-set-plan')
+    assert.equal(customDateRes.code, 200)
+    assert.equal(calls.at(-1).body.p_duration_days, null)
+    assert.ok(calls.at(-1).body.p_expires_at.startsWith('2090-06-30T15:59:59'))
+  } finally {
+    global.fetch = savedFetch
+    if (savedSupabase) require.cache[supabasePath] = savedSupabase
+    else delete require.cache[supabasePath]
+    if (savedAdminMembers) require.cache[adminMembersPath] = savedAdminMembers
+    else delete require.cache[adminMembersPath]
+  }
+})
+
+test('Build outputs wire Admin AI panel, members center, UID format, and homepage hero fade-in', () => {
   const adminHtml = fs.readFileSync('admin.html', 'utf8')
   assert.match(adminHtml, /data-dash-tab="ai"/)
   assert.match(adminHtml, /id="panel-ai"/)
@@ -114,6 +295,24 @@ test('Build outputs wire Admin AI panel, dynamic core-bundle quota UI, and homep
   assert.ok(adminHtml.includes('ad-nav-divider'))
   assert.match(adminHtml, /dialog\.ad-modal::backdrop[\s\S]{0,120}backdrop-filter:\s*none/)
   assert.ok(adminHtml.includes('syncAdminStylesheets'))
+
+  // Membership center, standardized UID, fast deferred inbox
+  assert.match(adminHtml, /data-dash-tab="members"/)
+  assert.match(adminHtml, /id="panel-members"/)
+  assert.match(adminHtml, /id="member-plan-dialog"/)
+  assert.match(adminHtml, /\/assets\/admin-members\.js\?v=[0-9a-f]{12}/)
+  assert.ok(adminHtml.includes('GPAwayFormatUserId'))
+  assert.ok(adminHtml.includes('inbox-list'))
+  assert.ok(adminHtml.includes('dashboard&page='))
+  assert.ok(adminHtml.includes('paidMembersCount'))
+
+  const adminAiJs = fs.readFileSync('assets/admin-ai.js', 'utf8')
+  assert.ok(!adminAiJs.includes('AI 质量周报与待评测池'))
+  assert.ok(!adminAiJs.includes('ai-quality'))
+  assert.ok(!adminAiJs.includes('(UTC+8)'))
+  assert.ok(adminAiJs.includes('ai-recent-logs'))
+  assert.ok(adminAiJs.includes('GPAwayFormatUserId'))
+  assert.ok(adminAiJs.includes('GPAwayAdminAiInvalidate'))
 
   const coreBundle = fs.readFileSync('assets/core-bundle.js', 'utf8')
   assert.ok(coreBundle.includes('isUnlimited'))
