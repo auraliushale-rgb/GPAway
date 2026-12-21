@@ -787,6 +787,47 @@ const SCOPED_STYLE = `
     #admin-dashboard-section .cost-bar-fill.is-muted {
       background: rgba(255, 255, 255, 0.14);
     }
+    #admin-dashboard-section .cost-ring-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    #admin-dashboard-section .cost-ring-card {
+      background: #121214; border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 11px; padding: 14px 12px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+    }
+    #admin-dashboard-section .cost-ring-wrap {
+      position: relative; width: 88px; height: 88px; display: grid; place-items: center;
+    }
+    #admin-dashboard-section .cost-ring-svg {
+      width: 88px; height: 88px; display: block;
+    }
+    #admin-dashboard-section .cost-ring-track {
+      fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 7;
+    }
+    #admin-dashboard-section .cost-ring-arc {
+      fill: none; stroke: #4CC38A; stroke-width: 7; stroke-linecap: round;
+      transition: stroke-dashoffset 280ms ease;
+    }
+    #admin-dashboard-section .cost-ring-arc.is-warn {
+      stroke: #F59E0B;
+    }
+    #admin-dashboard-section .cost-ring-arc.is-danger {
+      stroke: #E5484D;
+    }
+    #admin-dashboard-section .cost-ring-pct {
+      position: absolute; font-size: 15px; font-weight: 700; color: #F4F4F5;
+      font-variant-numeric: tabular-nums;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #admin-dashboard-section .cost-ring-title {
+      font-size: 12.5px; font-weight: 600; color: #EDEDED; line-height: 1.3;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    #admin-dashboard-section .cost-ring-meta {
+      font-size: 11.5px; color: #8F8F96; line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
     #admin-dashboard-section .cost-quota-note {
       font-size: 11.5px; color: #85858B; line-height: 1.4;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -887,6 +928,14 @@ const SCOPED_STYLE = `
       #passkey-detail-dialog .ad-modal-body,
       #passkey-detail-dialog .ad-modal-foot {
         padding-inline: 18px;
+      }
+    }
+    @media (max-width: 480px) {
+      #admin-dashboard-section .cost-ring-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      #admin-dashboard-section .cost-ring-card {
+        padding: 12px 8px;
       }
     }
   </style>`;
