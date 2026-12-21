@@ -2426,7 +2426,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         terms.set(id, registrationTermLabel(retry.term))
         status = retry.term === Core.currentTermKey(data) ? 1 : 3
       }
-      if (status===0) status=3
+      // An untouched curriculum slot is not a planned registration.
+      if (system === 'US') {
+        if (data.registrations && !terms.has(id)) return
+      } else if (status === 0) status = 3
       if ((status !== 1 && status !== 3) || courseCreditNote({...course,courseCode:code}) || !(part.credits > 0)) return
       const key = JSON.stringify([data.major,id,code,pending ? retry.term : null])
       rows.push({ part, original:part.point, key, status: status === 1 ? 1 : 0, term: terms.get(id) || term, title, code })
@@ -2479,7 +2482,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       <button type="button" class="button" disabled>清空预设</button></section>
       <p class="field-hint">仅计入已出成绩和已预设的课程。刷新后清空，不影响正式成绩。</p>
       ${group(1,'正在修读')}${group(0,'计划课程')}
-      ${rows.length ? '' : `<p>${system === 'China' ? '请先在「课程记录」中将计入绩点的课程设为在修' : '请先在「注册课程」中添加课程'}</p>`}</div>`
+      ${rows.length || (system === 'US' && current === '—') ? '' : `<p>${system === 'China' ? '请先在「课程记录」中将计入绩点的课程设为在修' : '暂无可预设的课程'}</p>`}</div>`
     const reset = list.querySelector('.forecast-total button')
     const update = () => {
       let count = 0

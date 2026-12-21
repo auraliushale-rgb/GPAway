@@ -849,6 +849,22 @@ function studentFixture(){
  const scenario={US:[[JSON.stringify(['finance','MATH 2400','MATH 2400',null]),'B']]}
  return {state,scenario}
 }
+test('US forecast lists only registered ungraded courses and retains completed GPA',()=>{
+ const dashboard=require('../api/_lib/dashboard.cjs')
+ const {state,scenario}=studentFixture()
+ const forecast=()=>dashboard(state).estimate('US',new Map(scenario.US))
+ assert.deepEqual(forecast().rows.map(r=>[r.code,r.status]),[['MATH 2400',1]])
+ state.registrations={'0-秋季':['ECON 1020'],'0-春季':['MATH 2400']}
+ assert.deepEqual(forecast().rows.map(r=>[r.code,r.status]),[['MATH 2400',0]])
+ state.US.records['MATH 2400']={...state.US.records['ECON 1020'],grade:'C'}
+ assert.deepEqual(forecast().rows,[])
+ assert.equal(forecast().value,'3.00')
+ assert.equal(forecast().count,0)
+ state.registrations={}
+ state.US.records={}
+ assert.deepEqual(forecast().rows,[])
+ assert.equal(forecast().value,'—')
+})
 test('Dashboard snapshot, term, minor and in-memory forecasts remain separate',async()=>{
  const {academicState,loadAcademic}=require('../api/_lib/academic-state')
  const {state,scenario}=studentFixture()
