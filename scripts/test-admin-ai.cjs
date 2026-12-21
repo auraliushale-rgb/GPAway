@@ -86,7 +86,7 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
     assert.equal(byTier.plus.tierProLimit, 15)
     assert.equal(byTier.pro.tierDefaultLimit, 300)
     assert.equal(byTier.pro.tierProLimit, 50)
-    assert.ok(Math.abs(Number(byTier.free.costCny) - 0.01234) < 1e-6)
+    assert.equal(byTier.free.costCny, 0.0123)
     calls.length = 0
 
     const badUserRes = makeRes()

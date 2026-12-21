@@ -187,7 +187,7 @@ test('S4 S8 S9 recovery session, suspension, host-only cookie and CSP',()=>{
  assert.ok(source('assets/cloud-account-entry.js').includes("scope: 'others'"))
 })
 test('S5 S6 S7 admin expiry, trusted origin and atomic reservation',()=>{
- assert.ok(source('api/admin.js').includes('totp_pending_expires_at'))
+ assert.ok((source('api/admin.js') + source('api/_lib/admin-security.js')).includes('totp_pending_expires_at'))
  assert.ok(source('api/_lib/admin-auth.js').includes('last_seen_at') && migrations().includes('gpaway_reserve_attempt'))
 })
 test('S10 S13 privileged deletion and single pending export',()=>{
