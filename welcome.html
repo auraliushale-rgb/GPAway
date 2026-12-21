@@ -1089,7 +1089,8 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
   .lg>.lg-specular,.lg>.lg-sheen{display:none}
 }
 @media(max-width:780px){
- :root{--font-serif:"Times New Roman",EnTimes,"Songti SC","Noto Serif CJK SC","Noto Serif SC",serif}
+ html:root body,html:root[data-lang="zh"] body{--font-serif:"Times New Roman",EnTimes,"Songti SC","Noto Serif CJK SC","Noto Serif SC",serif}
+ html:root[data-lang="zh-Hant"] body{--font-serif:"Times New Roman",EnTimes,"Songti TC","Noto Serif TC",serif}
 }
 </style>
 </head>
