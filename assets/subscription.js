@@ -40,9 +40,6 @@
     current:['当前计划','目前方案','Current plan'],
     join:['加入等待名单','加入等候名單','Join waitlist'],
     cancel:['取消等待名单','取消等候名單','Leave waitlist'],
-    confirm:['确认退出名单？','確定退出名單？','Leave the waitlist?'],
-    keep:['保留','保留','Stay'],
-    yes:['确认取消','確認取消','Confirm'],
     loading:['加载中…','載入中…','Loading…'],
     saving:['提交中…','提交中…','Saving…'],
     retry:['操作失败，请重试','操作失敗，請重試','Something went wrong. Retry'],
@@ -63,15 +60,16 @@
     el.onclick=action
     return el
   }
-  let state, busy='', error=false, confirming=false, periods={}, generation=0
+  let state, busy='', error=false, periods={}, generation=0
   const waiting = () => state?.waitlist?.status==='waiting' ? state.waitlist.tier : null
   async function request(operation='status',tier){
     if(busy)return
     const owner=window.__gpawayActiveAccount?.keyId
     const seq=++generation
+    const changed=tier||(operation==='cancel'?waiting():null)
     busy=tier||operation
-    confirming=error=false
-    render()
+    error=false
+    refreshActions(changed)
     try{
       const token=await window.__gpawayGetAccessToken()
       if(!token||!owner?.startsWith('cloud-')||owner!==window.__gpawayActiveAccount?.keyId)throw Error()
@@ -85,9 +83,9 @@
       if(!data.plans?.length||!data.email)throw Error()
       if(seq===generation&&owner===window.__gpawayActiveAccount?.keyId)state=data
     }catch{
-      if(seq===generation)error=tier||true
+      if(seq===generation)error=changed||true
     }finally{
-      if(seq===generation){busy='';render()}
+      if(seq===generation){busy='';refreshActions(changed)}
     }
   }
   function feature(key,p){
@@ -136,18 +134,30 @@
       price.replaceChildren(node('span','plan-currency','¥'),value,node('small','muted',unit))
       const animate=Number.isFinite(previous)&&previous!==amount&&!matchMedia('(prefers-reduced-motion: reduce)').matches
       const digits=String(amount)
+      const oldDigits=String(previous)
+      const shrinking=animate&&oldDigits.length>digits.length
+      if(shrinking){
+        const leading=node('span','plan-digit',oldDigits.slice(0,-digits.length))
+        value.append(leading)
+        const width=leading.getBoundingClientRect().width
+        leading.animate([
+          {width:width+'px',opacity:1,transform:'translateY(0)'},
+          {width:'0px',opacity:0,transform:'translateY(.85em)'}
+        ],{duration:320,easing:'cubic-bezier(.2,.65,.24,1)',fill:'forwards'}).onfinish=()=>leading.remove()
+      }
       for(const [i,char] of [...digits].entries()){
         const digit=node('span','plan-digit',char)
         value.append(digit)
         if(!animate)continue
         const old=String(previous).at(i-digits.length)||'0'
-        if(old===char)continue
+        if(old===char&&!shrinking)continue
         const direction=amount>previous?1:-1
         const strip=node('span','plan-strip')
-        const count=(direction*(Number(char)-Number(old))+10)%10
+        const count=(direction*(Number(char)-Number(old))+10)%10||10
         for(let n=0;n<=count;n++)strip.append(node('span','',String((Number(old)+n*direction+10)%10)))
         digit.replaceChildren(strip)
-        strip.style.flexDirection=direction>0?'column':'column-reverse'
+        strip.style.flexDirection='column'
+        if(direction<0)strip.replaceChildren(...Array.from(strip.children).reverse())
         const end='translateY(-'+count+'em)'
         const frames=[{transform:'translateY(0)'},{transform:end}]
         const motion=strip.animate(direction>0?frames:frames.reverse(),{duration:360+45*i,easing:'cubic-bezier(.2,.65,.24,1)'})
@@ -155,8 +165,35 @@
       }
     })
   }
-  function card(p){
+  function planControls(p){
     const current=p.id===state.current, joined=p.id===waiting()
+    const label=current?t('current'):joined?t('cancel'):t('join')
+    const action=button(label,()=>joined?request('cancel'):request('join',p.id),current?'button secondary':'button primary')
+    action.disabled=current||busy===p.id||(joined&&busy==='cancel')
+    if(busy===p.id||(joined&&busy==='cancel')){
+      action.setAttribute('aria-label',t('saving'))
+      action.setAttribute('aria-busy','true')
+      action.replaceChildren(node('span','plan-spinner',''))
+    }
+    const controls=node('div','plan-controls')
+    controls.append(action)
+    if(error===p.id)controls.append(node('small','muted',t('retry')))
+    return controls
+  }
+  function refreshActions(id){
+    if(!state||!id)return render()
+    const cards=$('plan-cards').children
+    state.plans.forEach((p,i)=>{
+      const el=cards[i]
+      if(!el)return
+      const joined=p.id===waiting()
+      if(p.id!==id&&el.classList.contains('joined')===joined&&!el.querySelector('.plan-controls small'))return
+      el.classList.toggle('joined',joined)
+      el.querySelector('.plan-controls').replaceWith(planControls(p))
+    })
+  }
+  function card(p){
+    const joined=p.id===waiting()
     const el=node('section','card plan-card'+(p.featured?' featured':'')+(joined?' joined':''))
     const heading=node('h3','',p.name[index()])
     if(p.featured)heading.append(node('small','settings-row-sub',t('popular')))
@@ -165,7 +202,9 @@
     tabs.ariaLabel=p.name[index()]
     tabs.append(node('span','auth-tab-indicator'))
     Object.keys(state.periods).forEach((key,i)=>{
-      tabs.append(button(t(key),()=>{periods[p.id]=i;updatePrices()},'auth-tab'))
+      const option=button(t(key),()=>{periods[p.id]=i;updatePrices()},'auth-tab')
+      option.prepend(node('span','plan-option-price','¥'+p.prices[i]))
+      tabs.append(option)
     })
     const top=node('div','plan-top')
     top.append(heading)
@@ -183,20 +222,7 @@
       item.append(icon,document.createTextNode(feature(key,p)))
       list.append(item)
     }
-    const label=current?t('current'):joined?t('cancel'):t('join')
-    const action=button(label,()=>joined?(confirming=true,render()):request('join',p.id),p.featured?'button primary':'button secondary')
-    action.disabled=current||!!busy
-    if(busy===p.id||(joined&&busy==='cancel')){
-      action.setAttribute('aria-label',t('saving'))
-      action.setAttribute('aria-busy','true')
-      action.replaceChildren(node('span','plan-spinner',''))
-    }
-    const controls=node('div','plan-controls')
-    if(joined&&confirming){
-      controls.append(node('small','',t('confirm')),button(t('keep'),()=>{confirming=false;render()},'plan-link'),button(t('yes'),()=>request('cancel'),'plan-link'))
-    }else controls.append(action)
-    if(error===p.id)controls.append(node('small','muted',t('retry')))
-    el.append(top,price,node('strong','plan-tagline',t(p.id+'Title')),node('p','muted',t(p.id+'Intro')),list,controls)
+    el.append(top,price,node('strong','plan-tagline',t(p.id+'Title')),node('p','muted',t(p.id+'Intro')),list,planControls(p))
     return el
   }
   let animateCards=false
@@ -226,7 +252,6 @@
   }
   $('plan-open').onclick=()=>{
     periods={}
-    confirming=false
     animateCards=true
     render()
     window.__gpawayOpenDialog(modal)
