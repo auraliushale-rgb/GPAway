@@ -46,7 +46,7 @@ function getShanghaiDayKey(value = new Date()) {
   return new Date(ms + 8 * 3600_000).toISOString().slice(0, 10);
 }
 
-function formatAccountRow(row) {
+function formatAccountRow(row, costNanoCny = 0) {
   const tier = ['pro', 'plus'].includes(row.subscription_tier) ? row.subscription_tier : 'free';
   const tierDefault = TIER_DEFAULT_LIMIT[tier] || 30;
   const tierProLimit = tier === 'free' && row.has_pro === true ? 50 : (TIER_PRO_LIMIT[tier] || 3);
@@ -62,6 +62,7 @@ function formatAccountRow(row) {
     : (Number.isInteger(row.today_pro_remaining)
       ? Math.max(0, row.today_pro_remaining)
       : Math.max(0, tierProLimit - todayProUsed));
+  const costCny = Number((Math.max(0, toNum(costNanoCny)) / 1e9).toFixed(4));
 
   return {
     userId: row.user_id,
@@ -96,6 +97,7 @@ function formatAccountRow(row) {
     reasoningTokens: toNum(row.reasoning_tokens),
     cacheHitTokens: toNum(row.cache_hit_tokens),
     totalTokens: toNum(row.total_tokens),
+    costCny,
     firstCallAt: row.first_call_at || null,
     firstCallAtFormatted: row.first_call_at ? formatBeijingTime(row.first_call_at) : '—',
     lastCallAt: row.last_call_at || null,
@@ -125,6 +127,7 @@ function formatLogRow(row) {
     reasoningTokens: toNum(row.reasoning_tokens),
     cacheHitTokens: toNum(row.cache_hit_tokens),
     totalTokens: toNum(row.total_tokens),
+    costCny: Number((Math.max(0, toNum(row.cost_nano_cny)) / 1e9).toFixed(4)),
     latencyMs: row.latency_ms === null || row.latency_ms === undefined ? null : Math.max(0, toNum(row.latency_ms)),
     createdAt: row.created_at || null,
     createdAtFormatted: row.created_at ? formatBeijingTime(row.created_at) : '—'
@@ -146,20 +149,35 @@ async function fetchUserSummaryFast(env, userId) {
   return Array.isArray(rawAccounts) ? rawAccounts.find(r => r.user_id === userId) || null : null;
 }
 
+async function fetchUserCostMap(env, userId = null) {
+  const filter = userId ? `&user_id=eq.${encodeURIComponent(userId)}` : '';
+  const res = await supabaseRest(env, `/rest/v1/gpaway_analysis_logs?select=user_id,cost_nano_cny${filter}&limit=5000`);
+  const map = new Map();
+  if (!res || !res.ok) return map;
+  const rows = await res.json().catch(() => []);
+  if (!Array.isArray(rows)) return map;
+  for (const r of rows) {
+    if (!r?.user_id) continue;
+    map.set(r.user_id, (map.get(r.user_id) || 0) + toNum(r.cost_nano_cny));
+  }
+  return map;
+}
+
 async function handleAdminAi(request, response, env, session, action) {
   if (request.method === 'GET' && action === 'ai-overview') {
     const includeLogs = request.query?.includeLogs === '1';
-    const [summaryRes, logsRes] = await Promise.all([
+    const [summaryRes, logsRes, costMap] = await Promise.all([
       supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_summary', { method: 'POST', body: {} }),
       includeLogs
         ? supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_recent_logs', { method: 'POST', body: { p_limit: 50 } })
-        : Promise.resolve(null)
+        : Promise.resolve(null),
+      fetchUserCostMap(env).catch(() => new Map())
     ]);
     if (!summaryRes.ok) throw new Error('AI summary lookup failed');
     const rawAccounts = await summaryRes.json();
     const rawLogs = logsRes && logsRes.ok ? await logsRes.json() : [];
 
-    const accounts = Array.isArray(rawAccounts) ? rawAccounts.map(formatAccountRow) : [];
+    const accounts = Array.isArray(rawAccounts) ? rawAccounts.map(row => formatAccountRow(row, costMap.get(row.user_id) || 0)) : [];
     const recentLogs = Array.isArray(rawLogs) ? rawLogs.map(formatLogRow) : [];
     const todayKey = getShanghaiDayKey();
 
@@ -242,19 +260,20 @@ async function handleAdminAi(request, response, env, session, action) {
     if (!UUID_RE.test(userId)) {
       return response.status(400).json({ error: '无效的用户 ID。' });
     }
-    const [match, logsRes] = await Promise.all([
+    const [match, logsRes, costMap] = await Promise.all([
       fetchUserSummaryFast(env, userId),
       supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_user_logs', {
         method: 'POST',
         body: { p_user_id: userId, p_limit: 120 }
-      })
+      }),
+      fetchUserCostMap(env, userId).catch(() => new Map())
     ]);
     if (!match) {
       return response.status(404).json({ error: '未找到该账号记录。' });
     }
     const rawLogs = logsRes.ok ? await logsRes.json() : [];
     const logs = Array.isArray(rawLogs) ? rawLogs.map(formatLogRow) : [];
-    return response.json({ ok: true, account: formatAccountRow(match), logs });
+    return response.json({ ok: true, account: formatAccountRow(match, costMap.get(userId) || 0), logs });
   }
 
   if (request.method === 'POST' && action === 'ai-set-quota') {
