@@ -20,15 +20,19 @@ const {
 } = require('./_lib/totp');
 const {
   renderUserTotpBindCodeEmail,
+  renderUserTotpResetCodeEmail,
   renderUserTotpDisableCodeEmail,
   renderUserTotpBoundNoticeEmail,
+  renderUserTotpResetNoticeEmail,
   renderUserTotpDisabledNoticeEmail,
   sendUserTotpEmail
 } = require('./_lib/user-totp-email');
 const {
   renderUserPasskeyBindCodeEmail,
+  renderUserPasskeyResetCodeEmail,
   renderUserPasskeyDisableCodeEmail,
   renderUserPasskeyBoundNoticeEmail,
+  renderUserPasskeyResetNoticeEmail,
   renderUserPasskeyDisabledNoticeEmail
 } = require('./_lib/user-passkey-email');
 const {
@@ -436,9 +440,9 @@ module.exports = async function userTotpHandler(request, response) {
         if (user?.email) {
           await sendUserTotpEmail({
             to: user.email,
-            subject: '已绑定新的动态验证器',
-            html: renderUserTotpBoundNoticeEmail(user.email, '动态验证器', formatBeijingTime(nowIso)),
-            ...require('./_lib/mail-copy').localized('UserTotpBoundNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso), label: '动态验证器' })
+            subject: '动态验证器已重置',
+            html: renderUserTotpResetNoticeEmail(user.email, '动态验证器', formatBeijingTime(nowIso)),
+            ...require('./_lib/mail-copy').localized('UserTotpResetNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso), label: '动态验证器' })
           }).catch(() => {});
         }
         await Promise.all([
@@ -579,9 +583,9 @@ module.exports = async function userTotpHandler(request, response) {
         if (user?.email) {
           await sendUserTotpEmail({
             to: user.email,
-            subject: '已设置新的通行密钥',
-            html: renderUserPasskeyBoundNoticeEmail(user.email, formatBeijingTime(nowIso)),
-            ...require('./_lib/mail-copy').localized('UserPasskeyBoundNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
+            subject: '通行密钥已重置',
+            html: renderUserPasskeyResetNoticeEmail(user.email, formatBeijingTime(nowIso)),
+            ...require('./_lib/mail-copy').localized('UserPasskeyResetNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
           }).catch(() => {});
         }
         await Promise.all([
@@ -714,11 +718,15 @@ module.exports = async function userTotpHandler(request, response) {
       const lang = require('./_lib/mail-locale').requestLang(request);
       try {
         if (purpose === 'bind') {
+          const existingTotpRow = await getUserTotpRow(env, user.id);
+          const isTotpReset = getNormalizedEntries(existingTotpRow).length > 0;
           await sendUserTotpEmail({
             to: user.email,
-            subject: '确认添加动态验证器',
-            html: renderUserTotpBindCodeEmail(user.email, token),
-            ...require('./_lib/mail-copy').localized('UserTotpBindCode', lang, { email: user.email, code: token })
+            subject: isTotpReset ? '确认重置动态验证器' : '确认添加动态验证器',
+            html: isTotpReset
+              ? renderUserTotpResetCodeEmail(user.email, token)
+              : renderUserTotpBindCodeEmail(user.email, token),
+            ...require('./_lib/mail-copy').localized(isTotpReset ? 'UserTotpResetCode' : 'UserTotpBindCode', lang, { email: user.email, code: token })
           });
         } else if (purpose === 'disable') {
           await sendUserTotpEmail({
@@ -728,11 +736,15 @@ module.exports = async function userTotpHandler(request, response) {
             ...require('./_lib/mail-copy').localized('UserTotpDisableCode', lang, { email: user.email, code: token })
           });
         } else if (purpose === 'passkey_bind') {
+          const pkStatus = await getUserPasskeyStatus(env, user.id);
+          const isPasskeyReset = pkStatus.hasPasskey;
           await sendUserTotpEmail({
             to: user.email,
-            subject: '确认设置通行密钥',
-            html: renderUserPasskeyBindCodeEmail(user.email, token),
-            ...require('./_lib/mail-copy').localized('UserPasskeyBindCode', lang, { email: user.email, code: token })
+            subject: isPasskeyReset ? '确认重置通行密钥' : '确认设置通行密钥',
+            html: isPasskeyReset
+              ? renderUserPasskeyResetCodeEmail(user.email, token)
+              : renderUserPasskeyBindCodeEmail(user.email, token),
+            ...require('./_lib/mail-copy').localized(isPasskeyReset ? 'UserPasskeyResetCode' : 'UserPasskeyBindCode', lang, { email: user.email, code: token })
           });
         } else {
           await sendUserTotpEmail({
@@ -812,6 +824,7 @@ module.exports = async function userTotpHandler(request, response) {
 
       const finalLabel = gpDeviceName(request);
       const nowIso = new Date().toISOString();
+      const hadExistingTotp = getNormalizedEntries(row).length > 0;
       // Replace existing entries so resetting TOTP cleanly invalidates previous authenticators
       const entries = [{
         id: randomUUID(),
@@ -843,9 +856,11 @@ module.exports = async function userTotpHandler(request, response) {
 
       await sendUserTotpEmail({
         to: user.email,
-        subject: '已绑定新的动态验证器',
-        html: renderUserTotpBoundNoticeEmail(user.email, finalLabel, formatBeijingTime(nowIso)),
-        ...require('./_lib/mail-copy').localized('UserTotpBoundNotice', require('./_lib/mail-locale').requestLang(request), {email:user.email, time:formatBeijingTime(nowIso), label:finalLabel})
+        subject: hadExistingTotp ? '动态验证器已重置' : '已绑定新的动态验证器',
+        html: hadExistingTotp
+          ? renderUserTotpResetNoticeEmail(user.email, finalLabel, formatBeijingTime(nowIso))
+          : renderUserTotpBoundNoticeEmail(user.email, finalLabel, formatBeijingTime(nowIso)),
+        ...require('./_lib/mail-copy').localized(hadExistingTotp ? 'UserTotpResetNotice' : 'UserTotpBoundNotice', require('./_lib/mail-locale').requestLang(request), {email:user.email, time:formatBeijingTime(nowIso), label:finalLabel})
       }).catch(() => {});
 
       return response.json({
@@ -927,6 +942,7 @@ module.exports = async function userTotpHandler(request, response) {
       }
 
       const nowIso = new Date().toISOString();
+      const pkBefore = await getUserPasskeyStatus(env, user.id);
       await supabaseRest(
         env,
         `/rest/v1/gpaway_user_passkeys?user_id=eq.${encodeURIComponent(user.id)}&revoked_at=is.null`,
@@ -950,9 +966,11 @@ module.exports = async function userTotpHandler(request, response) {
       const recoveryCodes = await issueUserRecoveryCodes(env, user.id, 'passkey');
       await sendUserTotpEmail({
         to: user.email,
-        subject: '已设置新的通行密钥',
-        html: renderUserPasskeyBoundNoticeEmail(user.email, formatBeijingTime(nowIso)),
-        ...require('./_lib/mail-copy').localized('UserPasskeyBoundNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
+        subject: pkBefore.hasPasskey ? '通行密钥已重置' : '已设置新的通行密钥',
+        html: pkBefore.hasPasskey
+          ? renderUserPasskeyResetNoticeEmail(user.email, formatBeijingTime(nowIso))
+          : renderUserPasskeyBoundNoticeEmail(user.email, formatBeijingTime(nowIso)),
+        ...require('./_lib/mail-copy').localized(pkBefore.hasPasskey ? 'UserPasskeyResetNotice' : 'UserPasskeyBoundNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
       }).catch(() => {});
 
       return response.json({
