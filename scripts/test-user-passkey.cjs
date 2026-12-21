@@ -53,13 +53,7 @@ test('user-passkey verifies ES256 registration and authentication across gpaway.
   const jwk = publicKey.export({ format: 'jwk' });
   const x = Buffer.from(jwk.x, 'base64url');
   const y = Buffer.from(jwk.y, 'base64url');
-  const coseKey = new Map([
-    [1, 2],
-    [3, -7],
-    [-1, 1],
-    [-2, x],
-    [-3, y]
-  ]);
+  const coseKey = new Map([[1, 2], [3, -7], [-1, 1], [-2, x], [-3, y]]);
   const coseBuf = cborEncode(coseKey);
   const credId = Buffer.from('user-passkey-cred-id-01');
   const rpId = 'gpaway.cn';
@@ -70,88 +64,49 @@ test('user-passkey verifies ES256 registration and authentication across gpaway.
   const credLen = Buffer.alloc(2);
   credLen.writeUInt16BE(credId.length, 0);
   const authData = Buffer.concat([rpIdHash, flags, signCount, aaguid, credLen, credId, coseBuf]);
-  const attObj = cborEncode(new Map([
-    ['fmt', 'none'],
-    ['attStmt', new Map()],
-    ['authData', authData]
-  ]));
+  const attObj = cborEncode(new Map([['fmt', 'none'], ['attStmt', new Map()], ['authData', authData]]));
   const challenge = Buffer.from('challenge-reg-01').toString('base64url');
   const allowedOrigins = new Set(['https://gpaway.cn', 'https://privacy.gpaway.cn']);
   const clientData = Buffer.from(JSON.stringify({
-    type: 'webauthn.create',
-    challenge,
-    origin: 'https://gpaway.cn',
-    crossOrigin: false
+    type: 'webauthn.create', challenge, origin: 'https://gpaway.cn', crossOrigin: false
   })).toString('base64url');
 
   const reg = verifyUserRegistrationResponse({
     credential: {
-      id: credId.toString('base64url'),
-      rawId: credId.toString('base64url'),
-      response: {
-        clientDataJSON: clientData,
-        attestationObject: attObj.toString('base64url'),
-        transports: ['internal', 'hybrid']
-      }
+      id: credId.toString('base64url'), rawId: credId.toString('base64url'),
+      response: { clientDataJSON: clientData, attestationObject: attObj.toString('base64url'), transports: ['internal', 'hybrid'] }
     },
-    expectedChallenge: challenge,
-    rpId,
-    allowedOrigins
+    expectedChallenge: challenge, rpId, allowedOrigins
   });
   assert.equal(reg.credentialId, credId.toString('base64url'));
   assert.equal(reg.algorithm, -7);
 
   const getChallenge = Buffer.from('challenge-get-01').toString('base64url');
   const getClientDataBuf = Buffer.from(JSON.stringify({
-    type: 'webauthn.get',
-    challenge: getChallenge,
-    origin: 'https://privacy.gpaway.cn',
-    crossOrigin: false
+    type: 'webauthn.get', challenge: getChallenge, origin: 'https://privacy.gpaway.cn', crossOrigin: false
   }));
   const getAuthData = Buffer.concat([rpIdHash, Buffer.from([0x05]), Buffer.alloc(4)]);
   const sig = sign('sha256', Buffer.concat([getAuthData, createHash('sha256').update(getClientDataBuf).digest()]), privateKey);
 
   const authRes = verifyUserAuthenticationResponse({
     credential: {
-      id: reg.credentialId,
-      rawId: reg.credentialId,
-      response: {
-        clientDataJSON: getClientDataBuf.toString('base64url'),
-        authenticatorData: getAuthData.toString('base64url'),
-        signature: sig.toString('base64url')
-      }
+      id: reg.credentialId, rawId: reg.credentialId,
+      response: { clientDataJSON: getClientDataBuf.toString('base64url'), authenticatorData: getAuthData.toString('base64url'), signature: sig.toString('base64url') }
     },
     expectedChallenge: getChallenge,
-    storedKey: {
-      credential_id: reg.credentialId,
-      public_key_spki: reg.publicKeySpki,
-      algorithm: reg.algorithm,
-      sign_count: 0
-    },
-    rpId,
-    allowedOrigins
+    storedKey: { credential_id: reg.credentialId, public_key_spki: reg.publicKeySpki, algorithm: reg.algorithm, sign_count: 0 },
+    rpId, allowedOrigins
   });
   assert.equal(authRes.signCount, 0);
 
   assert.throws(() => verifyUserAuthenticationResponse({
     credential: {
-      id: reg.credentialId,
-      rawId: reg.credentialId,
-      response: {
-        clientDataJSON: getClientDataBuf.toString('base64url'),
-        authenticatorData: getAuthData.toString('base64url'),
-        signature: sig.toString('base64url')
-      }
+      id: reg.credentialId, rawId: reg.credentialId,
+      response: { clientDataJSON: getClientDataBuf.toString('base64url'), authenticatorData: getAuthData.toString('base64url'), signature: sig.toString('base64url') }
     },
     expectedChallenge: getChallenge,
-    storedKey: {
-      credential_id: reg.credentialId,
-      public_key_spki: reg.publicKeySpki,
-      algorithm: reg.algorithm,
-      sign_count: 5
-    },
-    rpId,
-    allowedOrigins
+    storedKey: { credential_id: reg.credentialId, public_key_spki: reg.publicKeySpki, algorithm: reg.algorithm, sign_count: 5 },
+    rpId, allowedOrigins
   }), /rollback/i);
 });
 
@@ -163,28 +118,30 @@ test('recovery codes and auth proof tokens validate strictly', () => {
   const h2 = hashUserRecoveryCode('user-1', normalizeRecoveryCode(codes[0]).toLowerCase());
   assert.equal(h1, h2);
   assert.notEqual(h1, hashUserRecoveryCode('user-2', codes[0]));
-
   const token = issueAuthProofToken('user-abc');
   assert.equal(verifyAuthProofToken(token, 'user-abc'), true);
   assert.equal(verifyAuthProofToken(token, 'user-xyz'), false);
   assert.equal(verifyAuthProofToken(token + '0', 'user-abc'), false);
 });
 
-test('trilingual passkey automated emails render cleanly for zh, zh-Hant, and en', () => {
+test('trilingual passkey setup, reset, and disable automated emails render cleanly', () => {
   const zhBodies = [
     passkeyEmails.renderUserPasskeyBindCodeEmail('u@example.invalid', '654321'),
+    passkeyEmails.renderUserPasskeyResetCodeEmail('u@example.invalid', '654321'),
     passkeyEmails.renderUserPasskeyDisableCodeEmail('u@example.invalid', '654321'),
     passkeyEmails.renderUserPasskeyBoundNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)'),
+    passkeyEmails.renderUserPasskeyResetNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)'),
     passkeyEmails.renderUserPasskeyDisabledNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)')
   ];
   for (const html of zhBodies) {
     assert.match(html, /#fcf9f2/);
     assert.match(html, /no-reply@gpaway\.cn/);
   }
-  assert.match(zhBodies[0], /654321/);
-  assert.match(zhBodies[1], /654321/);
+  assert.match(zhBodies[0], /首次设置/);
+  assert.match(zhBodies[1], /重置/);
+  assert.match(zhBodies[4], /已重置/);
 
-  const kinds = ['UserPasskeyBindCode', 'UserPasskeyDisableCode', 'UserPasskeyBoundNotice', 'UserPasskeyDisabledNotice'];
+  const kinds = ['UserPasskeyBindCode', 'UserPasskeyResetCode', 'UserPasskeyDisableCode', 'UserPasskeyBoundNotice', 'UserPasskeyResetNotice', 'UserPasskeyDisabledNotice'];
   for (const kind of kinds) {
     const en = mailCopy.localized(kind, 'en', { email: 'u@example.invalid', code: '654321', time: '2026/12/21 20:30:00' });
     const tc = mailCopy.localized(kind, 'zh-Hant', { email: 'u@example.invalid', code: '654321', time: '2026/12/21 20:30:00' });
@@ -245,6 +202,7 @@ test('frosted glass modal rendering preserved, true lag fixes applied, CTA renam
   assert.ok(userTotpApi.includes("action === 'passkey-disable'"));
   assert.ok(userTotpApi.includes('storedKey.enabled === false'));
   assert.ok(userTotpApi.includes('UserPasskeyBoundNotice'));
+  assert.ok(userTotpApi.includes('UserPasskeyResetNotice'));
   assert.ok(userTotpApi.includes('UserPasskeyDisabledNotice'));
   assert.ok(!userTotpApi.includes('动态验证器服务暂不可用'));
   assert.ok(userTotpApi.includes('通行密钥服务暂不可用，请稍后重试。'));

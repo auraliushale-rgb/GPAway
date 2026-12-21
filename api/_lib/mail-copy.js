@@ -1,54 +1,629 @@
-// Only static HTML belongs here. Interpolate recipient data once, with HTML escaping.
-const messages = {
-  password_changed:['Password changed','Your password has been changed.','密碼已變更','您的登入密碼已變更。'],
-  account_suspended:['Account suspended','Your account has been suspended. <a href="{{appeal_url}}">Request a review</a>.','帳號已暫停','您的帳號已暫停。您可以<a href="{{appeal_url}}">提交申訴並申請人工覆核</a>。'],
-  appeal_submitted:['Appeal received','We have received your appeal and will email you the decision.','已收到申訴','我們已收到您的申訴，處理結果將透過電子郵件通知您。'],
-  appeal_approved:['Appeal approved','Your appeal has been approved.','申訴已通過','您的申訴已通過審核。'],
-  appeal_rejected:['Appeal declined','Your account remains suspended after review.','申訴未通過','經覆核，您的帳號仍維持暫停狀態。'],
-  account_restored:['Account restored','You can sign in to GPAway again.','帳號已恢復','您現在可以重新登入 GPAway。'],
-  export_completed:['Data export ready','<a href="{{download_url}}">Download your data</a> before {{expires_at}} (UTC+8).','資料匯出完成','請於 {{expires_at}}（UTC+8）前<a href="{{download_url}}">下載您的資料</a>。'],
-  export_failed:['Data export failed','We could not export your data. Please try again in the privacy portal.','資料匯出失敗','無法匯出您的資料，請至隱私入口網站重試。'],
-  account_deleted:['Account deleted','Your GPAway account has been permanently deleted.','帳號已刪除','您的 GPAway 帳號已永久刪除。'],
-  terms_updated:['Updated terms','The updated terms take effect on {{effective_date}}.<p>{{summary}}</p>','條款更新','新版條款將於 {{effective_date}} 生效。<p>{{summary}}</p>'],
-  MajorChangeCode:['Confirm your change of major','Enter this code to change your major.','確認變更主修','請輸入以下驗證碼以變更主修。'],
-  DeleteAccountCode:['Confirm permanent account deletion','Entering this code will confirm permanent deletion. This cannot be undone.','確認永久刪除帳號','請輸入以下驗證碼以確認永久刪除帳號。此操作無法復原。'],
-  AdminAuthorizeCode:['Authorize administrator authenticator setup','Use this code only to authorize administrator authenticator setup.','授權綁定管理員驗證器','此驗證碼僅供授權綁定管理員驗證器。'],
-  UserTotpBindCode:['Add an authenticator','Enter this code to add an authenticator.','新增驗證器','請輸入以下驗證碼以新增驗證器。'],
-  UserTotpDisableCode:['Disable two-factor authentication','Enter this code to turn off two-factor authentication.','關閉雙重驗證','請輸入以下驗證碼以關閉雙重驗證。'],
-  UserTotpLoginFallbackCode:['Sign in by email','Use this code instead of your authenticator to sign in.','電子郵件登入','請使用以下驗證碼代替驗證器完成登入。'],
-  UserTotpBoundNotice:['Authenticator added','Authenticator added at {{time}} (UTC+8). Device: {{label}}','已新增驗證器','新增時間為 {{time}}（UTC+8）。裝置名稱為 {{label}}。'],
-  UserTotpDisabledNotice:['Two-factor authentication disabled','Two-factor authentication was disabled at {{time}} (UTC+8).','已關閉雙重驗證','雙重驗證已於 {{time}}（UTC+8）關閉。'],
-  UserPasskeyBindCode:['Confirm passkey setup','Enter this code to set up or reset a passkey.','確認設定通行密鑰','請輸入以下驗證碼以設定或重設通行密鑰。'],
-  UserPasskeyDisableCode:['Confirm disabling passkey sign-in','Enter this code to disable passkey sign-in.','確認關閉通行密鑰登入','請輸入以下驗證碼以關閉通行密鑰登入。'],
-  UserPasskeyBoundNotice:['New passkey added','A new passkey was configured at {{time}} (UTC+8). Any previous passkey is no longer valid. Keep your offline recovery codes safe.','已設定新的通行密鑰','新的通行密鑰已於 {{time}}（UTC+8）設定完成，原有的通行密鑰（如有）已同時失效。請妥善離線保存復原碼。'],
-  UserPasskeyDisabledNotice:['Passkey sign-in disabled','Passkey sign-in was disabled at {{time}} (UTC+8). You can re-enable it anytime in Settings.','通行密鑰登入已關閉','通行密鑰登入已於 {{time}}（UTC+8）關閉，您可隨時在設定中重新開啟。']
-};
+// Full trilingual (en / zh-Hant) adapted email templates matching 1:1 with the Chinese layout.
+// Zero em/en dashes in English copy; bulletproof no-underline CTA buttons everywhere.
+const SERIF_FONT = "'Tinos', 'Noto Serif SC', serif";
+
 const risks = {
-  ai_input_risk:['DeepSeek blocked the message again on review.','DeepSeek 複查後仍攔截了訊息。'],
-  ai_attachment_risk:['DeepSeek blocked the message and attachment again on review.','DeepSeek 複查後仍攔截了訊息和附件。'],
-  ai_image_risk:['DeepSeek blocked the uploaded image.','DeepSeek 攔截了上傳的圖片。']
+  ai_input_risk: [
+    'Your message in the AI academic assistant triggered a DeepSeek content safety block on independent review.',
+    '智慧學業分析中，您提交的訊息在單獨複查時仍觸發 DeepSeek 輸入內容安全攔截。'
+  ],
+  ai_attachment_risk: [
+    'Your message and attachment in the AI academic assistant triggered a DeepSeek content safety block on independent review.',
+    '智慧學業分析中，您提交的訊息與附件在單獨複查時仍觸發 DeepSeek 輸入內容安全攔截。'
+  ],
+  ai_image_risk: [
+    'An image you uploaded in the AI academic assistant was blocked by DeepSeek image safety checks.',
+    '智慧學業分析中，您上傳的圖片遭到 DeepSeek 圖片安全檢查攔截。'
+  ]
 };
-function layout(lang,title,body,securityNote,brandLogo=false) {
+
+function pRow(text, pad = '0 0 18px 0', color = '#4a3f32', size = 16, lh = 28) {
+  return `<tr><td align="left" style="padding:${pad}; font-family:${SERIF_FONT}; font-size:${size}px; line-height:${lh}px; color:${color};">${text}</td></tr>`;
+}
+
+function emailRow(pad = '0 0 22px 0') {
+  return `<tr><td align="left" style="padding:${pad}; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>`;
+}
+
+function boxRow(linesHtml, color = '#4a3f32') {
+  return `<tr><td align="left" style="padding:14px 18px; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:${color}; background-color:#f4efe3; border-left:3px solid #7a2a25;">${linesHtml}</td></tr>`;
+}
+
+function btnRow(href, label, pad = '0') {
+  return `<tr><td align="left" style="padding:${pad};">${require('./email').renderEmailButton(href, label)}</td></tr>`;
+}
+
+function codeBlock(label) {
+  return `<tr><td align="left" style="padding:0 0 4px 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#8f7d5a; letter-spacing:3px;">${label}</td></tr>
+    <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:38px; line-height:54px; color:#7a2a25; letter-spacing:6px;">{{code}}</td></tr>`;
+}
+
+const DEFAULT_NOTES = {
+  en: 'The GPAway team will never ask for your password, verification code, or university portal credentials. If you did not request this action, please reset your password right away and contact support@gpaway.cn.',
+  'zh-Hant': 'GPAway 團隊不會以任何方式向您索取密碼或驗證碼，也不會索取您的學校教務帳號或密碼。若這不是您本人的操作，請立即重設密碼並聯絡 support@gpaway.cn。'
+};
+
+const APPEAL_NOTES = {
+  en: 'Please do not include any password or verification code in your appeal. The GPAway team will never ask for your password, verification code, or university portal credentials.',
+  'zh-Hant': '申訴時請勿提供任何密碼或驗證碼。GPAway 團隊不會以任何方式向您索取密碼或驗證碼，也不會索取您的學校教務帳號或密碼。'
+};
+
+function buildTemplates() {
+  const mk = (enTitle, enPre, enRows, enNote, tcTitle, tcPre, tcRows, tcNote) => ({
+    en: { title: enTitle, preheader: enPre, rows: enRows, securityNote: enNote || DEFAULT_NOTES.en },
+    'zh-Hant': { title: tcTitle, preheader: tcPre, rows: tcRows, securityNote: tcNote || DEFAULT_NOTES['zh-Hant'] }
+  });
+
+  return {
+    password_changed: mk(
+      'Password updated',
+      'Your GPAway sign-in password has been changed.',
+      pRow('Your GPAway account password was successfully updated. Account email:', '0 0 6px 0') +
+      emailRow('0 0 20px 0') +
+      pRow('If you made this change, no further action is needed. If not, please reset your password immediately and contact support@gpaway.cn.', '0'),
+      DEFAULT_NOTES.en,
+      '密碼已更新',
+      '您的 GPAway 登入密碼已變更。',
+      pRow('您的 GPAway 帳號登入密碼已成功變更。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 20px 0') +
+      pRow('若這是由您本人操作，無需採取其他動作。若非本人操作，請立即重設密碼並聯絡 support@gpaway.cn。', '0'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    account_suspended_manual: mk(
+      'Your account has been suspended',
+      'Following a manual review by the GPAway team, your account has been suspended. You may submit an appeal.',
+      pRow('Following a manual review by the GPAway team, your account has been suspended due to a violation of the Terms of Service or a security concern. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Suspended at: {{suspended_at}}<br>Action type: Manual review by the GPAway team<br>Details: {{reason_note}}') +
+      pRow('While suspended, you cannot access main planning features, but your saved courses and grade data remain safe and will not be automatically deleted. If you believe this decision is in error or wish to provide context, submit an appeal below:', '22px 0 22px 0') +
+      btnRow('{{appeal_url}}', 'Submit an appeal'),
+      APPEAL_NOTES.en,
+      '您的帳號已被暫停',
+      '經 GPAway 團隊人工核查，您的帳號已被暫停，如有異議可提交申訴。',
+      pRow('經 GPAway 團隊人工核查，您的帳號存在違反《服務條款》的使用行為或安全風險，現已暫停存取權限。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('暫停時間：{{suspended_at}}<br>處理方式：GPAway 團隊人工核查<br>原因說明：{{reason_note}}') +
+      pRow('暫停期間您將暫時無法使用主站學業規劃功能，但原有儲存的雲端課程與成績資料依然安全，不會被自動刪除。若您認為此次暫停存在誤判，或希望作出說明，請點擊下方按鈕提交帳號申訴：', '22px 0 22px 0') +
+      btnRow('{{appeal_url}}', '提交帳號申訴'),
+      APPEAL_NOTES['zh-Hant']
+    ),
+    account_suspended_major_change: mk(
+      'Your account has been suspended',
+      'Your account was automatically suspended after 3 major changes within 1 month.',
+      pRow('Our automated protection system detected 3 major changes on your account within 1 month, triggering the abuse-prevention safeguard in our Terms of Service. Your account access has been paused. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Suspended at: {{suspended_at}}<br>Reason: 3 major changes within 1 month<br>Action type: Automated safeguard') +
+      pRow('Your cloud courses and grade records remain safe and will not be automatically deleted. If these changes were made by mistake or for legitimate planning reasons, submit an appeal below to request a manual review:', '22px 0 22px 0') +
+      btnRow('{{appeal_url}}', 'Submit an appeal'),
+      APPEAL_NOTES.en,
+      '您的帳號已被暫停',
+      '偵測到 1 個月內頻繁更換主修 3 次，您的帳號已被保護性暫停。',
+      pRow('我們的自動化保護系統偵測到您的帳號在 1 個月內頻繁更換了主修 3 次，觸發了《服務條款》中的防濫用保護機制，現已暫停存取權限。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('暫停時間：{{suspended_at}}<br>觸發原因：1 個月內頻繁更換主修 3 次<br>處理方式：自動化保護機制') +
+      pRow('暫停期間您的雲端課程與成績資料依然安全，不會被自動刪除。若確係學習規劃需要或誤操作，請點擊下方按鈕提交申訴並說明情況：', '22px 0 22px 0') +
+      btnRow('{{appeal_url}}', '提交帳號申訴'),
+      APPEAL_NOTES['zh-Hant']
+    ),
+    account_suspended_ai: mk(
+      'Your account has been suspended',
+      'Your account was automatically suspended after an AI content safety block.',
+      pRow('An AI content safety review triggered a security block, and your GPAway account access has been automatically suspended. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Suspended at: {{suspended_at}}<br>Reason: {{ai_reason_resolved}}<br>Action type: Automated AI safety block') +
+      pRow('Your cloud courses and grade records remain safe and will not be automatically deleted. If you believe this block was triggered in error, submit an appeal below with context for your request:', '22px 0 22px 0') +
+      btnRow('{{appeal_url}}', 'Submit an appeal'),
+      APPEAL_NOTES.en,
+      '您的帳號已被暫停',
+      '您的 GPAway 帳號因 AI 內容安全攔截被暫停，如有異議可申請人工複核。',
+      pRow('GPAway AI 內容安全檢測機制在複核後觸發了安全攔截，系統已自動暫停您的帳號存取權限。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('暫停時間：{{suspended_at}}<br>觸發原因：{{ai_reason_resolved}}<br>處理方式：AI 內容安全自動攔截') +
+      pRow('暫停期間您的雲端課程與成績資料依然安全，不會被自動刪除。若您認為此次攔截存在誤判，請點擊下方按鈕說明提問背景並申請人工複核：', '22px 0 22px 0') +
+      btnRow('{{appeal_url}}', '提交帳號申訴'),
+      APPEAL_NOTES['zh-Hant']
+    ),
+    account_suspended: mk(
+      'Your account has been suspended',
+      'Your GPAway account has been suspended. You may submit an appeal.',
+      pRow('Your GPAway account has been suspended. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      pRow('Our automated system detected usage that violated the GPAway Terms of Service. While suspended, you cannot access related services.', '0 0 22px 0') +
+      pRow('If you believe this was a mistake, you can request a review using the button below:', '0 0 22px 0') +
+      btnRow('{{appeal_url}}', 'Submit an appeal'),
+      APPEAL_NOTES.en,
+      '您的帳號已被暫停',
+      '您的 GPAway 帳號已被暫停，如有異議可提交申訴。',
+      pRow('您的 GPAway 帳號已被暫停。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      pRow('我們的自動化程序偵測到該帳號的使用行為違反了 GPAway 的使用者協議。帳號暫停期間，您將無法繼續使用相關服務。', '0 0 22px 0') +
+      pRow('若您認為這是誤判，可以提交申訴。請點擊下方按鈕，在申訴頁面填寫帳號電子郵件與申訴理由：', '0 0 22px 0') +
+      btnRow('{{appeal_url}}', '提交申訴'),
+      APPEAL_NOTES['zh-Hant']
+    ),
+    appeal_submitted: mk(
+      'Appeal received',
+      'We have received your account appeal and will email you the outcome.',
+      pRow('We have received your appeal for the following GPAway account:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Appeal ID: {{appeal_id}}<br>Submitted at: {{submitted_at}}<br>Estimated review time: about 3 days') +
+      pRow('A member of the GPAway team will review your appeal alongside your account activity and email the decision to this address. Your account remains suspended during the review, and you do not need to submit another appeal.', '22px 0 22px 0') +
+      pRow('If you did not submit this appeal, please email support@gpaway.cn.', '0'),
+      DEFAULT_NOTES.en,
+      '已收到您的申訴',
+      '我們已收到您的帳號申訴，處理結果將透過電子郵件通知。',
+      pRow('我們已收到您對以下 GPAway 帳號提交的申訴請求：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('申訴編號：{{appeal_id}}<br>提交時間：{{submitted_at}}<br>預計審核週期：約 3 天') +
+      pRow('GPAway 團隊將結合您的申訴說明與帳號活動紀錄進行人工複核，處理結果將傳送至此信箱。複核期間帳號將保持暫停狀態，您無需重複提交。', '22px 0 22px 0') +
+      pRow('若您沒有提交過申訴，請傳送郵件至 support@gpaway.cn。', '0'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    appeal_approved: mk(
+      'Appeal approved',
+      'Your account appeal has been approved and the suspension has been lifted.',
+      pRow('After manual review, we have approved your appeal for the following GPAway account:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Appeal ID: {{appeal_id}}<br>Reviewed at: {{reviewed_at}}<br>Review note: {{decision_note}}') +
+      pRow('The previous suspension has been overturned. You will receive a separate confirmation once full access is restored. We apologize for the inconvenience.', '22px 0 0 0'),
+      DEFAULT_NOTES.en,
+      '申訴已通過',
+      '您的帳號申訴已通過審核，此前的暫停決定已被撤銷。',
+      pRow('經人工複核，我們已通過您對以下 GPAway 帳號提交的申訴：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('申訴編號：{{appeal_id}}<br>審核時間：{{reviewed_at}}<br>審核意見：{{decision_note}}') +
+      pRow('此前的暫停決定已被撤銷。帳號恢復後，我們會另發郵件通知您。對此帶來的困擾，我們深表歉意。', '22px 0 0 0'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    appeal_rejected: mk(
+      'Appeal declined',
+      'Your account appeal was declined and your account remains suspended.',
+      pRow('After manual review, your appeal for the following GPAway account was declined:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Appeal ID: {{appeal_id}}<br>Reviewed at: {{reviewed_at}}<br>Review note: {{decision_reason}}') +
+      pRow('The previous suspension decision remains in effect. You may still visit the Privacy Portal to export your personal data or permanently delete your account:', '22px 0 22px 0') +
+      btnRow('https://privacy.gpaway.cn/', 'Open Privacy Portal', '0 0 22px 0') +
+      pRow('If you have new context or supporting details, please email support@gpaway.cn and include your account email.', '0'),
+      APPEAL_NOTES.en,
+      '申訴未通過',
+      '您的帳號申訴未通過，帳號將繼續保持暫停。',
+      pRow('經人工複核，您對以下 GPAway 帳號提交的申訴未獲通過：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('申訴編號：{{appeal_id}}<br>審核時間：{{reviewed_at}}<br>審核說明：{{decision_reason}}') +
+      pRow('我們維持此前的暫停決定，該帳號將繼續保持暫停狀態。您仍可前往隱私門戶匯出個人資料或註銷帳號：', '22px 0 22px 0') +
+      btnRow('https://privacy.gpaway.cn/', '前往隱私門戶', '0 0 22px 0') +
+      pRow('若您有新的情況或補充資料，可以傳送郵件至 support@gpaway.cn，並寫明帳號電子郵件。', '0'),
+      APPEAL_NOTES['zh-Hant']
+    ),
+    account_restored_manual: mk(
+      'Your account has been restored',
+      'Following a manual review by the GPAway team, your account access has been restored.',
+      pRow('Following a manual review by the GPAway team, we have manually lifted the suspension and restored normal access to your account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Restored at: {{restored_at}}<br>Action type: Manual restoration by the GPAway team<br>Details: {{reason_note}}') +
+      pRow('You can now sign back in to GPAway and continue managing your courses and degree plan:', '22px 0 22px 0') +
+      btnRow('https://gpaway.cn/app', 'Return to GPAway'),
+      DEFAULT_NOTES.en,
+      '您的帳號已恢復正常',
+      '經 GPAway 團隊人工核查，您的帳號已恢復正常使用。',
+      pRow('經 GPAway 團隊人工核查，我們已為您手動解除暫停狀態，恢復帳號的正常存取權限。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('恢復時間：{{restored_at}}<br>處理方式：GPAway 團隊人工恢復<br>說明：{{reason_note}}') +
+      pRow('您現在可以重新登入 GPAway 繼續規劃課程與學業進度：', '22px 0 22px 0') +
+      btnRow('https://gpaway.cn/app', '返回 GPAway'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    account_restored: mk(
+      'Account restored',
+      'Your GPAway account has been restored following your approved appeal.',
+      pRow('Your GPAway account has been restored after your appeal was approved. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Restored at: {{restored_at}}<br>Status: Normal access restored') +
+      pRow('You can now sign back in and continue using GPAway:', '22px 0 22px 0') +
+      btnRow('https://gpaway.cn/app', 'Return to GPAway'),
+      DEFAULT_NOTES.en,
+      '帳號已恢復',
+      '您的 GPAway 帳號已恢復正常。',
+      pRow('您的 GPAway 帳號申訴通過後已恢復正常使用。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('恢復時間：{{restored_at}}<br>目前狀態：已恢復正常存取') +
+      pRow('您現在可以重新登入並繼續使用 GPAway：', '22px 0 22px 0') +
+      btnRow('https://gpaway.cn/app', '返回 GPAway'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    export_completed: mk(
+      'Data export ready',
+      'Your approved GPAway data export is ready to download.',
+      pRow('Your GPAway data export request has been approved and is ready to download. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Export ID: {{export_id}}<br>Available until: {{expires_at}} (UTC+8)') +
+      pRow('Use the button below to open the Privacy Portal and generate a secure download link:', '22px 0 22px 0') +
+      btnRow('{{download_url}}', 'Download data') +
+      pRow('Each signed download link remains valid for up to 15 minutes, and the export file expires on {{expires_at}} (UTC+8).', '14px 0 0 0', '#7a6e5a', 13, 24),
+      'Your export archive contains personal data. Store it safely and do not forward the download link. If you did not request this export, change your password right away and contact support@gpaway.cn.',
+      '資料匯出已完成',
+      '您的資料匯出檔案已準備就緒，請在有效期內下載。',
+      pRow('您申請匯出的 GPAway 帳號資料已通過審核並準備就緒。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('匯出編號：{{export_id}}<br>有效期至：{{expires_at}}（UTC+8）') +
+      pRow('請點擊下方按鈕前往隱私門戶簽發安全下載連結：', '22px 0 22px 0') +
+      btnRow('{{download_url}}', '下載資料') +
+      pRow('單次簽名下載連結最長有效 15 分鐘，且匯出檔案將於 {{expires_at}} 失效。', '14px 0 0 0', '#7a6e5a', 13, 24),
+      '匯出檔案包含您的個人資料，請妥善保管，請勿轉發下載連結。若這不是您本人的操作，請立即修改密碼，並傳送郵件至 support@gpaway.cn。GPAway 團隊不會以任何方式向您索取密碼或驗證碼。'
+    ),
+    export_failed: mk(
+      'Data export failed',
+      'We could not complete your data export. Please try again shortly.',
+      pRow('We were unable to generate the data export archive for your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Export ID: {{export_id}}<br>Failed at: {{failed_at}}<br>Details: {{error_message}}', '#7a2a25') +
+      pRow('This may be caused by a temporary issue. Please return to the Privacy Portal and submit a new export request:', '22px 0 22px 0') +
+      btnRow('https://privacy.gpaway.cn/portal/export', 'Open Privacy Portal', '0 0 22px 0') +
+      pRow('If this continues to fail, please email support@gpaway.cn with your account email and export ID.', '0'),
+      DEFAULT_NOTES.en,
+      '資料匯出失敗',
+      '您的資料匯出未能完成，請稍後重試。',
+      pRow('您申請匯出的 GPAway 帳號資料未能成功產生。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('匯出編號：{{export_id}}<br>失敗時間：{{failed_at}}<br>說明：{{error_message}}', '#7a2a25') +
+      pRow('這可能是系統暫時異常導致的。請稍後回到隱私門戶重新發起匯出申請：', '22px 0 22px 0') +
+      btnRow('https://privacy.gpaway.cn/portal/export', '前往隱私門戶', '0 0 22px 0') +
+      pRow('若多次失敗，請傳送郵件至 support@gpaway.cn，並寫明帳號電子郵件與匯出編號。', '0'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    account_deleted: mk(
+      'Account deleted',
+      'Your GPAway account and associated cloud data have been permanently deleted.',
+      pRow('Your GPAway account and associated cloud data have been permanently deleted at your request. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Deleted at: {{deleted_at}}<br>Third-party access: {{google_revoke_note_resolved}}') +
+      pRow('This action cannot be undone. You may register a new account using the same email address in the future, but previously deleted data cannot be recovered.', '22px 0 22px 0') +
+      pRow('For data and privacy questions, please email privacy@gpaway.cn.', '0'),
+      'If you did not request account deletion, please contact support@gpaway.cn immediately. The GPAway team will never ask for your password, verification code, or university portal credentials.',
+      '帳號已刪除',
+      '您的 GPAway 帳號及雲端資料已永久刪除。',
+      pRow('您的 GPAway 帳號及關聯雲端資料已按您的請求永久刪除。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('刪除時間：{{deleted_at}}<br>第三方授權：{{google_revoke_note_resolved}}') +
+      pRow('此操作無法撤銷。如需繼續使用 GPAway，您可以使用同一電子郵件重新註冊新帳號，但無法找回已刪除的資料。', '22px 0 22px 0') +
+      pRow('資料與隱私相關問題，請傳送郵件至 privacy@gpaway.cn。', '0'),
+      '若這不是您本人的操作，請立即傳送郵件至 support@gpaway.cn。GPAway 團隊不會以任何方式向您索取密碼或驗證碼，也不會索取您的學校教務帳號或密碼。'
+    ),
+    terms_updated: mk(
+      'Updated terms and policies',
+      'GPAway has updated its Terms of Service and Privacy Policy.',
+      pRow('We have updated the GPAway Terms of Service and Privacy Policy. The updated documents take effect on {{effective_date}}.', '0 0 12px 0') +
+      boxRow('Key updates: {{summary}}') +
+      pRow('Please review the full documents before the effective date:', '22px 0 22px 0') +
+      btnRow('https://gpaway.cn/legal/terms', 'Review full terms') +
+      pRow('Continuing to use GPAway after the effective date means you accept the updated terms. If you do not agree, you can delete your account in the Privacy Portal.', '22px 0 0 0', '#7a6e5a', 13, 24),
+      DEFAULT_NOTES.en,
+      '重要條款更新',
+      'GPAway 的服務條款與隱私權政策即將更新，請查閱。',
+      pRow('我們更新了 GPAway 的服務條款與隱私權政策，新條款將於 {{effective_date}} 生效。', '0 0 12px 0') +
+      boxRow('主要變更：{{summary}}') +
+      pRow('請在生效前查閱完整條款：', '22px 0 22px 0') +
+      btnRow('https://gpaway.cn/legal/terms', '查看完整條款') +
+      pRow('生效日期之後繼續使用 GPAway，即表示您同意更新後的條款。若您不同意，可以在隱私門戶中刪除帳號。', '22px 0 0 0', '#7a6e5a', 13, 24),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    MajorChangeCode: mk(
+      'Confirm your change of major',
+      'Enter this verification code in GPAway to confirm changing your major.',
+      pRow('You requested to change the major on your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('Return to GPAway and enter the verification code below to confirm this change:', '0 0 36px 0') +
+      codeBlock('VERIFICATION CODE'),
+      'This code expires in 5 minutes. Do not share it with anyone. If you did not request this change, ignore this email and your major will remain unchanged.',
+      '確認更換主修',
+      '請回到 GPAway 輸入驗證碼以確認更換主修。',
+      pRow('您正在更換 GPAway 帳號的主修。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('請回到 GPAway，輸入下方驗證碼以確認此次更換：', '0 0 36px 0') +
+      codeBlock('驗證碼'),
+      '驗證碼 5 分鐘內有效，請勿將驗證碼轉發或告知任何人。若這不是您本人發起的請求，請忽略本郵件，您的主修不會被更改。'
+    ),
+    DeleteAccountCode: mk(
+      'Confirm permanent account deletion',
+      'Enter this code to confirm permanent deletion of your GPAway account. This cannot be undone.',
+      pRow('You are about to permanently delete your GPAway account and all cloud data. This action cannot be undone. Account email:', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('If you want to keep your records, export them first in Settings. Enter the code below to confirm permanent deletion:', '0 0 36px 0') +
+      codeBlock('VERIFICATION CODE'),
+      'This code expires in 5 minutes. Do not share it with anyone. If you did not request deletion, do not enter this code, change your password right away, and contact support@gpaway.cn.',
+      '確認永久刪除帳號',
+      '請回到 GPAway 輸入驗證碼以確認刪除帳號。此操作無法撤銷。',
+      pRow('您正在刪除 GPAway 帳號，帳號及雲端資料將被永久刪除，此操作無法撤銷。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('如需保留資料，請先在「設定」中匯出。確認刪除請輸入下方驗證碼：', '0 0 36px 0') +
+      codeBlock('驗證碼'),
+      '驗證碼 5 分鐘內有效，請勿將驗證碼轉發或告知任何人。若這不是您本人發起的請求，請勿輸入驗證碼，立即修改密碼並聯絡 support@gpaway.cn。'
+    ),
+    AdminAuthorizeCode: mk(
+      'Administrator authorization',
+      'Use this verification code only to authorize administrator authenticator setup.',
+      pRow('You are creating an authorization in the GPAway Admin Console. Administrator email:', '0 0 6px 0') +
+      emailRow('0 0 18px 0') +
+      boxRow('<strong>Administrator action</strong>. This code is strictly for administrator confirmation.', '#7a2a25') +
+      pRow('Return to the Admin Console and enter the code below to confirm:', '22px 0 36px 0') +
+      codeBlock('ADMIN CODE'),
+      'This code expires in 5 minutes. Never share it with anyone. If you did not initiate this request, ignore this email and review your account security.',
+      '管理員操作確認',
+      '管理員操作：請輸入驗證碼以確認建立授權。',
+      pRow('您正在 GPAway 管理後台建立授權。管理員電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 18px 0') +
+      boxRow('<strong>管理員操作</strong>　此操作僅限管理員本人確認', '#7a2a25') +
+      pRow('請回到管理後台，輸入下方驗證碼以確認此次操作：', '22px 0 36px 0') +
+      codeBlock('管理員驗證碼'),
+      '驗證碼 5 分鐘內有效，請勿將驗證碼轉發或告知任何人。若這不是您本人發起的請求，請忽略本郵件並留意帳號安全。'
+    ),
+    UserTotpBindCode: mk(
+      'Confirm authenticator setup',
+      'Enter this code in GPAway to set up a new authenticator app.',
+      pRow('You are setting up an authenticator app (such as Okta Verify, Microsoft Authenticator, or Google Authenticator) for the first time on your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('Return to GPAway Settings and enter the verification code below to continue generating your QR code:', '0 0 36px 0') +
+      codeBlock('VERIFICATION CODE'),
+      DEFAULT_NOTES.en,
+      '確認綁定動態驗證器',
+      '請回到 GPAway 輸入驗證碼以確認綁定動態驗證器。',
+      pRow('您正在為 GPAway 帳號首次綁定動態驗證器（支援 Okta Verify、Microsoft Authenticator、Google Authenticator 等）。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('請回到 GPAway 設定頁面，輸入下方驗證碼以繼續產生綁定 QR Code：', '0 0 36px 0') +
+      codeBlock('驗證碼'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserTotpResetCode: mk(
+      'Confirm authenticator reset',
+      'Enter this code in GPAway to reset your authenticator app.',
+      pRow('You requested to reset the authenticator app on your GPAway account. Once completed, your previous authenticator will be invalidated and new recovery codes will be issued. Account email:', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('Return to GPAway Settings and enter the verification code below to continue resetting:', '0 0 36px 0') +
+      codeBlock('VERIFICATION CODE'),
+      DEFAULT_NOTES.en,
+      '確認重設動態驗證器',
+      '請回到 GPAway 輸入驗證碼以確認重設動態驗證器。',
+      pRow('您正在申請重設 GPAway 帳號的動態驗證器。完成後原有驗證器將立即作廢，並簽發全新的備用復原碼。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('請回到 GPAway 設定頁面，輸入下方驗證碼以繼續重設：', '0 0 36px 0') +
+      codeBlock('驗證碼'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserTotpDisableCode: mk(
+      'Confirm disabling two-factor authentication',
+      'Enter this code in GPAway to turn off two-factor authentication.',
+      pRow('You requested to turn off two-factor authentication (2FA) on your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('After turning it off, signing in will no longer require a one-time code. Enter the code below to confirm:', '0 0 36px 0') +
+      codeBlock('VERIFICATION CODE'),
+      'This code expires in 5 minutes. If you did not make this request, do not enter the code. Your protection remains enabled, and you should change your password immediately.',
+      '確認關閉登入動態驗證',
+      '請回到 GPAway 輸入驗證碼以確認關閉登入動態驗證。',
+      pRow('您正在申請關閉 GPAway 帳號的登入動態驗證（2FA）保護。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('關閉後登入將不再校驗動態驗證碼。若確認由您本人操作，請輸入下方驗證碼：', '0 0 36px 0') +
+      codeBlock('驗證碼'),
+      '驗證碼 5 分鐘內有效，請勿將驗證碼轉發或告知任何人。若這不是您本人發起的請求，請勿輸入驗證碼，您的動態驗證保護不會關閉，同時請立即修改登入密碼。'
+    ),
+    UserTotpLoginFallbackCode: mk(
+      'Sign-in verification code',
+      'Enter this backup verification code to finish signing in to GPAway.',
+      pRow('You are signing in to your GPAway account with a backup email verification code. Account email:', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('Return to the GPAway sign-in page and enter this 6-digit code:', '0 0 36px 0') +
+      codeBlock('SIGN-IN CODE'),
+      'This code expires in 5 minutes. If you did not try to sign in, someone may have your password. Please change your password immediately.',
+      '登入安全驗證碼',
+      '請回到 GPAway 輸入備用信箱驗證碼以完成登入。',
+      pRow('您正在透過備用信箱驗證碼完成 GPAway 帳號登入驗證。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('請回到 GPAway 登入頁面，輸入下方 6 位驗證碼以完成登入：', '0 0 36px 0') +
+      codeBlock('登入驗證碼'),
+      '驗證碼 5 分鐘內有效，請勿將驗證碼轉發或告知任何人。若這不是您本人正在嘗試登入，請立即修改登入密碼並檢查帳號安全。'
+    ),
+    UserTotpBoundNotice: mk(
+      'Authenticator added',
+      'A new authenticator app has been added to your GPAway account.',
+      pRow('A new authenticator app has been bound to your GPAway account, and two-factor authentication is now enabled. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Authenticator: <strong>{{label}}</strong><br>Added at: {{time}} (UTC+8)<br>Status: Two-factor authentication enabled') +
+      pRow('Please keep your offline backup recovery codes in a safe place. You can toggle or reset your authenticator anytime in Settings.', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES.en,
+      '已綁定動態驗證器',
+      '您的 GPAway 帳號已成功綁定動態驗證器。',
+      pRow('您的 GPAway 帳號已成功綁定新的動態驗證器，登入動態驗證保護已開啟。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('驗證器名稱：<strong>{{label}}</strong><br>綁定時間：{{time}}（UTC+8）<br>目前狀態：登入動態驗證已開啟') +
+      pRow('請妥善離線保存系統簽發的備用復原碼，您可在 GPAway「設定 → 動態驗證器」中隨時開啟、關閉或重設。', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserTotpResetNotice: mk(
+      'Authenticator reset',
+      'Your GPAway authenticator app has been reset and previous authenticators are invalid.',
+      pRow('Your GPAway authenticator app has been reset, and all previous authenticators have been invalidated. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('New authenticator: <strong>{{label}}</strong><br>Reset at: {{time}} (UTC+8)<br>Previous authenticators: Invalidated') +
+      pRow('Fresh offline recovery codes have been issued, and all older recovery codes are no longer valid. Keep the new codes somewhere safe offline.', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES.en,
+      '動態驗證器已重設',
+      '您的 GPAway 動態驗證器已重設，舊驗證器已作廢。',
+      pRow('您的 GPAway 帳號已成功重設動態驗證器，原有驗證器已全部作廢。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('新驗證器：<strong>{{label}}</strong><br>重設時間：{{time}}（UTC+8）<br>舊驗證器：已全部作廢') +
+      pRow('系統已為您重新簽發離線備用復原碼，原有復原碼已同時失效。請妥善離線保存新復原碼。', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserTotpDisabledNotice: mk(
+      'Two-factor authentication disabled',
+      'Two-factor authentication has been turned off on your GPAway account.',
+      pRow('Two-factor authentication (2FA) has been disabled on your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Disabled at: {{time}} (UTC+8)<br>Status: Two-factor authentication disabled', '#7a2a25') +
+      pRow('Your bound authenticator remains saved in Settings so you can re-enable protection anytime with one click.', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES.en,
+      '登入動態驗證已關閉',
+      '您的 GPAway 帳號已關閉登入動態驗證功能。',
+      pRow('您的 GPAway 帳號已關閉登入動態驗證（2FA）功能。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('操作時間：{{time}}（UTC+8）<br>目前狀態：登入動態驗證已關閉', '#7a2a25') +
+      pRow('您已綁定的驗證器仍保留在設定中，如需重新啟用保護，可在「設定 → 動態驗證器」中隨時一鍵開啟。', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserPasskeyBindCode: mk(
+      'Confirm passkey setup',
+      'Enter this verification code in GPAway to set up a passkey.',
+      pRow('You are setting up a passkey for the first time on your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('Return to GPAway Settings and enter the verification code below to continue creating your passkey:', '0 0 36px 0') +
+      codeBlock('VERIFICATION CODE'),
+      DEFAULT_NOTES.en,
+      '確認設定通行密鑰',
+      '請回到 GPAway 輸入驗證碼以確認設定通行密鑰。',
+      pRow('您正在為 GPAway 帳號首次設定通行密鑰。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('請回到 GPAway 設定頁面，輸入下方驗證碼以繼續建立通行密鑰：', '0 0 36px 0') +
+      codeBlock('驗證碼'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserPasskeyResetCode: mk(
+      'Confirm passkey reset',
+      'Enter this verification code in GPAway to reset your passkey.',
+      pRow('You requested to reset the passkey on your GPAway account. Once completed, your previous passkey will stop working and new recovery codes will be issued. Account email:', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('Return to GPAway Settings and enter the verification code below to continue resetting your passkey:', '0 0 36px 0') +
+      codeBlock('VERIFICATION CODE'),
+      DEFAULT_NOTES.en,
+      '確認重設通行密鑰',
+      '請回到 GPAway 輸入驗證碼以確認重設通行密鑰。',
+      pRow('您正在申請重設 GPAway 帳號的通行密鑰。完成後原有通行密鑰將立即失效，並重新簽發備用復原碼。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('請回到 GPAway 設定頁面，輸入下方驗證碼以繼續重設通行密鑰：', '0 0 36px 0') +
+      codeBlock('驗證碼'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserPasskeyDisableCode: mk(
+      'Confirm disabling passkey sign-in',
+      'Enter this code in GPAway to disable passkey sign-in.',
+      pRow('You requested to disable passkey sign-in on your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('After disabling it, passkey sign-in will no longer be accepted. Enter the verification code below to confirm:', '0 0 36px 0') +
+      codeBlock('VERIFICATION CODE'),
+      DEFAULT_NOTES.en,
+      '確認關閉通行密鑰登入',
+      '請回到 GPAway 輸入驗證碼以確認關閉通行密鑰登入。',
+      pRow('您正在申請關閉 GPAway 帳號的通行密鑰登入功能。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('關閉後將無法使用通行密鑰快捷登入。若確認由您本人操作，請輸入下方驗證碼：', '0 0 36px 0') +
+      codeBlock('驗證碼'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserPasskeyBoundNotice: mk(
+      'Passkey configured',
+      'A passkey has been configured on your GPAway account.',
+      pRow('A passkey has been set up on your GPAway account and passkey sign-in is now active. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Configured at: {{time}} (UTC+8)<br>Status: Passkey sign-in enabled') +
+      pRow('Please store your offline recovery codes safely in case you need to regain access later. You can enable, disable, or reset your passkey anytime in Settings.', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES.en,
+      '已設定通行密鑰',
+      '您的 GPAway 帳號已成功設定通行密鑰。',
+      pRow('您的 GPAway 帳號已成功設定通行密鑰，登入保護已生效。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('設定時間：{{time}}（UTC+8）<br>目前狀態：通行密鑰登入已開啟') +
+      pRow('請務必妥善離線保存系統簽發的備用復原碼，以便在無法驗證時恢復存取。您可在 GPAway「設定 → 通行密鑰」中隨時開啟、關閉或重設。', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserPasskeyResetNotice: mk(
+      'Passkey reset',
+      'Your GPAway passkey has been reset and previous passkeys are no longer valid.',
+      pRow('Your GPAway passkey has been reset, and your previous passkey has been revoked. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Reset at: {{time}} (UTC+8)<br>Previous passkeys: Revoked<br>Status: Passkey sign-in enabled') +
+      pRow('New offline recovery codes have been issued, and all previous recovery codes are invalid. Please keep the new codes safely offline.', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES.en,
+      '通行密鑰已重設',
+      '您的 GPAway 通行密鑰已重設，原有通行密鑰已失效。',
+      pRow('您的 GPAway 帳號已成功重設通行密鑰，原有通行密鑰已同時失效。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('重設時間：{{time}}（UTC+8）<br>舊通行密鑰：已全部失效<br>目前狀態：通行密鑰登入已開啟') +
+      pRow('系統已為您重新簽發離線備用復原碼，原有復原碼已同時作廢。請妥善離線保存新復原碼。', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserPasskeyDisabledNotice: mk(
+      'Passkey sign-in disabled',
+      'Passkey sign-in has been disabled on your GPAway account.',
+      pRow('Passkey sign-in has been disabled on your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Disabled at: {{time}} (UTC+8)<br>Status: Passkey sign-in disabled', '#7a2a25') +
+      pRow('Your configured passkey remains saved in Settings, and you can re-enable it anytime with one click.', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES.en,
+      '通行密鑰登入已關閉',
+      '您的 GPAway 帳號已關閉通行密鑰登入功能。',
+      pRow('您的 GPAway 帳號已關閉通行密鑰登入功能。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('操作時間：{{time}}（UTC+8）<br>目前狀態：通行密鑰登入已關閉', '#7a2a25') +
+      pRow('您已設定的通行密鑰仍保留在設定中，如需重新啟用保護，可在「設定 → 通行密鑰」中隨時一鍵開啟。', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES['zh-Hant']
+    )
+  };
+}
+
+let cachedMessages = null;
+function getMessages() {
+  if (!cachedMessages) cachedMessages = buildTemplates();
+  return cachedMessages;
+}
+
+const messages = new Proxy({}, {
+  get(_, prop) { return getMessages()[prop]; },
+  has(_, prop) { return Object.hasOwn(getMessages(), prop); },
+  ownKeys() { return Reflect.ownKeys(getMessages()); },
+  getOwnPropertyDescriptor(_, prop) {
+    const m = getMessages();
+    return Object.hasOwn(m, prop) ? { enumerable: true, configurable: true, value: m[prop] } : undefined;
+  }
+});
+
+function layout(lang, title, body, securityNote, brandLogo = false) {
   const en = lang === 'en';
-  return require('./email').wrapEmailLayout(title,body,{
-    lang,brandLogo,rawBody:true,greeting:en?'Hello,':'您好：',
-    securityNote:securityNote || (en?'Never share passwords or codes. If you did not request this change, reset your password immediately and contact support@gpaway.cn.':'請勿向他人提供密碼或驗證碼。若非您本人操作，請立即重設密碼並聯絡 support@gpaway.cn。')
+  return require('./email').wrapEmailLayout(title, body, {
+    lang,
+    brandLogo,
+    rawBody: !String(body || '').trimStart().startsWith('<tr'),
+    greeting: en ? 'Hello,' : '尊敬的使用者：',
+    securityNote: securityNote || (en ? DEFAULT_NOTES.en : DEFAULT_NOTES['zh-Hant'])
   });
 }
-function localized(kind,lang,vars={}) {
-  if (!['en','zh-Hant'].includes(lang) || !Object.hasOwn(messages,kind)) return {};
-  const en = lang==='en';
-  const [title,intro] = messages[kind].slice(en?0:2);
-  let body = intro;
-  if (vars.email) body += '<p>{{email}}</p>';
-  if (vars.code) body += '<div style="font-size:36px;letter-spacing:5px;color:#7a2a25">{{code}}</div>' +
-    (en?'Valid for 5 minutes.':'驗證碼於 5 分鐘內有效。');
-  if (kind==='account_suspended' && vars.ai_reason) {
-    body += '<p>{{suspended_at}} (UTC+8)</p>' + (en?'Automatic suspension. ':'系統已自動暫停帳號。') +
-      (risks[vars.risk]?.[en?0:1] || '{{ai_reason}}');
-  }
-  const notice = ['terms_updated','appeal_submitted','appeal_approved','appeal_rejected','account_suspended','account_restored'].includes(kind);
-  const note = notice ? (en?'Never share passwords or verification codes.':'請勿向他人提供密碼或驗證碼。') : undefined;
-  return {subject:'GPAway · '+title,html:require('./email').renderTemplateString(layout(lang,title,body,note),vars)};
+
+function localized(kind, lang, vars = {}) {
+  const all = getMessages();
+  if (!['en', 'zh-Hant'].includes(lang) || !Object.hasOwn(all, kind)) return {};
+  const en = lang === 'en';
+  const tpl = all[kind][lang];
+  const merged = {
+    appeal_url: 'https://gpaway.cn/account/appeal',
+    download_url: 'https://privacy.gpaway.cn/portal/history',
+    reason_note: en ? 'Reviewed manually by the GPAway team.' : '經 GPAway 團隊人工核查處理。',
+    decision_note: en ? 'Appeal approved after manual review.' : '經人工核實，申訴通過。',
+    decision_reason: en ? 'The suspension decision remains in effect after manual review.' : '經人工覆核，維持暫停決定。',
+    error_message: en ? 'Unable to package export archive.' : '匯出檔案打包失敗。',
+    ...vars,
+    ai_reason_resolved: risks[vars.risk]?.[en ? 0 : 1] || (en ? 'Content safety check triggered a block.' : (vars.ai_reason || '內容安全檢查觸發攔截。')),
+    google_revoke_note_resolved: en
+      ? 'If your account used Google sign-in, please verify and remove GPAway from https://myaccount.google.com/connections.'
+      : (vars.google_revoke_note || '若曾綁定 Google 登入，建議前往 https://myaccount.google.com/connections 確認移除授權。')
+  };
+  const emailMod = require('./email');
+  const html = emailMod.wrapEmailLayout(tpl.title, tpl.rows, {
+    lang,
+    preheader: tpl.preheader,
+    greeting: en ? 'Hello,' : '尊敬的使用者：',
+    securityNote: tpl.securityNote
+  });
+  return {
+    subject: 'GPAway · ' + tpl.title,
+    html: emailMod.renderTemplateString(html, merged)
+  };
 }
-module.exports={localized,layout,messages};
+
+module.exports = { localized, layout, messages };

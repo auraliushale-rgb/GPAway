@@ -2,12 +2,12 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const {plans,periods,cost,limited,handle,launchNotice}=require('../api/_lib/subscriptions')
 const auth={user:{id:'synthetic',email:'student@example.invalid'},env:{}}
-async function call(body,headers={authorization:'Bearer synthetic','x-gpaway-account':'synthetic'}){
+async function call(body,headers={authorization:'Bearer synthetic','x-gpaway-account':'synthetic'},currentTier='free'){
   const res={setHeader(){},status(n){this.code=n;return this},json(data){return {data,status:this.code||200}}}
   return handle({headers,body:{ticket:'subscription',...body}},res,auth,async (env,path,{body:b})=>{
     assert.equal(b.p_user,auth.user.id)
     assert.ok(!JSON.stringify(b).includes('@'))
-    return Response.json({current:'free',waitlist:{status:'waiting',tier:b.p_tier,language:b.p_language}})
+    return Response.json({current:currentTier,waitlist:{status:'waiting',tier:b.p_tier,language:b.p_language}})
   })
 }
 test('catalog has display prices and features without monthly costs',async()=>{
@@ -17,21 +17,28 @@ test('catalog has display prices and features without monthly costs',async()=>{
   assert.deepEqual(plans.map(p=>[p.flash,p.pro]),[[30,3],[100,15],[300,50]])
   assert.doesNotMatch(JSON.stringify(data),/budget|spent|cost/i)
 })
-test('credentials, account isolation, server email and closed checkout',async()=>{
+test('credentials, account isolation, server email, lower-tier block, and closed checkout',async()=>{
   const join={operation:'join',tier:'plus',language:'zh-Hant'}
   assert.equal((await call(join,{})).status,403)
   assert.equal((await call(join,{authorization:'Bearer synthetic','x-gpaway-account':'other'})).status,409)
   for(const bad of [{email:'fake@example.invalid'},{user_id:'other'},{tier:'free'},{language:'de'},{operation:'upgrade'}])
     assert.equal((await call({...join,...bad})).status,400)
+  assert.equal((await call(join,undefined,'pro')).status,400)
+  assert.equal((await call({...join,tier:'pro'},undefined,'pro')).status,400)
+  assert.equal((await call(join,undefined,'plus')).status,400)
+  assert.equal((await call({...join,tier:'pro'},undefined,'plus')).status,200)
   const {data}=await call(join)
   assert.equal(data.email,auth.user.email)
   assert.equal(data.current,'free')
   assert.equal(data.waitlist.language,'zh-Hant')
   assert.equal((await call({operation:'checkout'})).data.error,'not_open')
 })
-test('launch notice only for waiting users and links to signed-in cancellation',()=>{
+test('launch notice only for waiting users and uses bulletproof no-underline button',()=>{
   for(const language of ['zh','en','zh-Hant']){
-    assert.match(launchNotice({tier:'plus',language,status:'waiting'}).html,/app#subscription/)
+    const html=launchNotice({tier:'plus',language,status:'waiting'}).html
+    assert.match(html,/app#subscription/)
+    assert.match(html,/gp-cta-btn/)
+    assert.match(html,/text-decoration:none/)
     assert.equal(launchNotice({tier:'pro',language,status:'cancelled'}),null)
   }
 })
@@ -47,7 +54,6 @@ test('monthly threshold reflects paid entitlement only',async()=>{
   }
   assert.equal(await limited(auth,async()=>Response.json(null)),false)
 })
-
 test('preview tiers distinguish retention, reminders and attachments',()=>{
   const [free,plus,pro]=plans.map(p=>p.features)
   assert.ok(free.includes('dayHistory')&&!free.includes('alerts'))
@@ -58,7 +64,6 @@ test('preview tiers distinguish retention, reminders and attachments',()=>{
   for(const key of ['alerts','beta'])assert.ok(pro.includes(key)&&!plus.includes(key)&&!free.includes(key))
   for(const key of ['early','priority'])assert.ok(plus.includes(key)&&!pro.includes(key))
 })
-
 test('Plus includes saved courses and ten AI shortcuts, Pro inherits courses and lifts the limit',()=>{
   const [free,plus,pro]=plans
   assert.ok(!free.features.includes('shortcuts')&&!free.features.includes('savedCourses'))
