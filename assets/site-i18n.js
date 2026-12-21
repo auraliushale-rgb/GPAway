@@ -658,6 +658,10 @@
             t === document.body ||
             t.id === 'auth-page' ||
             t.id === 'app-shell' ||
+            t.id === 'subpage-content-wrap' ||
+            t.id === 'subpage-login-host' ||
+            t.id === 'suspended-boot' ||
+            t.id === 'subpage-boot' ||
             t.matches?.('.auth-page, header.auth-topbar, header.terms-topbar, header.subpage-topbar')
           )) {
             needsSync = true;

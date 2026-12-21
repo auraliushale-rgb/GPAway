@@ -48,31 +48,32 @@ function patchSharedPolish() {
     if (nextSketch !== sketch) fs.writeFileSync(sketchFile, nextSketch);
   }
 
-  // 2. Patch assets/i18n-en.css: top-right floating language pill, subpage topbar actions,
-  //    inline blue link spacing, and animated GPA counter for the login preview card.
+  // 2. Patch assets/i18n-en.css: top-right floating language pill (above boot overlays),
+  //    subpage topbar actions, inline blue link spacing, and animated GPA counter.
   const cssFile = 'assets/i18n-en.css';
   if (fs.existsSync(cssFile)) {
     let css = fs.readFileSync(cssFile, 'utf8').replace(/\r\n/g, '\n');
     if (!css.includes('/* gp-polish-v2 */')) {
       css += `
 /* gp-polish-v2 */
-/* Floating fallback language switcher always sits in the top-right corner, never bottom-right */
-.gp-lang-wrap,
+/* Floating fallback language switcher always sits in the top-right corner, above boot overlays */
+.gp-lang-switch-fixed,
 html[data-lang="en"] .gp-lang-switch-fixed,
 html[data-lang="zh-Hant"] .gp-lang-switch-fixed {
   top: 18px !important;
   right: 24px !important;
   bottom: auto !important;
+  z-index: 140 !important;
 }
 .gp-lang-wrap .gp-lang-menu {
   position: absolute;
   top: calc(100% + 8px);
   bottom: auto;
   right: 0;
-  z-index: 130;
+  z-index: 150;
 }
 @media (max-width: 760px) {
-  .gp-lang-wrap,
+  .gp-lang-switch-fixed,
   html[data-lang="en"] .gp-lang-switch-fixed,
   html[data-lang="zh-Hant"] .gp-lang-switch-fixed {
     top: 12px !important;
