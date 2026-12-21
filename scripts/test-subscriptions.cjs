@@ -58,3 +58,12 @@ test('preview tiers distinguish retention, reminders and attachments',()=>{
   for(const key of ['alerts','beta'])assert.ok(pro.includes(key)&&!plus.includes(key)&&!free.includes(key))
   for(const key of ['early','priority'])assert.ok(plus.includes(key)&&!pro.includes(key))
 })
+
+test('Plus includes saved courses and ten AI shortcuts, Pro inherits courses and lifts the limit',()=>{
+  const [free,plus,pro]=plans
+  assert.ok(!free.features.includes('shortcuts')&&!free.features.includes('savedCourses'))
+  assert.ok(plus.features.includes('savedCourses')&&pro.features.includes('plus'))
+  assert.ok([plus,pro].every(plan=>plan.features.includes('shortcuts')))
+  assert.equal(plus.shortcutLimit,10)
+  assert.equal(pro.shortcutLimit,null)
+})

@@ -4,7 +4,7 @@
   const words = {
     heading:['订阅','訂閱','Subscription'],
     title:['升级订阅','升級訂閱','Upgrade plan'],
-    intro:['加入等待名单免费，订阅上线时会通过账号邮箱通知你，不会自动扣费。价格以上线时为准。','加入等候名單免費，訂閱上線時會透過帳號信箱通知你，不會自動扣款。價格以上線時為準。','Join for free. We’ll email you at launch. You won’t be charged automatically. Prices may change.'],
+    intro:['加入等待名单免费，订阅上线时会通过账号邮箱通知你，不会自动扣费。价格以上线时为准。部分权益仍在开发中，正式上线时以页面实际提供的功能为准。','加入等候名單免費，訂閱上線時會透過帳號信箱通知你，不會自動扣款。價格以上線時為準。部分權益仍在開發中，正式上線時以頁面實際提供的功能為準。','Join for free. We’ll email you at launch. You won’t be charged automatically. Prices may change. Some features are still in development. See this page at launch for final availability.'],
     monthly:['月付','月付','Monthly'], semester:['学期','學期','Semester'],annual:['年付','年付','Annual'],
     units:[['月','学期','年'],['月','學期','年'],['month','semester','year']],
     popular:['最受欢迎','最受歡迎','Most popular'],
@@ -26,6 +26,9 @@
     yearHistory:['AI 对话保存 1 年','AI 對話保留 1 年','AI chats saved for 1 year'],
     permanent:['AI 对话永久保存','AI 對話永久保留','Unlimited chat retention'],
     archive:['历史对话搜索、收藏与导出','歷史對話搜尋、收藏與匯出','Search, favorite and export past chats'],
+    savedCourses:['收藏课程并添加备注，一键加入选课方案','收藏課程並新增備註，一鍵加入選課方案','Save courses with notes and add them to your plan in one click'],
+    shortcuts:['收藏 # 个 AI 快捷指令，一键提问','收藏 # 個 AI 快捷指令，一鍵提問','Save up to # AI prompts for one-click use'],
+    unlimitedShortcuts:['AI 快捷指令收藏不限数量','AI 快捷指令收藏不限數量','Unlimited saved AI prompts'],
     images:['图片识别次数提高','圖片辨識次數提高','More image recognition requests'],
     alerts:['校内重要日期与自定义截止提醒','校內重要日期與自訂截止提醒','Reminders for key campus dates and custom deadlines'],
     early:['新功能优先体验','優先體驗新功能','Early access to new features'],
@@ -90,6 +93,7 @@
     }
   }
   function feature(key,p){
+    if(key==='shortcuts')return p.shortcutLimit===null?t('unlimitedShortcuts'):t(key,p.shortcutLimit)
     if(!['flash','pro','autoPro'].includes(key))return t(key)
     const flash=key==='flash'
     return 'GPAway AI '+(flash?'Flash ':'Pro ')+t('flash',flash?p.flash:p.pro)+(key==='autoPro'?t('autoPro'):'')
@@ -111,6 +115,8 @@
   icons.dayHistory=icons.yearHistory=icons.permanent='M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2'
   icons.images=icons.files
   icons.archive=icons.search
+  icons.savedCourses='M6 3h12v18l-6-4-6 4Z'
+  icons.shortcuts='M4 5h16v12H9l-5 4ZM8 9l3 2-3 2m5 0h3'
   icons.beta=icons.early
   icons.alerts='M5 11a7 7 0 0 1 14 0v3l2 3H3l2-3ZM10 20q2 3 4 0'
 
