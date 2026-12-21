@@ -719,6 +719,340 @@ const MODAL_MARKUP = `  <!-- AI 调用额度弹窗 -->
 
 `;
 
+function patchAdminDashboard(html) {
+  // 1. Add shared UID formatter, clipboard copy, shortTime & exportStatusLabel helpers
+  html = replaceOnce(
+    html,
+    `      function esc(str) {
+        return String(str ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+      }`,
+    `      function esc(str) {
+        return String(str ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+      }
+      function formatUserId(id) {
+        const hex = String(id || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
+        if (hex.length < 8) return hex ? 'UID-' + hex : 'UID-—';
+        return 'UID-' + hex.slice(0, 4) + '-' + hex.slice(-4);
+      }
+      window.GPAwayFormatUserId = formatUserId;
+      function copyText(text, label) {
+        const val = String(text || '');
+        if (!val) return;
+        const done = () => showToast(label || '已复制');
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(val).then(done).catch(() => showToast('复制失败', true));
+        } else {
+          done();
+        }
+      }
+      window.GPAwayCopyText = copyText;
+      function shortTime(raw) {
+        if (!raw || raw === '—' || raw === '尚未登录') return raw || '—';
+        return String(raw).replace(/\\s*\\(UTC\\+8\\)$/, '').replace(/^\\d{4}\\//, '');
+      }
+      function exportStatusLabel(status) {
+        if (status === 'completed') return '已完成';
+        if (status === 'processing' || status === 'pending') return '处理中';
+        if (status === 'failed') return '失败';
+        return status || '—';
+      }
+      function userTierBadgeHtml(tier) {
+        if (tier === 'pro') return '<span class="ad-tag ad-tier-pro">Pro</span>';
+        if (tier === 'plus') return '<span class="ad-tag ad-tier-plus">Plus</span>';
+        return '';
+      }`,
+    'shared UID and format helpers'
+  );
+
+  // 2. Overview quick link bar
+  html = replaceOnce(
+    html,
+    `        <div class="ad-card ad-home-bar">
+          <span id="overview-account-line">有效账号 0 · 暂停中 0</span>
+          <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-kpi-jump="users">账号管理 ›</button>
+        </div>`,
+    `        <div class="ad-card ad-home-bar">
+          <span id="overview-account-line">有效账号 0 · 付费会员 0 · 暂停中 0</span>
+          <div class="ad-home-bar-actions">
+            <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-kpi-jump="members">会员管理 ›</button>
+            <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-kpi-jump="users">账号管理 ›</button>
+          </div>
+        </div>`,
+    'overview account bar'
+  );
+
+  // 3. Declutter appeals timestamps
+  html = replaceOnce(
+    html,
+    `\${esc(item.suspensionReasonLabel || item.suspensionReason)} · \${esc(item.createdAtFormatted)}
+                \${item.handledAt ? \`<br>结论：\${esc(item.decisionReason || '—')} · \${esc(item.handledAt)}\` : ''}`,
+    `\${esc(item.suspensionReasonLabel || item.suspensionReason)} · \${esc(shortTime(item.createdAtFormatted))}
+                \${item.handledAt ? \`<br>结论：\${esc(item.decisionReason || '—')} · \${esc(shortTime(item.handledAt))}\` : ''}`,
+    'appeals timestamps'
+  );
+
+  // 4. Declutter exports status label & timestamps
+  html = replaceOnce(
+    html,
+    `\${esc(item.createdAtFormatted)} · \${esc(item.taskStatus)}`,
+    `\${esc(shortTime(item.createdAtFormatted))} · \${esc(exportStatusLabel(item.taskStatus))}`,
+    'exports status label'
+  );
+
+  // 5. Declutter user detail view (clean UID badge, tier card, hide unrecorded device/IP & 2-col log table)
+  html = replaceOnce(
+    html,
+    `          document.getElementById('detail-info-wrap').innerHTML = \`
+            <div class="ad-stat-grid">
+              <div class="ad-stat-card"><small>注册方式</small><strong>\${esc(u.provider)}</strong></div>
+              <div class="ad-stat-card"><small>注册时间</small><strong>\${esc(u.createdAtFormatted)}</strong></div>
+              <div class="ad-stat-card"><small>最近登录</small><strong>\${esc(u.lastSignInFormatted)}</strong></div>
+              <div class="ad-stat-card">
+                <small>注册设备</small>
+                <strong>\${esc(u.registerDevice || '未记录')}</strong>
+                <span class="ad-stat-sub">\${esc(u.registerBrowser || '未记录')}</span>
+              </div>
+            </div>
+            <div class="ad-meta-strip">
+              <span>注册 IP：<strong>\${esc(u.registerIp)}</strong>\${u.registerLocation && u.registerLocation !== '未记录' ? \`（\${esc(u.registerLocation)}）\` : ''}</span>
+              <span>ID：<strong>\${esc(u.id)}</strong></span>
+              \${u.suspended ? \`<span style="color:var(--ad-red);">暂停于 \${esc(u.suspendedAtFormatted)}</span>\` : ''}
+            </div>
+          \`;`,
+    `          const uidLabel = formatUserId(u.id);
+          const hasRealIp = u.registerIp && !['未记录', '未知 IP'].includes(u.registerIp);
+          const tierLabel = u.tier === 'pro' ? 'Pro' : (u.tier === 'plus' ? 'Plus' : '免费计划');
+          const tierSub = u.tierExpiresAtFormatted ? shortTime(u.tierExpiresAtFormatted) : '';
+          document.getElementById('detail-info-wrap').innerHTML = \`
+            <div class="ad-stat-grid">
+              <div class="ad-stat-card"><small>会员套餐</small><strong>\${esc(tierLabel)}</strong>\${tierSub ? \`<span class="ad-stat-sub">\${esc(tierSub)}</span>\` : ''}</div>
+              <div class="ad-stat-card"><small>注册方式</small><strong>\${esc(u.provider)}</strong></div>
+              <div class="ad-stat-card"><small>注册时间</small><strong>\${esc(shortTime(u.createdAtFormatted))}</strong></div>
+              <div class="ad-stat-card"><small>最近登录</small><strong>\${esc(shortTime(u.lastSignInFormatted))}</strong></div>
+            </div>
+            <div class="ad-meta-strip">
+              <span>编号：<button type="button" class="ad-uid-badge" data-copy-user-uid="\${esc(uidLabel)}" title="点击复制编号">\${esc(uidLabel)}</button></span>
+              \${hasRealIp ? \`<span>注册 IP：<strong>\${esc(u.registerIp)}</strong>\${u.registerLocation && u.registerLocation !== '未记录' ? \`（\${esc(u.registerLocation)}）\` : ''}</span>\` : ''}
+              \${u.suspended ? \`<span style="color:var(--ad-red);">暂停于 \${esc(shortTime(u.suspendedAtFormatted))}</span>\` : ''}
+            </div>
+          \`;
+          const copyBtn = document.querySelector('#detail-info-wrap [data-copy-user-uid]');
+          if (copyBtn) copyBtn.addEventListener('click', () => copyText(uidLabel, '已复制 ' + uidLabel));`,
+    'user detail info wrap'
+  );
+
+  html = replaceOnce(
+    html,
+    `            logsEl.innerHTML = \`
+              <div class="ad-table-wrap">
+                <table class="ad-table">
+                  <thead>
+                    <tr>
+                      <th>时间</th>
+                      <th>方式</th>
+                      <th>设备与浏览器</th>
+                      <th>IP 与城市</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    \${logs.map(l => \`
+                      <tr>
+                        <td style="white-space:nowrap;">\${esc(l.createdAtFormatted)}</td>
+                        <td>
+                          <div class="ad-cell-primary">\${esc(l.eventType)}</div>
+                          <div class="ad-cell-sub">\${esc(l.provider)}</div>
+                        </td>
+                        <td>
+                          <div class="ad-cell-primary">\${esc(l.device || '未记录')}</div>
+                          <div class="ad-cell-sub">\${esc(l.browser || '未记录')}</div>
+                        </td>
+                        <td>
+                          <div class="ad-cell-primary">\${esc(l.ipAddress)}</div>
+                          <div class="ad-cell-sub">\${esc(l.location || '未知归属地')}</div>
+                        </td>
+                      </tr>
+                    \`).join('')}
+                  </tbody>
+                </table>
+              </div>\`;`,
+    `            const hasLogMeta = logs.some(l => (l.device && l.device !== '未记录') || (l.ipAddress && !['未记录', '未知 IP'].includes(l.ipAddress)));
+            logsEl.innerHTML = \`
+              <div class="ad-table-wrap">
+                <table class="ad-table">
+                  <thead>
+                    <tr>
+                      <th>时间</th>
+                      <th>事件与方式</th>
+                      \${hasLogMeta ? '<th>设备与浏览器</th><th>IP 与城市</th>' : ''}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    \${logs.map(l => \`
+                      <tr>
+                        <td style="white-space:nowrap;">\${esc(shortTime(l.createdAtFormatted))}</td>
+                        <td>
+                          <div class="ad-cell-primary">\${esc(l.eventType)}</div>
+                          <div class="ad-cell-sub">\${esc(l.provider)}</div>
+                        </td>
+                        \${hasLogMeta ? \`
+                        <td>
+                          <div class="ad-cell-primary">\${esc(l.device || '—')}</div>
+                          <div class="ad-cell-sub">\${esc(l.browser || '—')}</div>
+                        </td>
+                        <td>
+                          <div class="ad-cell-primary">\${esc(l.ipAddress || '—')}</div>
+                          <div class="ad-cell-sub">\${esc(l.location || '—')}</div>
+                        </td>\` : ''}
+                      </tr>
+                    \`).join('')}
+                  </tbody>
+                </table>
+              </div>\`;`,
+    'user detail logs table'
+  );
+
+  // 6. Declutter users list rows + search by UID
+  html = replaceOnce(
+    html,
+    `          if (usersQuery && !String(u.email || '').toLowerCase().includes(usersQuery)) return false;`,
+    `          if (usersQuery) {
+            const hay = \`\${u.email || ''} \${formatUserId(u.id)} \${u.id || ''}\`.toLowerCase();
+            if (!hay.includes(usersQuery)) return false;
+          }`,
+    'users search by UID'
+  );
+
+  html = replaceOnce(
+    html,
+    `              <span class="ad-row-sub"><span>\${esc(user.provider || '邮箱注册')}</span><span>\${esc(user.lastSignInFormatted || '尚未登录')}</span></span>
+            </span>
+            <span class="ad-row-right">\${statusHtml}<span class="ad-chevron" aria-hidden="true">›</span></span>\`;`,
+    `              <span class="ad-row-sub"><span>\${esc(formatUserId(user.id))}</span><span>\${esc(user.provider || '邮箱注册')}</span><span>\${esc(shortTime(user.lastSignInFormatted || '尚未登录'))}</span></span>
+            </span>
+            <span class="ad-row-right">\${userTierBadgeHtml(user.tier)}\${statusHtml}<span class="ad-chevron" aria-hidden="true">›</span></span>\`;`,
+    'users list row declutter'
+  );
+
+  // 7. Declutter inbox timestamps and loading state when deferred
+  html = replaceOnce(
+    html,
+    `        if (!list.length) { container.innerHTML = '<div class="ad-empty">暂无来信</div>'; return; }`,
+    `        if (!list.length) {
+          container.innerHTML = dashData.inboxDeferred
+            ? '<div class="ad-empty" role="status">正在读取邮件…</div>'
+            : '<div class="ad-empty">暂无来信</div>';
+          return;
+        }`,
+    'inbox deferred loading state'
+  );
+  html = replaceOnce(
+    html,
+    `<span class="ad-row-sub"><span>\${esc(item.from)}</span><span>\${esc(item.createdAtFormatted)}</span></span>`,
+    `<span class="ad-row-sub"><span>\${esc(item.from)}</span><span>\${esc(shortTime(item.createdAtFormatted))}</span></span>`,
+    'inbox row timestamps'
+  );
+
+  // 8. Fast dashboard load + async background inbox-list fetch
+  html = replaceOnce(
+    html,
+    `      async function loadDashboard(syncRoute = true) {
+        detailRequests.clear();
+        const res = await fetch('/api/admin?action=dashboard&page='+dashboardPage, { credentials: 'include' });
+        if (res.status === 401) { await showAuthView(false); return; }
+        if (!res.ok) { showToast('无法加载后台数据', true); return; }
+        dashData = await res.json();
+        pager.replaceChildren();
+        if(dashboardPage || dashData.hasMore) for(const step of [-1,1]) {
+          const btn=document.createElement('button'); btn.type='button'; btn.textContent=step<0?'上一页':'下一页';
+          btn.disabled=step<0?!dashboardPage:!dashData.hasMore;
+          btn.onclick=()=>{ dashboardPage+=step; loadDashboard(false); }; btn.className='ad-btn ad-btn-ghost ad-btn-sm'; pager.append(btn);
+        }
+        detailRequests.clear();
+
+        const appeals = dashData.appeals || [];
+        const exportsList = dashData.exports || [];
+        const users = dashData.users || [];
+        const inbox = dashData.inbox || [];
+
+        document.getElementById('kpi-appeals-pending').textContent = String(appeals.filter(a => a.handledStatus === 'unprocessed').length);
+        document.getElementById('kpi-exports-pending').textContent = String(exportsList.filter(e => e.handledStatus === 'unprocessed').length);
+        document.getElementById('kpi-inbox-unreplied').textContent = String(mailThreads(inbox).filter(m => !m.replied).length);
+        document.getElementById('overview-account-line').textContent = \`本页有效账号 \${users.length} · 暂停中 \${users.filter(u => u.suspended).length}\`;
+
+        renderAppeals();
+        renderExports();
+        renderUsers();
+        renderInbox();
+        if (stopSketch) { stopSketch(); stopSketch = null; }
+        authSection.hidden = true; dashSection.hidden = false;
+        if (syncRoute) await applyDashRouteFromPath();
+        updatePager();
+      }`,
+    `      let inboxLoadSeq = 0;
+      function rebuildPager() {
+        pager.replaceChildren();
+        if (dashboardPage || dashData.hasMore) for (const step of [-1, 1]) {
+          const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = step < 0 ? '上一页' : '下一页';
+          btn.disabled = step < 0 ? !dashboardPage : !dashData.hasMore;
+          btn.onclick = () => { dashboardPage += step; loadDashboard(false); }; btn.className = 'ad-btn ad-btn-ghost ad-btn-sm'; pager.append(btn);
+        }
+        updatePager();
+      }
+      async function loadInboxDeferred(page) {
+        const seq = ++inboxLoadSeq;
+        try {
+          const r = await fetch('/api/admin?action=inbox-list&page=' + page, { credentials: 'include' });
+          if (!r.ok || seq !== inboxLoadSeq || page !== dashboardPage) return;
+          const payload = await r.json().catch(() => null);
+          if (!payload || !Array.isArray(payload.inbox)) return;
+          dashData.inbox = payload.inbox;
+          dashData.inboxDeferred = false;
+          if (payload.hasMore) dashData.hasMore = true;
+          document.getElementById('kpi-inbox-unreplied').textContent = String(mailThreads(payload.inbox).filter(m => !m.replied).length);
+          renderInbox();
+          rebuildPager();
+        } catch {
+          if (seq === inboxLoadSeq && dashData.inboxDeferred) {
+            dashData.inboxDeferred = false;
+            renderInbox();
+          }
+        }
+      }
+      async function loadDashboard(syncRoute = true) {
+        detailRequests.clear();
+        const page = dashboardPage;
+        const res = await fetch('/api/admin?action=dashboard&page=' + page + '&fast=1', { credentials: 'include' });
+        if (res.status === 401) { await showAuthView(false); return; }
+        if (!res.ok) { showToast('无法加载后台数据', true); return; }
+        dashData = await res.json();
+        detailRequests.clear();
+
+        const appeals = dashData.appeals || [];
+        const exportsList = dashData.exports || [];
+        const users = dashData.users || [];
+        const paidCount = Number.isFinite(dashData.paidMembersCount) ? dashData.paidMembersCount : users.filter(u => u.tier && u.tier !== 'free').length;
+
+        document.getElementById('kpi-appeals-pending').textContent = String(appeals.filter(a => a.handledStatus === 'unprocessed').length);
+        document.getElementById('kpi-exports-pending').textContent = String(exportsList.filter(e => e.handledStatus === 'unprocessed').length);
+        document.getElementById('kpi-inbox-unreplied').textContent = dashData.inboxDeferred ? '…' : String(mailThreads(dashData.inbox || []).filter(m => !m.replied).length);
+        document.getElementById('overview-account-line').textContent = \`本页账号 \${users.length} · 付费会员 \${paidCount} · 暂停中 \${users.filter(u => u.suspended).length}\`;
+
+        renderAppeals();
+        renderExports();
+        renderUsers();
+        renderInbox();
+        if (stopSketch) { stopSketch(); stopSketch = null; }
+        authSection.hidden = true; dashSection.hidden = false;
+        if (syncRoute) await applyDashRouteFromPath();
+        rebuildPager();
+        if (dashData.inboxDeferred) loadInboxDeferred(page);
+      }`,
+    'fast dashboard and deferred inbox loader'
+  );
+
+  return html;
+}
+
 function injectAdminAi() {
   const file = 'admin.html';
   let html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
@@ -809,6 +1143,9 @@ function injectAdminAi() {
         else if (path === '/authenticators' || hash === 'authenticators') switchDashTab('authenticators', false, true);
         else if (path === '/legal' || hash === 'legal') switchDashTab('legal', false, true);`;
   html = replaceOnce(html, routeAnchor, routeReplacement, 'applyDashRouteFromPath /members and /ai routing');
+
+  // 7. Apply UID formatting, decluttering, and fast background inbox loading
+  html = patchAdminDashboard(html);
 
   fs.writeFileSync(file, html);
 }
