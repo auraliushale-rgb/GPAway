@@ -54,13 +54,18 @@
       const summary = element('summary', 'ad-list-row', '');
       const main = element('span', 'ad-row-main', '');
       main.append(element('span', 'ad-row-title', row.email || row.user_id));
-      main.append(element('span', 'ad-row-sub', (row.authenticators || []).length + ' 个验证器'));
-      summary.append(main, element('span', 'ad-row-sub', row.enabled ? '已开启' : '已关闭'));
+      const right = element('span', 'ad-row-right', '');
+      const statusBadge = element('span', 'ad-status ' + (row.enabled ? 'ad-status-green' : 'ad-status-amber'), '');
+      statusBadge.append(element('span', 'ad-dot ' + (row.enabled ? 'ad-dot-green' : 'ad-dot-amber'), ''));
+      statusBadge.append(document.createTextNode(row.enabled ? '已开启' : '已关闭'));
+      const chevron = element('span', 'ad-chevron', '›');
+      chevron.setAttribute('aria-hidden', 'true');
+      right.append(statusBadge, chevron);
+      summary.append(main, right);
       card.append(summary);
+
       const detail = element('div', 'ad-card-pad', '');
-
-
-
+      detail.append(element('p', 'ad-row-sub', (row.authenticators || []).length + ' 个验证器'));
       const items = element('ul', '', '');
       for (const device of row.authenticators || []) {
         const item = element('li', '', '');

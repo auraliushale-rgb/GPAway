@@ -1,0 +1,346 @@
+(() => {
+  const panel = document.getElementById('panel-overview');
+  if (!panel) return;
+
+  const bodyEl = document.getElementById('cost-dashboard-body');
+  const statusEl = document.getElementById('cost-dash-status');
+  const refreshBtn = document.getElementById('cost-dash-refresh');
+
+  let loadedAt = 0;
+  let pending = false;
+  let reqSeq = 0;
+
+  function esc(str) {
+    return String(str ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function fmtInt(n) {
+    const num = Number(n);
+    if (!Number.isFinite(num)) return '0';
+    return Math.trunc(num).toLocaleString('zh-CN');
+  }
+
+  function fmtCny(nanoOrCny, isNano = false) {
+    const raw = Number(nanoOrCny);
+    if (!Number.isFinite(raw)) return '¥0.0000';
+    const val = isNano ? raw / 1_000_000_000 : raw;
+    if (val === 0) return '¥0.0000';
+    if (Math.abs(val) < 0.01) return '¥' + val.toFixed(4);
+    return '¥' + val.toFixed(2);
+  }
+
+  function fmtBytes(bytes) {
+    const num = Number(bytes);
+    if (!Number.isFinite(num) || num <= 0) return '0 B';
+    if (num >= 1024 ** 3) return (num / 1024 ** 3).toFixed(2) + ' GB';
+    if (num >= 1024 ** 2) return (num / 1024 ** 2).toFixed(2) + ' MB';
+    if (num >= 1024) return (num / 1024).toFixed(1) + ' KB';
+    return Math.round(num) + ' B';
+  }
+
+  function fmtPct(used, limit) {
+    const u = Number(used);
+    const l = Number(limit);
+    if (!Number.isFinite(u) || !Number.isFinite(l) || l <= 0) return 0;
+    return Math.max(0, Math.min(100, (u / l) * 100));
+  }
+
+  function barHtml(used, limit) {
+    const pct = fmtPct(used, limit);
+    const cls = pct >= 85 ? 'is-danger' : (pct >= 65 ? 'is-warn' : '');
+    const width = pct > 0 && pct < 1.5 ? 1.5 : pct;
+    return `<div class="cost-bar-track" aria-label="占比 ${pct.toFixed(1)}%"><div class="cost-bar-fill ${cls}" style="width:${width.toFixed(2)}%"></div></div>`;
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (!Number.isFinite(d.getTime())) return '—';
+    return new Intl.DateTimeFormat('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+      timeZone: 'Asia/Shanghai'
+    }).format(d);
+  }
+
+  function renderAiCard(ai) {
+    const total = ai?.total || {};
+    const month = ai?.month || {};
+    const today = ai?.today || {};
+    const bal = ai?.balance || {};
+    const overrides = ai?.quota_overrides || {};
+    const byModel = Array.isArray(ai?.by_model) ? ai.by_model : [];
+
+    let balanceText = '未读取';
+    let balanceSub = '未配置 DEEPSEEK_API_KEY 或接口超时';
+    if (bal.configured && bal.available && Array.isArray(bal.balances) && bal.balances.length) {
+      const cny = bal.balances.find(b => b.currency === 'CNY') || bal.balances[0];
+      const prefix = cny.currency === 'USD' ? '$' : '¥';
+      balanceText = `${prefix}${Number(cny.total || 0).toFixed(2)}`;
+      balanceSub = `充值 ${prefix}${Number(cny.toppedUp || 0).toFixed(2)} · 赠金 ${prefix}${Number(cny.granted || 0).toFixed(2)}`;
+    } else if (bal.configured && !bal.available) {
+      balanceSub = bal.error ? `查询失败 (${bal.error})` : '账户不可用';
+    }
+
+    const modelRows = byModel.length
+      ? byModel.map(m => {
+          const name = m.model === 'deepseek-v4-pro' ? 'DeepSeek V4 Pro' : (m.model === 'deepseek-v4-flash' ? 'DeepSeek V4 Flash' : m.model);
+          return `<div class="cost-kv-row"><span>${esc(name)}</span><span>${fmtInt(m.calls)} 次 · ${fmtInt(m.total_tokens)} tok · <strong>${fmtCny(m.cost_nano_cny, true)}</strong></span></div>`;
+        }).join('')
+      : '<div class="cost-kv-row"><span>本月模型调用</span><span>暂无记录</span></div>';
+
+    return `
+      <section class="cost-card">
+        <div class="cost-card-head">
+          <h2>AI 成本与 DeepSeek 余额</h2>
+          <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-dash-jump="ai">AI 管理 ›</button>
+        </div>
+        <div class="cost-metrics-row">
+          <div class="cost-metric">
+            <small>累计调用成本</small>
+            <strong class="cost-value">${fmtCny(total.cost_nano_cny, true)}</strong>
+            <span class="cost-sub">本月 ${fmtCny(month.cost_nano_cny, true)} · 今日 ${fmtCny(today.cost_nano_cny, true)}</span>
+          </div>
+          <div class="cost-metric">
+            <small>DeepSeek 账户余额</small>
+            <strong class="cost-value">${esc(balanceText)}</strong>
+            <span class="cost-sub">${esc(balanceSub)}</span>
+          </div>
+        </div>
+        <div class="cost-kv-list">
+          <div class="cost-kv-row"><span>累计调用 / 异常</span><span>${fmtInt(total.calls)} 次 / ${fmtInt(total.error_calls)} 次（今日 ${fmtInt(today.calls)}）</span></div>
+          <div class="cost-kv-row"><span>Token 总量</span><span>${fmtInt(total.total_tokens)}（入 ${fmtInt(total.prompt_tokens)} · 出 ${fmtInt(total.completion_tokens)} · 缓存 ${fmtInt(total.cache_hit_tokens)}）</span></div>
+          <div class="cost-kv-row"><span>特殊配额账号</span><span>无限 ${fmtInt(overrides.unlimited_count)} · 自定义 ${fmtInt(overrides.custom_count)} · 活跃 ${fmtInt(ai?.active_users_total)}</span></div>
+          ${modelRows}
+        </div>
+      </section>`;
+  }
+
+  function renderSupabaseCard(sb) {
+    const dbBytes = Number(sb?.db_bytes || 0);
+    const dbLimit = Number(sb?.db_limit_bytes || 524288000);
+    const stBytes = Number(sb?.storage_bytes || 0);
+    const stLimit = Number(sb?.storage_limit_bytes || 1073741824);
+    const mau = Number(sb?.auth_mau_30d || 0);
+    const mauLimit = Number(sb?.auth_mau_limit || 50000);
+    const tables = Array.isArray(sb?.top_tables) ? sb.top_tables : [];
+
+    const tableRows = tables.length
+      ? tables.map(t => `<div class="cost-kv-row"><span class="cost-mono">${esc(t.name)}</span><span>${fmtBytes(t.bytes)}</span></div>`).join('')
+      : '<div class="cost-kv-row"><span>主要数据表</span><span>暂无数据</span></div>';
+
+    return `
+      <section class="cost-card">
+        <div class="cost-card-head">
+          <h2>Supabase 免费额度与存储</h2>
+          <span class="cost-pill">Free Tier</span>
+        </div>
+        <div class="cost-quota-list">
+          <div class="cost-quota-item">
+            <div class="cost-quota-label"><span>数据库用量</span><span><strong>${fmtBytes(dbBytes)}</strong> / ${fmtBytes(dbLimit)}（${fmtPct(dbBytes, dbLimit).toFixed(2)}%）</span></div>
+            ${barHtml(dbBytes, dbLimit)}
+          </div>
+          <div class="cost-quota-item">
+            <div class="cost-quota-label"><span>Storage 文件存储</span><span><strong>${fmtBytes(stBytes)}</strong> / ${fmtBytes(stLimit)}（${fmtInt(sb?.storage_objects_count)} 个对象）</span></div>
+            ${barHtml(stBytes, stLimit)}
+          </div>
+          <div class="cost-quota-item">
+            <div class="cost-quota-label"><span>Auth 30 天活跃用户 (MAU)</span><span><strong>${fmtInt(mau)}</strong> / ${fmtInt(mauLimit)}（总注册 ${fmtInt(sb?.auth_users_total)}）</span></div>
+            ${barHtml(mau, mauLimit)}
+          </div>
+        </div>
+        <div class="cost-kv-list">${tableRows}</div>
+      </section>`;
+  }
+
+  function renderVercelCard(vc) {
+    const limits = vc?.limits || { fastDataTransferBytes: 100 * 1024 ** 3, functionInvocations: 1_000_000, deploymentsDaily: 100 };
+    const consoleUrl = esc(vc?.consoleUrl || 'https://vercel.com/dashboard/usage');
+
+    if (!vc?.configured) {
+      return `
+        <section class="cost-card">
+          <div class="cost-card-head">
+            <h2>Vercel 流量、函数与部署</h2>
+            <a class="ad-btn ad-btn-ghost ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">控制台 ›</a>
+          </div>
+          <div class="cost-notice">
+            暂未接入 Vercel 只读令牌。请在 Vercel 环境变量中添加 <code>GPAWAY_VERCEL_API_TOKEN</code>（Read-only Scope）后即可实时拉取本月部署次数、流量与函数调用量。
+          </div>
+          <div class="cost-kv-list">
+            <div class="cost-kv-row"><span>Fast Data Transfer 免费上限</span><span>${fmtBytes(limits.fastDataTransferBytes)} / 月</span></div>
+            <div class="cost-kv-row"><span>Function Invocations 免费上限</span><span>${fmtInt(limits.functionInvocations)} 次 / 月</span></div>
+            <div class="cost-kv-row"><span>每日部署上限 (Hobby)</span><span>${fmtInt(limits.deploymentsDaily)} 次 / 日</span></div>
+          </div>
+        </section>`;
+    }
+
+    const dep = vc.deployments;
+    const bw = vc.bandwidthBytes;
+    const inv = vc.functionInvocations;
+
+    const depRow = dep
+      ? `<div class="cost-kv-row"><span>部署次数（今日 / 本月）</span><span><strong>${fmtInt(dep.today)}</strong> / ${fmtInt(limits.deploymentsDaily)}（本月 ${fmtInt(dep.month)}${dep.capped ? '+' : ''}）</span></div>
+         <div class="cost-kv-row"><span>最近部署状态</span><span>${esc(dep.latestState || '—')} · ${esc(fmtTime(dep.latestAt))}</span></div>`
+      : '<div class="cost-kv-row"><span>部署次数</span><span>暂未获取（请检查令牌权限）</span></div>';
+
+    const bwBlock = bw !== null && Number.isFinite(Number(bw))
+      ? `<div class="cost-quota-item">
+           <div class="cost-quota-label"><span>本月流量 (Fast Data Transfer)</span><span><strong>${fmtBytes(bw)}</strong> / ${fmtBytes(limits.fastDataTransferBytes)}（${fmtPct(bw, limits.fastDataTransferBytes).toFixed(2)}%）</span></div>
+           ${barHtml(bw, limits.fastDataTransferBytes)}
+         </div>`
+      : `<div class="cost-kv-row"><span>本月流量 (Fast Data Transfer)</span><span>当前令牌未返回（上限 ${fmtBytes(limits.fastDataTransferBytes)}）</span></div>`;
+
+    const invBlock = inv !== null && Number.isFinite(Number(inv))
+      ? `<div class="cost-quota-item">
+           <div class="cost-quota-label"><span>本月函数调用 (Invocations)</span><span><strong>${fmtInt(inv)}</strong> / ${fmtInt(limits.functionInvocations)}（${fmtPct(inv, limits.functionInvocations).toFixed(2)}%）</span></div>
+           ${barHtml(inv, limits.functionInvocations)}
+         </div>`
+      : `<div class="cost-kv-row"><span>本月函数调用 (Invocations)</span><span>当前令牌未返回（上限 ${fmtInt(limits.functionInvocations)}）</span></div>`;
+
+    return `
+      <section class="cost-card">
+        <div class="cost-card-head">
+          <h2>Vercel 流量、函数与部署</h2>
+          <a class="ad-btn ad-btn-ghost ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">控制台 ›</a>
+        </div>
+        <div class="cost-quota-list">${bwBlock}${invBlock}</div>
+        <div class="cost-kv-list">${depRow}</div>
+      </section>`;
+  }
+
+  function renderEmailAndMembersCard(email, accounts) {
+    const aliyunToday = Number(email?.aliyun_today || 0);
+    const aliyunLimit = Number(email?.aliyun_daily_limit || 200);
+    const resendMonth = Number(email?.resend_replies_month || 0) + Number(email?.resend_received_month || 0);
+    const resendLimit = Number(email?.resend_monthly_limit || 3000);
+    const mem = accounts?.members || {};
+
+    return `
+      <section class="cost-card">
+        <div class="cost-card-head">
+          <h2>邮件额度与会员分布</h2>
+          <button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-dash-jump="members">会员管理 ›</button>
+        </div>
+        <div class="cost-quota-list">
+          <div class="cost-quota-item">
+            <div class="cost-quota-label"><span>阿里云邮件推送 (今日)</span><span><strong>${fmtInt(aliyunToday)}</strong> / ${fmtInt(aliyunLimit)} 封（累计 ${fmtInt(email?.aliyun_total)}）</span></div>
+            ${barHtml(aliyunToday, aliyunLimit)}
+          </div>
+          <div class="cost-quota-item">
+            <div class="cost-quota-label"><span>Resend 收件与回复 (本月)</span><span><strong>${fmtInt(resendMonth)}</strong> / ${fmtInt(resendLimit)} 封</span></div>
+            ${barHtml(resendMonth, resendLimit)}
+          </div>
+        </div>
+        <div class="cost-kv-list">
+          <div class="cost-kv-row"><span>有效账号 / 暂停账号</span><span><strong>${fmtInt(accounts?.total)}</strong> / ${fmtInt(accounts?.suspended)}</span></div>
+          <div class="cost-kv-row"><span>会员分布</span><span>Pro ${fmtInt(mem.pro)} · Plus ${fmtInt(mem.plus)} · 免费 ${fmtInt(mem.free)}</span></div>
+          <div class="cost-kv-row"><span>升级等候名单</span><span>Plus ${fmtInt(mem.waitlist_plus)} · Pro ${fmtInt(mem.waitlist_pro)}</span></div>
+          <div class="cost-kv-row"><span>阿里云本月已发 / Resend 回复累计</span><span>${fmtInt(email?.aliyun_month)} / ${fmtInt(email?.resend_replies_total)}</span></div>
+        </div>
+      </section>`;
+  }
+
+  function render(data) {
+    if (!bodyEl) return;
+    bodyEl.innerHTML = `
+      <div class="cost-section-grid">
+        ${renderAiCard(data.ai)}
+        ${renderSupabaseCard(data.supabase)}
+        ${renderVercelCard(data.vercel)}
+        ${renderEmailAndMembersCard(data.email, data.accounts)}
+      </div>`;
+
+    bodyEl.querySelectorAll('[data-dash-jump]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.dashJump;
+        if (target && typeof window.GPAwayAdminSwitchTab === 'function') {
+          window.GPAwayAdminSwitchTab(target, true, true);
+        }
+      });
+    });
+
+    if (data.accounts?.pending) {
+      const aEl = document.getElementById('kpi-appeals-pending');
+      const eEl = document.getElementById('kpi-exports-pending');
+      if (aEl && Number.isFinite(Number(data.accounts.pending.appeals))) {
+        aEl.textContent = String(data.accounts.pending.appeals);
+      }
+      if (eEl && Number.isFinite(Number(data.accounts.pending.exports))) {
+        eEl.textContent = String(data.accounts.pending.exports);
+      }
+    }
+    if (data.accounts) {
+      const line = document.getElementById('overview-account-line');
+      const paid = Number(data.accounts.members?.pro || 0) + Number(data.accounts.members?.plus || 0);
+      if (line) {
+        line.textContent = `有效账号 ${fmtInt(data.accounts.total)} · 付费会员 ${fmtInt(paid)} · 暂停中 ${fmtInt(data.accounts.suspended)}`;
+      }
+    }
+  }
+
+  async function load(force = false) {
+    if (!bodyEl) return;
+    if (pending && !force) return;
+    const seq = ++reqSeq;
+    pending = true;
+    if (refreshBtn) refreshBtn.disabled = true;
+    if (statusEl && !bodyEl.children.length) statusEl.textContent = '正在读取成本与资源用量…';
+    try {
+      const url = '/api/admin?action=cost-dashboard' + (force ? '&refresh=1' : '');
+      const res = await fetch(url, { credentials: 'include', signal: AbortSignal.timeout(15000) });
+      if (res.status === 401) throw new Error('登录已失效，请重新登录。');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || '无法读取成本仪表盘数据。');
+      if (seq !== reqSeq) return;
+      loadedAt = Date.now();
+      render(data);
+      if (statusEl) statusEl.textContent = `更新于 ${fmtTime(data.generatedAt)}${data.cached ? '（缓存）' : ''}`;
+    } catch (err) {
+      if (seq === reqSeq) {
+        if (statusEl) statusEl.textContent = err.message || '读取失败，请重试。';
+        if (!bodyEl.children.length) {
+          bodyEl.innerHTML = `<div class="ad-card ad-empty">${esc(err.message || '读取失败，请点击右上角刷新数据。')}</div>`;
+        }
+      }
+    } finally {
+      if (seq === reqSeq) {
+        pending = false;
+        if (refreshBtn) refreshBtn.disabled = false;
+      }
+    }
+  }
+
+  if (refreshBtn) refreshBtn.addEventListener('click', () => load(true));
+
+  function ensureLoaded() {
+    if (!pending && Date.now() - loadedAt > 60000) return load(false);
+  }
+
+  window.GPAwayAdminDashboardLoad = ensureLoaded;
+
+  const dashboard = document.getElementById('admin-dashboard-section');
+  function onVisibility() {
+    if (!dashboard || dashboard.hidden) {
+      reqSeq++;
+      pending = false;
+      loadedAt = 0;
+      if (bodyEl) bodyEl.replaceChildren();
+      if (statusEl) statusEl.textContent = '';
+      return;
+    }
+    if (!panel.hidden) ensureLoaded();
+  }
+  if (dashboard) {
+    new MutationObserver(onVisibility).observe(dashboard, { attributes: true, attributeFilter: ['hidden'] });
+  }
+})();
