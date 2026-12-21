@@ -101,11 +101,6 @@
     navigator.clipboard?.writeText(label).then(() => showToast(`已复制 ${label}`)).catch(() => {});
   }
 
-  function shortTime(raw) {
-    if (!raw || raw === '—' || raw === '暂未调用') return raw || '—';
-    return String(raw).replace(/\s*\(UTC\+8\)$/, '').replace(/^\d{4}\//, '');
-  }
-
   function fmtInt(n) {
     const num = Number(n);
     if (!Number.isFinite(num)) return '0';
@@ -133,8 +128,26 @@
   }
 
   function defaultLimitLabel(acc) {
-    const def = Number.isInteger(acc.tierDefaultLimit) ? acc.tierDefaultLimit : (acc.subscriptionTier === 'pro' ? 300 : (acc.subscriptionTier === 'plus' ? 100 : 5));
-    return def;
+    if (Number.isInteger(acc.tierDefaultLimit)) return acc.tierDefaultLimit;
+    if (acc.subscriptionTier === 'pro') return 300;
+    if (acc.subscriptionTier === 'plus') return 100;
+    return 30;
+  }
+
+  function defaultProLimitLabel(acc) {
+    if (Number.isInteger(acc.tierProLimit)) return acc.tierProLimit;
+    if (acc.subscriptionTier === 'pro') return 50;
+    if (acc.subscriptionTier === 'plus') return 15;
+    if (acc.hasPro) return 50;
+    return 3;
+  }
+
+  function syncDefaultButtonText(btns, acc) {
+    const def = defaultLimitLabel(acc);
+    btns.forEach(btn => {
+      const val = btn.dataset.aiInlineMode || btn.dataset.aiModalMode;
+      if (val === 'default') btn.textContent = `默认 ${fmtInt(def)} 次/日`;
+    });
   }
 
   function quotaStatusHtml(acc) {
@@ -172,7 +185,7 @@
       btn.setAttribute('aria-pressed', String(active));
     });
     wrapEl.hidden = mode !== 'custom';
-    if (mode === 'custom' && inputEl && !inputEl.value.trim()) inputEl.value = '20';
+    if (mode === 'custom' && inputEl && !inputEl.value.trim()) inputEl.value = '30';
   }
 
   function renderKpis() {
@@ -213,7 +226,7 @@
               ].filter(Boolean).join(' · ');
               return `
                 <tr>
-                  <td style="white-space:nowrap;">${esc(shortTime(l.createdAtFormatted))}</td>
+                  <td style="white-space:nowrap;">${esc(l.createdAtFormatted || '—')}</td>
                   ${showEmail ? `<td><div class="ad-cell-primary">${esc(l.email || '—')}</div></td>` : ''}
                   <td>
                     <div class="ad-cell-primary">${esc(shortModel)}</div>
@@ -277,7 +290,7 @@
     }
 
     const list = (state.accounts || []).filter(acc => {
-      if (activeFilter === 'used' && acc.totalCalls <= 0 && acc.todayUsed <= 0) return false;
+      if (activeFilter === 'used' && acc.totalCalls <= 0 && acc.todayUsed <= 0 && (acc.todayProUsed || 0) <= 0) return false;
       if (activeFilter === 'special' && !acc.unlimited && acc.dailyLimit === null) return false;
       if (queryText) {
         const hay = `${acc.email || ''} ${fmtUid(acc.userId)} ${acc.quotaNote || ''} ${acc.userId || ''}`.toLowerCase();
@@ -300,16 +313,17 @@
       btn.type = 'button';
       btn.className = 'ad-list-row';
       const uidLabel = fmtUid(acc.userId);
+      const todayTotal = (acc.todayUsed || 0) + (acc.todayProUsed || 0);
       let subHtml;
-      if (acc.totalCalls <= 0 && acc.todayUsed <= 0) {
-        subHtml = `<span>${esc(uidLabel)}</span><span>暂无调用</span>`;
+      if (acc.totalCalls <= 0 && todayTotal <= 0) {
+        subHtml = `<span class="ad-uid-inline">${esc(uidLabel)}</span><span>暂无调用</span>`;
       } else {
         subHtml = [
-          `<span>${esc(uidLabel)}</span>`,
-          `<span>累计 ${fmtInt(acc.totalCalls)} 次</span>`,
-          `<span>今日 ${fmtInt(acc.todayUsed)} 次</span>`,
-          `<span>${fmtInt(acc.totalTokens)} tokens</span>`,
-          `<span>${esc(shortTime(acc.lastCallAtFormatted))}</span>`
+          `<span class="ad-uid-inline">${esc(uidLabel)}</span>`,
+          `<span class="ad-col-stat">累计 ${fmtInt(acc.totalCalls)} 次</span>`,
+          `<span class="ad-col-stat">今日 ${fmtInt(todayTotal)} 次</span>`,
+          `<span class="ad-col-meta">${fmtInt(acc.totalTokens)} tokens</span>`,
+          `<span>${esc(acc.lastCallAtFormatted || '—')}</span>`
         ].join('');
       }
       btn.innerHTML = `
@@ -340,22 +354,29 @@
 
   function openQuotaModal(acc) {
     modalTarget = acc;
+    const def = defaultLimitLabel(acc);
+    const proDef = defaultProLimitLabel(acc);
     modalTitle.textContent = '调整 AI 调用配额';
-    modalSub.textContent = `${acc.email} · ${fmtUid(acc.userId)} · 今日已用 ${fmtInt(acc.todayUsed)} 次`;
+    modalSub.textContent = acc.unlimited
+      ? `${acc.email} · ${fmtUid(acc.userId)} · 今日 Flash ${fmtInt(acc.todayUsed)} / Pro ${fmtInt(acc.todayProUsed || 0)}（无限）`
+      : `${acc.email} · ${fmtUid(acc.userId)} · 今日 Flash ${fmtInt(acc.todayUsed)}/${fmtInt(acc.effectiveLimit || def)} · Pro ${fmtInt(acc.todayProUsed || 0)}/${fmtInt(proDef)}`;
     modalMode = acc.quotaMode || 'default';
-    modalLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : '20';
+    modalLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : String(def);
     modalResetCheck.checked = false;
     modalNoteInput.value = acc.quotaNote || '';
     modalError.textContent = '';
+    syncDefaultButtonText(modalModeBtns, acc);
     setModeButtons(modalMode, modalModeBtns, modalLimitWrap, modalLimitInput);
     modal.showModal();
   }
 
   function populateInlineQuota(acc) {
+    const def = defaultLimitLabel(acc);
     inlineMode = acc.quotaMode || 'default';
-    inlineLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : '20';
+    inlineLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : String(def);
     inlineResetCheck.checked = false;
     inlineNoteInput.value = acc.quotaNote || '';
+    syncDefaultButtonText(inlineModeBtns, acc);
     setModeButtons(inlineMode, inlineModeBtns, inlineLimitWrap, inlineLimitInput);
   }
 
@@ -365,10 +386,12 @@
     detailBadges.innerHTML = `${quotaStatusHtml(acc)} ${tierBadge}`;
 
     const uidLabel = fmtUid(acc.userId);
+    const proDef = defaultProLimitLabel(acc);
     const todayMeta = acc.unlimited
-      ? `今日已用 ${fmtInt(acc.todayUsed)} 次（无限）`
-      : `今日 ${fmtInt(acc.todayUsed)} / ${fmtInt(acc.effectiveLimit)} 次 · 剩余 ${fmtInt(acc.todayRemaining)} 次`;
+      ? `今日已用 Flash ${fmtInt(acc.todayUsed)} 次 · Pro ${fmtInt(acc.todayProUsed || 0)} 次（无限）`
+      : `今日 Flash ${fmtInt(acc.todayUsed)}/${fmtInt(acc.effectiveLimit)}（剩 ${fmtInt(acc.todayRemaining)}） · Pro ${fmtInt(acc.todayProUsed || 0)}/${fmtInt(proDef)}（剩 ${fmtInt(acc.todayProRemaining ?? proDef)}）`;
     const noteMeta = acc.quotaNote ? `<span>备注：<strong>${esc(acc.quotaNote)}</strong></span>` : '';
+    const updatedMeta = acc.quotaUpdatedAtFormatted ? `<span>配额更新：<strong>${esc(acc.quotaUpdatedAtFormatted)}</strong></span>` : '';
 
     detailInfoWrap.innerHTML = `
       <div class="ad-stat-grid">
@@ -384,13 +407,14 @@
         </div>
         <div class="ad-stat-card">
           <small>最近调用</small>
-          <strong>${esc(shortTime(acc.lastCallAtFormatted))}</strong>
+          <strong>${esc(acc.lastCallAtFormatted || '暂未调用')}</strong>
           <span class="ad-stat-sub">异常 ${fmtInt(acc.errorCalls)} 次</span>
         </div>
       </div>
       <div class="ad-meta-strip">
         <span>编号：<button type="button" class="ad-uid-badge" data-copy-uid="${esc(acc.userId)}" title="点击复制编号">${esc(uidLabel)}</button></span>
         <span>${esc(todayMeta)}</span>
+        ${updatedMeta}
         ${noteMeta}
       </div>`;
 
