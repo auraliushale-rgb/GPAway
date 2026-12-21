@@ -5,7 +5,7 @@
     "build": "node scripts/build.cjs && npm test",
     "build:glisse": "esbuild assets/glisse-ui.jsx --bundle --minify --format=iife --define:process.env.NODE_ENV=\\\"production\\\" --outfile=assets/glisse-ui.js",
     "build:cloud": "esbuild assets/cloud-account-entry.js --bundle --minify --format=iife --outfile=assets/cloud-account.js",
-    "test": "node --test scripts/test-mail.cjs scripts/test-regression.cjs scripts/test-admin-ai.cjs scripts/test-i18n.cjs"
+    "test": "node --test scripts/test-mail.cjs scripts/test-regression.cjs scripts/test-admin-ai.cjs scripts/test-admin-passkey.cjs scripts/test-i18n.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",
