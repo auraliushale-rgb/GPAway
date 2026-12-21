@@ -23,6 +23,12 @@ const STATUS_LABELS = {
   error: '异常'
 };
 
+const TIER_DEFAULT_LIMIT = {
+  pro: 300,
+  plus: 100,
+  free: 5
+};
+
 function toNum(v) {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
@@ -35,9 +41,11 @@ function getShanghaiDayKey(value = new Date()) {
 }
 
 function formatAccountRow(row) {
+  const tier = ['pro', 'plus'].includes(row.subscription_tier) ? row.subscription_tier : 'free';
+  const tierDefault = TIER_DEFAULT_LIMIT[tier] || 5;
   const unlimited = row.unlimited === true;
   const dailyLimit = unlimited ? null : (Number.isInteger(row.daily_limit) ? row.daily_limit : null);
-  const effectiveLimit = unlimited ? null : (dailyLimit !== null ? dailyLimit : 5);
+  const effectiveLimit = unlimited ? null : (dailyLimit !== null ? dailyLimit : tierDefault);
   const quotaMode = unlimited ? 'unlimited' : (dailyLimit !== null ? 'custom' : 'default');
   const todayUsed = Math.max(0, toNum(row.today_used));
   const todayRemaining = unlimited ? null : Math.max(0, effectiveLimit - todayUsed);
@@ -49,7 +57,9 @@ function formatAccountRow(row) {
     accountCreatedAtFormatted: row.account_created_at ? formatBeijingTime(row.account_created_at) : '—',
     lastSignInAt: row.last_sign_in_at || null,
     lastSignInFormatted: row.last_sign_in_at ? formatBeijingTime(row.last_sign_in_at) : '尚未登录',
-    hasPro: row.has_pro === true,
+    hasPro: row.has_pro === true || tier !== 'free',
+    subscriptionTier: tier,
+    tierDefaultLimit: tierDefault,
     unlimited,
     dailyLimit,
     effectiveLimit,
@@ -105,15 +115,33 @@ function formatLogRow(row) {
   };
 }
 
+async function fetchUserSummaryFast(env, userId) {
+  const fastRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_user_summary', {
+    method: 'POST',
+    body: { p_user_id: userId }
+  });
+  if (fastRes.ok) {
+    const rows = await fastRes.json();
+    return Array.isArray(rows) ? rows[0] || null : null;
+  }
+  const fallbackRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_summary', { method: 'POST', body: {} });
+  if (!fallbackRes.ok) throw new Error('AI summary lookup failed');
+  const rawAccounts = await fallbackRes.json();
+  return Array.isArray(rawAccounts) ? rawAccounts.find(r => r.user_id === userId) || null : null;
+}
+
 async function handleAdminAi(request, response, env, session, action) {
   if (request.method === 'GET' && action === 'ai-overview') {
+    const includeLogs = request.query?.includeLogs === '1';
     const [summaryRes, logsRes] = await Promise.all([
       supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_summary', { method: 'POST', body: {} }),
-      supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_recent_logs', { method: 'POST', body: { p_limit: 60 } })
+      includeLogs
+        ? supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_recent_logs', { method: 'POST', body: { p_limit: 50 } })
+        : Promise.resolve(null)
     ]);
     if (!summaryRes.ok) throw new Error('AI summary lookup failed');
     const rawAccounts = await summaryRes.json();
-    const rawLogs = logsRes.ok ? await logsRes.json() : [];
+    const rawLogs = logsRes && logsRes.ok ? await logsRes.json() : [];
 
     const accounts = Array.isArray(rawAccounts) ? rawAccounts.map(formatAccountRow) : [];
     const recentLogs = Array.isArray(rawLogs) ? rawLogs.map(formatLogRow) : [];
@@ -149,8 +177,10 @@ async function handleAdminAi(request, response, env, session, action) {
       if (acc.hasPro) proAccounts++;
     }
 
-    const recentTodayCalls = recentLogs.filter(l => l.createdAt && getShanghaiDayKey(l.createdAt) === todayKey).length;
-    if (recentTodayCalls > todayCalls) todayCalls = recentTodayCalls;
+    if (includeLogs) {
+      const recentTodayCalls = recentLogs.filter(l => l.createdAt && getShanghaiDayKey(l.createdAt) === todayKey).length;
+      if (recentTodayCalls > todayCalls) todayCalls = recentTodayCalls;
+    }
 
     return response.json({
       ok: true,
@@ -171,7 +201,23 @@ async function handleAdminAi(request, response, env, session, action) {
         proAccounts
       },
       accounts,
-      recentLogs
+      recentLogs,
+      logsLoaded: includeLogs
+    });
+  }
+
+  if (request.method === 'GET' && action === 'ai-recent-logs') {
+    const rawLimit = parseInt(request.query?.limit, 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 50;
+    const logsRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_recent_logs', {
+      method: 'POST',
+      body: { p_limit: limit }
+    });
+    if (!logsRes.ok) throw new Error('AI logs lookup failed');
+    const rawLogs = await logsRes.json();
+    return response.json({
+      ok: true,
+      recentLogs: Array.isArray(rawLogs) ? rawLogs.map(formatLogRow) : []
     });
   }
 
@@ -180,16 +226,13 @@ async function handleAdminAi(request, response, env, session, action) {
     if (!UUID_RE.test(userId)) {
       return response.status(400).json({ error: '无效的用户 ID。' });
     }
-    const [summaryRes, logsRes] = await Promise.all([
-      supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_summary', { method: 'POST', body: {} }),
+    const [match, logsRes] = await Promise.all([
+      fetchUserSummaryFast(env, userId),
       supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_user_logs', {
         method: 'POST',
-        body: { p_user_id: userId, p_limit: 150 }
+        body: { p_user_id: userId, p_limit: 120 }
       })
     ]);
-    if (!summaryRes.ok) throw new Error('AI summary lookup failed');
-    const rawAccounts = await summaryRes.json();
-    const match = Array.isArray(rawAccounts) ? rawAccounts.find(r => r.user_id === userId) : null;
     if (!match) {
       return response.status(404).json({ error: '未找到该账号记录。' });
     }
