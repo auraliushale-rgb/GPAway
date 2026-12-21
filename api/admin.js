@@ -41,7 +41,6 @@ function invalidateResendInboxCache() {
   resendInboxCache = { at: 0, items: null };
 }
 
-/** 统一读取新旧格式的管理员动态验证器配置。 */
 function getAdminTotpEntries(admin) {
   const rawList = Array.isArray(admin?.totp_secrets) ? admin.totp_secrets : [];
   const entries = rawList
@@ -63,7 +62,6 @@ function getAdminTotpEntries(admin) {
   return entries;
 }
 
-/** 识别内网与保留地址，避免向地理位置服务发送这些地址。 */
 function isPrivateIp(ip) {
   const s = String(ip || '').trim();
   if (!s || s === 'unknown' || s === '::1' || s === '127.0.0.1') return true;
@@ -71,10 +69,6 @@ function isPrivateIp(ip) {
   return false;
 }
 
-/** 查询公网地址的地理位置，并在查询失败时回退。 */
-
-
-/** 从用户代理字符串整理日志展示所需的设备和浏览器。 */
 function parseUserAgent(rawUa) {
   const ua = String(rawUa || '').trim();
   if (!ua) return { device: '未记录', browser: '未记录' };
@@ -147,12 +141,10 @@ function parseUserAgent(rawUa) {
   return { device, browser };
 }
 
-/** 读取管理员收件箱使用的 Resend 凭据。 */
 function getResendInboxKey() {
   return process.env.GPAWAY_RESEND_INBOX_API_KEY || process.env.GPAWAY_RESEND_API_KEY || '';
 }
 
-/** 转义邮件 HTML 中具有特殊含义的字符。 */
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -162,14 +154,12 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-/** 从邮件地址字段提取实际地址。 */
 function extractEmailAddress(raw) {
   const s = String(raw || '').trim();
   const m = s.match(/<([^>]+)>/);
   return (m ? m[1] : s).trim().toLowerCase();
 }
 
-/** 识别接收邮件的 GPAway 邮箱。 */
 function detectTargetMailbox(emailObj) {
   const recipients = [
     ...(Array.isArray(emailObj?.to) ? emailObj.to : (emailObj?.to ? [emailObj.to] : [])),
@@ -181,7 +171,6 @@ function detectTargetMailbox(emailObj) {
   return null;
 }
 
-/** 将管理员回复以邮件 HTML 格式呈现。 */
 function renderInboxReplyHtml(title, replyText, mailbox) {
   const paragraphs = String(replyText || '')
     .replace(/\r\n/g, '\n')
@@ -207,7 +196,6 @@ function renderInboxReplyHtml(title, replyText, mailbox) {
   );
 }
 
-/** 从 Resend 分页读取收到的邮件（含 30 秒内存缓存加速后台打开）。 */
 async function fetchResendReceivedList(force = false) {
   if (!force && resendInboxCache.items && Date.now() - resendInboxCache.at < INBOX_CACHE_TTL_MS) {
     return resendInboxCache.items;
@@ -242,7 +230,6 @@ async function fetchResendReceivedList(force = false) {
   return parsed;
 }
 
-/** 读取过滤后的收件箱列表与回复计数。 */
 async function loadDecoratedInbox(env, page, force = false) {
   const [inboxList, repliesRes, hiddenInboxRes] = await Promise.all([
     fetchResendReceivedList(force).catch(() => []),
@@ -271,7 +258,6 @@ async function loadDecoratedInbox(env, page, force = false) {
   };
 }
 
-/** 将身份提供方转换成后台显示名称。 */
 function formatProviderLabel(user) {
   const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [];
   const primary = user.app_metadata?.provider || '';
@@ -283,15 +269,14 @@ function formatProviderLabel(user) {
   return '邮箱注册';
 }
 
-/** 为登录日志整理身份提供方标签。 */
 function formatLogProvider(p) {
   if (p === 'google') return 'Google 登录';
   if (p === 'apple') return 'Apple 登录';
   if (p === 'microsoft') return 'Microsoft 登录';
+  if (p === 'passkey') return '通行密钥登录';
   return '邮箱登录';
 }
 
-/** 将账号暂停原因转成可读说明。 */
 function formatSuspensionReasonLabel(raw) {
   const s = String(raw || '');
   if (s === 'ai_input_risk') return '学业助手消息单独复核仍触发内容安全拦截';
@@ -306,19 +291,17 @@ function formatSuspensionReasonLabel(raw) {
   return s || '违规暂停';
 }
 
-/** 逐页读取 Supabase Auth 用户，供后台列表使用。 */
-async function listAuthPage(env,page) {
-  const res=await fetch(new URL('/auth/v1/admin/users?page='+(page+1)+'&per_page=25',env.url),{
-    headers:{apikey:env.serviceKey,Authorization:'Bearer '+env.serviceKey},
-    signal:AbortSignal.timeout(10000)
-  })
-  if(!res.ok) throw Error('Account list unavailable')
-  const data=await res.json()
-  const rows=Array.isArray(data)?data:data.users
-  return {more:rows.length===25,users:rows.filter(u=>u?.id&&!u.deleted_at&&(u.email_confirmed_at||u.last_sign_in_at))}
+async function listAuthPage(env, page) {
+  const res = await fetch(new URL('/auth/v1/admin/users?page=' + (page + 1) + '&per_page=25', env.url), {
+    headers: { apikey: env.serviceKey, Authorization: 'Bearer ' + env.serviceKey },
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!res.ok) throw Error('Account list unavailable');
+  const data = await res.json();
+  const rows = Array.isArray(data) ? data : data.users;
+  return { more: rows.length === 25, users: rows.filter(u => u?.id && !u.deleted_at && (u.email_confirmed_at || u.last_sign_in_at)) };
 }
 
-/** 核对并消耗添加管理员验证器的邮箱验证码。 */
 async function verifyAdminEmailCode(env, code, bfKey, bfRow) {
   const cleanCode = typeof code === 'string' ? code.trim() : '';
   if (!/^\d{6}$/.test(cleanCode)) {
@@ -336,33 +319,31 @@ async function verifyAdminEmailCode(env, code, bfKey, bfRow) {
   const expectedDigest = hmacSetupCode(cleanCode);
   if (expectedDigest !== latest.digest) {
     const checked = await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}&consumed=eq.false&attempts=eq.${latest.attempts}&issued_at=eq.${encodeURIComponent(latest.issued_at)}`, {
-      method:"PATCH", headers:{Prefer:"return=representation"},body:{ attempts: latest.attempts+1 }
-    })
-    if(!checked.ok || !(await checked.json()).length) throw Error("Code already used or changed")
+      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { attempts: latest.attempts + 1 }
+    });
+    if (!checked.ok || !(await checked.json()).length) throw Error('Code already used or changed');
     await recordFailedLogin(env, bfKey, bfRow);
     return { error: '验证码不正确。', status: 400 };
   }
   const checked = await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}&consumed=eq.false&attempts=eq.${latest.attempts}&issued_at=eq.${encodeURIComponent(latest.issued_at)}`, {
-      method:"PATCH", headers:{Prefer:"return=representation"},body:{ consumed: true }
-    })
-    if(!checked.ok || !(await checked.json()).length) throw Error("Code already used or changed")
+    method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { consumed: true }
+  });
+  if (!checked.ok || !(await checked.json()).length) throw Error('Code already used or changed');
   return { ok: true };
 }
 
-/** 读取最早创建的管理员记录作为主管理员。 */
 async function getPrimaryAdmin(env) {
   const res = await supabaseRest(env, '/rest/v1/gpaway_admins?order=created_at.asc&limit=1');
-  if (!res.ok) throw Error('Administrator lookup failed')
-  const rows = await res.json()
-  if (!Array.isArray(rows) || (rows[0]?.totp_enabled && !getAdminTotpEntries(rows[0]).length)) throw Error('Invalid administrator configuration')
-  return rows[0] || null
+  if (!res.ok) throw Error('Administrator lookup failed');
+  const rows = await res.json();
+  if (!Array.isArray(rows) || (rows[0]?.totp_enabled && !getAdminTotpEntries(rows[0]).length)) throw Error('Invalid administrator configuration');
+  return rows[0] || null;
 }
 
-/** 处理管理员登录和鉴权后的账号、申诉、邮件、导出、会员与 AI 操作。 */
 module.exports = async function adminHandler(request, response) {
   if (request.headers.host !== 'admin.gpaway.cn' ||
       ((request.method !== 'GET' || request.headers.origin) && request.headers.origin !== 'https://admin.gpaway.cn')) {
-    return response.status(403).json({error:'来源无效'})
+    return response.status(403).json({ error: '来源无效' });
   }
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
@@ -389,7 +370,6 @@ module.exports = async function adminHandler(request, response) {
       });
     }
 
-    // Phase 2 permanent lockdown: reject all legacy pure-TOTP, email setup-code, and direct enrollment endpoints (totp_pending_expires_at is managed strictly inside /recovery)
     if (['request-setup-code', 'init-totp', 'confirm-totp', 'login-totp', 'security-status', 'passkey-register-options', 'passkey-register-verify', 'reset-totp-init', 'reset-totp-confirm'].includes(action)) {
       return response.status(403).json({
         error: action === 'login-totp'
@@ -421,7 +401,14 @@ module.exports = async function adminHandler(request, response) {
       return response.json({ ok: true, admin: { username: session.username } });
     }
 
-    if (action === 'ai-quality') return require('./_lib/ai-quality').admin(request,response,env);
+    if (request.method === 'GET' && action === 'cost-dashboard') {
+      const metrics = await require('./_lib/admin-metrics').getAdminCostDashboard(env, {
+        force: request.query?.refresh === '1'
+      });
+      return response.json(metrics);
+    }
+
+    if (action === 'ai-quality') return require('./_lib/ai-quality').admin(request, response, env);
 
     if (['ai-overview', 'ai-recent-logs', 'ai-user-detail', 'ai-set-quota'].includes(action)) {
       return require('./_lib/admin-ai').handleAdminAi(request, response, env, session, action);
@@ -556,8 +543,8 @@ module.exports = async function adminHandler(request, response) {
       if (!mailbox) return response.status(400).json({ error: '仅支持回复发送至 support@gpaway.cn 或 privacy@gpaway.cn 的邮件。' });
 
       const recipientEmail = extractEmailAddress(orig.from);
-      const limit = await checkBruteForce(env,'reply:'+session.admin_id);
-      if (limit.blocked) return response.status(429).json({error:'请稍后再试'});
+      const limit = await checkBruteForce(env, 'reply:' + session.admin_id);
+      if (limit.blocked) return response.status(429).json({ error: '请稍后再试' });
       if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(recipientEmail)) {
         return response.status(400).json({ error: '无法识别原发件人邮箱地址。' });
       }
@@ -623,7 +610,7 @@ module.exports = async function adminHandler(request, response) {
         ),
         supabaseRest(
           env,
-          `/rest/v1/gpaway_login_logs?select=id,event_type,provider,created_at&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=15`
+          `/rest/v1/gpaway_login_logs?select=id,event_type,provider,ip_address,location,user_agent,created_at&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=15`
         ),
         supabaseRest(
           env,
@@ -683,16 +670,16 @@ module.exports = async function adminHandler(request, response) {
     }
 
     if (request.method === 'GET' && action === 'dashboard') {
-      const page=Math.max(0,parseInt(request.query.page,10)||0);
-      const fast=request.query.fast==='1';
-      const range='order=created_at.desc,id.desc&limit=26&offset='+page*25;
+      const page = Math.max(0, parseInt(request.query.page, 10) || 0);
+      const fast = request.query.fast === '1';
+      const range = 'order=created_at.desc,id.desc&limit=26&offset=' + page * 25;
       const nowIso = encodeURIComponent(new Date().toISOString());
       const [appealsRes, exportsRes, activityRes, activeSuspRes, authPage, subsRes, inboxData] = await Promise.all([
-        supabaseRest(env, '/rest/v1/gpaway_appeals?'+range),
-        supabaseRest(env, '/rest/v1/gpaway_export_requests?select=id,user_id,email,status,error_message,handled_status,handled_by,handled_at,handled_note,created_at,completed_at,expires_at&'+range),
+        supabaseRest(env, '/rest/v1/gpaway_appeals?' + range),
+        supabaseRest(env, '/rest/v1/gpaway_export_requests?select=id,user_id,email,status,error_message,handled_status,handled_by,handled_at,handled_note,created_at,completed_at,expires_at&' + range),
         supabaseRest(env, '/rest/v1/gpaway_major_change_activity?limit=200'),
         supabaseRest(env, '/rest/v1/gpaway_account_suspensions?released_at=is.null&order=suspended_at.desc&limit=500'),
-        listAuthPage(env,page),
+        listAuthPage(env, page),
         supabaseRest(env, `/rest/v1/gpaway_subscriptions?select=user_id,tier,expires_at&expires_at=gt.${nowIso}&limit=500`),
         fast ? Promise.resolve(null) : loadDecoratedInbox(env, page, false)
       ]);
@@ -739,9 +726,9 @@ module.exports = async function adminHandler(request, response) {
         page,
         inboxDeferred: fast,
         paidMembersCount: subByUser.size,
-        hasMore:authPage.more || hasMoreInbox || appeals.length>25 || exportsList.length>25,
+        hasMore: authPage.more || hasMoreInbox || appeals.length > 25 || exportsList.length > 25,
         users, inbox,
-        appeals: appeals.slice(0,25).map(a => {
+        appeals: appeals.slice(0, 25).map(a => {
           const act = activityByUser.get(a.user_id);
           return {
             id: a.id,
@@ -769,7 +756,7 @@ module.exports = async function adminHandler(request, response) {
               : null
           };
         }),
-        exports: exportsList.slice(0,25).map(e => ({
+        exports: exportsList.slice(0, 25).map(e => ({
           id: e.id,
           userId: e.user_id,
           email: e.email,
@@ -789,10 +776,11 @@ module.exports = async function adminHandler(request, response) {
     }
 
     if (request.method === 'POST' && action === 'suspend-user') {
-      const { userId } = request.body || {};
+      const { userId, reason } = request.body || {};
       if (typeof userId !== 'string' || !UUID_RE.test(userId)) {
         return response.status(400).json({ error: '无效的用户 ID。' });
       }
+      const cleanReason = typeof reason === 'string' ? reason.trim().slice(0, 300) : '';
 
       const userRes = await fetch(new URL(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, env.url), {
         headers: { apikey: env.serviceKey, Authorization: 'Bearer ' + env.serviceKey },
@@ -820,7 +808,7 @@ module.exports = async function adminHandler(request, response) {
         body: {
           user_id: targetUser.id,
           email: targetUser.email,
-          reason: 'manual_admin',
+          reason: cleanReason ? `manual_admin:${cleanReason}` : 'manual_admin',
           suspended_at: nowIso,
           appeal_reference: `admin_suspend:${session.username}`,
           notification_sent_at: nowIso
@@ -833,16 +821,20 @@ module.exports = async function adminHandler(request, response) {
       const appealUrl = appealToken
         ? `https://gpaway.cn/account/appeal#token=${encodeURIComponent(appealToken)}`
         : 'https://gpaway.cn/account/appeal';
+      const userLang = ['zh', 'zh-Hant', 'en'].includes(targetUser.user_metadata?.gpaway_lang)
+        ? targetUser.user_metadata.gpaway_lang
+        : undefined;
 
       const mailRes = await sendAutomatedEmail(env, {
-        eventKey: `account_suspended:${created?.id || targetUser.id + '-' + Date.now()}`,
-        eventType: 'account_suspended',
+        lang: userLang,
+        eventKey: `account_suspended_manual:${created?.id || targetUser.id + '-' + Date.now()}`,
+        eventType: 'account_suspended_manual',
         to: targetUser.email,
         replyTo: 'support@gpaway.cn',
         variables: {
           email: targetUser.email,
           suspended_at: formatBeijingTime(nowIso),
-          reason: '经安全核查触发平台使用条款保护机制',
+          reason_note: cleanReason || '经 GPAway 团队人工核查，触发服务条款保护机制。',
           suspended_url: 'https://gpaway.cn/account/suspended',
           appeal_url: appealUrl,
           terms_url: 'https://gpaway.cn/legal/terms'
@@ -875,14 +867,15 @@ module.exports = async function adminHandler(request, response) {
 
       if (activeSusp?.email) {
         await sendAutomatedEmail(env, {
-          eventKey: `account_restored:${targetSuspId}`,
-          eventType: 'account_restored',
+          eventKey: `account_restored_manual:${targetSuspId}`,
+          eventType: 'account_restored_manual',
           to: activeSusp.email,
           replyTo: 'support@gpaway.cn',
           variables: {
             email: activeSusp.email,
             restored_at: formatBeijingTime(new Date().toISOString()),
-            login_url: 'https://gpaway.cn/'
+            reason_note: '经 GPAway 团队人工核查，已解除暂停状态。',
+            login_url: 'https://gpaway.cn/app'
           }
         }).catch(() => {});
       }
@@ -908,11 +901,11 @@ module.exports = async function adminHandler(request, response) {
       if (!appeal) return response.status(404).json({ error: '申诉记录不存在。' });
 
       const nowIso = new Date().toISOString();
-      const decisionRes=await supabaseRest(env,'/rest/v1/rpc/gpaway_decide_appeal',{
-        method:'POST',body:{p_id:appeal.id,p_approve:decision==='approve',p_actor:session.username,p_reason:cleanNote || '经人工核实，申诉通过，账号已恢复。'}
-      })
-      if (!decisionRes.ok) throw Error('Decision unavailable')
-      if (await decisionRes.json()!==true) return response.status(409).json({error:'申诉状态已改变'})
+      const decisionRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_decide_appeal', {
+        method: 'POST', body: { p_id: appeal.id, p_approve: decision === 'approve', p_actor: session.username, p_reason: cleanNote || '经人工核实，申诉通过，账号已恢复。' }
+      });
+      if (!decisionRes.ok) throw Error('Decision unavailable');
+      if (await decisionRes.json() !== true) return response.status(409).json({ error: '申诉状态已改变' });
       if (decision === 'approve') {
         await sendAutomatedEmail(env, {
           eventKey: `appeal_approved:${appeal.id}`,
@@ -924,7 +917,7 @@ module.exports = async function adminHandler(request, response) {
             appeal_id: appeal.id,
             reviewed_at: formatBeijingTime(nowIso),
             decision_note: cleanNote || '经人工核实，申诉通过，账号已恢复正常使用。',
-            login_url: 'https://gpaway.cn/'
+            login_url: 'https://gpaway.cn/app'
           }
         }).catch(() => {});
 
@@ -936,14 +929,12 @@ module.exports = async function adminHandler(request, response) {
           variables: {
             email: appeal.email,
             restored_at: formatBeijingTime(nowIso),
-            login_url: 'https://gpaway.cn/'
+            login_url: 'https://gpaway.cn/app'
           }
         }).catch(() => {});
 
         return response.json({ ok: true, status: 'approved' });
       }
-
-
 
       await sendAutomatedEmail(env, {
         eventKey: `appeal_rejected:${appeal.id}`,
