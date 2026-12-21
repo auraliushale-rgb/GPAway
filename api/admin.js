@@ -378,9 +378,27 @@ module.exports = async function adminHandler(request, response) {
   const clientIp = getClientIp(request);
 
   try {
+    const PUBLIC_SECURITY_ACTIONS = [
+      'auth-status', 'passkey-auth-options', 'passkey-auth-verify', 'login-totp-step2',
+      'recovery-verify-code', 'recovery-passkey-options', 'recovery-passkey-verify',
+      'recovery-totp-init', 'recovery-complete'
+    ];
+    if (PUBLIC_SECURITY_ACTIONS.includes(action)) {
+      return require('./_lib/admin-security').handleAdminSecurity(request, response, env, {
+        action, clientIp, session: null, getPrimaryAdmin, getAdminTotpEntries
+      });
+    }
+
     let checkedAdmin
     if (request.method === 'POST' && ['request-setup-code','init-totp','confirm-totp','login-totp'].includes(action)) {
       const admin = checkedAdmin = await getPrimaryAdmin(env)
+      if (admin?.auth_mode === 'locked') {
+        return response.status(403).json({
+          error: action === 'login-totp'
+            ? '请使用通行密钥和动态验证码登录。'
+            : '已禁用邮箱验证，请使用离线恢复码重置。'
+        });
+      }
       if (action !== 'login-totp' && getAdminTotpEntries(admin).length) {
         const current = await getAdminSession(env,request)
         if (!current || current.admin_id !== admin.id || Date.parse(current.created_at)<Date.now()-300000)
@@ -388,15 +406,6 @@ module.exports = async function adminHandler(request, response) {
       }
       const reserved = await checkBruteForce(env,'admin-account:'+action)
       if (reserved.blocked) return response.status(429).json({error:'请稍后再试'})
-    }
-    // Public auth status check (never leaks secret or email)
-    if (request.method === 'GET' && action === 'auth-status') {
-      const admin = checkedAdmin || await getPrimaryAdmin(env);
-      const entries = getAdminTotpEntries(admin);
-      return response.json({
-        ok: true,
-        totpEnabled: Boolean(admin?.totp_enabled && entries.length > 0)
-      });
     }
 
     // Authorized email code — ONLY for adding a new TOTP authenticator (cannot log in directly)
@@ -538,7 +547,7 @@ module.exports = async function adminHandler(request, response) {
       return response.json({ ok: true, admin: { username: admin.username }, totalAuthenticators: existingEntries.length });
     }
 
-    // Daily TOTP-only login — accepts ANY bound authenticator for this admin account
+    // Daily TOTP-only login — temporary Phase 1 fallback ONLY (blocked when auth_mode === 'locked')
     if (request.method === 'POST' && action === 'login-totp') {
       const bfKey = `login-totp:${clientIp}`;
       const bf = await checkBruteForce(env, bfKey);
@@ -594,7 +603,10 @@ module.exports = async function adminHandler(request, response) {
           method: 'DELETE'
         }).catch(() => {});
       }
-      clearAdminSessionCookie(response);
+      response.setHeader('Set-Cookie', [
+        'gpaway_admin_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0',
+        require('./_lib/admin-security').clearStageCookieHeader()
+      ]);
       return response.json({ ok: true });
     }
 
@@ -605,6 +617,12 @@ module.exports = async function adminHandler(request, response) {
 
     if (request.method === 'GET' && action === 'me') {
       return response.json({ ok: true, admin: { username: session.username } });
+    }
+
+    if (['security-status', 'passkey-register-options', 'passkey-register-verify', 'reset-totp-init', 'reset-totp-confirm'].includes(action)) {
+      return require('./_lib/admin-security').handleAdminSecurity(request, response, env, {
+        action, clientIp, session, getPrimaryAdmin, getAdminTotpEntries
+      });
     }
 
     if (action === 'ai-quality') return require('./_lib/ai-quality').admin(request,response,env);
