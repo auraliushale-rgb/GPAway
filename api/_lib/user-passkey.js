@@ -196,14 +196,24 @@ async function countUnusedRecoveryCodes(env, userId) {
   return Array.isArray(rows) ? rows.length : 0;
 }
 
-async function countActiveUserPasskeys(env, userId) {
+async function getUserPasskeyStatus(env, userId) {
   const res = await supabaseRest(
     env,
-    `/rest/v1/gpaway_user_passkeys?select=id&user_id=eq.${encodeURIComponent(userId)}&revoked_at=is.null`
+    `/rest/v1/gpaway_user_passkeys?select=id,enabled&user_id=eq.${encodeURIComponent(userId)}&revoked_at=is.null`
   );
-  if (!res.ok) return 0;
+  if (!res.ok) return { passkeyCount: 0, hasPasskey: false, passkeyEnabled: false };
   const rows = await res.json();
-  return Array.isArray(rows) ? rows.length : 0;
+  const list = Array.isArray(rows) ? rows : [];
+  return {
+    passkeyCount: list.length,
+    hasPasskey: list.length > 0,
+    passkeyEnabled: list.some(r => r.enabled === true)
+  };
+}
+
+async function countActiveUserPasskeys(env, userId) {
+  const st = await getUserPasskeyStatus(env, userId);
+  return st.passkeyCount;
 }
 
 async function consumeUserRecoveryCode(env, userId, rawCode) {
@@ -385,6 +395,7 @@ module.exports = {
   issueUserRecoveryCodes,
   consumeUserRecoveryCode,
   countUnusedRecoveryCodes,
+  getUserPasskeyStatus,
   countActiveUserPasskeys,
   createChallengeRow,
   consumeChallengeRow,

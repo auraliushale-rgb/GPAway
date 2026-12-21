@@ -1,7 +1,8 @@
 /**
  * GPAway 用户端安全设置与登录验证前端模块（动态验证器 TOTP + 通行密钥 Passkey + 恢复码强制重置）
- * 1. 设置页：极简两张卡片（动态验证器 / 通行密钥），不显示具体验证器信息；添加/设置后按钮变为「已添加」并一次性展示 8 个恢复码。
- * 2. 登录页：通行密钥或动态验证器无法继续时，禁用邮箱恢复，仅支持恢复码验证，并在验证后强制重置通行密钥或动态验证器；
+ * 1. 设置页：极简两张卡片（动态验证器 / 通行密钥），均带开关与状态按钮；已设置后按钮变为红色「重置」，
+ *    无论是初次设置还是重置，均须先通过 6 位邮箱验证码校验，完成后一次性展示 8 个备用恢复码。
+ * 2. 登录页：通行密钥或动态验证器无法继续时，禁用邮箱恢复，仅支持恢复码验证并强制重置；
  *    若均无法验证，仅可通过发送邮件至 support@gpaway.cn 说明情况。
  */
 (function () {
@@ -64,16 +65,7 @@
         userVerification: 'required'
       },
       timeout: options.timeout || 60000,
-      attestation: options.attestation || 'none',
-      ...(Array.isArray(options.excludeCredentials) && options.excludeCredentials.length
-        ? {
-            excludeCredentials: options.excludeCredentials.map(item => ({
-              type: item.type || 'public-key',
-              id: b64uToBytes(item.id),
-              ...(Array.isArray(item.transports) && item.transports.length ? { transports: item.transports } : {})
-            }))
-          }
-        : {})
+      attestation: options.attestation || 'none'
     };
     const cred = await navigator.credentials.create({ publicKey });
     if (!cred) throw new Error('已取消设置通行密钥。');
@@ -171,6 +163,7 @@
           enabled: parsed.enabled,
           count: Number(parsed.count || 0),
           hasPasskey: Boolean(parsed.hasPasskey),
+          passkeyEnabled: parsed.passkeyEnabled !== undefined ? Boolean(parsed.passkeyEnabled) : Boolean(parsed.hasPasskey),
           passkeyCount: Number(parsed.passkeyCount || 0)
         };
       }
@@ -185,6 +178,7 @@
         enabled: Boolean(state.enabled),
         count: Number(state.count || 0),
         hasPasskey: Boolean(state.hasPasskey),
+        passkeyEnabled: Boolean(state.passkeyEnabled),
         passkeyCount: Number(state.passkeyCount || 0)
       }));
     } catch {}
@@ -217,7 +211,6 @@
           <p id="gp-login-totp-subtitle">请输入验证器中的 6 位动态验证码。</p>
         </header>
 
-        <!-- 模式 1：输入动态验证码 -->
         <div id="gp-login-totp-mode" class="gp-totp-step">
           <label class="auth-field gp-totp-field">
             <span>动态验证码</span>
@@ -230,7 +223,6 @@
           </div>
         </div>
 
-        <!-- 模式 2：输入离线恢复码 -->
         <div id="gp-login-recovery-mode" class="gp-totp-step" hidden>
           <label class="auth-field gp-totp-field">
             <span>恢复码</span>
@@ -244,7 +236,6 @@
           </div>
         </div>
 
-        <!-- 模式 3：使用恢复码后强制重置动态验证器或通行密钥 -->
         <div id="gp-login-reset-mode" class="gp-totp-step" hidden>
           <div class="gp-reset-choice-tabs" role="tablist">
             <button type="button" id="gp-login-reset-tab-totp" class="button secondary is-active" role="tab" aria-selected="true">重置动态验证器</button>
@@ -270,7 +261,6 @@
           </div>
         </div>
 
-        <!-- 模式 4：展示新签发的 8 个恢复码 -->
         <div id="gp-login-codes-mode" class="gp-totp-step" hidden>
           <p class="gp-totp-hint">请立即复制并妥善离线保存以下恢复码，关闭后将无法再次查看。</p>
           <div id="gp-login-codes-grid" class="gp-recovery-grid"></div>
@@ -732,10 +722,16 @@
   };
 
   /* ============================================================================
-     三、主站「设置」页：极简两张卡片（动态验证器 + 通行密钥，不显示具体验证器信息）
+     三、主站「设置」页：极简两张卡片（动态验证器 + 通行密钥，均含开关与红色「重置」按钮）
      ============================================================================ */
 
-  let totpState = readCachedTotpState() || { enabled: false, count: 0, hasPasskey: false, passkeyCount: 0 };
+  let totpState = readCachedTotpState() || {
+    enabled: false,
+    count: 0,
+    hasPasskey: false,
+    passkeyEnabled: false,
+    passkeyCount: 0
+  };
 
   function applyTotpState(data, silent = false) {
     const prev = totpState;
@@ -745,6 +741,7 @@
         ? Number(data.count)
         : (Array.isArray(data?.authenticators) ? data.authenticators.length : prev.count),
       hasPasskey: data?.hasPasskey !== undefined ? Boolean(data.hasPasskey) : prev.hasPasskey,
+      passkeyEnabled: data?.passkeyEnabled !== undefined ? Boolean(data.passkeyEnabled) : prev.passkeyEnabled,
       passkeyCount: data?.passkeyCount !== undefined ? Number(data.passkeyCount) : prev.passkeyCount
     };
     writeCachedTotpState(totpState);
@@ -758,7 +755,7 @@
 
   window.__gpawayClearUserTotpCache = function clearUserTotpCache() {
     try { sessionStorage.removeItem(CACHE_KEY); } catch {}
-    totpState = { enabled: false, count: 0, hasPasskey: false, passkeyCount: 0 };
+    totpState = { enabled: false, count: 0, hasPasskey: false, passkeyEnabled: false, passkeyCount: 0 };
   };
 
   function ensureSettingsTotpUi() {
@@ -796,7 +793,7 @@
     if (!document.getElementById('settings-passkey-card')) {
       const pkCard = document.createElement('section');
       pkCard.id = 'settings-passkey-card';
-      pkCard.className = 'card settings-totp-card';
+      pkCard.className = 'card settings-totp-card gp-totp-no-anim';
       pkCard.setAttribute('aria-label', '通行密钥');
       pkCard.innerHTML = `
         <div class="gp-totp-head">
@@ -806,6 +803,10 @@
           </div>
           <div class="gp-totp-head-actions">
             <button type="button" id="gp-passkey-add-btn" class="button secondary">设置通行密钥</button>
+            <label class="gp-totp-switch" title="开启或关闭通行密钥登录">
+              <input type="checkbox" id="gp-passkey-toggle">
+              <span class="gp-totp-slider" aria-hidden="true"></span>
+            </label>
           </div>
         </div>
       `;
@@ -827,6 +828,7 @@
             <button type="button" id="gp-totp-dlg-close" class="button secondary">关闭</button>
           </header>
 
+          <!-- 视图 1：添加 / 重置动态验证器（先验证邮箱 -> 扫码确认 -> 恢复码） -->
           <div id="gp-totp-bind-view">
             <div id="gp-totp-bind-step1" class="gp-totp-step">
               <p class="gp-totp-hint">支持 Okta Verify、Google Authenticator、Microsoft Authenticator 等动态验证器。</p>
@@ -857,6 +859,7 @@
             </div>
           </div>
 
+          <!-- 视图 2：关闭登录动态验证 -->
           <div id="gp-totp-disable-view" hidden>
             <div id="gp-disable-totp-mode" class="gp-totp-step">
               <label class="auth-field gp-totp-field">
@@ -886,6 +889,42 @@
             </div>
           </div>
 
+          <!-- 视图 3：设置 / 重置通行密钥（先验证邮箱 -> 创建通行密钥 -> 恢复码） -->
+          <div id="gp-totp-passkey-view" hidden>
+            <div id="gp-passkey-step1" class="gp-totp-step">
+              <p class="gp-totp-hint">为保障账号安全，设置通行密钥前需先验证您的注册邮箱。</p>
+              <label class="auth-field gp-totp-field">
+                <span>邮箱验证码</span>
+                <div class="gp-totp-code-row">
+                  <input id="gp-pk-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位邮箱验证码">
+                  <button type="button" id="gp-pk-send-code" class="button secondary gp-totp-send-btn">发送验证码</button>
+                </div>
+              </label>
+              <p id="gp-pk-err1" class="auth-error" role="alert"></p>
+              <button type="button" id="gp-pk-next" class="button primary auth-submit">验证邮箱并继续</button>
+            </div>
+
+            <div id="gp-passkey-step2" class="gp-totp-step" hidden>
+              <p class="gp-totp-hint">邮箱验证已通过，点击下方按钮在当前设备创建通行密钥。</p>
+              <p id="gp-pk-err2" class="auth-error" role="alert"></p>
+              <button type="button" id="gp-pk-create" class="button primary auth-submit">创建通行密钥</button>
+            </div>
+          </div>
+
+          <!-- 视图 4：关闭通行密钥登录（邮箱验证码核验） -->
+          <div id="gp-totp-pk-disable-view" class="gp-totp-step" hidden>
+            <label class="auth-field gp-totp-field">
+              <span>邮箱验证码</span>
+              <div class="gp-totp-code-row">
+                <input id="gp-pk-disable-email-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位邮箱验证码">
+                <button type="button" id="gp-pk-disable-send-code" class="button secondary gp-totp-send-btn">发送验证码</button>
+              </div>
+            </label>
+            <p id="gp-pk-disable-err" class="auth-error" role="alert"></p>
+            <button type="button" id="gp-pk-disable-confirm" class="button danger-soft auth-submit">验证并关闭通行密钥</button>
+          </div>
+
+          <!-- 视图 5：一次性展示 8 个备用恢复码 -->
           <div id="gp-totp-recovery-view" class="gp-totp-step" hidden>
             <p class="gp-totp-hint">无法使用通行密钥或动态验证器时，可使用以下恢复码登录并重置验证方式。请立即复制并离线保存，关闭后将无法再次查看。</p>
             <div id="gp-recovery-codes-grid" class="gp-recovery-grid"></div>
@@ -903,37 +942,49 @@
     wireSettingsCardEvents();
     renderTotpCard(true);
     const card = document.getElementById('settings-totp-card');
-    requestAnimationFrame(() => card?.classList.remove('gp-totp-no-anim'));
+    const pkCard = document.getElementById('settings-passkey-card');
+    requestAnimationFrame(() => {
+      card?.classList.remove('gp-totp-no-anim');
+      pkCard?.classList.remove('gp-totp-no-anim');
+    });
   }
 
   function renderTotpCard(silent = false) {
     const card = document.getElementById('settings-totp-card');
+    const pkCard = document.getElementById('settings-passkey-card');
     const toggle = document.getElementById('gp-totp-toggle');
+    const pkToggle = document.getElementById('gp-passkey-toggle');
     const addBtn = document.getElementById('gp-totp-add-btn');
     const pkBtn = document.getElementById('gp-passkey-add-btn');
     if (!toggle) return;
 
-    if (silent && card) card.classList.add('gp-totp-no-anim');
+    if (silent) {
+      card?.classList.add('gp-totp-no-anim');
+      pkCard?.classList.add('gp-totp-no-anim');
+    }
 
     toggle.checked = Boolean(totpState.enabled);
+    if (pkToggle) pkToggle.checked = Boolean(totpState.hasPasskey && totpState.passkeyEnabled);
 
     if (addBtn) {
       const hasTotp = Number(totpState.count || 0) > 0;
-      addBtn.textContent = hasTotp ? '已添加' : '添加动态验证器';
-      addBtn.disabled = hasTotp;
-      addBtn.classList.toggle('is-added', hasTotp);
+      addBtn.disabled = false;
+      addBtn.textContent = hasTotp ? '重置' : '添加动态验证器';
+      addBtn.className = hasTotp ? 'button danger-soft gp-sec-reset-btn' : 'button secondary';
     }
 
     if (pkBtn) {
       const hasPk = Boolean(totpState.hasPasskey);
-      pkBtn.textContent = hasPk ? '已添加' : '设置通行密钥';
-      pkBtn.disabled = hasPk;
-      pkBtn.classList.toggle('is-added', hasPk);
+      pkBtn.disabled = false;
+      pkBtn.textContent = hasPk ? '重置' : '设置通行密钥';
+      pkBtn.className = hasPk ? 'button danger-soft gp-sec-reset-btn' : 'button secondary';
     }
 
-    if (silent && card) {
-      void card.offsetWidth;
-      card.classList.remove('gp-totp-no-anim');
+    if (silent) {
+      if (card) void card.offsetWidth;
+      if (pkCard) void pkCard.offsetWidth;
+      card?.classList.remove('gp-totp-no-anim');
+      pkCard?.classList.remove('gp-totp-no-anim');
     }
   }
 
@@ -948,39 +999,14 @@
   function wireSettingsCardEvents() {
     if (settingsWired) return;
     const toggle = document.getElementById('gp-totp-toggle');
+    const pkToggle = document.getElementById('gp-passkey-toggle');
     const addBtn = document.getElementById('gp-totp-add-btn');
     const pkBtn = document.getElementById('gp-passkey-add-btn');
-    if (!toggle || !addBtn || !pkBtn) return;
+    if (!toggle || !pkToggle || !addBtn || !pkBtn) return;
     settingsWired = true;
 
-    addBtn.addEventListener('click', () => {
-      if (totpState.count > 0) return;
-      openTotpDialog('bind');
-    });
-
-    pkBtn.addEventListener('click', async () => {
-      if (totpState.hasPasskey) return;
-      setBtnBusy(pkBtn, true);
-      try {
-        const optData = await totpApi('POST', { action: 'passkey-register-options' });
-        const credential = await createPasskeyCredential(optData.options);
-        const verData = await totpApi('POST', {
-          action: 'passkey-register-verify',
-          challengeId: optData.challengeId,
-          credential
-        });
-        applyTotpState({ hasPasskey: true, passkeyCount: verData.passkeyCount || 1 }, false);
-        openTotpDialog('recovery', verData.recoveryCodes);
-        window.__gpawayAnnounce?.('通行密钥已设置，请妥善保存恢复码。');
-      } catch (err) {
-        setBtnBusy(pkBtn, false, '设置通行密钥');
-        window.__gpawayAnnounce?.(
-          err?.name === 'NotAllowedError'
-            ? '已取消设置通行密钥。'
-            : (err.message || '设置通行密钥失败，请重试。')
-        );
-      }
-    });
+    addBtn.addEventListener('click', () => openTotpDialog('bind'));
+    pkBtn.addEventListener('click', () => openTotpDialog('passkey'));
 
     toggle.addEventListener('change', async () => {
       const wantEnable = toggle.checked;
@@ -1007,10 +1033,37 @@
         openTotpDialog('disable');
       }
     });
+
+    pkToggle.addEventListener('change', async () => {
+      const wantEnable = pkToggle.checked;
+      if (wantEnable) {
+        if (!totpState.hasPasskey) {
+          pkToggle.checked = false;
+          window.__gpawayAnnounce?.('请先设置通行密钥。');
+          openTotpDialog('passkey');
+          return;
+        }
+        pkToggle.disabled = true;
+        try {
+          const data = await totpApi('POST', { action: 'passkey-enable' });
+          applyTotpState(data, false);
+          window.__gpawayAnnounce?.('已开启通行密钥登录。');
+        } catch (err) {
+          pkToggle.checked = false;
+          window.__gpawayAnnounce?.(err.message || '开启失败，请稍后重试。');
+        } finally {
+          pkToggle.disabled = false;
+        }
+      } else {
+        pkToggle.checked = true;
+        openTotpDialog('passkey-disable');
+      }
+    });
   }
 
   let activeStopTimer = null;
   let lastIssuedCodes = [];
+  let pendingPasskeyReg = null;
 
   function openTotpDialog(mode, recoveryCodes) {
     const dlg = document.getElementById('gp-totp-dialog');
@@ -1020,14 +1073,18 @@
     const titleEl = dlg.querySelector('#gp-totp-dlg-title');
     const bindView = dlg.querySelector('#gp-totp-bind-view');
     const disableView = dlg.querySelector('#gp-totp-disable-view');
+    const pkView = dlg.querySelector('#gp-totp-passkey-view');
+    const pkDisableView = dlg.querySelector('#gp-totp-pk-disable-view');
     const recoveryView = dlg.querySelector('#gp-totp-recovery-view');
 
     bindView.hidden = mode !== 'bind';
     disableView.hidden = mode !== 'disable';
+    pkView.hidden = mode !== 'passkey';
+    pkDisableView.hidden = mode !== 'passkey-disable';
     recoveryView.hidden = mode !== 'recovery';
 
     if (mode === 'bind') {
-      titleEl.textContent = '添加动态验证器';
+      titleEl.textContent = totpState.count > 0 ? '重置动态验证器' : '添加动态验证器';
       dlg.querySelector('#gp-totp-bind-step1').hidden = false;
       dlg.querySelector('#gp-totp-bind-step2').hidden = true;
       dlg.querySelector('#gp-bind-email-code').value = '';
@@ -1050,6 +1107,27 @@
       dlg.querySelector('#gp-disable-email-err').textContent = '';
       dlg.querySelector('#gp-disable-email-err').classList.remove('is-visible');
       const sendBtn = dlg.querySelector('#gp-disable-send-code');
+      sendBtn.disabled = false;
+      sendBtn.textContent = '发送验证码';
+    } else if (mode === 'passkey') {
+      pendingPasskeyReg = null;
+      titleEl.textContent = totpState.hasPasskey ? '重置通行密钥' : '设置通行密钥';
+      dlg.querySelector('#gp-passkey-step1').hidden = false;
+      dlg.querySelector('#gp-passkey-step2').hidden = true;
+      dlg.querySelector('#gp-pk-email-code').value = '';
+      dlg.querySelector('#gp-pk-err1').textContent = '';
+      dlg.querySelector('#gp-pk-err1').classList.remove('is-visible');
+      dlg.querySelector('#gp-pk-err2').textContent = '';
+      dlg.querySelector('#gp-pk-err2').classList.remove('is-visible');
+      const sendBtn = dlg.querySelector('#gp-pk-send-code');
+      sendBtn.disabled = false;
+      sendBtn.textContent = '发送验证码';
+    } else if (mode === 'passkey-disable') {
+      titleEl.textContent = '关闭通行密钥登录';
+      dlg.querySelector('#gp-pk-disable-email-code').value = '';
+      dlg.querySelector('#gp-pk-disable-err').textContent = '';
+      dlg.querySelector('#gp-pk-disable-err').classList.remove('is-visible');
+      const sendBtn = dlg.querySelector('#gp-pk-disable-send-code');
       sendBtn.disabled = false;
       sendBtn.textContent = '发送验证码';
     } else if (mode === 'recovery') {
@@ -1075,6 +1153,7 @@
       if (e.target === dlg) closeDialogAnimated(dlg);
     });
 
+    // 动态验证器：添加 / 重置
     const bindSendBtn = dlg.querySelector('#gp-bind-send-code');
     const bindNextBtn = dlg.querySelector('#gp-bind-next');
     const bindConfirmBtn = dlg.querySelector('#gp-bind-confirm');
@@ -1135,7 +1214,7 @@
         const data = await totpApi('POST', { action: 'confirm-bind', totpCode });
         applyTotpState(data, false);
         openTotpDialog('recovery', data.recoveryCodes);
-        window.__gpawayAnnounce?.('已添加动态验证器，请妥善保存恢复码。');
+        window.__gpawayAnnounce?.('已更新动态验证器，请妥善保存恢复码。');
       } catch (err) {
         bindErr2.textContent = err.message || '动态验证码不正确。';
         bindErr2.classList.add('is-visible');
@@ -1144,11 +1223,131 @@
       }
     });
 
+    // 通行密钥：设置 / 重置（须先通过邮箱验证）
+    const pkSendBtn = dlg.querySelector('#gp-pk-send-code');
+    const pkNextBtn = dlg.querySelector('#gp-pk-next');
+    const pkCreateBtn = dlg.querySelector('#gp-pk-create');
+    const pkErr1 = dlg.querySelector('#gp-pk-err1');
+    const pkErr2 = dlg.querySelector('#gp-pk-err2');
+
+    pkSendBtn.addEventListener('click', async () => {
+      pkErr1.textContent = '';
+      pkErr1.classList.remove('is-visible');
+      setBtnBusy(pkSendBtn, true);
+      try {
+        await totpApi('POST', { action: 'send-code', purpose: 'passkey_bind' });
+        activeStopTimer = startCooldown(pkSendBtn, '重新发送');
+        window.__gpawayAnnounce?.('验证码已发送至您的注册邮箱。');
+      } catch (err) {
+        setBtnBusy(pkSendBtn, false, '发送验证码');
+        pkErr1.textContent = err.message || '发送失败。';
+        pkErr1.classList.add('is-visible');
+      }
+    });
+
+    pkNextBtn.addEventListener('click', async () => {
+      const emailCode = dlg.querySelector('#gp-pk-email-code').value.replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(emailCode)) {
+        pkErr1.textContent = '请输入 6 位数字邮箱验证码。';
+        pkErr1.classList.add('is-visible');
+        return;
+      }
+      pkErr1.textContent = '';
+      pkErr1.classList.remove('is-visible');
+      setBtnBusy(pkNextBtn, true);
+      try {
+        const optData = await totpApi('POST', { action: 'passkey-register-options', emailCode });
+        pendingPasskeyReg = optData;
+        dlg.querySelector('#gp-passkey-step1').hidden = true;
+        dlg.querySelector('#gp-passkey-step2').hidden = false;
+      } catch (err) {
+        pkErr1.textContent = err.message || '邮箱验证失败。';
+        pkErr1.classList.add('is-visible');
+      } finally {
+        setBtnBusy(pkNextBtn, false, '验证邮箱并继续');
+      }
+    });
+
+    pkCreateBtn.addEventListener('click', async () => {
+      if (!pendingPasskeyReg?.options) {
+        pkErr2.textContent = '验证会话已过期，请返回重新验证邮箱。';
+        pkErr2.classList.add('is-visible');
+        return;
+      }
+      pkErr2.textContent = '';
+      pkErr2.classList.remove('is-visible');
+      setBtnBusy(pkCreateBtn, true);
+      try {
+        const credential = await createPasskeyCredential(pendingPasskeyReg.options);
+        const verData = await totpApi('POST', {
+          action: 'passkey-register-verify',
+          challengeId: pendingPasskeyReg.challengeId,
+          credential
+        });
+        pendingPasskeyReg = null;
+        applyTotpState({ hasPasskey: true, passkeyEnabled: true, passkeyCount: verData.passkeyCount || 1 }, false);
+        openTotpDialog('recovery', verData.recoveryCodes);
+        window.__gpawayAnnounce?.('通行密钥已设置，请妥善保存恢复码。');
+      } catch (err) {
+        pkErr2.textContent = err?.name === 'NotAllowedError'
+          ? '已取消创建通行密钥，请重试。'
+          : (err.message || '创建通行密钥失败，请重试。');
+        pkErr2.classList.add('is-visible');
+      } finally {
+        setBtnBusy(pkCreateBtn, false, '创建通行密钥');
+      }
+    });
+
+    // 关闭通行密钥登录（邮箱核验）
+    const pkDisSend = dlg.querySelector('#gp-pk-disable-send-code');
+    const pkDisConfirm = dlg.querySelector('#gp-pk-disable-confirm');
+    const pkDisErr = dlg.querySelector('#gp-pk-disable-err');
+
+    pkDisSend.addEventListener('click', async () => {
+      pkDisErr.textContent = '';
+      pkDisErr.classList.remove('is-visible');
+      setBtnBusy(pkDisSend, true);
+      try {
+        await totpApi('POST', { action: 'send-code', purpose: 'passkey_disable' });
+        activeStopTimer = startCooldown(pkDisSend, '重新发送');
+        window.__gpawayAnnounce?.('关闭验证码已发送至您的注册邮箱。');
+      } catch (err) {
+        setBtnBusy(pkDisSend, false, '发送验证码');
+        pkDisErr.textContent = err.message || '发送失败。';
+        pkDisErr.classList.add('is-visible');
+      }
+    });
+
+    pkDisConfirm.addEventListener('click', async () => {
+      const emailCode = dlg.querySelector('#gp-pk-disable-email-code').value.replace(/\s+/g, '');
+      if (!/^\d{6}$/.test(emailCode)) {
+        pkDisErr.textContent = '请输入 6 位数字邮箱验证码。';
+        pkDisErr.classList.add('is-visible');
+        return;
+      }
+      pkDisErr.textContent = '';
+      pkDisErr.classList.remove('is-visible');
+      setBtnBusy(pkDisConfirm, true);
+      try {
+        const data = await totpApi('POST', { action: 'passkey-disable', emailCode });
+        applyTotpState(data, false);
+        closeDialogAnimated(dlg);
+        window.__gpawayAnnounce?.('已关闭通行密钥登录。');
+      } catch (err) {
+        pkDisErr.textContent = err.message || '邮箱验证码不正确。';
+        pkDisErr.classList.add('is-visible');
+      } finally {
+        setBtnBusy(pkDisConfirm, false, '验证并关闭通行密钥');
+      }
+    });
+
+    // 恢复码视图按钮
     const recoveryCopyBtn = dlg.querySelector('#gp-recovery-copy-btn');
     const recoveryDoneBtn = dlg.querySelector('#gp-recovery-done-btn');
     recoveryCopyBtn.addEventListener('click', () => void copyCodesToClipboard(lastIssuedCodes, recoveryCopyBtn));
     recoveryDoneBtn.addEventListener('click', () => closeDialogAnimated(dlg));
 
+    // 关闭动态验证
     const disableTotpMode = dlg.querySelector('#gp-disable-totp-mode');
     const disableEmailMode = dlg.querySelector('#gp-disable-email-mode');
     const disableTotpInput = dlg.querySelector('#gp-disable-totp-code');

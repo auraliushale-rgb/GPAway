@@ -17,7 +17,11 @@ const messages = {
   UserTotpDisableCode:['Disable two-factor authentication','Enter this code to turn off two-factor authentication.','關閉雙重驗證','請輸入以下驗證碼以關閉雙重驗證。'],
   UserTotpLoginFallbackCode:['Sign in by email','Use this code instead of your authenticator to sign in.','電子郵件登入','請使用以下驗證碼代替驗證器完成登入。'],
   UserTotpBoundNotice:['Authenticator added','Authenticator added at {{time}} (UTC+8). Device: {{label}}','已新增驗證器','新增時間為 {{time}}（UTC+8）。裝置名稱為 {{label}}。'],
-  UserTotpDisabledNotice:['Two-factor authentication disabled','Two-factor authentication was disabled at {{time}} (UTC+8).','已關閉雙重驗證','雙重驗證已於 {{time}}（UTC+8）關閉。']
+  UserTotpDisabledNotice:['Two-factor authentication disabled','Two-factor authentication was disabled at {{time}} (UTC+8).','已關閉雙重驗證','雙重驗證已於 {{time}}（UTC+8）關閉。'],
+  UserPasskeyBindCode:['Confirm passkey setup','Enter this code to set up or reset a passkey.','確認設定通行密鑰','請輸入以下驗證碼以設定或重設通行密鑰。'],
+  UserPasskeyDisableCode:['Confirm disabling passkey sign-in','Enter this code to disable passkey sign-in.','確認關閉通行密鑰登入','請輸入以下驗證碼以關閉通行密鑰登入。'],
+  UserPasskeyBoundNotice:['New passkey added','A new passkey was configured at {{time}} (UTC+8). Any previous passkey is no longer valid. Keep your offline recovery codes safe.','已設定新的通行密鑰','新的通行密鑰已於 {{time}}（UTC+8）設定完成，原有的通行密鑰（如有）已同時失效。請妥善離線保存復原碼。'],
+  UserPasskeyDisabledNotice:['Passkey sign-in disabled','Passkey sign-in was disabled at {{time}} (UTC+8). You can re-enable it anytime in Settings.','通行密鑰登入已關閉','通行密鑰登入已於 {{time}}（UTC+8）關閉，您可隨時在設定中重新開啟。']
 };
 const risks = {
   ai_input_risk:['DeepSeek blocked the message again on review.','DeepSeek 複查後仍攔截了訊息。'],

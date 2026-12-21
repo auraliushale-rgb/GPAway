@@ -1,8 +1,9 @@
 const getAuthenticatedUser=(req,...args)=>new URL(req.url,'https://privacy.gpaway.cn').searchParams.get('action')==='privacy-status'||req.query?.action==='privacy-status'?require('./_lib/portal-user')(req,...args):baseAuth(req,...args);
 /**
  * 用户端动态验证器（TOTP 2FA）、通行密钥（Passkey）与恢复码重置接口（GET / POST /api/user-totp）
- * - 登录二次验证不再支持邮箱验证码恢复；若无法验证，仅可通过离线恢复码验证并在验证后强制重置通行密钥或动态验证器。
- * - 若通行密钥、动态验证器与恢复码均无法使用，引导用户发邮件至 support@gpaway.cn 说明情况。
+ * - 设置/重置动态验证器与通行密钥均须先通过 6 位邮箱验证码校验，并发送对应三语自动化通知邮件。
+ * - 登录二次验证不支持邮箱恢复；无法验证时仅可通过离线恢复码并强制重置通行密钥或动态验证器。
+ * - 若均无法验证，引导用户发邮件至 support@gpaway.cn 说明情况。
  */
 const { createHmac, randomBytes, randomInt, randomUUID } = require('node:crypto');
 const QRCode = require('qrcode');
@@ -25,13 +26,19 @@ const {
   sendUserTotpEmail
 } = require('./_lib/user-totp-email');
 const {
+  renderUserPasskeyBindCodeEmail,
+  renderUserPasskeyDisableCodeEmail,
+  renderUserPasskeyBoundNoticeEmail,
+  renderUserPasskeyDisabledNoticeEmail
+} = require('./_lib/user-passkey-email');
+const {
   getUserWebAuthnContext,
   verifyUserRegistrationResponse,
   verifyUserAuthenticationResponse,
   issueUserRecoveryCodes,
   consumeUserRecoveryCode,
   countUnusedRecoveryCodes,
-  countActiveUserPasskeys,
+  getUserPasskeyStatus,
   createChallengeRow,
   consumeChallengeRow,
   createRecoveryResetSession,
@@ -43,7 +50,7 @@ const {
   generateMagicLinkTokenHash
 } = require('./_lib/user-passkey');
 
-const ALLOWED_PURPOSES = new Set(['bind', 'disable']);
+const ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable']);
 const MAX_AUTHENTICATORS = 10;
 const LOGIN_FALLBACK_BLOCKED_MSG = '登录验证不支持通过邮箱恢复，请使用恢复码验证或发送邮件至 support@gpaway.cn 说明情况。';
 
@@ -255,6 +262,10 @@ module.exports = async function userTotpHandler(request, response) {
           await recordFailedLogin(env, ipKey, ipBf.row);
           return response.status(401).json({ error: '未找到有效的通行密钥，请使用恢复码验证或联系 support@gpaway.cn。' });
         }
+        if (storedKey.enabled === false) {
+          await recordFailedLogin(env, ipKey, ipBf.row);
+          return response.status(401).json({ error: '该账号已关闭通行密钥登录，请使用其他方式登录或开启通行密钥。' });
+        }
         let verified;
         try {
           verified = verifyUserAuthenticationResponse({
@@ -316,15 +327,17 @@ module.exports = async function userTotpHandler(request, response) {
 
         await clearFailedLogin(env, recKey);
         const recoveryResetToken = await createRecoveryResetSession(env, target.id, ip);
-        const totpRow = await getUserTotpRow(env, target.id).catch(() => null);
+        const [totpRow, pkStatus] = await Promise.all([
+          getUserTotpRow(env, target.id).catch(() => null),
+          getUserPasskeyStatus(env, target.id)
+        ]);
         const hasTotp = Boolean(totpRow?.enabled || getNormalizedEntries(totpRow).length > 0);
-        const hasPasskey = (await countActiveUserPasskeys(env, target.id)) > 0;
         return response.json({
           ok: true,
           resetRequired: true,
           recoveryResetToken,
           hasTotp,
-          hasPasskey
+          hasPasskey: pkStatus.hasPasskey
         });
       }
 
@@ -541,12 +554,22 @@ module.exports = async function userTotpHandler(request, response) {
             algorithm: parsed.algorithm,
             sign_count: parsed.signCount,
             transports: parsed.transports,
+            enabled: true,
             created_at: nowIso
           }
         });
         if (!insRes.ok) throw new Error('Failed to store reset passkey');
 
         const recoveryCodes = await issueUserRecoveryCodes(env, session.userId, 'passkey');
+        const user = await getAuthUserById(env, session.userId);
+        if (user?.email) {
+          await sendUserTotpEmail({
+            to: user.email,
+            subject: '已设置新的通行密钥',
+            html: renderUserPasskeyBoundNoticeEmail(user.email, formatBeijingTime(nowIso)),
+            ...require('./_lib/mail-copy').localized('UserPasskeyBoundNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
+          }).catch(() => {});
+        }
         await clearFailedLogin(env, `user-totp:${session.userId}`);
 
         if (request.headers.authorization?.startsWith('Bearer ')) {
@@ -557,19 +580,20 @@ module.exports = async function userTotpHandler(request, response) {
             return response.json({
               ok: true,
               hasPasskey: true,
+              passkeyEnabled: true,
               passkeyCount: 1,
               recoveryCodes,
               recoveryCodeCount: recoveryCodes.length
             });
           }
         }
-        const user = await getAuthUserById(env, session.userId);
         if (!user) throw new Error('User unavailable');
         const tokenHash = await generateMagicLinkTokenHash(env, user.email);
         const proofToken = issueAuthProofToken(user.id);
         return response.json({
           ok: true,
           hasPasskey: true,
+          passkeyEnabled: true,
           passkeyCount: 1,
           tokenHash,
           proofToken,
@@ -589,7 +613,7 @@ module.exports = async function userTotpHandler(request, response) {
   const { user, env } = authResult;
 
   try {
-    if (request.method === 'POST' && ['verify-login','verify-login-recovery','confirm-bind','disable','init-bind','passkey-register-verify'].includes(action)) {
+    if (request.method === 'POST' && ['verify-login','verify-login-recovery','confirm-bind','disable','init-bind','passkey-register-options','passkey-register-verify','passkey-disable'].includes(action)) {
       for (const key of ['user-ip:'+getClientIp(request),'user-verify:'+user.id]) {
         if ((await checkBruteForce(env,key)).blocked) return response.status(429).json({error:'请稍后再试'})
       }
@@ -605,8 +629,8 @@ module.exports = async function userTotpHandler(request, response) {
       if (enabled && !entries.length) throw Error('Missing authenticators')
       if (!enabled && !authResult.verified) return response.status(401).json({error:'请重新登录'})
       if (!authResult.verified) return response.json({ok:true,enabled,verified:false})
-      const [passkeyCount, recoveryCodeCount] = await Promise.all([
-        countActiveUserPasskeys(env, user.id),
+      const [pkStatus, recoveryCodeCount] = await Promise.all([
+        getUserPasskeyStatus(env, user.id),
         countUnusedRecoveryCodes(env, user.id)
       ]);
       return response.json({
@@ -614,8 +638,9 @@ module.exports = async function userTotpHandler(request, response) {
         enabled,
         verified:authResult.verified,
         count: entries.length,
-        hasPasskey: passkeyCount > 0,
-        passkeyCount,
+        hasPasskey: pkStatus.hasPasskey,
+        passkeyEnabled: pkStatus.passkeyEnabled,
+        passkeyCount: pkStatus.passkeyCount,
         recoveryCodeCount,
         authenticators: toPublicAuthenticators(entries)
       });
@@ -674,19 +699,34 @@ module.exports = async function userTotpHandler(request, response) {
       });
       if (!insRes.ok) throw new Error('Failed to store verification code');
 
+      const lang = require('./_lib/mail-locale').requestLang(request);
       if (purpose === 'bind') {
         await sendUserTotpEmail({
           to: user.email,
           subject: '确认添加动态验证器',
           html: renderUserTotpBindCodeEmail(user.email, token),
-          ...require('./_lib/mail-copy').localized('UserTotpBindCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
+          ...require('./_lib/mail-copy').localized('UserTotpBindCode', lang, { email: user.email, code: token })
         });
-      } else {
+      } else if (purpose === 'disable') {
         await sendUserTotpEmail({
           to: user.email,
           subject: '确认关闭登录动态验证',
           html: renderUserTotpDisableCodeEmail(user.email, token),
-          ...require('./_lib/mail-copy').localized('UserTotpDisableCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
+          ...require('./_lib/mail-copy').localized('UserTotpDisableCode', lang, { email: user.email, code: token })
+        });
+      } else if (purpose === 'passkey_bind') {
+        await sendUserTotpEmail({
+          to: user.email,
+          subject: '确认设置通行密钥',
+          html: renderUserPasskeyBindCodeEmail(user.email, token),
+          ...require('./_lib/mail-copy').localized('UserPasskeyBindCode', lang, { email: user.email, code: token })
+        });
+      } else {
+        await sendUserTotpEmail({
+          to: user.email,
+          subject: '确认关闭通行密钥登录',
+          html: renderUserPasskeyDisableCodeEmail(user.email, token),
+          ...require('./_lib/mail-copy').localized('UserPasskeyDisableCode', lang, { email: user.email, code: token })
         });
       }
 
@@ -752,15 +792,15 @@ module.exports = async function userTotpHandler(request, response) {
 
       const finalLabel = gpDeviceName(request);
       const nowIso = new Date().toISOString();
-      const entries = getNormalizedEntries(row);
-      entries.push({
+      // Replace existing entries so resetting TOTP cleanly invalidates previous authenticators
+      const entries = [{
         id: randomUUID(),
         label: finalLabel,
         provider: 'device',
         secret: row.pending_secret,
         last_step: check.step,
         created_at: nowIso
-      });
+      }];
 
       const patchRes = await supabaseRest(env,'/rest/v1/gpaway_user_totp?user_id=eq.'+encodeURIComponent(user.id)+'&auth_revision=eq.'+row.auth_revision,{
         method: 'PATCH', headers:{Prefer:'return=representation'},
@@ -775,7 +815,10 @@ module.exports = async function userTotpHandler(request, response) {
       });
       if (!patchRes.ok || (await patchRes.json()).length!==1) throw new Error('Failed to save bound TOTP');
       await proveSession(authResult)
-      const recoveryCodes = await issueUserRecoveryCodes(env, user.id, 'totp');
+      const [recoveryCodes, pkStatus] = await Promise.all([
+        issueUserRecoveryCodes(env, user.id, 'totp'),
+        getUserPasskeyStatus(env, user.id)
+      ]);
 
       await sendUserTotpEmail({
         to: user.email,
@@ -784,13 +827,13 @@ module.exports = async function userTotpHandler(request, response) {
         ...require('./_lib/mail-copy').localized('UserTotpBoundNotice', require('./_lib/mail-locale').requestLang(request), {email:user.email, time:formatBeijingTime(nowIso), label:finalLabel})
       }).catch(() => {});
 
-      const passkeyCount = await countActiveUserPasskeys(env, user.id);
       return response.json({
         ok: true,
         enabled: true,
         count: entries.length,
-        hasPasskey: passkeyCount > 0,
-        passkeyCount,
+        hasPasskey: pkStatus.hasPasskey,
+        passkeyEnabled: pkStatus.passkeyEnabled,
+        passkeyCount: pkStatus.passkeyCount,
         recoveryCodes,
         recoveryCodeCount: recoveryCodes.length,
         authenticators: toPublicAuthenticators(entries)
@@ -798,12 +841,12 @@ module.exports = async function userTotpHandler(request, response) {
     }
 
     if (action === 'passkey-register-options') {
+      const { emailCode } = request.body || {};
+      const codeCheck = await verifyUserEmailCode(env, user.id, 'passkey_bind', emailCode);
+      if (!codeCheck.ok) {
+        return response.status(codeCheck.status).json({ error: codeCheck.error });
+      }
       const ctx = getUserWebAuthnContext(request);
-      const activeRes = await supabaseRest(
-        env,
-        `/rest/v1/gpaway_user_passkeys?select=credential_id,transports&user_id=eq.${encodeURIComponent(user.id)}&revoked_at=is.null`
-      );
-      const activeRows = activeRes.ok ? await activeRes.json() : [];
       const challenge = randomBytes(32).toString('base64url');
       const chRow = await createChallengeRow(env, {
         userId: user.id,
@@ -823,11 +866,6 @@ module.exports = async function userTotpHandler(request, response) {
             name: user.email,
             displayName: user.user_metadata?.gpaway_display_name || user.email
           },
-          excludeCredentials: (Array.isArray(activeRows) ? activeRows : []).map(r => ({
-            type: 'public-key',
-            id: r.credential_id,
-            ...(Array.isArray(r.transports) && r.transports.length ? { transports: r.transports } : {})
-          })),
           pubKeyCredParams: [
             { type: 'public-key', alg: -7 },
             { type: 'public-key', alg: -257 },
@@ -867,6 +905,12 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(400).json({ error: '通行密钥校验失败，请重试。' });
       }
 
+      const nowIso = new Date().toISOString();
+      await supabaseRest(
+        env,
+        `/rest/v1/gpaway_user_passkeys?user_id=eq.${encodeURIComponent(user.id)}&revoked_at=is.null`,
+        { method: 'PATCH', body: { revoked_at: nowIso } }
+      );
       const insRes = await supabaseRest(env, '/rest/v1/gpaway_user_passkeys', {
         method: 'POST',
         body: {
@@ -876,21 +920,76 @@ module.exports = async function userTotpHandler(request, response) {
           algorithm: parsed.algorithm,
           sign_count: parsed.signCount,
           transports: parsed.transports,
-          created_at: new Date().toISOString()
+          enabled: true,
+          created_at: nowIso
         }
       });
       if (!insRes.ok) throw new Error('Failed to store user passkey');
 
-      const [passkeyCount, recoveryCodes] = await Promise.all([
-        countActiveUserPasskeys(env, user.id),
-        issueUserRecoveryCodes(env, user.id, 'passkey')
-      ]);
+      const recoveryCodes = await issueUserRecoveryCodes(env, user.id, 'passkey');
+      await sendUserTotpEmail({
+        to: user.email,
+        subject: '已设置新的通行密钥',
+        html: renderUserPasskeyBoundNoticeEmail(user.email, formatBeijingTime(nowIso)),
+        ...require('./_lib/mail-copy').localized('UserPasskeyBoundNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
+      }).catch(() => {});
+
       return response.json({
         ok: true,
         hasPasskey: true,
-        passkeyCount,
+        passkeyEnabled: true,
+        passkeyCount: 1,
         recoveryCodes,
         recoveryCodeCount: recoveryCodes.length
+      });
+    }
+
+    if (action === 'passkey-enable') {
+      const pkStatus = await getUserPasskeyStatus(env, user.id);
+      if (!pkStatus.hasPasskey) {
+        return response.status(400).json({ error: '请先设置通行密钥后再开启。' });
+      }
+      const patchRes = await supabaseRest(
+        env,
+        `/rest/v1/gpaway_user_passkeys?user_id=eq.${encodeURIComponent(user.id)}&revoked_at=is.null`,
+        { method: 'PATCH', body: { enabled: true } }
+      );
+      if (!patchRes.ok) throw new Error('Failed to enable passkey');
+      return response.json({
+        ok: true,
+        hasPasskey: true,
+        passkeyEnabled: true,
+        passkeyCount: pkStatus.passkeyCount
+      });
+    }
+
+    if (action === 'passkey-disable') {
+      const { emailCode } = request.body || {};
+      const codeCheck = await verifyUserEmailCode(env, user.id, 'passkey_disable', emailCode);
+      if (!codeCheck.ok) {
+        return response.status(codeCheck.status).json({ error: codeCheck.error });
+      }
+      const pkStatus = await getUserPasskeyStatus(env, user.id);
+      if (pkStatus.hasPasskey) {
+        const patchRes = await supabaseRest(
+          env,
+          `/rest/v1/gpaway_user_passkeys?user_id=eq.${encodeURIComponent(user.id)}&revoked_at=is.null`,
+          { method: 'PATCH', body: { enabled: false } }
+        );
+        if (!patchRes.ok) throw new Error('Failed to disable passkey');
+      }
+      const nowIso = new Date().toISOString();
+      await sendUserTotpEmail({
+        to: user.email,
+        subject: '通行密钥登录已关闭',
+        html: renderUserPasskeyDisabledNoticeEmail(user.email, formatBeijingTime(nowIso)),
+        ...require('./_lib/mail-copy').localized('UserPasskeyDisabledNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
+      }).catch(() => {});
+      return response.json({
+        ok: true,
+        hasPasskey: pkStatus.hasPasskey,
+        passkeyEnabled: false,
+        passkeyCount: pkStatus.passkeyCount
       });
     }
 
@@ -1011,15 +1110,17 @@ module.exports = async function userTotpHandler(request, response) {
       }
       await clearFailedLogin(env, bfKey);
       const recoveryResetToken = await createRecoveryResetSession(env, user.id, getClientIp(request));
-      const row = await getUserTotpRow(env, user.id).catch(() => null);
+      const [row, pkStatus] = await Promise.all([
+        getUserTotpRow(env, user.id).catch(() => null),
+        getUserPasskeyStatus(env, user.id)
+      ]);
       const hasTotp = Boolean(row?.enabled || getNormalizedEntries(row).length > 0);
-      const hasPasskey = (await countActiveUserPasskeys(env, user.id)) > 0;
       return response.json({
         ok: true,
         resetRequired: true,
         recoveryResetToken,
         hasTotp,
-        hasPasskey
+        hasPasskey: pkStatus.hasPasskey
       });
     }
 

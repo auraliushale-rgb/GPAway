@@ -16,7 +16,7 @@ const PASSKEY_BUTTON_HTML = `            <button class="auth-provider-button" ty
                 <circle cx="17.2" cy="14.2" r="2.5"/>
                 <path d="M17.2 16.7v4.5m0-2.1h2.2"/>
               </svg>
-              <span class="auth-provider-label"><span>使用通行密钥登录</span></span>
+              <span class="auth-provider-label"><span>使用通行密钥继续</span></span>
             </button>`;
 
 // 1. index.html: add Passkey button with minimalist sketch SVG after Microsoft in both mobile CTA and desktop auth card
@@ -35,15 +35,10 @@ const PASSKEY_BUTTON_HTML = `            <button class="auth-provider-button" ty
   }
 }
 
-// 2. assets/styles.css: eliminate full-page filter:blur lag behind modals and add .auth-passkey-sketch
+// 2. assets/styles.css: PRESERVE original frosted Liquid Glass rendering (--glass-dialog-material intact!)
+//    Move blur from the full scrolling #app-shell subtree onto the viewport-sized ::backdrop layer only.
 {
   let css = fs.readFileSync('assets/styles.css', 'utf8').replace(/\r\n/g, '\n');
-  css = patchOnce(
-    css,
-    '  --glass-dialog-material: rgb(250 251 253 / 61%);',
-    '  --glass-dialog-material: rgb(252 253 255 / 95%);',
-    'styles.css glass-dialog-material'
-  );
   css = patchOnce(
     css,
 `dialog:modal:where(:not(.lg-dialog))::backdrop {
@@ -61,17 +56,23 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
   filter: var(--glass-dialog-page-filter);
 }`,
 `dialog:modal:where(:not(.lg-dialog))::backdrop {
-  background: rgba(24, 28, 36, 0.28);
+  background: rgb(225 228 234 / 24%);
+  -webkit-backdrop-filter: var(--glass-dialog-page-filter);
+  backdrop-filter: var(--glass-dialog-page-filter);
   opacity: 1;
   transition: opacity var(--dialog-enter-duration) var(--ease-out);
+}
+#plan-dialog:modal::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }`,
-    'styles.css dialog backdrop lag fix'
+    'styles.css viewport backdrop blur lag fix'
   );
   css = patchOnce(
     css,
     'dialog[open]:where(:not(.lg-dialog)), dialog form { display: flex; flex-direction: column; }',
-    'dialog[open]:where(:not(.lg-dialog)), dialog form { display: flex; flex-direction: column; }\ndialog[open]:where(:not(.lg-dialog)) { contain: layout paint style; }',
-    'styles.css dialog containment'
+    'dialog[open]:where(:not(.lg-dialog)), dialog form { display: flex; flex-direction: column; }\n.dialog-body { contain: layout style; }',
+    'styles.css dialog-body containment'
   );
   if (!css.includes('.auth-passkey-sketch')) {
     css = patchOnce(
@@ -84,13 +85,25 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
   fs.writeFileSync('assets/styles.css', css);
 }
 
-// 3. assets/compliance-overrides.css: remove agreement page blur + totp backdrop blur + resting will-change; add security card & recovery grid styles
+// 3. assets/compliance-overrides.css: keep frosted backdrops on dialogs, remove full-DOM agreement blur, style red reset buttons & recovery grid
 {
   let css = fs.readFileSync('assets/compliance-overrides.css', 'utf8').replace(/\r\n/g, '\n');
   const agreeBlurBlock = `body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock) {\n  filter: var(--glass-dialog-page-filter);\n}`;
   if (css.includes(agreeBlurBlock)) {
-    css = css.replace(agreeBlurBlock, '/* Modal page blur removed to prevent GPU jank on inner pages */');
+    css = css.replace(agreeBlurBlock, '/* Full-DOM blur replaced with viewport-sized ::backdrop blur to preserve frosted glass without lag */');
   }
+  css = patchOnce(
+    css,
+`#agreement-dialog:modal::backdrop {
+  background: rgb(30 39 53 / 34%);
+}`,
+`#agreement-dialog:modal::backdrop {
+  background: rgb(30 39 53 / 34%);
+  -webkit-backdrop-filter: var(--glass-dialog-page-filter);
+  backdrop-filter: var(--glass-dialog-page-filter);
+}`,
+    'compliance-overrides.css agreement frosted backdrop'
+  );
   css = patchOnce(
     css,
 `@keyframes gp-totp-dialog-in {
@@ -161,13 +174,14 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
   width: 100%;
   border-radius: 24px;
   padding: 0;
-  contain: layout paint style;
 }
 .gp-totp-dialog[open] {
   animation: gp-totp-dialog-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .gp-totp-dialog[open]::backdrop {
-  background: rgba(24, 28, 36, 0.28);
+  background: rgba(24, 28, 36, 0.26);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   animation: gp-totp-backdrop-in 0.18s ease forwards;
 }
 .gp-totp-dialog.is-closing {
@@ -175,9 +189,9 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
 }`,
     'compliance-overrides.css gp-totp-dialog perf'
   );
-  if (!css.includes('.gp-recovery-grid')) {
+  if (!css.includes('.gp-sec-reset-btn')) {
     css += `
-/* ==================== 通行密钥、验证器说明小字与恢复码展示样式 ==================== */
+/* ==================== 通行密钥、验证器说明小字、红色重置按钮与恢复码展示样式 ==================== */
 .gp-totp-copy {
   display: flex;
   flex-direction: column;
@@ -189,13 +203,16 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
   line-height: 1.45;
   color: var(--ink-secondary, rgba(46, 48, 54, 0.62));
 }
-.button.is-added,
-.gp-totp-added-btn {
-  opacity: 0.72;
-  cursor: default;
-  color: #1f5c35 !important;
-  background: rgba(31, 92, 53, 0.09) !important;
-  border-color: rgba(31, 92, 53, 0.2) !important;
+.button.gp-sec-reset-btn {
+  color: #b42318 !important;
+  background: rgba(180, 35, 24, 0.08) !important;
+  border: 1px solid rgba(180, 35, 24, 0.24) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .button.gp-sec-reset-btn:hover {
+    background: rgba(180, 35, 24, 0.14) !important;
+    border-color: rgba(180, 35, 24, 0.34) !important;
+  }
 }
 .gp-recovery-grid {
   display: grid;
@@ -262,14 +279,26 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
   fs.writeFileSync('assets/compliance-overrides.css', css);
 }
 
-// 4. assets/liquid-glass-auth.js: stop glow tracking inside dialogs + handle passkey login cleanly
+// 4. assets/liquid-glass-auth.js: pause heavy canvas/layout work while any dialog[open] is active + passkey login handler
 {
   let js = fs.readFileSync('assets/liquid-glass-auth.js', 'utf8').replace(/\r\n/g, '\n');
+  js = patchOnce(
+    js,
+    "      function syncSurface(el) {\n        if (!el || !el.isConnected || reduceTransp.matches) return;",
+    "      function syncSurface(el) {\n        if (!el || !el.isConnected || reduceTransp.matches || document.querySelector('dialog[open]')) return;",
+    'liquid-glass-auth.js pause syncSurface during modal'
+  );
   js = patchOnce(
     js,
     "const targets = '.masthead, .auth-card, .card, .overview-card, .start-card, dialog[open]:not(.lg-dialog), .mobile-dock:not([data-glisse-enhanced]), .mobile-courses-nav:not(:has([data-glisse-enhanced])), .term-picker-menu';",
     "const targets = '.masthead, .auth-card, .card, .overview-card, .start-card, .mobile-dock:not([data-glisse-enhanced]), .mobile-courses-nav:not(:has([data-glisse-enhanced])), .term-picker-menu';",
     'liquid-glass-auth.js glow targets'
+  );
+  js = patchOnce(
+    js,
+    "        function drawLight() {\n          frame = 0;\n          if (!pointer) return;",
+    "        function drawLight() {\n          frame = 0;\n          if (!pointer || document.querySelector('dialog[open]')) { if (surface) clearLight(); return; }",
+    'liquid-glass-auth.js pause drawLight during modal'
   );
   if (!js.includes("if (provider === 'passkey')")) {
     js = patchOnce(
@@ -326,7 +355,21 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
   fs.writeFileSync('assets/liquid-glass-auth.js', js);
 }
 
-// 5. assets/cloud-account-entry.js: add passkeyLogin & finishRecoveryResetLogin
+// 5. assets/core-app.js: read computed style inside exit() BEFORE mutating dialog.dataset.closing
+{
+  let js = fs.readFileSync('assets/core-app.js', 'utf8').replace(/\r\n/g, '\n');
+  js = patchOnce(
+    js,
+`    dialog.dataset.closing = 'true'
+    const animation = exit(dialog, motionNumber('dialog-exit-duration'), { opacity: 0, scale: motionValue('dialog-exit-scale') })`,
+`    const animation = exit(dialog, motionNumber('dialog-exit-duration'), { opacity: 0, scale: motionValue('dialog-exit-scale') })
+    dialog.dataset.closing = 'true'`,
+    'core-app.js closeDialog avoid forced recalc'
+  );
+  fs.writeFileSync('assets/core-app.js', js);
+}
+
+// 6. assets/cloud-account-entry.js: add passkeyLogin & finishRecoveryResetLogin
 {
   let js = fs.readFileSync('assets/cloud-account-entry.js', 'utf8').replace(/\r\n/g, '\n');
   if (!js.includes('async passkeyLogin()')) {
@@ -428,7 +471,7 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
   fs.writeFileSync('assets/cloud-account-entry.js', js);
 }
 
-// 6. assets/site-i18n.js: drop expensive subtree querySelector on attribute mutations + translate Passkey label
+// 7. assets/site-i18n.js: drop expensive subtree querySelector on attribute mutations + translate Passkey label
 {
   let js = fs.readFileSync('assets/site-i18n.js', 'utf8').replace(/\r\n/g, '\n');
   js = patchOnce(
@@ -447,7 +490,7 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
           )) {`,
     'site-i18n.js layout observer perf'
   );
-  if (!js.includes('Sign in with Passkey')) {
+  if (!js.includes('Continue with Passkey')) {
     js = patchOnce(
       js,
 `        } else if (/^使用\\s*Microsoft\\s*(?:继续|繼續|Continue|登录|登入)?$/i.test(text) || /^Continue with Microsoft\\s+Continue$/i.test(text)) {
@@ -455,8 +498,8 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
         }`,
 `        } else if (/^使用\\s*Microsoft\\s*(?:继续|繼續|Continue|登录|登入)?$/i.test(text) || /^Continue with Microsoft\\s+Continue$/i.test(text)) {
           el.textContent = 'Continue with Microsoft';
-        } else if (/^使用通行密[钥鑰](?:登录|登入)$/i.test(text)) {
-          el.textContent = 'Sign in with Passkey';
+        } else if (/^使用通行密[钥鑰](?:继续|繼續|登录|登入)$/i.test(text)) {
+          el.textContent = 'Continue with Passkey';
         }`,
       'site-i18n.js passkey label en'
     );
@@ -467,8 +510,8 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
         }`,
 `        } else if (/^使用\\s*Microsoft\\s*(?:继续|繼續|Continue|登录|登入)?$/i.test(text)) {
           el.textContent = '使用 Microsoft 繼續';
-        } else if (/^使用通行密[钥鑰](?:登录|登入)$/i.test(text)) {
-          el.textContent = '使用通行密鑰登入';
+        } else if (/^使用通行密[钥鑰](?:继续|繼續|登录|登入)$/i.test(text)) {
+          el.textContent = '使用通行密鑰繼續';
         }`,
       'site-i18n.js passkey label zh-Hant'
     );
@@ -476,17 +519,25 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
   fs.writeFileSync('assets/site-i18n.js', js);
 }
 
-// 7. assets/i18n-dict-en.js: append exact English translations (zero em/en dashes)
+// 8. assets/i18n-dict-en.js: exact English translations (zero em/en dashes)
 {
   let js = fs.readFileSync('assets/i18n-dict-en.js', 'utf8').replace(/\r\n/g, '\n');
-  if (!js.includes("'通行密钥'")) {
+  if (!js.includes("'使用通行密钥继续'")) {
     const entries = `
   Object.assign(EXACT, {
-    '使用通行密钥登录': 'Sign in with Passkey',
+    '使用通行密钥继续': 'Continue with Passkey',
     '通行密钥': 'Passkey',
     '设置通行密钥': 'Set Up Passkey',
+    '创建通行密钥': 'Create Passkey',
     '通行密钥是一种更强的保护措施': 'Passkeys provide stronger account protection.',
     '登录时额外输入动态验证码': 'Require a verification code when signing in.',
+    '为保障账号安全，设置通行密钥前需先验证您的注册邮箱。': 'To protect your account, verify your registered email before setting up a passkey.',
+    '邮箱验证已通过，点击下方按钮在当前设备创建通行密钥。': 'Email verified. Click below to create a passkey on this device.',
+    '验证邮箱并继续': 'Verify Email and Continue',
+    '关闭通行密钥登录': 'Disable Passkey Sign-In',
+    '验证并关闭通行密钥': 'Verify and Disable Passkey',
+    '开启或关闭通行密钥登录': 'Turn passkey sign-in on or off',
+    '重置': 'Reset',
     '已添加': 'Added',
     '保存备用恢复码': 'Save Recovery Codes',
     '保存新的恢复码': 'Save New Recovery Codes',
@@ -522,14 +573,20 @@ body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdro
   }
 }
 
-// 8. assets/i18n-zh-hant.js: add unambiguous security phrases
+// 9. assets/i18n-zh-hant.js: unambiguous Traditional Chinese security phrases
 {
   let js = fs.readFileSync('assets/i18n-zh-hant.js', 'utf8').replace(/\r\n/g, '\n');
-  if (!js.includes('["使用通行密钥登录"')) {
-    const phrases = `    ["使用通行密钥登录", "使用通行密鑰登入"],
+  if (!js.includes('["使用通行密钥继续"')) {
+    const phrases = `    ["使用通行密钥继续", "使用通行密鑰繼續"],
+    ["关闭通行密钥登录", "關閉通行密鑰登入"],
+    ["验证并关闭通行密钥", "驗證並關閉通行密鑰"],
+    ["开启或关闭通行密钥登录", "開啟或關閉通行密鑰登入"],
     ["通行密钥是一种更强的保护措施", "通行密鑰是一種更強的保護措施"],
     ["登录时额外输入动态验证码", "登入時額外輸入動態驗證碼"],
+    ["为保障账号安全，设置通行密钥前需先验证您的注册邮箱。", "為保障帳號安全，設定通行密鑰前需先驗證您的註冊電子郵件。"],
+    ["邮箱验证已通过，点击下方按钮在当前设备创建通行密钥。", "電子郵件驗證已通過，點擊下方按鈕在目前裝置建立通行密鑰。"],
     ["设置通行密钥", "設定通行密鑰"],
+    ["创建通行密钥", "建立通行密鑰"],
     ["重置通行密钥", "重設通行密鑰"],
     ["重置动态验证器", "重設動態驗證器"],
     ["创建新通行密钥", "建立新通行密鑰"],

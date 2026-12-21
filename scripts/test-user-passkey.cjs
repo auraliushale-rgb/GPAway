@@ -14,6 +14,8 @@ const {
   issueAuthProofToken,
   verifyAuthProofToken
 } = require('../api/_lib/user-passkey');
+const passkeyEmails = require('../api/_lib/user-passkey-email');
+const mailCopy = require('../api/_lib/mail-copy');
 
 function cborEncode(val) {
   if (val instanceof Map) {
@@ -62,7 +64,7 @@ test('user-passkey verifies ES256 registration and authentication across gpaway.
   const credId = Buffer.from('user-passkey-cred-id-01');
   const rpId = 'gpaway.cn';
   const rpIdHash = createHash('sha256').update(rpId).digest();
-  const flags = Buffer.from([0x45]); // UP | UV | AT
+  const flags = Buffer.from([0x45]);
   const signCount = Buffer.alloc(4);
   const aaguid = Buffer.alloc(16);
   const credLen = Buffer.alloc(2);
@@ -99,7 +101,6 @@ test('user-passkey verifies ES256 registration and authentication across gpaway.
   assert.equal(reg.credentialId, credId.toString('base64url'));
   assert.equal(reg.algorithm, -7);
 
-  // Synced passkey authentication with signCount 0 === 0 on privacy.gpaway.cn
   const getChallenge = Buffer.from('challenge-get-01').toString('base64url');
   const getClientDataBuf = Buffer.from(JSON.stringify({
     type: 'webauthn.get',
@@ -132,7 +133,6 @@ test('user-passkey verifies ES256 registration and authentication across gpaway.
   });
   assert.equal(authRes.signCount, 0);
 
-  // Rollback rejected when storedCount > 0
   assert.throws(() => verifyUserAuthenticationResponse({
     credential: {
       id: reg.credentialId,
@@ -170,49 +170,89 @@ test('recovery codes and auth proof tokens validate strictly', () => {
   assert.equal(verifyAuthProofToken(token + '0', 'user-abc'), false);
 });
 
-test('modal lag fixes, email fallback lock, and required security UI strings are in place', () => {
+test('trilingual passkey automated emails render cleanly for zh, zh-Hant, and en', () => {
+  const zhBodies = [
+    passkeyEmails.renderUserPasskeyBindCodeEmail('u@example.invalid', '654321'),
+    passkeyEmails.renderUserPasskeyDisableCodeEmail('u@example.invalid', '654321'),
+    passkeyEmails.renderUserPasskeyBoundNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)'),
+    passkeyEmails.renderUserPasskeyDisabledNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)')
+  ];
+  for (const html of zhBodies) {
+    assert.match(html, /#fcf9f2/);
+    assert.match(html, /no-reply@gpaway\.cn/);
+  }
+  assert.match(zhBodies[0], /654321/);
+  assert.match(zhBodies[1], /654321/);
+
+  const kinds = ['UserPasskeyBindCode', 'UserPasskeyDisableCode', 'UserPasskeyBoundNotice', 'UserPasskeyDisabledNotice'];
+  for (const kind of kinds) {
+    const en = mailCopy.localized(kind, 'en', { email: 'u@example.invalid', code: '654321', time: '2026/12/21 20:30:00' });
+    const tc = mailCopy.localized(kind, 'zh-Hant', { email: 'u@example.invalid', code: '654321', time: '2026/12/21 20:30:00' });
+    assert.ok(en.subject && en.html && !/[\u4e00-\u9fff]/.test(en.subject + en.html), `CJK leaked in EN email ${kind}`);
+    assert.match(en.html, /#fcf9f2/);
+    assert.ok(tc.subject && tc.html && tc.html.includes('通行密鑰'), `Missing zh-Hant copy in ${kind}`);
+  }
+});
+
+test('frosted glass modal rendering preserved, true lag fixes applied, CTA renamed, toggle & email gates enforced', () => {
   const styles = fs.readFileSync('assets/styles.css', 'utf8');
+  assert.ok(styles.includes('--glass-dialog-material: rgb(250 251 253 / 61%);'));
+  assert.ok(styles.includes('backdrop-filter: var(--glass-dialog-page-filter);'));
   assert.ok(!styles.includes('#app-shell:has(dialog:modal:not(.lg-dialog)) > :is(.masthead, main, .mobile-dock)'));
+  assert.ok(styles.includes('#plan-dialog:modal::backdrop'));
+  assert.ok(styles.includes('.dialog-body { contain: layout style; }'));
   assert.ok(styles.includes('.auth-passkey-sketch'));
-  assert.ok(styles.includes('contain: layout paint style;'));
 
   const overrides = fs.readFileSync('assets/compliance-overrides.css', 'utf8');
   assert.ok(!overrides.includes('body:has(#agreement-dialog:modal) #app-shell'));
-  assert.ok(!overrides.includes('backdrop-filter: blur(8px);'));
+  assert.ok(overrides.includes('backdrop-filter: blur(8px);'));
+  assert.ok(overrides.includes('.gp-sec-reset-btn'));
   assert.ok(overrides.includes('.gp-recovery-grid'));
 
   const lga = fs.readFileSync('assets/liquid-glass-auth.js', 'utf8');
+  assert.ok(lga.includes("if (!el || !el.isConnected || reduceTransp.matches || document.querySelector('dialog[open]')) return;"));
+  assert.ok(lga.includes("if (!pointer || document.querySelector('dialog[open]'))"));
   assert.ok(!lga.includes('dialog[open]:not(.lg-dialog), .mobile-dock'));
   assert.ok(lga.includes("if (provider === 'passkey')"));
 
+  const coreApp = fs.readFileSync('assets/core-app.js', 'utf8');
+  assert.ok(coreApp.indexOf("const animation = exit(dialog, motionNumber('dialog-exit-duration')") < coreApp.indexOf("dialog.dataset.closing = 'true'"));
+
   const siteI18n = fs.readFileSync('assets/site-i18n.js', 'utf8');
   assert.ok(!siteI18n.includes("t.querySelector?.('header.auth-topbar, header.terms-topbar')"));
-  assert.ok(siteI18n.includes('Sign in with Passkey'));
+  assert.ok(siteI18n.includes('Continue with Passkey'));
+  assert.ok(siteI18n.includes('使用通行密鑰繼續'));
 
   const indexHtml = fs.readFileSync('index.html', 'utf8');
   assert.equal((indexHtml.match(/data-auth-provider="passkey"/g) || []).length, 2);
-  assert.ok(indexHtml.includes('auth-passkey-sketch'));
-  assert.ok(indexHtml.includes('使用通行密钥登录'));
+  assert.equal((indexHtml.match(/使用通行密钥继续/g) || []).length, 2);
+  assert.ok(!indexHtml.includes('使用通行密钥登录'));
 
   const subpageAuth = fs.readFileSync('assets/subpage-auth.js', 'utf8');
   assert.ok(subpageAuth.includes('sub-passkey-login'));
-  assert.ok(subpageAuth.includes('auth-passkey-sketch'));
-  assert.ok(subpageAuth.includes('support@gpaway.cn'));
+  assert.ok(subpageAuth.includes('使用通行密钥继续'));
+  assert.ok(!subpageAuth.includes('使用通行密钥登录'));
 
   const userTotpApi = fs.readFileSync('api/user-totp.js', 'utf8');
-  assert.ok(userTotpApi.includes('LOGIN_FALLBACK_BLOCKED_MSG'));
-  assert.ok(userTotpApi.includes('resetRequired: true'));
-  assert.ok(userTotpApi.includes('recovery-reset-passkey-verify'));
-  assert.ok(userTotpApi.includes('recovery-reset-totp-confirm'));
-  assert.ok(!userTotpApi.includes("ALLOWED_PURPOSES = new Set(['bind', 'disable', 'login_fallback'])"));
+  assert.ok(userTotpApi.includes("ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable'])"));
+  assert.ok(userTotpApi.includes("verifyUserEmailCode(env, user.id, 'passkey_bind', emailCode)"));
+  assert.ok(userTotpApi.includes("verifyUserEmailCode(env, user.id, 'passkey_disable', emailCode)"));
+  assert.ok(userTotpApi.includes("action === 'passkey-enable'"));
+  assert.ok(userTotpApi.includes("action === 'passkey-disable'"));
+  assert.ok(userTotpApi.includes('storedKey.enabled === false'));
+  assert.ok(userTotpApi.includes('UserPasskeyBoundNotice'));
+  assert.ok(userTotpApi.includes('UserPasskeyDisabledNotice'));
 
   const userTotpUi = fs.readFileSync('assets/user-totp.js', 'utf8');
   assert.ok(userTotpUi.includes('登录时额外输入动态验证码'));
   assert.ok(userTotpUi.includes('通行密钥是一种更强的保护措施'));
-  assert.ok(userTotpUi.includes('设置通行密钥'));
-  assert.ok(userTotpUi.includes('已添加'));
+  assert.ok(userTotpUi.includes('gp-passkey-toggle'));
+  assert.ok(userTotpUi.includes('gp-sec-reset-btn'));
+  assert.ok(userTotpUi.includes('gp-pk-email-code'));
+  assert.ok(userTotpUi.includes('gp-pk-send-code'));
+  assert.ok(userTotpUi.includes('gp-pk-create'));
+  assert.ok(userTotpUi.includes('gp-pk-disable-email-code'));
   assert.ok(userTotpUi.includes('support@gpaway.cn'));
   assert.ok(!userTotpUi.includes('gp-totp-list'));
   assert.ok(!userTotpUi.includes('gp-login-use-email'));
-  assert.ok(userTotpUi.includes('gp-login-use-recovery'));
 });

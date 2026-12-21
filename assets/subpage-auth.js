@@ -174,7 +174,7 @@
                     <circle cx="17.2" cy="14.2" r="2.5"/>
                     <path d="M17.2 16.7v4.5m0-2.1h2.2"/>
                   </svg>
-                  <span class="auth-provider-label"><span>使用通行密钥登录</span></span>
+                  <span class="auth-provider-label"><span>使用通行密钥继续</span></span>
                 </button>
               </div>
             </section>
