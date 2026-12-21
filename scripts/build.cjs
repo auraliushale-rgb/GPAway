@@ -81,3 +81,14 @@ for(const page of fs.readdirSync('.').filter(file=>file.endsWith('.html'))){
   const updated=html.replace(/(?<=(?:src|href)=["'])(\.?\/assets\/[\w./-]+\.(?:css|js|zip))(?:\?v=[\w.-]+)?(?=["'])/g,stamp)
   if(html!==updated)fs.writeFileSync(page,updated)
 }
+
+if(process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='stage3-ocr-db33072' && process.env.VERCEL_GIT_COMMIT_MESSAGE?.startsWith('[preview1650]')){
+  for(const flag of [[],['--pro']]){
+    const {DEEPSEEK_API_KEY,PATH,SystemRoot}=process.env
+    const result=require('node:child_process').spawnSync(process.execPath,['scripts/ai-eval.cjs','--p0','--live',...flag],{
+      env:{DEEPSEEK_API_KEY,PATH,SystemRoot,VERCEL:'1'},encoding:'utf8',timeout:790000,maxBuffer:16777216
+    })
+    const summary=result.stdout?.split('\n').find(line=>line.startsWith('AISTATS '))
+    console.log(summary||('Evaluation unavailable '+(flag[0]||'flash')+' '+(result.error?.code||result.status)))
+  }
+}
