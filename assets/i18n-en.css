@@ -862,6 +862,7 @@ html[data-lang="zh-Hant"] .gp-lang-switch-fixed {
 }
 #ai-progress .ai-tag { white-space:normal; line-height:1.55; border-radius:12px; padding-block:5px; }
 html[data-lang="en"] .badge:is(.complete,.scheduled,.in-progress) {
-  box-sizing:border-box; min-width:7.8em; white-space:nowrap; justify-content:center;
+  box-sizing:border-box; width:8em; min-width:8em; padding-inline:5px; white-space:nowrap; justify-content:center;
 }
 html[data-lang="en"] .pv-badges { width:90px; }
+#ai-progress .ai-a p { white-space:pre-line; overflow-wrap:anywhere; }

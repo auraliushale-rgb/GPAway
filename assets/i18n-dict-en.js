@@ -2,6 +2,10 @@
   'use strict';
 
   const EXACT = {
+    '原成绩将保留，本课程重修后仍不计入绩点。': 'The original grade stays on record. This course remains excluded from your GPA after a retake.',
+    '录入重修成绩后，累计绩点将按新成绩计算。原成绩保留在修读记录中。': 'Your new grade will count toward your cumulative GPA. The original grade stays in your course history.',
+    '无法读取备份文件。': 'Unable to read the backup file.',
+    '登录状态检查失败，请重新登录。': 'Unable to verify your session. Please sign in again.',
     // Common navigation and actions
     '首页': 'Home',
     '返回': 'Back',

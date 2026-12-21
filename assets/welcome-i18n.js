@@ -393,7 +393,7 @@
     const aiCopy = {
       '#ai-progress': {
         q: 'How can I balance Finance, a Math minor and graduate applications?',
-        a: 'Example workflow: Read your record (72 credits earned) → check overlap and prerequisites → verify requirements on the target program website → build a course plan.',
+        a: 'Planning example\n01  Read your record (72 credits earned)\n02  Check major, minor and prerequisite rules\n03  Verify requirements on the graduate program website\n04  Build next semester’s course plan',
         tags: ['Example: Calculus I, then Calculus II. Confirm availability and credit rules.']
       },
       '#ai-minor': {
@@ -584,7 +584,7 @@
       applyEnglish();
     } else if (isZhHant()) {
       applyTraditional();
-      setText(qs('#ai-progress .ai-a p'), '示例流程：讀取學業快照（已修 72 學分） → 核對主輔修重疊課程與先修條件 → 連網核對目標碩士課程官網要求 → 產生選課方案。');
+      setText(qs('#ai-progress .ai-a p'), '規劃示例\n01　讀取學業快照（已修 72 學分）\n02　核對主輔修規則與先修條件\n03　連網核對目標碩士課程官網要求\n04　產生下學期選課方案');
     } else {
       restoreAll();
       document.title = origTitle;
