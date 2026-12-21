@@ -1,4 +1,4 @@
--- GPAway: Admin Membership Management Center, membership-aware AI quotas, and fast single-user AI summary RPC
+-- GPAway: Admin Membership Management Center, membership-aligned dual AI quotas (Flash/Pro), and fast single-user AI summary RPC
 -- Run once in Supabase SQL Editor (idempotent / safe to re-run).
 
 -- 1. Optional audit columns on public.gpaway_subscriptions (non-breaking)
@@ -20,15 +20,31 @@ begin
   end if;
 end $$;
 
+-- 1b. Separate daily Pro usage counter matching membership plan cards (Free 30/3, Plus 100/15, Pro 300/50)
+alter table public.gpaway_analysis_usage
+  add column if not exists pro_used integer not null default 0;
+
 -- 2. Performance indexes
 create index if not exists idx_gpaway_subscriptions_expires
   on public.gpaway_subscriptions (expires_at);
 create index if not exists idx_gpaway_subscription_waitlist_status
   on public.gpaway_subscription_waitlist (status, joined_at desc);
 
--- 3. Wire active membership tiers into gpaway_analysis_quota
--- Precedence: explicit gpaway_analysis_quotas override > active gpaway_subscriptions (pro=300, plus=100) > default free (5/day)
-create or replace function public.gpaway_analysis_quota(p_user uuid, p_action text, p_request uuid)
+-- 3. Wire active membership tiers into gpaway_analysis_quota with separate Flash & Pro daily buckets
+-- Drop legacy 3-arg signature to prevent PostgREST overload ambiguity
+drop function if exists public.gpaway_analysis_quota(uuid, text, uuid);
+
+-- Precedence:
+--   gpaway_analysis_quotas.unlimited = true -> Flash & Pro unlimited
+--   gpaway_analysis_quotas.daily_limit not null -> overrides Flash limit
+--   active gpaway_subscriptions: pro = 300 Flash / 50 Pro, plus = 100 Flash / 15 Pro
+--   default free: 30 Flash / 3 Pro (auto-planning); gpaway_analysis_pro whitelist grants 50 Pro
+create or replace function public.gpaway_analysis_quota(
+  p_user uuid,
+  p_action text,
+  p_request uuid,
+  p_model text default 'flash'
+)
  returns jsonb
  language plpgsql
  security definer
@@ -39,28 +55,44 @@ declare
   entry public.gpaway_analysis_usage%rowtype;
   quota_row public.gpaway_analysis_quotas%rowtype;
   v_sub_tier text := null;
-  v_default_limit integer := 5;
+  v_has_pro_grant boolean := false;
+  v_default_limit integer := 30;
+  v_pro_limit integer := 3;
   v_unlimited boolean := false;
-  v_limit integer := 5;
+  v_limit integer := 30;
   v_used integer := 0;
+  v_pro_used integer := 0;
+  v_is_pro boolean := (coalesce(p_model, 'flash') = 'pro');
   result text := 'ok';
 begin
   select s.tier into v_sub_tier
     from public.gpaway_subscriptions s
     where s.user_id = p_user and s.expires_at > now();
 
+  select exists(
+    select 1 from public.gpaway_analysis_pro p where p.user_id = p_user
+  ) into v_has_pro_grant;
+
   if v_sub_tier = 'pro' then
     v_default_limit := 300;
+    v_pro_limit := 50;
   elsif v_sub_tier = 'plus' then
     v_default_limit := 100;
+    v_pro_limit := 15;
   else
-    v_default_limit := 5;
+    v_default_limit := 30;
+    v_pro_limit := case when v_has_pro_grant then 50 else 3 end;
   end if;
 
   select * into quota_row from public.gpaway_analysis_quotas where user_id = p_user;
   if found then
     v_unlimited := coalesce(quota_row.unlimited, false);
-    v_limit := case when v_unlimited then null else coalesce(quota_row.daily_limit, v_default_limit) end;
+    if v_unlimited then
+      v_limit := null;
+      v_pro_limit := null;
+    else
+      v_limit := coalesce(quota_row.daily_limit, v_default_limit);
+    end if;
   else
     v_unlimited := false;
     v_limit := v_default_limit;
@@ -69,11 +101,16 @@ begin
   if p_action = 'status' then
     select * into entry from public.gpaway_analysis_usage where user_id = p_user and day_key = today;
     v_used := coalesce(entry.used, 0);
+    v_pro_used := coalesce(entry.pro_used, 0);
     return jsonb_build_object(
+      'tier', coalesce(v_sub_tier, 'free'),
       'unlimited', v_unlimited,
       'limit', v_limit,
       'used', v_used,
       'remaining', case when v_unlimited then null else greatest(0, v_limit - v_used) end,
+      'proLimit', v_pro_limit,
+      'proUsed', v_pro_used,
+      'proRemaining', case when v_unlimited then null else greatest(0, v_pro_limit - v_pro_used) end,
       'busy', coalesce(entry.expires_at > now(), false)
     );
   end if;
@@ -87,9 +124,15 @@ begin
 
   if p_action = 'reserve' then
     if entry.day_key <> today then
-      entry.used := 0; entry.day_key := today; entry.reservation := null; entry.expires_at := null;
+      entry.used := 0;
+      entry.pro_used := 0;
+      entry.day_key := today;
+      entry.reservation := null;
+      entry.expires_at := null;
     end if;
-    if not v_unlimited and entry.used >= v_limit then
+    if not v_unlimited and v_is_pro and entry.pro_used >= v_pro_limit then
+      result := 'pro_limit';
+    elsif not v_unlimited and not v_is_pro and entry.used >= v_limit then
       result := 'limit';
     elsif entry.expires_at > now() then
       result := 'busy';
@@ -101,28 +144,40 @@ begin
     result := 'expired';
   else
     if p_action = 'finish' then
-      entry.used := entry.used + 1;
+      if v_is_pro then
+        entry.pro_used := entry.pro_used + 1;
+      else
+        entry.used := entry.used + 1;
+      end if;
     end if;
     entry.reservation := null;
     entry.expires_at := null;
   end if;
 
   update public.gpaway_analysis_usage
-    set day_key = entry.day_key, used = entry.used,
-        reservation = entry.reservation, expires_at = entry.expires_at
+    set day_key = entry.day_key,
+        used = entry.used,
+        pro_used = entry.pro_used,
+        reservation = entry.reservation,
+        expires_at = entry.expires_at
     where user_id = p_user;
 
   v_used := case when entry.day_key = today then entry.used else 0 end;
+  v_pro_used := case when entry.day_key = today then entry.pro_used else 0 end;
   return jsonb_build_object(
     'status', result,
+    'tier', coalesce(v_sub_tier, 'free'),
     'unlimited', v_unlimited,
     'limit', v_limit,
     'used', v_used,
-    'remaining', case when v_unlimited then null else greatest(0, v_limit - v_used) end
+    'remaining', case when v_unlimited then null else greatest(0, v_limit - v_used) end,
+    'proLimit', v_pro_limit,
+    'proUsed', v_pro_used,
+    'proRemaining', case when v_unlimited then null else greatest(0, v_pro_limit - v_pro_used) end
   );
 end $function$;
 
--- 4. Update gpaway_admin_ai_summary to include active subscription_tier & effective limit
+-- 4. Update gpaway_admin_ai_summary to include active subscription_tier, free=30/3, and Pro daily usage
 drop function if exists public.gpaway_admin_ai_summary();
 create function public.gpaway_admin_ai_summary()
  returns table(
@@ -139,6 +194,8 @@ create function public.gpaway_admin_ai_summary()
    quota_note text,
    today_used integer,
    today_remaining integer,
+   today_pro_used integer,
+   today_pro_remaining integer,
    total_calls bigint,
    success_calls bigint,
    error_calls bigint,
@@ -199,11 +256,24 @@ as $function$
           case
             when s.expires_at > now() and s.tier = 'pro' then 300
             when s.expires_at > now() and s.tier = 'plus' then 100
-            else 5
+            else 30
           end
         ) - (case when us.day_key = (select d from today_ref) then coalesce(us.used, 0) else 0 end)
       )
     end as today_remaining,
+    case when us.day_key = (select d from today_ref) then coalesce(us.pro_used, 0) else 0 end as today_pro_used,
+    case
+      when coalesce(q.unlimited, false) then null
+      else greatest(
+        0,
+        (case
+          when s.expires_at > now() and s.tier = 'pro' then 50
+          when s.expires_at > now() and s.tier = 'plus' then 15
+          when p.user_id is not null then 50
+          else 3
+        end) - (case when us.day_key = (select d from today_ref) then coalesce(us.pro_used, 0) else 0 end)
+      )
+    end as today_pro_remaining,
     coalesce(a.total_calls, 0) as total_calls,
     coalesce(a.success_calls, 0) as success_calls,
     coalesce(a.error_calls, 0) as error_calls,
@@ -229,7 +299,8 @@ as $function$
 $function$;
 
 -- 5. Fast single-user AI summary RPC (uses gpaway_analysis_logs_user_created_idx)
-create or replace function public.gpaway_admin_ai_user_summary(p_user_id uuid)
+drop function if exists public.gpaway_admin_ai_user_summary(uuid);
+create function public.gpaway_admin_ai_user_summary(p_user_id uuid)
  returns table(
    user_id uuid,
    email text,
@@ -244,6 +315,8 @@ create or replace function public.gpaway_admin_ai_user_summary(p_user_id uuid)
    quota_note text,
    today_used integer,
    today_remaining integer,
+   today_pro_used integer,
+   today_pro_remaining integer,
    total_calls bigint,
    success_calls bigint,
    error_calls bigint,
@@ -305,11 +378,24 @@ as $function$
           case
             when s.expires_at > now() and s.tier = 'pro' then 300
             when s.expires_at > now() and s.tier = 'plus' then 100
-            else 5
+            else 30
           end
         ) - (case when us.day_key = (select d from today_ref) then coalesce(us.used, 0) else 0 end)
       )
     end as today_remaining,
+    case when us.day_key = (select d from today_ref) then coalesce(us.pro_used, 0) else 0 end as today_pro_used,
+    case
+      when coalesce(q.unlimited, false) then null
+      else greatest(
+        0,
+        (case
+          when s.expires_at > now() and s.tier = 'pro' then 50
+          when s.expires_at > now() and s.tier = 'plus' then 15
+          when p.user_id is not null then 50
+          else 3
+        end) - (case when us.day_key = (select d from today_ref) then coalesce(us.pro_used, 0) else 0 end)
+      )
+    end as today_pro_remaining,
     coalesce(a.total_calls, 0) as total_calls,
     coalesce(a.success_calls, 0) as success_calls,
     coalesce(a.error_calls, 0) as error_calls,
@@ -475,7 +561,7 @@ begin
   );
 end $function$;
 
--- 7. Update gpaway_admin_set_ai_quota so default-mode remaining reflects active subscription tier
+-- 7. Update gpaway_admin_set_ai_quota so default-mode remaining reflects active subscription tier (30/100/300) and resets both buckets
 create or replace function public.gpaway_admin_set_ai_quota(
   p_admin_username text,
   p_user_id uuid,
@@ -494,9 +580,12 @@ declare
   v_unlimited boolean;
   v_limit integer;
   v_sub_tier text := null;
-  v_default_limit integer := 5;
+  v_has_pro_grant boolean := false;
+  v_default_limit integer := 30;
+  v_pro_limit integer := 3;
   v_note text;
   v_used integer := 0;
+  v_pro_used integer := 0;
   v_updated_at timestamptz := now();
 begin
   if p_user_id is null or not exists (select 1 from auth.users where id = p_user_id and deleted_at is null) then
@@ -523,10 +612,21 @@ begin
     from public.gpaway_subscriptions s
     where s.user_id = p_user_id and s.expires_at > now();
 
+  select exists(
+    select 1 from public.gpaway_analysis_pro p where p.user_id = p_user_id
+  ) into v_has_pro_grant;
+
   v_default_limit := case
     when v_sub_tier = 'pro' then 300
     when v_sub_tier = 'plus' then 100
-    else 5
+    else 30
+  end;
+
+  v_pro_limit := case
+    when v_sub_tier = 'pro' then 50
+    when v_sub_tier = 'plus' then 15
+    when v_has_pro_grant then 50
+    else 3
   end;
 
   v_note := nullif(left(btrim(coalesce(p_note, '')), 240), '');
@@ -542,15 +642,18 @@ begin
 
   if coalesce(p_reset_today, false) then
     update public.gpaway_analysis_usage
-      set used = 0, day_key = today, reservation = null, expires_at = null
+      set used = 0, pro_used = 0, day_key = today, reservation = null, expires_at = null
       where user_id = p_user_id;
   end if;
 
-  select case when day_key = today then coalesce(used, 0) else 0 end
-    into v_used
+  select
+    case when day_key = today then coalesce(used, 0) else 0 end,
+    case when day_key = today then coalesce(pro_used, 0) else 0 end
+    into v_used, v_pro_used
     from public.gpaway_analysis_usage
     where user_id = p_user_id;
   v_used := coalesce(v_used, 0);
+  v_pro_used := coalesce(v_pro_used, 0);
 
   return jsonb_build_object(
     'ok', true,
@@ -560,6 +663,8 @@ begin
     'subscription_tier', coalesce(v_sub_tier, 'free'),
     'today_used', v_used,
     'today_remaining', case when v_unlimited then null else greatest(0, coalesce(v_limit, v_default_limit) - v_used) end,
+    'today_pro_used', v_pro_used,
+    'today_pro_remaining', case when v_unlimited then null else greatest(0, v_pro_limit - v_pro_used) end,
     'updated_at', v_updated_at,
     'updated_by', left(coalesce(p_admin_username, 'admin'), 60),
     'note', v_note
@@ -567,8 +672,8 @@ begin
 end $function$;
 
 -- 8. Lock down all RPC privileges strictly to service_role
-revoke all on function public.gpaway_analysis_quota(uuid, text, uuid) from public, anon, authenticated;
-grant execute on function public.gpaway_analysis_quota(uuid, text, uuid) to service_role;
+revoke all on function public.gpaway_analysis_quota(uuid, text, uuid, text) from public, anon, authenticated;
+grant execute on function public.gpaway_analysis_quota(uuid, text, uuid, text) to service_role;
 
 revoke all on function public.gpaway_admin_ai_summary() from public, anon, authenticated;
 grant execute on function public.gpaway_admin_ai_summary() to service_role;
