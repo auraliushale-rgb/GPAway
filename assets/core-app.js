@@ -1666,7 +1666,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             <path pathLength="100" d="M4 10a13.4 13.4 0 0 1 24 0"/>
             <path pathLength="100" d="M3 16a13 13 0 0 0 26 0"/>
             <rect x="12" y="12" width="8" height="8" rx="1.5" transform="rotate(45 16 16)"/>
-          </svg></summary>
+          </svg><span class="study-meter-preview" aria-hidden="true"><span></span><span></span></span></summary>
           <div class="meter-panel">
             <header></header>
             <button type="button" aria-describedby="restore-day"><span></span><b></b><small id="restore-day" role="tooltip"></small></button>
@@ -1842,7 +1842,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       meter.querySelectorAll('button').forEach((row,i)=>{
         const pct=i?usage?.monthlyPercent:usage?.remainingPercent
         const value=Number.isFinite(pct)?pick('剩余 ','剩餘 ','Left ')+pct+'%':'—'
-        names.push(labels[i]+' '+value)
+        names.push(labels[i]+' · '+value)
+        meter.querySelectorAll('.study-meter-preview span')[i].textContent=names[i]
         row.querySelector('span').textContent=labels[i]
         row.querySelector('b').textContent=value
         const arc=meter.querySelectorAll('[pathLength]')[i]
@@ -1860,6 +1861,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       })
       meter.querySelector('summary').setAttribute('aria-label',names.join(' · '))
     }
+    meter.onpointerenter=()=>{if(!meter.open) request('')}
     meter.ontoggle=()=>{
       clearInterval(meter.clock)
       if(!meter.open)return
@@ -2047,8 +2049,21 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             if(courses.length&&courses.every(Boolean)){cards.push(...courses);return}
             studyCardGroup(reply,'',cards)
             cards=[]
-            const paragraph=document.createElement('p')
-            appendStudyText(paragraph,line)
+            const heading=line.match(/^\s*(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/)
+            const bullet=line.match(/^\s*[-+*•]\s+(.+)/)
+            if(bullet){
+              let list=reply.lastElementChild
+              if(list?.tagName!=='UL'){
+                list=document.createElement('ul')
+                reply.append(list)
+              }
+              const item=document.createElement('li')
+              appendStudyText(item,bullet[1])
+              list.append(item)
+              return
+            }
+            const paragraph=document.createElement(heading?'h'+Math.min(6,heading[1].length+1):'p')
+            appendStudyText(paragraph,heading?heading[2]:line)
             paragraph.style.animationDelay=Math.min(6,index)*90+'ms'
             reply.append(paragraph)
           })
