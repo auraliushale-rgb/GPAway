@@ -1,6 +1,7 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": ".",
+  "functions": {"api/account-status.js":{"maxDuration":100}},
   "regions": ["hnd1"],
   "crons": [{"path":"/api/export-data","schedule":"13 18 * * *"}],
   "routes": [

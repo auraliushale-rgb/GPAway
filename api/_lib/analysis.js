@@ -127,8 +127,12 @@ async function ask(input,options,online,sources,meta=null) {
   const messages=require('./study-prompt').messages(ctx,langDirective,general?'general':planning?'planning':'fact')
   const pro=options.model==='deepseek-v4-pro'
   const cap=general?(pro?2400:1800):planning?(pro?3200:2200):650
-  const signal=AbortSignal.timeout(24000)
+  // Keep both attempts inside the 90 s quota lease, leaving time for settlement.
+  const deadline=meta.start+70000
   async function complete(){
+    const left=deadline-Date.now()
+    if(left<=0) throw Object.assign(Error('AI deadline exceeded'),{name:'TimeoutError'})
+    const signal=AbortSignal.timeout(Math.min(left,pro||options.thinking?.type==='enabled'?65000:35000))
     const res=await fetch('https://api.deepseek.com/chat/completions',{
       method:'POST',redirect:'error',signal,
       headers:{Authorization:'Bearer '+process.env.DEEPSEEK_API_KEY,'Content-Type':'application/json'},
@@ -151,14 +155,20 @@ async function ask(input,options,online,sources,meta=null) {
   if(planning){
     const {check}=require('./study-advice')
     let issue=check(answer,ctx)
-    if(issue){
+    if(issue && deadline-Date.now()>=8000){
       meta.rewrites=1
       messages.push({role:'user',content:'上一版未通过证据校验（'+issue+'）。请重新回答原问题。只引用已核对的完整课号，不复述学分、日期、成绩或任何不确定的先修、开课、计入关系。给出可操作的顺序和理由。'})
-      answer=await complete()
-      issue=check(answer,ctx)
+      try{
+        answer=await complete()
+        issue=check(answer,ctx)
+      }catch(error){
+        // Never display an unverified draft. Use the existing grounded fallback.
+        if(!['TimeoutError','AbortError'].includes(error?.name)) throw error
+        issue='rewrite_timeout'
+      }
     }
     if(issue){
-      meta.fallback='invalid'
+      meta.fallback=issue==='rewrite_timeout'?'rewrite_timeout':'invalid'
       answer=ctx.核对结论?.join('\n')||'现有资料不足以核实具体安排，建议先确认目标课程及学期。'
     }else if(ctx.核对结论)answer=ctx.核对结论.join('\n')+'\n'+answer
   }else if(!general){

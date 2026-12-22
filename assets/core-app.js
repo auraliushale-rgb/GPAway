@@ -1917,7 +1917,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if(question) busy=true
       else statusPending=true
       sync()
-      let reply,mine,success=false,waitingScroll=0
+      let reply,mine,slowTimer,success=false,waitingScroll=0
       if(question){
         const form=find('form')
         const top=form.getBoundingClientRect().top
@@ -1978,10 +1978,15 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           return
         }
         const submitAnalysis=confirmedPairs=>fetch('/api/account-status?action=analysis',{
-          method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(42000),
+          method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(question?110000:42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
           body:question?JSON.stringify({consent:true,lang:document.documentElement.lang,model:model.value,effort:effort(),online,scenario,revision:saved?.revision,scan:file?.scan,confirmedPairs,question:file?.codes?question+' '+file.codes.join(' '):question,history:history.slice(-2).map(t=>({question:t.question,answer:t.answer?.slice(0,1200)}))}):undefined
         })
+        if(question) slowTimer=setTimeout(()=>{
+          if(!current()||!reply?.querySelector('i'))return
+          const lang=document.documentElement.lang
+          reply.firstChild.textContent=lang.startsWith('en')?'Still working on your answer':lang==='zh-Hant'?'仍在生成回答，請稍候':'仍在生成回答，请稍候'
+        },18000)
         let response=await submitAnalysis()
         let result=await response.json()
         if(!current()) return
@@ -2105,6 +2110,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       } catch {
         if(reply) reply.textContent='连接失败，请稍后重试'
       } finally {
+        clearTimeout(slowTimer)
         if(reply){
           delete reply.dataset.pending
           if(!success){

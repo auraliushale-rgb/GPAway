@@ -53,6 +53,7 @@ test('Open chat omits records, respects two turns, advice retries at most once p
    if(url.includes('gpaway_analysis_logs'))return Response.json({})
    assert.equal(url,'https://api.deepseek.com/chat/completions')
    payloads.push(JSON.parse(opts.body))
+   if(answers[0]==='timeout')throw new DOMException('timeout','TimeoutError')
    return Response.json({usage:{prompt_tokens:12,completion_tokens:6},choices:[{finish_reason:'stop',message:{content:answers.shift()}}]})
  }
  const send=(question,history=[])=>handle({method:'POST',headers:{authorization:'Bearer fixture','x-gpaway-account':'fixture'},body:{consent:true,question,history}}, {status(n){this.code=n;return this},json(x){return x}})
@@ -70,15 +71,15 @@ test('Open chat omits records, respects two turns, advice retries at most once p
    assert.equal(pasted.privacyMode,true)
    assert.match(pasted.answer,/ECON 1020/)
    assert.doesNotMatch(payloads.at(-1).messages[1].content,/合成甲|12345678|成绩单/)
-   for(const good of [true,false]){
+   for(const good of [true,false,'timeout']){
      events.length=payloads.length=0
-     answers=['推荐 FAKE 9876',good?'建议先修读 ECON 1021 再核对先修。':'推荐 FAKE 9876']
+     answers=['推荐 FAKE 9876',good==='timeout'?'timeout':good?'建议先修读 ECON 1021 再核对先修。':'推荐 FAKE 9876']
      const reply=await send('我不想读研只想实习，四年怎么排课？')
      assert.equal(reply.layer,'planning')
      assert.equal(reply.rewrites,1)
-     assert.equal(reply.fallback,good?null:'invalid')
+     assert.equal(reply.fallback,good==='timeout'?'rewrite_timeout':good?null:'invalid')
      assert.equal(payloads.length,2)
-     assert.equal(charges.at(-1),36)
+     assert.equal(charges.at(-1),good==='timeout'?18:36)
      assert.match(payloads[0].messages[1].content,/不想读研只想实习/)
      assert.doesNotMatch(reply.answer,/FAKE/)
      assert.deepEqual(events,['reserve','read','finish'])
