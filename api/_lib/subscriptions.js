@@ -2,9 +2,9 @@ const {supabaseRest}=require('./supabase')
 const periods={monthly:1,semester:5,annual:12}
 const TIER_RANK={free:0,plus:1,pro:2}
 const plans=[
-  {id:'free',name:['免费计划','免費方案','Free Plan'],prices:[0,0,0],flash:30,pro:3,features:['courses','backup','flash','autoPro','search','dayHistory']},
-  {id:'plus',name:['Plus','Plus','Plus'],prices:[3,12,20],flash:100,pro:15,shortcutLimit:10,features:['free','flash','pro','yearHistory','savedCourses','shortcuts','images','thinking','context','priority','early']},
-  {id:'pro',featured:true,name:['Pro','Pro','Pro'],prices:[8,35,68],flash:300,pro:50,shortcutLimit:null,features:['plus','flash','pro','permanent','archive','shortcuts','files','beta','alerts','support']}
+  {id:'free',name:['免费计划','免費方案','Free Plan'],prices:[0,0,0],features:['courses','backup','standard','search','dayHistory']},
+  {id:'plus',name:['Plus','Plus','Plus'],prices:[3,12,20],shortcutLimit:10,features:['free','more','yearHistory','savedCourses','shortcuts','images','thinking','context','priority','early']},
+  {id:'pro',featured:true,name:['Pro','Pro','Pro'],prices:[8,35,68],shortcutLimit:null,features:['plus','triple','permanent','archive','shortcuts','files','beta','alerts','support']}
 ]
 const budgets={plus:9,pro:24}
 // Peak CNY per million tokens, cache hit / miss / output.

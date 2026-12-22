@@ -136,6 +136,9 @@ async function ask(input,options,online,sources,meta=null) {
     })
     const previous=meta.usage
     const choice=await require('./analysis-safety').review(res,ctx.问题,null,fetch,meta)
+    if(meta.usage && meta.usage!==previous && !meta.usage.total_tokens){
+      meta.usage.total_tokens=Number(meta.usage.prompt_tokens||0)+Number(meta.usage.completion_tokens||0)
+    }
     if(previous&&meta.usage!==previous){
       for(const k of ['prompt_tokens','completion_tokens','total_tokens','prompt_cache_hit_tokens'])meta.usage[k]=(previous[k]||0)+(meta.usage[k]||0)
     }
@@ -186,6 +189,12 @@ async function handle(req,res) {
   const requestId=randomUUID()
   async function quota(action,modelKind='flash') {
     const body={p_user:auth.user.id,p_action:action,p_request:requestId}
+    const usage=meta.usage||{}
+    body.p_tokens=action==='finish'?Number(usage.total_tokens)||Number(usage.prompt_tokens||0)+Number(usage.completion_tokens||0):0
+    if(action==='finish'&&(!Number.isSafeInteger(body.p_tokens)||body.p_tokens<=0)){
+      await quota('cancel',modelKind)
+      return {status:'unavailable'}
+    }
     if(modelKind==='pro') body.p_model='pro'
     const response=await supabaseRest(auth.env,'/rest/v1/rpc/gpaway_analysis_quota',{
       method:'POST',body
@@ -193,7 +202,7 @@ async function handle(req,res) {
     if(!response.ok) throw Error('Quota unavailable')
     const state=await response.json()
     const unlimited=state?.unlimited===true
-    const maxLimit=Number.isInteger(state?.limit)?state.limit:5
+    const maxLimit=Number.isInteger(state?.limit)?state.limit:0
     if(!unlimited && (!Number.isInteger(state?.remaining)||state.remaining<0||state.remaining>maxLimit)) throw Error('Invalid quota')
     meta.remaining=state.remaining;meta.unlimited=state.unlimited
     return state
@@ -249,7 +258,7 @@ async function handle(req,res) {
       meta.model='pro'
     }else if(input.layer==='planning' && (!req.body.model || req.body.model==='flash')){
       const st=await quota('status').catch(()=>null)
-      const canAutoPro=st&&(st.unlimited===true||(Number.isInteger(st.proRemaining)&&st.proRemaining>0))
+      const canAutoPro=st&&(st.unlimited===true||(Number.isInteger(st.remaining)&&st.remaining>0))
       if(canAutoPro){
         options=modelOptions('pro',true,req.body.effort)
         quotaModel='pro'
@@ -286,13 +295,6 @@ async function handle(req,res) {
       return ask({...data,...snapshot},opts,req.body.online===true,sources,meta)
     }
     let result=await run(input,action=>quota(action,quotaModel),data=>askWithModel(data,options))
-    if(result.status==='pro_limit' && meta.autoPro){
-      meta.autoPro=false
-      meta.model='flash'
-      quotaModel='flash'
-      options=modelOptions(req.body.model,false,req.body.effort)
-      result=await run(input,action=>quota(action,'flash'),data=>askWithModel(data,options))
-    }
     if(meta.called){
       try{
         const usage=meta.usage||{}
@@ -330,12 +332,11 @@ async function handle(req,res) {
       await require('./analysis-safety').suspend(auth,result.reason,requestId)
       return finish({suspended:true,error:'账号已暂停，请查看原因并申请复核。'},result.status,403)
     }
-    if(result.status==='timeout') return finish({...result,error:'AI 响应超时，未扣次数。可先查看首页学业进度，稍后再试。'},result.status,504)
-    if(result.status==='funds') return finish({...result,error:'平台分析额度不足，未扣个人次数'},result.status,503)
-    if(result.status==='pro_limit') return finish({...result,error:'今日 Pro 次数已用完，可切换 Flash 继续使用，或北京时间零点恢复'},result.status,429)
-    if(result.status==='limit') return finish({...result,error:'今日次数已用完，北京时间零点恢复'},result.status,429)
+    if(result.status==='timeout') return finish({...result,error:'AI 响应超时，未扣额度。可先查看首页学业进度，稍后再试。'},result.status,504)
+    if(result.status==='funds') return finish({...result,error:'平台分析额度不足，未扣个人额度'},result.status,503)
+    if(result.status==='limit') return finish({...result,error:'今日 Token 额度已用完，北京时间零点恢复'},result.status,429)
     if(result.status==='busy') return finish({...result,error:'正在分析，请稍后再试'},result.status,409)
-    return finish({...result,error:'暂时无法完成分析，未扣次数'},result.status,503)
+    return finish({...result,error:'暂时无法完成分析，未扣额度'},result.status,503)
   } catch {return meta.kind?finish({error:'暂时无法确认分析状态，请稍后刷新'},'error',503):res.status(503).json({error:'暂时无法确认分析状态，请稍后刷新'})}
 }
 module.exports={cleanAnswer,handle,run,summary,conversation,modelOptions,hasPro}

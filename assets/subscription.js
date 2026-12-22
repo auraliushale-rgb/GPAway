@@ -38,8 +38,9 @@
     proIntro:['适合高强度使用 AI 做深度规划的同学','適合高頻率使用 AI 深入規劃的同學','For intensive, in-depth planning with AI'],
     courses:['课程同步、学业规划与辅修对照','課程同步、學業規劃與輔修比對','Course sync, planning and minor comparisons'],
     backup:['GPA 试算、成绩记录与数据备份','GPA 試算、成績紀錄與資料備份','GPA projections, grades and backups'],
-    flash:['每天 # 次','每天 # 次','# per day'],
-    autoPro:['（规划时自动使用）','（規劃時自動使用）',' (automatic for planning)'],
+    standard:['每日 AI 基础额度','每日 AI 基礎額度','Daily AI allowance'],
+    more:['更多的使用额度','更多的使用額度','Higher daily AI allowance'],
+    triple:['3 倍 Plus 使用额度','3 倍 Plus 使用額度','3× the Plus AI allowance'],
     search:['联网搜索与图片识别','網路搜尋與圖片辨識','Web search and image recognition'],
     free:['包含免费计划全部功能','包含免費方案全部功能','Everything in Free'],
     thinking:['思考模式不限档位使用','可使用所有思考強度','All reasoning levels'],
@@ -113,9 +114,7 @@
   }
   function feature(key,p){
     if(key==='shortcuts')return p.shortcutLimit===null?t('unlimitedShortcuts'):t(key,p.shortcutLimit)
-    if(!['flash','pro','autoPro'].includes(key))return t(key)
-    const flash=key==='flash'
-    return 'GPAway AI '+(flash?'Flash ':'Pro ')+t('flash',flash?p.flash:p.pro)+(key==='autoPro'?t('autoPro'):'')
+    return t(key)
   }
   const icons={
     courses:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
@@ -130,7 +129,8 @@
     thinking:'M9 17c0-3-4-4-4-8a7 7 0 1 1 14 0c0 4-4 5-4 8zM10 21h4',
     early:'m4 18 14-14m-11 0h11v11'
   }
-  icons.autoPro=icons.pro
+  icons.standard=icons.more=icons.flash
+  icons.triple=icons.pro
   icons.dayHistory=icons.yearHistory=icons.permanent='M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2'
   icons.images=icons.files
   icons.archive=icons.search

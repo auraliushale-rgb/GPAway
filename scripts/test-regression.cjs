@@ -923,9 +923,9 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
        }else{
          assert.equal(held,id)
          held=null
-         if(a==='finish') used++
+         if(a==='finish'){assert.equal(JSON.parse(options.body).p_tokens,123);used++}
        }
-       return Response.json({status:'ok',remaining:5-used})
+       return Response.json({status:'ok',limit:5,remaining:5-used})
      }
      if(path.endsWith('/gpaway_analysis_logs')) return Response.json({})
      if(path.endsWith('/gpaway_account_state')){
@@ -940,7 +940,7 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
      context=JSON.parse(payload.messages[1].content)
      if(mode==='timeout') throw new DOMException('timeout','TimeoutError')
      const tags=Object.entries(context.可引用事实).filter(([,line])=>/^美方(?:累计|大一秋季|模拟累计) GPA/.test(line)).map(([tag])=>'['+tag+']。').join('')
-     return Response.json({choices:[{finish_reason:'stop',message:{content:mode==='ok'?tags:'伪造 GPA 3.97，推荐 FAKE 9898，截止 12 月 31 日'}}]})
+     return Response.json({usage:{total_tokens:123},choices:[{finish_reason:'stop',message:{content:mode==='ok'?tags:'伪造 GPA 3.97，推荐 FAKE 9898，截止 12 月 31 日'}}]})
    }
    const send=async(question,extra={})=>{
      const res={code:200,status(n){this.code=n;return this},json(data){return {...data,code:this.code}}}

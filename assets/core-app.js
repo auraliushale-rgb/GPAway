@@ -1641,6 +1641,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       <div class="study-tools">
         <input type="file" hidden accept=".txt,.md,.csv,image/png,image/jpeg,image/webp">
         <button type="button" class="study-add" aria-label="添加文本或课程成绩图片" title="添加文本或课程成绩图片">＋</button>
+        <button type="button" class="study-web" aria-label="联网搜索" title="搜索公开互联网" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>联网搜索</span></button>
         <div class="study-model">
           <button type="button" aria-expanded="false" aria-controls="study-options"><span>DeepSeek Flash · 快速</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
           <div id="study-options" hidden>
@@ -1659,8 +1660,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             </div>
           </div>
         </div>
-        <button type="button" class="study-web" aria-label="联网搜索" title="搜索公开互联网" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>联网搜索</span></button>
-        <small class="study-quota" aria-live="polite" title="每日北京时间零点重置"></small>
+        <details class="study-meter" data-i18n-skip>
+          <summary><span aria-hidden="true"></span></summary>
+          <div aria-live="polite"><strong></strong><output></output><small></small></div>
+        </details>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
       <p class="study-notice">使用 AI 即同意 DeepSeek 处理脱敏问题、最近两轮问答和必要学业摘要。成绩单和图片仅提取课号与等级。联网仅使用公开关键词。请勿发送姓名或凭据。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
@@ -1668,7 +1671,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const panel=host.firstElementChild
     panel.studyOwner=owner
     const find=s=>panel.querySelector(s)
-    const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),counter=find('small')
+    const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),meter=find('.study-meter')
     find('.study-intro').append(find('.study-notice'))
     const policyNote=document.querySelector('#plan-dialog .data-policy-note')
     if(policyNote)find('.study-intro').append(policyNote.cloneNode(true))
@@ -1819,7 +1822,26 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     const prompts=panel.querySelectorAll('.study-intro button')
     const history=[]
-    let busy=false,remaining=null
+    let busy=false,remaining=null,balance=null
+    function renderBalance(){
+      const lang=document.documentElement.lang
+      const pick=(zh,tw,en)=>lang.startsWith('en')?en:lang==='zh-Hant'?tw:zh
+      const title=pick('今日剩余额度','今日剩餘額度','Daily allowance left')
+      const pct=balance?.limit?Math.min(100,100*remaining/balance.limit):0
+      const value=!balance?'—':balance.unlimited?'∞':pct>0&&pct<0.1?'<0.1%':Math.floor(pct*10)/10+'%'
+      meter.style.setProperty('--left',!balance?'0%':balance.unlimited?'100%':pct+'%')
+      meter.querySelector('summary').setAttribute('aria-label',title+' '+value)
+      meter.querySelector('strong').textContent=title+' · '+value
+      meter.querySelector('output').textContent=balance?
+        pick('已用 ','已用 ','Used ')+balance.used.toLocaleString()+' / '+(balance.unlimited?'∞':balance.limit.toLocaleString())+' Tokens':
+        pick('暂未获取用量','暫未取得用量','Usage unavailable')
+      meter.querySelector('small').textContent=pick('每日北京时间零点重置','每日北京時間零點重置','Resets at midnight (UTC+8)')
+    }
+    meter.ontoggle=()=>{if(meter.open){lastStatus=0;request('')}}
+    meter.onkeydown=e=>{if(e.key==='Escape'){meter.open=false;meter.querySelector('summary').focus()}}
+    meter.onfocusout=e=>{if(!meter.contains(e.relatedTarget))meter.open=false}
+    panel.addEventListener('pointerdown',e=>{if(!meter.contains(e.target))meter.open=false})
+    field.addEventListener('focus',()=>{if(remaining===0)request('')})
     let statusPending=false,lastStatus=0,revision=0,draftVersion=0
     function snapshot(){
       const summaries=['US','China'].map(key=>{
@@ -1838,7 +1860,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       web.disabled=toggle.disabled=slider.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
       model.disabled=busy
       for(const prompt of prompts) prompt.disabled=busy || reading || remaining===0
-      counter.textContent=remaining===null?'':remaining?'剩余 '+remaining+'/5':'今日已用完'
+      renderBalance()
     }
     function bubble(text,kind){
       const el=document.createElement('div')
@@ -1932,7 +1954,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         if(result.preview){
           const list=result.preview.map(([c,g])=>c+'   '+g).join('\n')
           if(!confirm('请核对图片识别结果。确认后仅将以下课号和等级发给 AI，不修改正式成绩。\n\n'+list+'\n\n有误请取消并重新裁剪。')){
-            reply.textContent='已取消，未发送给 AI，未扣次数。'
+            reply.textContent='已取消，未发送给 AI，未扣额度。'
             return
           }
           if(!current()) return
@@ -1952,7 +1974,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         }
         if(response.ok) lastStatus=Date.now()
         if((!question && response.ok) || response.status===403) setPro(result.pro===true)
-        if(Number.isInteger(result.remaining)) remaining=result.remaining
+        if(Number.isInteger(result.used)&&(result.unlimited||Number.isInteger(result.limit))){
+          balance={limit:result.limit,used:result.used,unlimited:result.unlimited}
+          remaining=result.unlimited?null:result.remaining
+        }
         if(!response.ok||question&&!result.answer) {
           if(reply) reply.textContent=result.error||'暂时无法分析，请重试'
           return

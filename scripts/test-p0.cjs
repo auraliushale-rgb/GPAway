@@ -37,21 +37,23 @@ test('Open chat omits records, respects two turns, advice retries at most once p
  const entry=require.resolve('../api/_lib/portal-user')
  require.cache[entry]={exports:async()=>({user,env:{url:"https://service.invalid"},bearer:'fixture'})}
  const {handle}=require('../api/_lib/analysis')
- const events=[],payloads=[]
+ const events=[],payloads=[],charges=[]
  const original=global.fetch,old=process.env.DEEPSEEK_API_KEY
  process.env.DEEPSEEK_API_KEY='offline'
  let answers=[]
  global.fetch=async(url,opts)=>{
    url=String(url)
    if(url.includes('gpaway_analysis_quota')){
-     events.push(JSON.parse(opts.body).p_action)
-     return Response.json({status:'ok',remaining:4})
+     const {p_action,p_tokens}=JSON.parse(opts.body)
+     events.push(p_action)
+     if(p_action==='finish')charges.push(p_tokens)
+     return Response.json({status:'ok',limit:5,remaining:4})
    }
    if(url.includes('gpaway_account_state')){events.push('read');return Response.json([{state,revision:1}])}
    if(url.includes('gpaway_analysis_logs'))return Response.json({})
    assert.equal(url,'https://api.deepseek.com/chat/completions')
    payloads.push(JSON.parse(opts.body))
-   return Response.json({choices:[{finish_reason:'stop',message:{content:answers.shift()}}]})
+   return Response.json({usage:{prompt_tokens:12,completion_tokens:6},choices:[{finish_reason:'stop',message:{content:answers.shift()}}]})
  }
  const send=(question,history=[])=>handle({method:'POST',headers:{authorization:'Bearer fixture','x-gpaway-account':'fixture'},body:{consent:true,question,history}}, {status(n){this.code=n;return this},json(x){return x}})
  try{
@@ -59,6 +61,7 @@ test('Open chat omits records, respects two turns, advice retries at most once p
    const result=await send('请帮合成甲计算 25 加 17',[{question:'用中文',answer:'好的'},{question:'算个题',answer:'unit.user+test 可以'}])
    assert.equal(result.answer,'结果是 42。')
    assert.deepEqual(events,['reserve','finish'])
+   assert.deepEqual(charges,[18])
    const json=payloads[0].messages[1].content
    assert.doesNotMatch(json,/合成甲|unit\.user|个人课程|学业进度|用户状态|当前专业/)
    assert.equal(JSON.parse(json).最近对话.length,2)
@@ -75,6 +78,7 @@ test('Open chat omits records, respects two turns, advice retries at most once p
      assert.equal(reply.rewrites,1)
      assert.equal(reply.fallback,good?null:'invalid')
      assert.equal(payloads.length,2)
+     assert.equal(charges.at(-1),36)
      assert.match(payloads[0].messages[1].content,/不想读研只想实习/)
      assert.doesNotMatch(reply.answer,/FAKE/)
      assert.deepEqual(events,['reserve','read','finish'])

@@ -28,7 +28,7 @@ const owner='fixture'
 require.cache[require.resolve(lib+'portal-user')]={exports:async()=>({env:{},user:{id:owner}})}
 require(lib+'supabase').supabaseRest=async(env,url)=>{
  if(url.includes('gpaway_analysis_pro?')) return Response.json([{user_id:owner}])
- if(url.includes('gpaway_analysis_quota')) return Response.json({status:'ok',remaining:4})
+ if(url.includes('gpaway_analysis_quota')) return Response.json({status:'ok',limit:5,remaining:4})
  if(url.includes('gpaway_account_state?'))current().read=true
  if(url.includes('gpaway_account_state?')&&url.includes('user_id=eq.fixture&')) return Response.json(current().state?[{state:current().state}]:[])
  throw Error('Unexpected database operation')
@@ -56,7 +56,7 @@ global.fetch=async(url,options)=>{
  row.context=data
  if(audit){
    const content=data.引用模式?Object.keys(data.可引用事实).map(k=>'['+k+']').join(''):'离线传输检查'
-   return Response.json({choices:[{finish_reason:'stop',message:{content}}]})
+   return Response.json({usage:{prompt_tokens:12,completion_tokens:6},choices:[{finish_reason:'stop',message:{content}}]})
  }
  if(!live) throw Error('offline')
  const res=await nativeFetch(url,options)

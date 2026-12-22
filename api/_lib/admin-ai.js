@@ -23,17 +23,16 @@ const STATUS_LABELS = {
   error: '异常'
 };
 
-const TIER_DEFAULT_LIMIT = {
-  pro: 300,
-  plus: 100,
-  free: 30
-};
-
-const TIER_PRO_LIMIT = {
-  pro: 50,
-  plus: 15,
-  free: 3
-};
+const tiers = ['free','plus','pro'];
+const validLimit = n => Number.isInteger(n) && n >= 0 && n <= 1000000000;
+const limitsPath = '/rest/v1/gpaway_token_limits?singleton=eq.true&select=free,plus,pro';
+async function tokenLimits(env, options) {
+  const res = await supabaseRest(env, limitsPath, options);
+  if (!res.ok) throw Error('Token limits unavailable');
+  const [limits] = await res.json();
+  if (!tiers.every(t => validLimit(limits?.[t]))) throw Error('Invalid limits');
+  return limits;
+}
 
 function toNum(v) {
   const n = Number(v);
@@ -46,22 +45,16 @@ function getShanghaiDayKey(value = new Date()) {
   return new Date(ms + 8 * 3600_000).toISOString().slice(0, 10);
 }
 
-function formatAccountRow(row, costNanoCny = 0) {
+function formatAccountRow(row, limits, costNanoCny = 0) {
   const tier = ['pro', 'plus'].includes(row.subscription_tier) ? row.subscription_tier : 'free';
-  const tierDefault = TIER_DEFAULT_LIMIT[tier] || 30;
-  const tierProLimit = tier === 'free' && row.has_pro === true ? 50 : (TIER_PRO_LIMIT[tier] || 3);
+  const tierDefault = limits[tier];
   const unlimited = row.unlimited === true;
   const dailyLimit = unlimited ? null : (Number.isInteger(row.daily_limit) ? row.daily_limit : null);
   const effectiveLimit = unlimited ? null : (dailyLimit !== null ? dailyLimit : tierDefault);
   const quotaMode = unlimited ? 'unlimited' : (dailyLimit !== null ? 'custom' : 'default');
   const todayUsed = Math.max(0, toNum(row.today_used));
   const todayRemaining = unlimited ? null : Math.max(0, effectiveLimit - todayUsed);
-  const todayProUsed = Math.max(0, toNum(row.today_pro_used));
-  const todayProRemaining = unlimited
-    ? null
-    : (Number.isInteger(row.today_pro_remaining)
-      ? Math.max(0, row.today_pro_remaining)
-      : Math.max(0, tierProLimit - todayProUsed));
+
   const costCny = Number((Math.max(0, toNum(costNanoCny)) / 1e9).toFixed(4));
 
   return {
@@ -74,7 +67,7 @@ function formatAccountRow(row, costNanoCny = 0) {
     hasPro: row.has_pro === true || tier !== 'free',
     subscriptionTier: tier,
     tierDefaultLimit: tierDefault,
-    tierProLimit,
+
     unlimited,
     dailyLimit,
     effectiveLimit,
@@ -85,8 +78,7 @@ function formatAccountRow(row, costNanoCny = 0) {
     quotaNote: row.quota_note || null,
     todayUsed,
     todayRemaining,
-    todayProUsed,
-    todayProRemaining,
+    todayCalls: toNum(row.today_calls),
     totalCalls: toNum(row.total_calls),
     successCalls: toNum(row.success_calls),
     errorCalls: toNum(row.error_calls),
@@ -164,20 +156,30 @@ async function fetchUserCostMap(env, userId = null) {
 }
 
 async function handleAdminAi(request, response, env, session, action) {
+  if (request.method === 'POST' && action === 'ai-token-limits') {
+    const values = request.body || {};
+    if (!tiers.every(t => validLimit(values[t]))) return response.status(400).json({error:'请输入 0 至 10 亿之间的整数 Token 额度。'});
+    const {free,plus,pro} = values;
+    const limits = await tokenLimits(env, {
+      method:'PATCH', headers:{Prefer:'return=representation'},
+      body:{free,plus,pro,updated_by:session.username,updated_at:new Date().toISOString()}
+    });
+    return response.json({ok:true,limits});
+  }
   if (request.method === 'GET' && action === 'ai-overview') {
     const includeLogs = request.query?.includeLogs === '1';
-    const [summaryRes, logsRes, costMap] = await Promise.all([
+    const [summaryRes, logsRes, costMap, limits] = await Promise.all([
       supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_summary', { method: 'POST', body: {} }),
       includeLogs
         ? supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_recent_logs', { method: 'POST', body: { p_limit: 50 } })
         : Promise.resolve(null),
-      fetchUserCostMap(env).catch(() => new Map())
+      fetchUserCostMap(env).catch(() => new Map()), tokenLimits(env)
     ]);
     if (!summaryRes.ok) throw new Error('AI summary lookup failed');
     const rawAccounts = await summaryRes.json();
     const rawLogs = logsRes && logsRes.ok ? await logsRes.json() : [];
 
-    const accounts = Array.isArray(rawAccounts) ? rawAccounts.map(row => formatAccountRow(row, costMap.get(row.user_id) || 0)) : [];
+    const accounts = Array.isArray(rawAccounts) ? rawAccounts.map(row => formatAccountRow(row, limits, costMap.get(row.user_id) || 0)) : [];
     const recentLogs = Array.isArray(rawLogs) ? rawLogs.map(formatLogRow) : [];
     const todayKey = getShanghaiDayKey();
 
@@ -197,7 +199,7 @@ async function handleAdminAi(request, response, env, session, action) {
 
     for (const acc of accounts) {
       totalCalls += acc.totalCalls;
-      todayCalls += acc.todayUsed + acc.todayProUsed;
+      todayCalls += acc.todayCalls;
       successCalls += acc.successCalls;
       errorCalls += acc.errorCalls;
       totalTokens += acc.totalTokens;
@@ -234,7 +236,7 @@ async function handleAdminAi(request, response, env, session, action) {
         customAccounts,
         proAccounts
       },
-      accounts,
+      limits, accounts,
       recentLogs,
       logsLoaded: includeLogs
     });
@@ -260,20 +262,20 @@ async function handleAdminAi(request, response, env, session, action) {
     if (!UUID_RE.test(userId)) {
       return response.status(400).json({ error: '无效的用户 ID。' });
     }
-    const [match, logsRes, costMap] = await Promise.all([
+    const [match, logsRes, costMap, limits] = await Promise.all([
       fetchUserSummaryFast(env, userId),
       supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_user_logs', {
         method: 'POST',
         body: { p_user_id: userId, p_limit: 120 }
       }),
-      fetchUserCostMap(env, userId).catch(() => new Map())
+      fetchUserCostMap(env, userId).catch(() => new Map()), tokenLimits(env)
     ]);
     if (!match) {
       return response.status(404).json({ error: '未找到该账号记录。' });
     }
     const rawLogs = logsRes.ok ? await logsRes.json() : [];
     const logs = Array.isArray(rawLogs) ? rawLogs.map(formatLogRow) : [];
-    return response.json({ ok: true, account: formatAccountRow(match, costMap.get(userId) || 0), logs });
+    return response.json({ ok: true, account: formatAccountRow(match, limits, costMap.get(userId) || 0), logs });
   }
 
   if (request.method === 'POST' && action === 'ai-set-quota') {
@@ -286,9 +288,9 @@ async function handleAdminAi(request, response, env, session, action) {
     }
     let parsedLimit = null;
     if (mode === 'custom') {
-      const num = typeof dailyLimit === 'number' ? dailyLimit : Number(dailyLimit);
-      if (!Number.isInteger(num) || num < 0 || num > 100000) {
-        return response.status(400).json({ error: '请输入 0 至 100000 之间的整数次数。' });
+      const num = dailyLimit;
+      if (!validLimit(num)) {
+        return response.status(400).json({ error: '请输入 0 至 10 亿之间的整数 Token 额度。' });
       }
       parsedLimit = num;
     }

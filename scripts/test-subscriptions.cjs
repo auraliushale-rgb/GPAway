@@ -14,7 +14,7 @@ test('catalog has display prices and features without monthly costs',async()=>{
   const {data}=await call({operation:'status'})
   assert.deepEqual(data.plans.map(p=>p.prices),[[0,0,0],[3,12,20],[8,35,68]])
   assert.deepEqual(Object.values(periods),[1,5,12])
-  assert.deepEqual(plans.map(p=>[p.flash,p.pro]),[[30,3],[100,15],[300,50]])
+  assert.deepEqual(plans.map(p=>p.features.find(k=>['standard','more','triple'].includes(k))),['standard','more','triple'])
   assert.doesNotMatch(JSON.stringify(data),/budget|spent|cost/i)
 })
 test('credentials, account isolation, server email, lower-tier block, and closed checkout',async()=>{

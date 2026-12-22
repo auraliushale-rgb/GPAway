@@ -28,6 +28,7 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
       exports: {
         ...realSupabase,
         supabaseRest: async (env, path, opts) => {
+          if(path.includes('gpaway_token_limits'))return Response.json([{free:150000,plus:500000,pro:1500000}])
           calls.push({ path, body: opts?.body })
           if (path === '/rest/v1/rpc/gpaway_admin_ai_summary') {
             return {
@@ -72,20 +73,18 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
     const uid = '00000000-0000-4000-8000-000000000001'
     const session = { username: 'admin' }
 
-    // Verify tier defaults (30/3, 100/15, 300/50) and cost mapping
+    // Shared daily token allowances
     const overviewRes = makeRes()
     await handleAdminAi({ method: 'GET', query: {} }, overviewRes, {}, session, 'ai-overview')
     assert.equal(overviewRes.code, 200)
     const byTier = Object.fromEntries(overviewRes.body.accounts.map(a => [a.subscriptionTier, a]))
-    assert.equal(byTier.free.tierDefaultLimit, 30)
-    assert.equal(byTier.free.tierProLimit, 3)
-    assert.equal(byTier.free.effectiveLimit, 30)
-    assert.equal(byTier.free.todayRemaining, 26)
-    assert.equal(byTier.free.todayProRemaining, 2)
-    assert.equal(byTier.plus.tierDefaultLimit, 100)
-    assert.equal(byTier.plus.tierProLimit, 15)
-    assert.equal(byTier.pro.tierDefaultLimit, 300)
-    assert.equal(byTier.pro.tierProLimit, 50)
+    assert.equal(byTier.free.effectiveLimit,150000)
+    assert.equal(byTier.free.todayRemaining,149996)
+    assert.equal(byTier.plus.tierDefaultLimit,500000)
+    assert.equal(byTier.pro.tierDefaultLimit,1500000)
+    const invalid = makeRes()
+    await handleAdminAi({method:'POST',body:{free:1,plus:-1,pro:5}},invalid,{},session,'ai-token-limits')
+    assert.equal(invalid.code,400)
     assert.equal(byTier.free.costCny, 0.0123)
     calls.length = 0
 
@@ -102,7 +101,7 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
     assert.equal(lowLimitRes.code, 400)
 
     const highLimitRes = makeRes()
-    await handleAdminAi({ method: 'POST', body: { userId: uid, mode: 'custom', dailyLimit: 100001 } }, highLimitRes, {}, session, 'ai-set-quota')
+    await handleAdminAi({ method: 'POST', body: { userId: uid, mode: 'custom', dailyLimit: 1000000001 } }, highLimitRes, {}, session, 'ai-set-quota')
     assert.equal(highLimitRes.code, 400)
 
     assert.equal(calls.length, 0)
@@ -383,11 +382,9 @@ test('Build outputs wire Admin AI panel, members center, cost dashboard, passkey
   assert.ok(adminAiJs.includes('GPAwayAdminAiInvalidate'))
 
   const coreBundle = fs.readFileSync('assets/core-bundle.js', 'utf8')
-  assert.ok(coreBundle.includes('isUnlimited'))
-  assert.ok(coreBundle.includes('dailyLimit=30'))
-  assert.ok(coreBundle.includes('proLimit'))
-  assert.ok(coreBundle.includes('proRemaining'))
-  assert.ok(coreBundle.includes("'无限次'"))
+  assert.ok(coreBundle.includes('study-meter'))
+  assert.ok(!coreBundle.includes('proRemaining'))
+  assert.ok(adminHtml.includes('id="ai-token-limits"'))
 
   const welcomeHtml = fs.readFileSync('welcome.html', 'utf8')
   assert.ok(welcomeHtml.includes('revealHero'))

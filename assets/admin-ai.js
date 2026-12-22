@@ -118,25 +118,14 @@
   }
 
   function defaultLimitLabel(acc) {
-    if (Number.isInteger(acc.tierDefaultLimit)) return acc.tierDefaultLimit;
-    if (acc.subscriptionTier === 'pro') return 300;
-    if (acc.subscriptionTier === 'plus') return 100;
-    return 30;
-  }
-
-  function defaultProLimitLabel(acc) {
-    if (Number.isInteger(acc.tierProLimit)) return acc.tierProLimit;
-    if (acc.subscriptionTier === 'pro') return 50;
-    if (acc.subscriptionTier === 'plus') return 15;
-    if (acc.hasPro) return 50;
-    return 3;
+    return acc.tierDefaultLimit;
   }
 
   function syncDefaultButtonText(btns, acc) {
     const def = defaultLimitLabel(acc);
     btns.forEach(btn => {
       const val = btn.dataset.aiModalMode;
-      if (val === 'default') btn.textContent = `默认 ${fmtInt(def)} 次/日`;
+      if (val === 'default') btn.textContent = `默认 ${fmtInt(def)} Token/日`;
     });
   }
 
@@ -148,13 +137,13 @@
       const exhausted = acc.todayRemaining === 0;
       const cls = exhausted ? 'ad-pill-red' : 'ad-pill-amber';
       const dot = exhausted ? 'ad-dot-red' : 'ad-dot-amber';
-      return `<span class="ad-pill-box ${cls}"><span class="ad-dot ${dot}"></span>${fmtInt(acc.dailyLimit)} 次</span>`;
+      return `<span class="ad-pill-box ${cls}"><span class="ad-dot ${dot}"></span>${fmtInt(acc.dailyLimit)} Token</span>`;
     }
     const def = defaultLimitLabel(acc);
     if (acc.todayRemaining === 0) {
       return `<span class="ad-pill-box ad-pill-red"><span class="ad-dot ad-dot-red"></span>已用完</span>`;
     }
-    return `<span class="ad-pill-box ad-pill-neutral">${fmtInt(def)} 次/日</span>`;
+    return `<span class="ad-pill-box ad-pill-neutral">${fmtInt(def)} Token/日</span>`;
   }
 
   function logStatusHtml(status, label) {
@@ -269,7 +258,7 @@
     }
 
     const list = (state.accounts || []).filter(acc => {
-      if (activeFilter === 'used' && acc.totalCalls <= 0 && acc.todayUsed <= 0 && (acc.todayProUsed || 0) <= 0) return false;
+      if (activeFilter === 'used' && acc.totalCalls <= 0 && acc.todayUsed <= 0) return false;
       if (activeFilter === 'special' && !acc.unlimited && acc.dailyLimit === null) return false;
       if (queryText) {
         const hay = `${acc.email || ''} ${fmtUid(acc.userId)} ${acc.quotaNote || ''} ${acc.userId || ''}`.toLowerCase();
@@ -323,7 +312,7 @@
   function openQuotaModal(acc) {
     modalTarget = acc;
     const def = defaultLimitLabel(acc);
-    modalTitle.textContent = '调整 AI 调用配额';
+    modalTitle.textContent = '调整 AI Token 额度';
     modalMode = acc.quotaMode || 'default';
     modalLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : String(def);
     modalResetCheck.checked = false;
@@ -339,10 +328,7 @@
     detailBadges.innerHTML = `${quotaStatusHtml(acc)} ${tierTagHtml(acc)}`;
 
     const uidLabel = fmtUid(acc.userId);
-    const proDef = defaultProLimitLabel(acc);
-    const todayMeta = acc.unlimited
-      ? `今日已用 Flash ${fmtInt(acc.todayUsed)} 次 · Pro ${fmtInt(acc.todayProUsed || 0)} 次（无限）`
-      : `今日 Flash ${fmtInt(acc.todayUsed)}/${fmtInt(acc.effectiveLimit)}（剩 ${fmtInt(acc.todayRemaining)}） · Pro ${fmtInt(acc.todayProUsed || 0)}/${fmtInt(proDef)}（剩 ${fmtInt(acc.todayProRemaining ?? proDef)}）`;
+    const todayMeta = '今日已用 '+fmtInt(acc.todayUsed)+' Token · '+(acc.unlimited?'无上限':'剩余 '+fmtInt(acc.todayRemaining)+' Token');
     const noteMeta = acc.quotaNote ? `<span>备注：<strong>${esc(acc.quotaNote)}</strong></span>` : '';
     const updatedMeta = acc.quotaUpdatedAtFormatted ? `<span>配额更新：<strong>${esc(acc.quotaUpdatedAtFormatted)}</strong></span>` : '';
 
@@ -389,8 +375,8 @@
     const body = { userId, mode, resetToday: Boolean(resetToday), note: String(note || '').trim() };
     if (mode === 'custom') {
       const parsed = Number(String(dailyLimit).trim());
-      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 100000) {
-        throw new Error('请输入 0 至 100000 之间的整数次数。');
+      if (!Number.isInteger(parsed) || parsed < 0 || parsed > 1000000000 || !String(dailyLimit).trim()) {
+        throw new Error('请输入 0 至 10 亿之间的整数 Token 额度。');
       }
       body.dailyLimit = parsed;
     }
@@ -405,6 +391,31 @@
     if (!res.ok) throw new Error(data.error || '保存配额失败。');
     return data;
   }
+
+  const limitsForm=document.getElementById('ai-token-limits');
+  const saveLimits=limitsForm.querySelector('button');
+  const feedback=limitsForm.querySelector('output');
+  let editingLimits=false;
+  limitsForm.oninput=()=>{editingLimits=true;feedback.textContent=''};
+  limitsForm.onsubmit=async event=>{
+    event.preventDefault();
+    if(saveLimits.disabled)return;
+    saveLimits.disabled=true;
+    feedback.textContent='保存中…';
+    const body=Object.fromEntries([...new FormData(limitsForm)].map(([tier,v])=>[tier,Number(v)]));
+    try{
+      const res=await fetch('/api/admin?action=ai-token-limits',{
+        method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(body),signal:AbortSignal.timeout(15000)
+      });
+      const result=await res.json();
+      if(!res.ok||!result.ok)throw Error(result.error||'额度保存失败');
+      editingLimits=false;
+      feedback.textContent='每日额度已保存';
+      await loadOverview(true);
+    }catch(err){feedback.textContent=err.message}
+    finally{saveLimits.disabled=false}
+  };
 
   async function loadOverview(force = false) {
     if (pending && !force) return;
@@ -421,6 +432,10 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || '无法读取 AI 管理数据。');
       if (seq !== listSeq) return;
+      if(!editingLimits && data.limits){
+        for(const tier of ['free','plus','pro'])limitsForm.elements[tier].value=data.limits[tier];
+        saveLimits.disabled=false;
+      }
       state.totals = data.totals || {};
       state.accounts = Array.isArray(data.accounts) ? data.accounts : [];
       if (data.logsLoaded && Array.isArray(data.recentLogs)) {
