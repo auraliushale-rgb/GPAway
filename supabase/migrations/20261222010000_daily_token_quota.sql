@@ -10,7 +10,22 @@ insert into public.gpaway_token_limits(free,plus,pro) values(150000,500000,15000
 alter table public.gpaway_token_limits enable row level security;
 revoke all on public.gpaway_token_limits from public,anon,authenticated;
 grant select,update on public.gpaway_token_limits to service_role;
-alter table public.gpaway_analysis_usage add column tokens integer not null default 0 check(tokens>=0);
+-- Each successful response expires independently. day_key only tracks call analytics.
+create table public.gpaway_token_charges (
+  request_id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  charged_at timestamptz not null default now(),
+  tokens integer not null check(tokens > 0)
+);
+create index gpaway_token_charges_window on public.gpaway_token_charges(user_id,charged_at);
+alter table public.gpaway_token_charges enable row level security;
+revoke all on public.gpaway_token_charges from public,anon,authenticated;
+create function public.gpaway_tokens_24h(uid uuid) returns integer language sql stable set search_path='' as $$
+  select coalesce(sum(tokens),0)::integer from public.gpaway_token_charges
+    where user_id=uid and charged_at > now()-interval '24 hours';
+$$;
+revoke all on function public.gpaway_tokens_24h(uuid) from public,anon,authenticated;
+grant execute on function public.gpaway_tokens_24h(uuid) to service_role;
 alter table public.gpaway_analysis_quotas rename column daily_limit to legacy_call_limit;
 alter table public.gpaway_analysis_quotas add column daily_limit integer check(daily_limit between 0 and 1000000000);
 -- Preserve disabled accounts and unlimited grants. Positive call overrides have no token equivalent.
@@ -57,8 +72,8 @@ begin
   end if;
 
   if p_action = 'status' then
-    select * into entry from public.gpaway_analysis_usage where user_id = p_user and day_key = today;
-    v_used := coalesce(entry.tokens, 0);
+    select * into entry from public.gpaway_analysis_usage where user_id = p_user;
+    v_used := public.gpaway_tokens_24h(p_user);
     return jsonb_build_object(
       'tier', coalesce(v_sub_tier, 'free'),
       'unlimited', v_unlimited,
@@ -76,16 +91,14 @@ begin
   insert into public.gpaway_analysis_usage(user_id, day_key) values (p_user, today) on conflict do nothing;
   select * into strict entry from public.gpaway_analysis_usage where user_id = p_user for update;
 
+  v_used := public.gpaway_tokens_24h(p_user);
   if p_action = 'reserve' then
     if entry.day_key <> today then
-      entry.tokens := 0;
       entry.used := 0;
       entry.pro_used := 0;
       entry.day_key := today;
-      entry.reservation := null;
-      entry.expires_at := null;
     end if;
-    if not v_unlimited and entry.tokens >= v_limit then
+    if not v_unlimited and v_used >= v_limit then
       result := 'limit';
     elsif entry.expires_at > now() then
       result := 'busy';
@@ -98,7 +111,9 @@ begin
   else
     if p_action = 'finish' then
       if p_tokens is null or p_tokens <= 0 then raise exception 'Missing token usage'; end if;
-      entry.tokens := entry.tokens + p_tokens;
+      delete from public.gpaway_token_charges where user_id=p_user and charged_at <= now()-interval '24 hours';
+      insert into public.gpaway_token_charges(request_id,user_id,tokens) values(p_request,p_user,p_tokens);
+      v_used := v_used + p_tokens;
       if v_is_pro then
         entry.pro_used := entry.pro_used + 1;
       else
@@ -111,14 +126,12 @@ begin
 
   update public.gpaway_analysis_usage
     set day_key = entry.day_key,
-        tokens = entry.tokens,
         used = entry.used,
         pro_used = entry.pro_used,
         reservation = entry.reservation,
         expires_at = entry.expires_at
     where user_id = p_user;
 
-  v_used := case when entry.day_key = today then entry.tokens else 0 end;
   return jsonb_build_object(
     'status', result,
     'tier', coalesce(v_sub_tier, 'free'),
@@ -194,7 +207,7 @@ as $function$
     q.updated_by as quota_updated_by,
     q.updated_at as quota_updated_at,
     q.note as quota_note,
-    case when us.day_key = (select d from today_ref) then us.tokens else 0 end as today_used,
+    public.gpaway_tokens_24h(u.id) as today_used,
     case when us.day_key = (select d from today_ref) then us.used + us.pro_used else 0 end as today_calls,
     coalesce(a.total_calls, 0) as total_calls,
     coalesce(a.success_calls, 0) as success_calls,
@@ -288,7 +301,7 @@ as $function$
     q.updated_by as quota_updated_by,
     q.updated_at as quota_updated_at,
     q.note as quota_note,
-    case when us.day_key = (select d from today_ref) then us.tokens else 0 end as today_used,
+    public.gpaway_tokens_24h(u.id) as today_used,
     case when us.day_key = (select d from today_ref) then us.used + us.pro_used else 0 end as today_calls,
     coalesce(a.total_calls, 0) as total_calls,
     coalesce(a.success_calls, 0) as success_calls,
@@ -371,12 +384,11 @@ begin
     note = excluded.note;
 
   if coalesce(p_reset_today, false) then
-    update public.gpaway_analysis_usage
-      set tokens = 0
-      where user_id = p_user_id;
+    perform 1 from public.gpaway_analysis_usage where user_id=p_user_id for update;
+    delete from public.gpaway_token_charges where user_id=p_user_id;
   end if;
 
-  select coalesce((select tokens from public.gpaway_analysis_usage where user_id=p_user_id and day_key=today),0) into v_used;
+  v_used := public.gpaway_tokens_24h(p_user_id);
   return jsonb_build_object(
     'ok', true,
     'unlimited', v_unlimited,

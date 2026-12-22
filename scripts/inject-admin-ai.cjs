@@ -1061,9 +1061,9 @@ const PANEL_MARKUP = `      <!-- 面板：GPAway AI 管理 -->
           <form id="ai-token-limits" style="padding:18px;border:1px solid #8883;border-radius:16px;margin:18px 0">
             <strong style="display:flex;align-items:center;gap:8px">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 18a10 10 0 1 1 18 0H3ZM12 14l5-6M6 12h1m5-6v1m5 5h1"/><circle cx="12" cy="14" r="1.2"/></svg>
-              每日 Token 额度
+              24 小时使用限额
             </strong>
-            <p class="ai-status-line">Flash 与 Pro 共用额度，每日北京时间零点重置。0 表示停用，个人设置优先。</p>
+            <p class="ai-status-line">Flash 与 Pro 共用额度，按过去 24 小时滚动计算。0 表示停用，个人设置优先。</p>
             <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:end">
               <label style="flex:1 1 136px">Free<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="free" min="0" max="1000000000" step="1" required></label>
               <label style="flex:1 1 136px">Plus<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="plus" min="0" max="1000000000" step="1" required></label>
@@ -1122,7 +1122,7 @@ const MODAL_MARKUP = `  <!-- AI Token 额度弹窗 -->
     <form id="ai-quota-dialog-form">
       <div class="ad-modal-body">
         <div class="ai-field-group">
-          <span class="ai-field-label">每日额度模式</span>
+          <span class="ai-field-label">24 小时额度模式</span>
           <div class="ad-seg">
             <button type="button" class="ad-filter-btn is-active" data-ai-modal-mode="default">按套餐默认</button>
             <button type="button" class="ad-filter-btn" data-ai-modal-mode="custom">自定义 Token</button>
@@ -1130,8 +1130,8 @@ const MODAL_MARKUP = `  <!-- AI Token 额度弹窗 -->
           </div>
         </div>
         <div class="ai-field-group" id="ai-modal-limit-wrap" hidden>
-          <label class="ai-field-label" for="ai-modal-limit-input">每日Token上限</label>
-          <input type="number" id="ai-modal-limit-input" class="ai-input" min="0" max="1000000000" step="1" placeholder="输入每日Token（0 表示禁用）">
+          <label class="ai-field-label" for="ai-modal-limit-input">24 小时 Token 上限</label>
+          <input type="number" id="ai-modal-limit-input" class="ai-input" min="0" max="1000000000" step="1" placeholder="输入24 小时 Token （0 表示禁用）">
           <div class="ai-preset-grid">
             <button type="button" class="ai-preset-btn" data-ai-modal-preset="0">0 Token</button>
             <button type="button" class="ai-preset-btn" data-ai-modal-preset="150000">15 万 Token</button>
@@ -1142,7 +1142,7 @@ const MODAL_MARKUP = `  <!-- AI Token 额度弹窗 -->
         </div>
         <label class="ai-check-row" for="ai-modal-reset-today">
           <input type="checkbox" id="ai-modal-reset-today">
-          <span>同时清零今日已用 Token</span>
+          <span>同时清零过去 24 小时已用 Token</span>
         </label>
         <div class="ai-field-group">
           <label class="ai-field-label" for="ai-modal-note">管理员备注</label>

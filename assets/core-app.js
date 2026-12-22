@@ -1822,20 +1822,17 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     const prompts=panel.querySelectorAll('.study-intro button')
     const history=[]
-    let busy=false,remaining=null,balance=null
+    let busy=false,remaining=null
     function renderBalance(){
       const lang=document.documentElement.lang
       const pick=(zh,tw,en)=>lang.startsWith('en')?en:lang==='zh-Hant'?tw:zh
-      const title=pick('今日剩余额度','今日剩餘額度','Daily allowance left')
-      const pct=balance?.limit?Math.min(100,100*remaining/balance.limit):0
-      const value=!balance?'—':balance.unlimited?'∞':pct>0&&pct<0.1?'<0.1%':Math.floor(pct*10)/10+'%'
-      meter.style.setProperty('--left',!balance?'0%':balance.unlimited?'100%':pct+'%')
-      meter.querySelector('summary').setAttribute('aria-label',title+' '+value)
-      meter.querySelector('strong').textContent=title+' · '+value
-      meter.querySelector('output').textContent=balance?
-        pick('已用 ','已用 ','Used ')+balance.used.toLocaleString()+' / '+(balance.unlimited?'∞':balance.limit.toLocaleString())+' Tokens':
-        pick('暂未获取用量','暫未取得用量','Usage unavailable')
-      meter.querySelector('small').textContent=pick('每日北京时间零点重置','每日北京時間零點重置','Resets at midnight (UTC+8)')
+      const title=pick('24 小时使用限额','24 小時使用限額','24-hour usage limit')
+      const value=remaining===null?'—':pick('剩余 ','剩餘 ','Remaining ')+remaining+'%'
+      meter.style.setProperty('--left',(remaining??0)+'%')
+      meter.querySelector('summary').setAttribute('aria-label',title+' · '+value)
+      meter.querySelector('strong').textContent=title
+      meter.querySelector('output').textContent=value
+      meter.querySelector('small').textContent=pick('按过去 24 小时滚动计算','按過去 24 小時滾動計算','Rolling 24-hour window')
     }
     meter.ontoggle=()=>{if(meter.open){lastStatus=0;request('')}}
     meter.onkeydown=e=>{if(e.key==='Escape'){meter.open=false;meter.querySelector('summary').focus()}}
@@ -1974,9 +1971,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         }
         if(response.ok) lastStatus=Date.now()
         if((!question && response.ok) || response.status===403) setPro(result.pro===true)
-        if(Number.isInteger(result.used)&&(result.unlimited||Number.isInteger(result.limit))){
-          balance={limit:result.limit,used:result.used,unlimited:result.unlimited}
-          remaining=result.unlimited?null:result.remaining
+        if(Number.isFinite(result.remainingPercent)){
+          remaining=result.remainingPercent
+          clearTimeout(meter.refreshTimer)
+          if(remaining===0) meter.refreshTimer=setTimeout(()=>{if(current()){lastStatus=0;request('')}},60000)
         }
         if(!response.ok||question&&!result.answer) {
           if(reply) reply.textContent=result.error||'暂时无法分析，请重试'

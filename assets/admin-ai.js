@@ -125,7 +125,7 @@
     const def = defaultLimitLabel(acc);
     btns.forEach(btn => {
       const val = btn.dataset.aiModalMode;
-      if (val === 'default') btn.textContent = `默认 ${fmtInt(def)} Token/日`;
+      if (val === 'default') btn.textContent = `默认 ${fmtInt(def)} Token / 24 小时`;
     });
   }
 
@@ -143,7 +143,7 @@
     if (acc.todayRemaining === 0) {
       return `<span class="ad-pill-box ad-pill-red"><span class="ad-dot ad-dot-red"></span>已用完</span>`;
     }
-    return `<span class="ad-pill-box ad-pill-neutral">${fmtInt(def)} Token/日</span>`;
+    return `<span class="ad-pill-box ad-pill-neutral">${fmtInt(def)} Token / 24 小时</span>`;
   }
 
   function logStatusHtml(status, label) {
@@ -328,7 +328,7 @@
     detailBadges.innerHTML = `${quotaStatusHtml(acc)} ${tierTagHtml(acc)}`;
 
     const uidLabel = fmtUid(acc.userId);
-    const todayMeta = '今日已用 '+fmtInt(acc.todayUsed)+' Token · '+(acc.unlimited?'无上限':'剩余 '+fmtInt(acc.todayRemaining)+' Token');
+    const todayMeta = '过去 24 小时已用 '+fmtInt(acc.todayUsed)+' Token · '+(acc.unlimited?'无上限':'剩余 '+fmtInt(acc.todayRemaining)+' Token');
     const noteMeta = acc.quotaNote ? `<span>备注：<strong>${esc(acc.quotaNote)}</strong></span>` : '';
     const updatedMeta = acc.quotaUpdatedAtFormatted ? `<span>配额更新：<strong>${esc(acc.quotaUpdatedAtFormatted)}</strong></span>` : '';
 
@@ -411,7 +411,7 @@
       const result=await res.json();
       if(!res.ok||!result.ok)throw Error(result.error||'额度保存失败');
       editingLimits=false;
-      feedback.textContent='每日额度已保存';
+      feedback.textContent='24 小时额度已保存';
       await loadOverview(true);
     }catch(err){feedback.textContent=err.message}
     finally{saveLimits.disabled=false}
