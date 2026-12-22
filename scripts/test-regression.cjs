@@ -643,6 +643,14 @@ test('Study sources keep private grades and user text out of search queries',asy
  }finally{global.fetch=original}
 })
 
+test('AI replies render bold text safely without stray emphasis markers',()=>{
+ const render=loadFunction('assets/core-app.js','appendStudyText',{document:{createElement:tag=>({tag})}})
+ const output=[]
+ render({append:v=>{if(v)output.push(v)}},'建议：**先修****数学**，\\*\\*GPA\\*\\*。****重点**** <img> `**code**` ****')
+ assert.deepEqual(output,['建议：',...['先修','数学'].map(textContent=>({tag:'strong',textContent})),'，',
+   {tag:'strong',textContent:'GPA'},'。',{tag:'strong',textContent:'重点'},' <img> ','`**code**`',' '])
+})
+
 test('Chat renders known course rows without swallowing advice or exposing PDF labels',()=>{
  const courseKey=s=>String(s).toUpperCase().replace(/\s/g,'')
  const guide=require('../assets/course-data.json')

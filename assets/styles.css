@@ -5585,6 +5585,7 @@ button.email-resend[data-login-spinner]::after {
 .study-source-list a.study-source:hover,.study-source-list .study-source summary:hover {text-decoration:underline;text-underline-offset:3px}
 .study-source-list .study-source summary {padding:0;margin:0;font:inherit}
 .study-reply p {margin:0 0 .75em;white-space:pre-line}
+.study-reply p strong {font-weight:700}
 .study-reply[data-pending] {display:flex;align-items:center;gap:5px;min-height:32px;color:var(--muted);font-size:13px}
 .study-reply[data-pending] i {width:5px;height:5px;border-radius:50%;background:currentColor}
 .study-tools .button:active {transform:scale(.9)}

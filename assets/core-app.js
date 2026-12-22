@@ -1586,6 +1586,24 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return {code,name:names[0]||'课程名称待核实',credits:Number.isFinite(credits)?credits:null}
   }
 
+  // Only interpret emphasis in AI output. Keep model text out of the HTML parser.
+  function appendStudyText(paragraph,line){
+    const text=line.replace(/(?:\\\*){2}/g,'**')
+    const parts=/`[^`]+`|(\*{2,4})([^*]+?)\1|\*{4,}/g
+    let start=0
+    for(const match of text.matchAll(parts)){
+      paragraph.append(text.slice(start,match.index))
+      if(match[0].startsWith('`')) paragraph.append(match[0])
+      else if(match[2]?.trim()){
+        const bold=document.createElement('strong')
+        bold.textContent=match[2]
+        paragraph.append(bold)
+      }
+      start=match.index+match[0].length
+    }
+    paragraph.append(text.slice(start))
+  }
+
   function studyRows() {
     const rows=[]
     function add(side,c,term){
@@ -1889,7 +1907,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             }
           }else{
             const p=document.createElement('p')
-            p.textContent=local
+            appendStudyText(p,local)
             reply.append(p)
           }
           return
@@ -1959,7 +1977,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             studyCardGroup(reply,'',cards)
             cards=[]
             const paragraph=document.createElement('p')
-            paragraph.textContent=line
+            appendStudyText(paragraph,line)
             paragraph.style.animationDelay=Math.min(6,index)*90+'ms'
             reply.append(paragraph)
           })
