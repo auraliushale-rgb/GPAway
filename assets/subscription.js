@@ -44,7 +44,7 @@
     proIntro:['适合高强度使用 AI 做深度规划的同学','適合高頻率使用 AI 深入規劃的同學','For intensive, in-depth planning with AI'],
     courses:['课程同步、学业规划与辅修对照','課程同步、學業規劃與輔修比對','Course sync, planning and minor comparisons'],
     backup:['GPA 试算、成绩记录与数据备份','GPA 試算、成績紀錄與資料備份','GPA projections, grades and backups'],
-    standard:['24 小时 AI 基础额度','24 小時 AI 基礎額度','24-hour AI allowance'],
+    standard:['AI 基础额度','AI 基礎額度','Basic AI allowance'],
     more:['更多的使用额度','更多的使用額度','Higher AI allowance'],
     triple:['3 倍 Plus 使用额度','3 倍 Plus 使用額度','3× the Plus AI allowance'],
     search:['联网搜索与图片识别','網路搜尋與圖片辨識','Web search and image recognition'],

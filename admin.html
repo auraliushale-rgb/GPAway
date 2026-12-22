@@ -1192,6 +1192,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         toastTimer = setTimeout(() => { toastEl.classList.remove('is-visible'); }, 2800);
       }
 
+      window.GPAwayAdminConfirm = showAdminConfirm;
       function showAdminConfirm({ title, message, confirmText = '确认', danger = false }) {
         return new Promise((resolve) => {
           confirmTitleEl.textContent = title || '确认操作';

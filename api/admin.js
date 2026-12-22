@@ -410,7 +410,7 @@ module.exports = async function adminHandler(request, response) {
 
     if (action === 'ai-quality') return require('./_lib/ai-quality').admin(request, response, env);
 
-    if (['ai-overview', 'ai-recent-logs', 'ai-user-detail', 'ai-set-quota', 'ai-token-limits'].includes(action)) {
+    if (['ai-overview', 'ai-recent-logs', 'ai-user-detail', 'ai-set-quota', 'ai-token-limits', 'ai-reset-all'].includes(action)) {
       return require('./_lib/admin-ai').handleAdminAi(request, response, env, session, action);
     }
 

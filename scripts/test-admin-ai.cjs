@@ -74,6 +74,10 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
     const session = { username: 'admin' }
 
     // Shared daily token allowances
+    const missingConfirmation=makeRes()
+    await handleAdminAi({method:'POST',body:{}},missingConfirmation,{},session,'ai-reset-all')
+    assert.equal(missingConfirmation.code,400)
+    assert.equal(calls.length,0)
     const overviewRes = makeRes()
     await handleAdminAi({ method: 'GET', query: {} }, overviewRes, {}, session, 'ai-overview')
     assert.equal(overviewRes.code, 200)

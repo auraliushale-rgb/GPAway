@@ -5752,16 +5752,16 @@ body:has(#plan-dialog[open]),html:has(#plan-dialog[open]) { overflow:hidden; }
 #analysis-page .study-meter summary svg {width:25px;height:25px;color:#596475;stroke-width:2.3;stroke-linecap:round;fill:none;stroke:currentColor}
 .study-meter summary path:first-child {opacity:.2}
 .study-meter summary rect {fill:currentColor;stroke:none}
-.study-meter .meter-panel {position:absolute;right:-38px;bottom:calc(100% + 10px);z-index:12;box-sizing:border-box;width:min(290px,calc(100vw - 52px));padding:7px;background:#292b2e;color:#fafafa;border-radius:18px;box-shadow:0 8px 30px #17213426;font:14px/1.45 system-ui,sans-serif}
-.study-meter .meter-panel header {margin:0 7px 5px;padding:7px 3px 11px;border-bottom:1px solid #ffffff21;color:#bbbfc4;font-size:13px}
+.study-meter .meter-panel {position:absolute;right:-38px;bottom:calc(100% + 10px);z-index:12;box-sizing:border-box;width:min(290px,calc(100vw - 52px));padding:7px;background:#fffffff7;border:1px solid #80869238;color:#282d36;border-radius:18px;box-shadow:0 8px 30px #17213426;font:14px/1.45 system-ui,sans-serif}
+.study-meter .meter-panel header {margin:0 7px 5px;padding:7px 3px 11px;border-bottom:1px solid #80869230;color:#707783;font-size:13px}
 #analysis-page .meter-panel button {position:relative;display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 10px;border:0;background:none;color:inherit;font:inherit;border-radius:11px}
-#analysis-page .meter-panel button:is(:hover,:focus) {background:#ffffff15}
+#analysis-page .meter-panel button:is(:hover,:focus) {background:#eff3f8}
 .meter-panel b {font-weight:550;font-variant-numeric:tabular-nums}
-.study-meter .meter-panel small {display:none;position:absolute;right:calc(100% + 9px);top:50%;transform:translateY(-50%);background:#333538;color:#fff;padding:8px 12px;border-radius:14px;white-space:nowrap}
+.study-meter .meter-panel small {display:none;position:absolute;right:calc(100% + 9px);top:50%;transform:translateY(-50%);background:#fff;color:#313947;border:1px solid #80869238;box-shadow:0 4px 16px #17213412;padding:8px 12px;border-radius:14px;white-space:nowrap}
 .study-meter .meter-panel button:is(:hover,:focus) small {display:block}
 @media(max-width:950px){
   #analysis-page .meter-panel button {flex-wrap:wrap;font-size:13px}
-  .study-meter .meter-panel small {position:static;transform:none;white-space:normal;text-align:left;width:100%;padding:5px 0 0;color:#cbd0d6;background:none}
+  .study-meter .meter-panel small {position:static;transform:none;white-space:normal;text-align:left;width:100%;padding:5px 0 0;color:#626d7d;border:0;box-shadow:none;background:none}
 }
 #analysis-page .study-tools button[type=submit] {order:5;flex:none}
 @media(max-width:700px){

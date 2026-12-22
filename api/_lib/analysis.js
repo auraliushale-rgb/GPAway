@@ -342,7 +342,7 @@ async function handle(req,res) {
     }
     if(result.status==='timeout') return finish({...result,error:'AI 响应超时，未扣额度。可先查看首页学业进度，稍后再试。'},result.status,504)
     if(result.status==='funds') return finish({...result,error:'平台分析额度不足，未扣个人额度'},result.status,503)
-    if(result.status==='limit') return finish({...result,error:result.monthlyPercent===0?'已达到每月使用限额，额度将随时间逐步恢复':'已达到 24 小时使用限额，额度将随时间逐步恢复'},result.status,429)
+    if(result.status==='limit') return finish({...result,error:result.monthlyPercent===0?'已达到每月使用限额':'已达到 24 小时使用限额'},result.status,429)
     if(result.status==='busy') return finish({...result,error:'正在分析，请稍后再试'},result.status,409)
     return finish({...result,error:'暂时无法完成分析，未扣额度'},result.status,503)
   } catch {return meta.kind?finish({error:'暂时无法确认分析状态，请稍后刷新'},'error',503):res.status(503).json({error:'暂时无法确认分析状态，请稍后刷新'})}

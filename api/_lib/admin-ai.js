@@ -156,6 +156,14 @@ async function fetchUserCostMap(env, userId = null) {
 }
 
 async function handleAdminAi(request, response, env, session, action) {
+  if (request.method === 'POST' && action === 'ai-reset-all') {
+    if (!session?.username || request.body?.confirm !== 'reset-all-usage') return response.status(400).json({error:'请确认重置全员额度'});
+    const result = await supabaseRest(env,'/rest/v1/rpc/gpaway_reset_all_ai_usage',{
+      method:'POST',body:{p_admin:session.username}
+    });
+    if(!result.ok || !await result.json()) throw Error('Quota reset failed');
+    return response.json({ok:true});
+  }
   if (request.method === 'POST' && action === 'ai-token-limits') {
     const values = request.body || {};
     if (!tiers.every(t => validLimit(values[t]))) return response.status(400).json({error:'请输入 0 至 10 亿之间的整数 Token 额度。'});

@@ -22,7 +22,6 @@
   const modalForm = document.getElementById('ai-quota-dialog-form');
   const modalLimitWrap = document.getElementById('ai-modal-limit-wrap');
   const modalLimitInput = document.getElementById('ai-modal-limit-input');
-  const modalResetCheck = document.getElementById('ai-modal-reset-today');
   const modalNoteInput = document.getElementById('ai-modal-note');
   const modalError = document.getElementById('ai-modal-error');
   const modalCancelBtn = document.getElementById('ai-modal-cancel');
@@ -121,14 +120,6 @@
     return acc.tierDefaultLimit;
   }
 
-  function syncDefaultButtonText(btns, acc) {
-    const def = defaultLimitLabel(acc);
-    btns.forEach(btn => {
-      const val = btn.dataset.aiModalMode;
-      if (val === 'default') btn.textContent = `默认 ${fmtInt(def)} Token / 24 小时`;
-    });
-  }
-
   function quotaStatusHtml(acc) {
     if (acc.unlimited) {
       return '<span class="ad-pill-box ad-pill-green"><span class="ad-dot ad-dot-green"></span>无限</span>';
@@ -139,11 +130,10 @@
       const dot = exhausted ? 'ad-dot-red' : 'ad-dot-amber';
       return `<span class="ad-pill-box ${cls}"><span class="ad-dot ${dot}"></span>${fmtInt(acc.dailyLimit)} Token</span>`;
     }
-    const def = defaultLimitLabel(acc);
     if (acc.todayRemaining === 0) {
       return `<span class="ad-pill-box ad-pill-red"><span class="ad-dot ad-dot-red"></span>已用完</span>`;
     }
-    return `<span class="ad-pill-box ad-pill-neutral">${fmtInt(def)} Token / 24 小时</span>`;
+    return `<span class="ad-pill-box ad-pill-neutral">默认</span>`;
   }
 
   function logStatusHtml(status, label) {
@@ -312,13 +302,11 @@
   function openQuotaModal(acc) {
     modalTarget = acc;
     const def = defaultLimitLabel(acc);
-    modalTitle.textContent = '调整 AI Token 额度';
+    modalTitle.textContent = '调整 AI 额度';
     modalMode = acc.quotaMode || 'default';
     modalLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : String(def);
-    toggleReset(false);
     modalNoteInput.value = acc.quotaNote || '';
     modalError.textContent = '';
-    syncDefaultButtonText(modalModeBtns, acc);
     setModeButtons(modalMode, modalModeBtns, modalLimitWrap, modalLimitInput);
     modal.showModal();
   }
@@ -328,7 +316,7 @@
     detailBadges.innerHTML = `${quotaStatusHtml(acc)} ${tierTagHtml(acc)}`;
 
     const uidLabel = fmtUid(acc.userId);
-    const todayMeta = '过去 24 小时已用 '+fmtInt(acc.todayUsed)+' Token · '+(acc.unlimited?'无上限':'剩余 '+fmtInt(acc.todayRemaining)+' Token');
+    const todayMeta = '本周期已用 '+fmtInt(acc.todayUsed)+' Token · '+(acc.unlimited?'无上限':'剩余 '+fmtInt(acc.todayRemaining)+' Token');
     const noteMeta = acc.quotaNote ? `<span>备注：<strong>${esc(acc.quotaNote)}</strong></span>` : '';
     const updatedMeta = acc.quotaUpdatedAtFormatted ? `<span>配额更新：<strong>${esc(acc.quotaUpdatedAtFormatted)}</strong></span>` : '';
 
@@ -395,18 +383,25 @@
   const limitsForm=document.getElementById('ai-token-limits');
   const saveLimits=limitsForm.querySelector('[type=submit]');
   const feedback=limitsForm.querySelector('output');
-  const defaults={free:150000,plus:500000,pro:1500000,monthly_free:1500000,monthly_plus:4500000,monthly_pro:12000000};
+  const limitKeys=['free','plus','pro','monthly_free','monthly_plus','monthly_pro'];
   let editingLimits=false;
-  limitsForm.querySelector('[data-reset-limits]').onclick=()=>{
-    for(const [key,value] of Object.entries(defaults))limitsForm.elements[key].value=value;
-    editingLimits=true;
-    feedback.textContent='已填入默认值，保存后生效';
+  const resetAll=limitsForm.querySelector('[data-reset-all]');
+  resetAll.onclick=async()=>{
+    if(resetAll.disabled)return;
+    resetAll.disabled=true;
+    try{
+      const ok=await window.GPAwayAdminConfirm({title:'重置全员额度？',message:'所有账号的 24 小时和每月额度将立即恢复。套餐上限、个人设置和调用记录保持不变。',confirmText:'确认重置',danger:true});
+      if(!ok)return;
+      const res=await fetch('/api/admin?action=ai-reset-all',{
+        method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({confirm:'reset-all-usage'}),signal:AbortSignal.timeout(15000)
+      });
+      if(!res.ok||!(await res.json()).ok)throw Error();
+      showToast('全员额度已重置');
+      await loadOverview(true);
+    }catch{feedback.textContent='未能确认重置结果，请刷新核对'}
+    finally{resetAll.disabled=false}
   };
-  function toggleReset(active){
-    modalResetCheck.setAttribute('aria-pressed',String(active));
-    modalResetCheck.textContent=active?'取消重置个人用量':'重置个人用量';
-  }
-  modalResetCheck.onclick=()=>toggleReset(modalResetCheck.getAttribute('aria-pressed')!=='true');
   limitsForm.oninput=()=>{editingLimits=true;feedback.textContent=''};
   limitsForm.onsubmit=async event=>{
     event.preventDefault();
@@ -444,7 +439,7 @@
       if (!res.ok) throw new Error(data.error || '无法读取 AI 管理数据。');
       if (seq !== listSeq) return;
       if(!editingLimits && data.limits){
-        for(const tier of Object.keys(defaults))limitsForm.elements[tier].value=data.limits[tier];
+        for(const tier of limitKeys)limitsForm.elements[tier].value=data.limits[tier];
         saveLimits.disabled=false;
       }
       state.totals = data.totals || {};
@@ -569,7 +564,7 @@
         userId: modalTarget.userId,
         mode: modalMode,
         dailyLimit: modalLimitInput.value,
-        resetToday: modalResetCheck.getAttribute('aria-pressed')==='true',
+        resetToday: false,
         note: modalNoteInput.value
       });
       modal.close();

@@ -1850,10 +1850,13 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         arc.style.stroke=pct<=15?'#e55a52':'currentColor'
         arc.style.opacity=pct?1:0
         const time=Date.parse(i?usage?.monthlyRestoreAt:usage?.dailyRestoreAt)
-        const mins=Math.max(1,Math.ceil((time-Date.now())/60000))
-        const duration=[Math.floor(mins/1440),Math.floor(mins/60)%24,mins%60].map((n,j)=>n?n+pick([' 天',' 小时',' 分钟'][j],[' 天',' 小時',' 分鐘'][j],['d','h','m'][j]):'').filter(Boolean).join(' ')
-        const windowLabel=pick('滚动 24 小时','滾動 24 小時','Rolling 24 hours')
-        row.querySelector('small').textContent=Number.isFinite(time)?windowLabel+' · '+pick(duration+'后恢复部分额度',duration+'後恢復部分額度','Next refill in '+duration):windowLabel+' · '+pick('暂无待恢复额度','暫無待恢復額度','No pending refill')
+        const ms=Number.isFinite(time)?Math.max(1,time-Date.now()):(i?720:24)*3600000
+        const hours=Math.floor(ms/3600000)
+        const days=i?Math.floor(hours/24):0
+        const unit=(n,zh,tw,en)=>n+pick(' '+zh,' '+tw,' '+en+(n===1?'':'s'))
+        const duration=hours<1?unit(Math.min(59,Math.ceil(ms/60000)),'分钟','分鐘','minute'):
+          [days&&unit(days,'天','天','day'),(hours-days*24)&&unit(hours-days*24,'小时','小時','hour')].filter(Boolean).join(' ')
+        row.querySelector('small').textContent=pick(duration+'后重置',duration+'後重置','Resets in '+duration)
       })
       meter.querySelector('summary').setAttribute('aria-label',names.join(' · '))
     }
@@ -1887,8 +1890,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return summaries
     }
     function sync(){
-      const localOnly=remaining===0&&(studyPrivacyReply(field.value)||(!file&&studyLocalAnswer(field.value,[],web.getAttribute('aria-pressed')==='true')))
-      send.disabled=busy||reading||(!file&&!field.value.trim())||(remaining===0&&!localOnly)
+      send.disabled=busy||reading||(!file&&!field.value.trim())||remaining===0
       web.disabled=toggle.disabled=slider.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
       model.disabled=busy
       for(const prompt of prompts) prompt.disabled=busy || reading || remaining===0
@@ -1910,7 +1912,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const rows=question&&!privacyReply?studyRows():[]
       const online=web.getAttribute("aria-pressed")==="true"
       const local=privacyReply||(!file&&question&&studyLocalAnswer(question,rows,online))
-      if(question&&!local&&remaining===0) return
+      if(question&&remaining===0) return
       const scenario={minor:selectedMinor,US:[...forecasts.US],China:[...forecasts.China]}
       if(question) busy=true
       else statusPending=true
@@ -2011,7 +2013,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             dailyRestoreAt:result.dailyRestoreAt,monthlyRestoreAt:result.monthlyRestoreAt}
           remaining=Math.min(result.remainingPercent,result.monthlyPercent??100)
           clearTimeout(meter.refreshTimer)
-          if(remaining===0) meter.refreshTimer=setTimeout(()=>{if(current()){lastStatus=0;request('')}},60000)
+          const restores=[usage.dailyRestoreAt,usage.monthlyRestoreAt].map(Date.parse).filter(t=>t>Date.now())
+          if(remaining===0||restores.length){
+            const delay=Math.min(remaining===0?60000:2147483647,Math.min(...restores)-Date.now()+500)
+            meter.refreshTimer=setTimeout(()=>{if(current()){lastStatus=0;request('')}},delay)
+          }
         }
         if(!response.ok||question&&!result.answer) {
           if(reply) reply.textContent=result.error||'暂时无法分析，请重试'

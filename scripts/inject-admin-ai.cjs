@@ -558,6 +558,21 @@ const SCOPED_STYLE = `
     #panel-authenticators dialog .ai-field-label {
       font-size: 13px; color: #EAEAEB; font-weight: 500;
     }
+    #ai-token-limits {background:#1a1a1c;border:1px solid #ffffff14;border-radius:12px;padding:16px;margin-bottom:18px;container-type:inline-size}
+    #ai-token-limits .limits-head,#ai-token-limits strong {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    #ai-token-limits strong {font-size:15px;margin-right:auto}
+    #ai-token-limits output {font-size:12px;color:#aaa}
+    #ai-token-limits .limits-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:14px}
+    #ai-token-limits fieldset {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;margin:0;padding:0;border:0}
+    #ai-token-limits legend {padding:0;margin-bottom:6px;font-size:14px;font-weight:600}
+    #ai-token-limits label {display:grid;gap:6px;color:#a1a1a6;font-size:12px;min-width:0}
+    #ai-token-limits input.ai-input {min-width:0;height:34px;font:14px system-ui;padding-inline:9px}
+    #ai-token-limits input:focus {outline:1px solid #85858b}
+    @container (max-width:680px){
+      #ai-token-limits .limits-grid {grid-template-columns:1fr;gap:12px}
+      #ai-token-limits strong {width:100%}
+    }
+    #ai-token-limits .ai-input,
     #ai-quota-dialog .ai-input,
     #member-plan-dialog .ai-input {
       color-scheme: dark;
@@ -1058,29 +1073,30 @@ const PANEL_MARKUP = `      <!-- 面板：GPAway AI 管理 -->
           <header class="ad-page-head">
             <h1>GPAway AI 管理</h1>
           </header>
-          <form id="ai-token-limits" style="padding:18px;border:1px solid #8883;border-radius:16px;margin:18px 0">
-            <strong style="display:flex;align-items:center;gap:8px">
+          <form id="ai-token-limits">
+            <div class="limits-head">
+              <strong>
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 18a10 10 0 1 1 18 0H3ZM12 14l5-6M6 12h1m5-6v1m5 5h1"/><circle cx="12" cy="14" r="1.2"/></svg>
-              AI 使用限额 · Token
-            </strong>
-            <p class="ai-status-line">Flash 与 Pro 共用额度。两项均滚动计算，任一项为 0 即停用。个人自定义上限仅覆盖 24 小时额度。</p>
-            <h3>24 小时使用限额</h3>
-            <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:end">
-              <label style="flex:1 1 136px">Free<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="free" min="0" max="1000000000" step="1" required></label>
-              <label style="flex:1 1 136px">Plus<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="plus" min="0" max="1000000000" step="1" required></label>
-              <label style="flex:1 1 136px">Pro<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="pro" min="0" max="1000000000" step="1" required></label>
+                使用限额
+              </strong>
+              <output aria-live="polite"></output>
+              <button class="ad-btn ad-btn-sm" type="button" data-reset-all>重置全员额度</button>
+              <button class="ad-btn ad-btn-sm ad-btn-primary" type="submit" disabled>保存额度</button>
             </div>
-            <h3>每月使用限额 · 滚动 24 小时</h3>
-            <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:end">
-              <label style="flex:1 1 136px">Free<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="monthly_free" min="0" max="1000000000" step="1" required></label>
-              <label style="flex:1 1 136px">Plus<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="monthly_plus" min="0" max="1000000000" step="1" required></label>
-              <label style="flex:1 1 136px">Pro<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="monthly_pro" min="0" max="1000000000" step="1" required></label>
+            <div class="limits-grid">
+              <fieldset><legend>Free</legend>
+                <label>24 小时<input class="ai-input" type="number" name="free" min="0" max="1000000000" step="1" required></label>
+                <label>每月<input class="ai-input" type="number" name="monthly_free" min="0" max="1000000000" step="1" required></label>
+              </fieldset>
+              <fieldset><legend>Plus</legend>
+                <label>24 小时<input class="ai-input" type="number" name="plus" min="0" max="1000000000" step="1" required></label>
+                <label>每月<input class="ai-input" type="number" name="monthly_plus" min="0" max="1000000000" step="1" required></label>
+              </fieldset>
+              <fieldset><legend>Pro</legend>
+                <label>24 小时<input class="ai-input" type="number" name="pro" min="0" max="1000000000" step="1" required></label>
+                <label>每月<input class="ai-input" type="number" name="monthly_pro" min="0" max="1000000000" step="1" required></label>
+              </fieldset>
             </div>
-            <div style="display:flex;gap:12px;margin-top:16px">
-              <button class="ad-btn" type="button" data-reset-limits>恢复默认额度</button>
-              <button class="ad-btn" type="submit" disabled>保存额度</button>
-            </div>
-            <output aria-live="polite"></output>
           </form>
           <p id="ai-status" class="ai-status-line" aria-live="polite"></p>
           <div class="ad-toolbar">
@@ -1134,14 +1150,14 @@ const MODAL_MARKUP = `  <!-- AI Token 额度弹窗 -->
         <div class="ai-field-group">
           <span class="ai-field-label">24 小时额度模式</span>
           <div class="ad-seg">
-            <button type="button" class="ad-filter-btn is-active" data-ai-modal-mode="default">按套餐默认</button>
-            <button type="button" class="ad-filter-btn" data-ai-modal-mode="custom">自定义 Token</button>
+            <button type="button" class="ad-filter-btn is-active" data-ai-modal-mode="default">默认</button>
+            <button type="button" class="ad-filter-btn" data-ai-modal-mode="custom">自定义</button>
             <button type="button" class="ad-filter-btn" data-ai-modal-mode="unlimited">无限使用</button>
           </div>
         </div>
         <div class="ai-field-group" id="ai-modal-limit-wrap" hidden>
-          <label class="ai-field-label" for="ai-modal-limit-input">24 小时 Token 上限</label>
-          <input type="number" id="ai-modal-limit-input" class="ai-input" min="0" max="1000000000" step="1" placeholder="输入24 小时 Token （0 表示禁用）">
+          <label class="ai-field-label" for="ai-modal-limit-input">24 小时上限（Token）</label>
+          <input type="number" id="ai-modal-limit-input" class="ai-input" min="0" max="1000000000" step="1" placeholder="输入额度">
           <div class="ai-preset-grid">
             <button type="button" class="ai-preset-btn" data-ai-modal-preset="0">0 Token</button>
             <button type="button" class="ai-preset-btn" data-ai-modal-preset="150000">15 万 Token</button>
@@ -1150,8 +1166,6 @@ const MODAL_MARKUP = `  <!-- AI Token 额度弹窗 -->
             <button type="button" class="ai-preset-btn" data-ai-modal-preset="3000000">300 万 Token</button>
           </div>
         </div>
-        <button type="button" class="ad-btn" id="ai-modal-reset-today" aria-pressed="false">重置个人用量</button>
-        <small>保存后同时清零 24 小时和每月用量</small>
         <div class="ai-field-group">
           <label class="ai-field-label" for="ai-modal-note">管理员备注</label>
           <input type="text" id="ai-modal-note" class="ai-input" maxlength="200" placeholder="填写管理员备注">
