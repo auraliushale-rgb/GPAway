@@ -315,7 +315,7 @@
     modalTitle.textContent = '调整 AI Token 额度';
     modalMode = acc.quotaMode || 'default';
     modalLimitInput.value = acc.dailyLimit !== null ? String(acc.dailyLimit) : String(def);
-    modalResetCheck.checked = false;
+    toggleReset(false);
     modalNoteInput.value = acc.quotaNote || '';
     modalError.textContent = '';
     syncDefaultButtonText(modalModeBtns, acc);
@@ -393,9 +393,20 @@
   }
 
   const limitsForm=document.getElementById('ai-token-limits');
-  const saveLimits=limitsForm.querySelector('button');
+  const saveLimits=limitsForm.querySelector('[type=submit]');
   const feedback=limitsForm.querySelector('output');
+  const defaults={free:150000,plus:500000,pro:1500000,monthly_free:1500000,monthly_plus:4500000,monthly_pro:12000000};
   let editingLimits=false;
+  limitsForm.querySelector('[data-reset-limits]').onclick=()=>{
+    for(const [key,value] of Object.entries(defaults))limitsForm.elements[key].value=value;
+    editingLimits=true;
+    feedback.textContent='已填入默认值，保存后生效';
+  };
+  function toggleReset(active){
+    modalResetCheck.setAttribute('aria-pressed',String(active));
+    modalResetCheck.textContent=active?'取消重置个人用量':'重置个人用量';
+  }
+  modalResetCheck.onclick=()=>toggleReset(modalResetCheck.getAttribute('aria-pressed')!=='true');
   limitsForm.oninput=()=>{editingLimits=true;feedback.textContent=''};
   limitsForm.onsubmit=async event=>{
     event.preventDefault();
@@ -411,7 +422,7 @@
       const result=await res.json();
       if(!res.ok||!result.ok)throw Error(result.error||'额度保存失败');
       editingLimits=false;
-      feedback.textContent='24 小时额度已保存';
+      feedback.textContent='两项使用限额已保存';
       await loadOverview(true);
     }catch(err){feedback.textContent=err.message}
     finally{saveLimits.disabled=false}
@@ -433,7 +444,7 @@
       if (!res.ok) throw new Error(data.error || '无法读取 AI 管理数据。');
       if (seq !== listSeq) return;
       if(!editingLimits && data.limits){
-        for(const tier of ['free','plus','pro'])limitsForm.elements[tier].value=data.limits[tier];
+        for(const tier of Object.keys(defaults))limitsForm.elements[tier].value=data.limits[tier];
         saveLimits.disabled=false;
       }
       state.totals = data.totals || {};
@@ -558,7 +569,7 @@
         userId: modalTarget.userId,
         mode: modalMode,
         dailyLimit: modalLimitInput.value,
-        resetToday: modalResetCheck.checked,
+        resetToday: modalResetCheck.getAttribute('aria-pressed')==='true',
         note: modalNoteInput.value
       });
       modal.close();

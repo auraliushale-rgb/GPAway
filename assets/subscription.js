@@ -15,7 +15,13 @@
       a.textContent=label
       return a
     }
-    el.replaceChildren(lead,link('terms',terms),join,link('privacy',privacy),end)
+    const extra=text=>{
+      const span=document.createElement('span')
+      span.className='notice-full'
+      span.textContent=text
+      return span
+    }
+    el.replaceChildren(extra(lead),link('terms',terms),join,link('privacy',privacy),extra(end))
   }
   const policy=document.createElement('p')
   policy.className='data-policy-note'

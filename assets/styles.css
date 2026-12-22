@@ -5739,7 +5739,7 @@ body:has(#plan-dialog[open]),html:has(#plan-dialog[open]) { overflow:hidden; }
 @media(max-width:760px){.study-intro .data-policy-note {max-width:330px;font-size:11px}}
 
 .study-chat .study-intro :is(.study-notice,.data-policy-note) {
-  max-width: min(100%, 38rem); margin-inline:auto; text-align:center; text-wrap:balance; line-height:1.75;
+  max-width:100%; margin-inline:auto; text-align:center; text-wrap:balance; line-height:1.75;
 }
 .study-intro .data-policy-note {margin-block:5px 0}
 #analysis-page .study-tools .study-web {border:1px solid #80869238;border-radius:24px;flex:none;padding-inline:11px}
@@ -5748,9 +5748,21 @@ body:has(#plan-dialog[open]),html:has(#plan-dialog[open]) { overflow:hidden; }
 .study-meter summary {display:grid;place-items:center;width:34px;height:34px;cursor:pointer;list-style:none;border-radius:50%}
 .study-meter summary::-webkit-details-marker {display:none}
 .study-meter summary:hover,.study-meter[open] summary {background:#edf4fe}
-.study-meter summary span {width:21px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--accent) var(--left),#dce2ea 0);mask:radial-gradient(transparent 49%,black 53%);-webkit-mask:radial-gradient(transparent 49%,black 53%)}
-.study-meter > div {position:absolute;bottom:calc(100% + 10px);right:-32px;z-index:8;display:grid;gap:7px;background:white;color:#303846;padding:16px;border:1px solid #80869230;border-radius:16px;box-shadow:0 8px 30px #17213418;font-size:14px;width:min(232px,65vw)}
-.study-meter output {font-size:13px;font-variant-numeric:tabular-nums}
+
+#analysis-page .study-meter summary svg {width:25px;height:25px;color:#596475;stroke-width:2.3;stroke-linecap:round;fill:none;stroke:currentColor}
+.study-meter summary path:first-child {opacity:.2}
+.study-meter summary rect {fill:currentColor;stroke:none}
+.study-meter .meter-panel {position:absolute;right:-38px;bottom:calc(100% + 10px);z-index:12;box-sizing:border-box;width:min(290px,calc(100vw - 52px));padding:7px;background:#292b2e;color:#fafafa;border-radius:18px;box-shadow:0 8px 30px #17213426;font:14px/1.45 system-ui,sans-serif}
+.study-meter .meter-panel header {margin:0 7px 5px;padding:7px 3px 11px;border-bottom:1px solid #ffffff21;color:#bbbfc4;font-size:13px}
+#analysis-page .meter-panel button {position:relative;display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 10px;border:0;background:none;color:inherit;font:inherit;border-radius:11px}
+#analysis-page .meter-panel button:is(:hover,:focus) {background:#ffffff15}
+.meter-panel b {font-weight:550;font-variant-numeric:tabular-nums}
+.study-meter .meter-panel small {display:none;position:absolute;right:calc(100% + 9px);top:50%;transform:translateY(-50%);background:#333538;color:#fff;padding:8px 12px;border-radius:14px;white-space:nowrap}
+.study-meter .meter-panel button:is(:hover,:focus) small {display:block}
+@media(max-width:950px){
+  #analysis-page .meter-panel button {flex-wrap:wrap;font-size:13px}
+  .study-meter .meter-panel small {position:static;transform:none;white-space:normal;text-align:left;width:100%;padding:5px 0 0;color:#cbd0d6;background:none}
+}
 #analysis-page .study-tools button[type=submit] {order:5;flex:none}
 @media(max-width:700px){
   #analysis-page .study-tools .study-web {padding:0;width:34px;height:34px;justify-content:center}
@@ -5758,4 +5770,11 @@ body:has(#plan-dialog[open]),html:has(#plan-dialog[open]) { overflow:hidden; }
   #analysis-page .study-tools {gap:3px;flex-wrap:nowrap}
   #analysis-page .study-tools .study-model {min-width:0;flex:1}
   #analysis-page .study-model > button span {max-width:none}
+}
+
+.study-intro .notice-short {display:none}
+@media(max-width:900px){
+  .study-intro .notice-full {display:none}
+  .study-intro .notice-short {display:inline}
+  .study-chat .study-intro :is(.study-notice,.data-policy-note) {font-size:11px}
 }

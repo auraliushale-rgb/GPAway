@@ -1061,13 +1061,23 @@ const PANEL_MARKUP = `      <!-- 面板：GPAway AI 管理 -->
           <form id="ai-token-limits" style="padding:18px;border:1px solid #8883;border-radius:16px;margin:18px 0">
             <strong style="display:flex;align-items:center;gap:8px">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 18a10 10 0 1 1 18 0H3ZM12 14l5-6M6 12h1m5-6v1m5 5h1"/><circle cx="12" cy="14" r="1.2"/></svg>
-              24 小时使用限额
+              AI 使用限额 · Token
             </strong>
-            <p class="ai-status-line">Flash 与 Pro 共用额度，按过去 24 小时滚动计算。0 表示停用，个人设置优先。</p>
+            <p class="ai-status-line">Flash 与 Pro 共用额度。两项均滚动计算，任一项为 0 即停用。个人自定义上限仅覆盖 24 小时额度。</p>
+            <h3>24 小时使用限额</h3>
             <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:end">
               <label style="flex:1 1 136px">Free<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="free" min="0" max="1000000000" step="1" required></label>
               <label style="flex:1 1 136px">Plus<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="plus" min="0" max="1000000000" step="1" required></label>
               <label style="flex:1 1 136px">Pro<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="pro" min="0" max="1000000000" step="1" required></label>
+            </div>
+            <h3>每月使用限额 · 滚动 24 小时</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:end">
+              <label style="flex:1 1 136px">Free<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="monthly_free" min="0" max="1000000000" step="1" required></label>
+              <label style="flex:1 1 136px">Plus<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="monthly_plus" min="0" max="1000000000" step="1" required></label>
+              <label style="flex:1 1 136px">Pro<input class="ai-input" style="width:100%;margin-top:6px" type="number" name="monthly_pro" min="0" max="1000000000" step="1" required></label>
+            </div>
+            <div style="display:flex;gap:12px;margin-top:16px">
+              <button class="ad-btn" type="button" data-reset-limits>恢复默认额度</button>
               <button class="ad-btn" type="submit" disabled>保存额度</button>
             </div>
             <output aria-live="polite"></output>
@@ -1140,10 +1150,8 @@ const MODAL_MARKUP = `  <!-- AI Token 额度弹窗 -->
             <button type="button" class="ai-preset-btn" data-ai-modal-preset="3000000">300 万 Token</button>
           </div>
         </div>
-        <label class="ai-check-row" for="ai-modal-reset-today">
-          <input type="checkbox" id="ai-modal-reset-today">
-          <span>同时清零过去 24 小时已用 Token</span>
-        </label>
+        <button type="button" class="ad-btn" id="ai-modal-reset-today" aria-pressed="false">重置个人用量</button>
+        <small>保存后同时清零 24 小时和每月用量</small>
         <div class="ai-field-group">
           <label class="ai-field-label" for="ai-modal-note">管理员备注</label>
           <input type="text" id="ai-modal-note" class="ai-input" maxlength="200" placeholder="填写管理员备注">

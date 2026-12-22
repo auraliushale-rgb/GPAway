@@ -925,7 +925,7 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
          held=null
          if(a==='finish'){assert.equal(JSON.parse(options.body).p_tokens,123);used++}
        }
-       return Response.json({status:'ok',limit:5,remaining:5-used})
+       return Response.json({status:'ok',used,limit:5,remaining:5-used,monthlyPercent:82,tier:'plus'})
      }
      if(path.endsWith('/gpaway_analysis_logs')) return Response.json({})
      if(path.endsWith('/gpaway_account_state')){
@@ -966,6 +966,7 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
    for(let i=0;i<5;i++){
      const result=await send(q+' 张某 88888888')
      assert.equal(result.remainingPercent,(4-i)*20)
+     assert.equal(result.monthlyPercent,82)
      for(const key of ['remaining','limit','used'])assert.ok(!(key in result))
      assert.equal(result.answer,'美方累计 GPA 4.00。美方大一秋季 GPA 4.00。美方模拟累计 GPA 3.50（预设成绩，未计入实际成绩）。')
      assert.equal(context.当前专业,'金融学（国际金融方向）')

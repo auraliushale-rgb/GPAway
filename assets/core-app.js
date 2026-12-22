@@ -1661,12 +1661,21 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           </div>
         </div>
         <details class="study-meter" data-i18n-skip>
-          <summary><span aria-hidden="true"></span></summary>
-          <div aria-live="polite"><strong></strong><output></output><small></small></div>
+          <summary><svg aria-hidden="true" viewBox="0 0 32 32">
+            <path d="M4 10a13.4 13.4 0 0 1 24 0 M3 16a13 13 0 0 0 26 0"/>
+            <path pathLength="100" d="M4 10a13.4 13.4 0 0 1 24 0"/>
+            <path pathLength="100" d="M3 16a13 13 0 0 0 26 0"/>
+            <rect x="12" y="12" width="8" height="8" rx="1.5" transform="rotate(45 16 16)"/>
+          </svg></summary>
+          <div class="meter-panel">
+            <header></header>
+            <button type="button" aria-describedby="restore-day"><span></span><b></b><small id="restore-day" role="tooltip"></small></button>
+            <button type="button" aria-describedby="restore-month"><span></span><b></b><small id="restore-month" role="tooltip"></small></button>
+          </div>
         </details>
         <button type="submit" class="button primary" aria-label="发送" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
       </div></div>
-      <p class="study-notice">使用 AI 即同意 DeepSeek 处理脱敏问题、最近两轮问答和必要学业摘要。成绩单和图片仅提取课号与等级。联网仅使用公开关键词。请勿发送姓名或凭据。<a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
+      <p class="study-notice"><span class="notice-full">使用 AI 即同意 DeepSeek 处理脱敏问题、近两轮对话和学业摘要。请勿发送个人信息。</span><span class="notice-short">请勿发送个人信息。</span><a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html" target="_blank" rel="noopener noreferrer">数据处理说明</a></p></form>
     </div>`
     const panel=host.firstElementChild
     panel.studyOwner=owner
@@ -1822,21 +1831,47 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     const prompts=panel.querySelectorAll('.study-intro button')
     const history=[]
-    let busy=false,remaining=null
+    let busy=false,remaining=null,usage=null
     function renderBalance(){
       const lang=document.documentElement.lang
       const pick=(zh,tw,en)=>lang.startsWith('en')?en:lang==='zh-Hant'?tw:zh
-      const title=pick('24 小时使用限额','24 小時使用限額','24-hour usage limit')
-      const value=remaining===null?'—':pick('剩余 ','剩餘 ','Remaining ')+remaining+'%'
-      meter.style.setProperty('--left',(remaining??0)+'%')
-      meter.querySelector('summary').setAttribute('aria-label',title+' · '+value)
-      meter.querySelector('strong').textContent=title
-      meter.querySelector('output').textContent=value
-      meter.querySelector('small').textContent=pick('按过去 24 小时滚动计算','按過去 24 小時滾動計算','Rolling 24-hour window')
+      const tier=({free:pick('免费','免費','Free'),plus:'Plus',pro:'Pro'})[usage?.tier]||'—'
+      meter.querySelector('header').textContent=pick('额度来源 · '+tier+' 套餐','額度來源 · '+tier+' 方案','Usage limits · '+tier+' plan')
+      const labels=[pick('24 小时使用限额','24 小時使用限額','24-hour limit'),pick('每月使用限额','每月使用限額','Monthly limit')]
+      const names=[]
+      meter.querySelectorAll('button').forEach((row,i)=>{
+        const pct=i?usage?.monthlyPercent:usage?.remainingPercent
+        const value=Number.isFinite(pct)?pick('剩余 ','剩餘 ','Left ')+pct+'%':'—'
+        names.push(labels[i]+' '+value)
+        row.querySelector('span').textContent=labels[i]
+        row.querySelector('b').textContent=value
+        const arc=meter.querySelectorAll('[pathLength]')[i]
+        arc.style.strokeDasharray=(pct||0)+' 100'
+        arc.style.stroke=pct<=15?'#e55a52':'currentColor'
+        arc.style.opacity=pct?1:0
+        const time=Date.parse(i?usage?.monthlyRestoreAt:usage?.dailyRestoreAt)
+        const mins=Math.max(1,Math.ceil((time-Date.now())/60000))
+        const duration=[Math.floor(mins/1440),Math.floor(mins/60)%24,mins%60].map((n,j)=>n?n+pick([' 天',' 小时',' 分钟'][j],[' 天',' 小時',' 分鐘'][j],['d','h','m'][j]):'').filter(Boolean).join(' ')
+        const windowLabel=pick('滚动 24 小时','滾動 24 小時','Rolling 24 hours')
+        row.querySelector('small').textContent=Number.isFinite(time)?windowLabel+' · '+pick(duration+'后恢复部分额度',duration+'後恢復部分額度','Next refill in '+duration):windowLabel+' · '+pick('暂无待恢复额度','暫無待恢復額度','No pending refill')
+      })
+      meter.querySelector('summary').setAttribute('aria-label',names.join(' · '))
     }
-    meter.ontoggle=()=>{if(meter.open){lastStatus=0;request('')}}
+    meter.ontoggle=()=>{
+      clearInterval(meter.clock)
+      if(!meter.open)return
+      lastStatus=0
+      request('')
+      renderBalance()
+      meter.clock=setInterval(()=>{
+        if(!current()||!meter.open){clearInterval(meter.clock);return}
+        request('')
+        renderBalance()
+      },60000)
+    }
+    for(const row of meter.querySelectorAll('button'))row.onclick=()=>row.focus()
     meter.onkeydown=e=>{if(e.key==='Escape'){meter.open=false;meter.querySelector('summary').focus()}}
-    meter.onfocusout=e=>{if(!meter.contains(e.relatedTarget))meter.open=false}
+    meter.onfocusout=e=>{if(e.relatedTarget&&!meter.contains(e.relatedTarget))meter.open=false}
     panel.addEventListener('pointerdown',e=>{if(!meter.contains(e.target))meter.open=false})
     field.addEventListener('focus',()=>{if(remaining===0)request('')})
     let statusPending=false,lastStatus=0,revision=0,draftVersion=0
@@ -1972,7 +2007,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         if(response.ok) lastStatus=Date.now()
         if((!question && response.ok) || response.status===403) setPro(result.pro===true)
         if(Number.isFinite(result.remainingPercent)){
-          remaining=result.remainingPercent
+          usage={tier:result.tier,remainingPercent:result.remainingPercent,monthlyPercent:result.monthlyPercent,
+            dailyRestoreAt:result.dailyRestoreAt,monthlyRestoreAt:result.monthlyRestoreAt}
+          remaining=Math.min(result.remainingPercent,result.monthlyPercent??100)
           clearTimeout(meter.refreshTimer)
           if(remaining===0) meter.refreshTimer=setTimeout(()=>{if(current()){lastStatus=0;request('')}},60000)
         }

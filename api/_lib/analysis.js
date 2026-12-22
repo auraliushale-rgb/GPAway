@@ -188,7 +188,7 @@ async function handle(req,res) {
     delete body.limit
     delete body.used
     delete body.unlimited
-    if(meta.remainingPercent!==undefined) body.remainingPercent=meta.remainingPercent
+    if(meta.meter) Object.assign(body,meta.meter)
     return status===200?res.json(body):res.status(status).json(body)
   }
   const requestId=randomUUID()
@@ -210,13 +210,15 @@ async function handle(req,res) {
     const maxLimit=Number.isInteger(state?.limit)?state.limit:0
     if(!unlimited && (!Number.isInteger(state?.remaining)||state.remaining<0||state.remaining>maxLimit)) throw Error('Invalid quota')
     meta.remaining=state.remaining;meta.unlimited=state.unlimited
-    meta.remainingPercent=unlimited?100:state.remaining===0?0:Math.max(0.1,Math.floor(1000*state.remaining/maxLimit)/10)
+    const remainingPercent=unlimited?100:state.remaining===0?0:Math.max(0.1,Math.floor(1000*state.remaining/maxLimit)/10)
+    meta.meter={remainingPercent,monthlyPercent:state.monthlyPercent,
+      tier:state.tier||'free',dailyRestoreAt:state.dailyRestoreAt,monthlyRestoreAt:state.monthlyRestoreAt}
     return state
   }
   try {
     if(req.method==='GET') {
       const [status,pro]=await Promise.all([quota('status'),hasPro(auth).catch(()=>false)])
-      return res.json({remainingPercent:meta.remainingPercent,busy:!!status.busy,pro,available:Boolean(process.env.DEEPSEEK_API_KEY)})
+      return res.json({...meta.meter,busy:!!status.busy,pro,available:Boolean(process.env.DEEPSEEK_API_KEY)})
     }
     if(!process.env.DEEPSEEK_API_KEY) return res.status(503).json({error:'智能分析尚未开放'})
     const input=conversation(req.body)
@@ -340,7 +342,7 @@ async function handle(req,res) {
     }
     if(result.status==='timeout') return finish({...result,error:'AI 响应超时，未扣额度。可先查看首页学业进度，稍后再试。'},result.status,504)
     if(result.status==='funds') return finish({...result,error:'平台分析额度不足，未扣个人额度'},result.status,503)
-    if(result.status==='limit') return finish({...result,error:'已达到 24 小时使用限额，额度将随时间逐步恢复'},result.status,429)
+    if(result.status==='limit') return finish({...result,error:result.monthlyPercent===0?'已达到每月使用限额，额度将随时间逐步恢复':'已达到 24 小时使用限额，额度将随时间逐步恢复'},result.status,429)
     if(result.status==='busy') return finish({...result,error:'正在分析，请稍后再试'},result.status,409)
     return finish({...result,error:'暂时无法完成分析，未扣额度'},result.status,503)
   } catch {return meta.kind?finish({error:'暂时无法确认分析状态，请稍后刷新'},'error',503):res.status(503).json({error:'暂时无法确认分析状态，请稍后刷新'})}

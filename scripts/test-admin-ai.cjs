@@ -28,7 +28,7 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
       exports: {
         ...realSupabase,
         supabaseRest: async (env, path, opts) => {
-          if(path.includes('gpaway_token_limits'))return Response.json([{free:150000,plus:500000,pro:1500000}])
+          if(path.includes('gpaway_token_limits'))return Response.json([{free:150000,plus:500000,pro:1500000,monthly_free:1500000,monthly_plus:4500000,monthly_pro:12000000}])
           calls.push({ path, body: opts?.body })
           if (path === '/rest/v1/rpc/gpaway_admin_ai_summary') {
             return {

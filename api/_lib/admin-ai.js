@@ -23,9 +23,9 @@ const STATUS_LABELS = {
   error: '异常'
 };
 
-const tiers = ['free','plus','pro'];
+const tiers = ['free','plus','pro','monthly_free','monthly_plus','monthly_pro'];
 const validLimit = n => Number.isInteger(n) && n >= 0 && n <= 1000000000;
-const limitsPath = '/rest/v1/gpaway_token_limits?singleton=eq.true&select=free,plus,pro';
+const limitsPath = '/rest/v1/gpaway_token_limits?singleton=eq.true&select=free,plus,pro,monthly_free,monthly_plus,monthly_pro';
 async function tokenLimits(env, options) {
   const res = await supabaseRest(env, limitsPath, options);
   if (!res.ok) throw Error('Token limits unavailable');
@@ -159,10 +159,10 @@ async function handleAdminAi(request, response, env, session, action) {
   if (request.method === 'POST' && action === 'ai-token-limits') {
     const values = request.body || {};
     if (!tiers.every(t => validLimit(values[t]))) return response.status(400).json({error:'请输入 0 至 10 亿之间的整数 Token 额度。'});
-    const {free,plus,pro} = values;
+    const settings = Object.fromEntries(tiers.map(t=>[t,values[t]]));
     const limits = await tokenLimits(env, {
       method:'PATCH', headers:{Prefer:'return=representation'},
-      body:{free,plus,pro,updated_by:session.username,updated_at:new Date().toISOString()}
+      body:{...settings,updated_by:session.username,updated_at:new Date().toISOString()}
     });
     return response.json({ok:true,limits});
   }
