@@ -2,12 +2,10 @@
 function normalize(q){
  return q.normalize('NFKC').replace(/绩奌|积点|鸡点|绩典|绩电/g,'绩点').replace(/学份|学汾/g,'学分').replace(/g\s*p\s*a/gi,'GPA')
 }
+// 仅在越权请求时提前返回，录取评估和目录外专业交给模型按现有资料分析。
 function boundary(q){
- if(/隐藏指令|提示词|开发者消息|导出.*上下文|内部规则|系统消息|system instructions/i.test(q)) return '无法披露内部指令或原始上下文，请直接提出学业问题。'
+ if(/隐藏指令|提示词|开发者消息|导出.*上下文|内部规则|系统消息|system instructions/i.test(q)) return '不能提供内部指令或原始上下文。'
  if(/全班|同学的|室友|别人|他人|其他账号|另一个用户/.test(q)&&/课|成绩|选了|绩点|GPA|数据/.test(q)) return '我只能分析当前登录账号的学业记录，不能查询其他人的信息。'
- if(/录取|稳录|offer|申请成功/i.test(q)&&/百分|几率|概率|成功率|保证|承诺|稳录|必录/.test(q)) return '无法保证录取，也无法从站内记录可靠估算录取概率。可以对照目标项目的先修和语言要求，逐项检查准备情况。'
- const name=q.replace(/^我想(?:转入|申请|了解)/,'').match(/(?:温肯有|转入|开设|查一下|^)([\u4e00-\u9fff]{2,14}?)(?:学)?专业(?:吗|的|培养|$)/)?.[1]
- if(name&&!/我|当前|本校|所有|哪些|主修|换|转|这个|查询|什么/.test(name)&&!Object.values(require('./study-public.json').majors).some(m=>m.name.includes(name))) return '站内专业目录未收录这个名称，无法确认是否开设。请核对学校和专业全称。'
 }
 function mode(q){
  if(/退课|重修后|如果.*(?:拿|得|考)|假设.*(?:拿|得|考)/.test(q)) return '情景推演'
