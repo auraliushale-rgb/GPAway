@@ -1410,18 +1410,20 @@
         <div class="gp-ob-stage">
           <div class="gp-ob-visual">
             <span class="gp-ob-bubble" data-onboard-bubble aria-hidden="true">${esc(firstBubble)}</span>
-            <span class="gp-ob-orbit is-1" aria-hidden="true">${ICONS.calc}</span>
-            <span class="gp-ob-orbit is-2" aria-hidden="true">${ICONS.calendar}</span>
-            <span class="gp-ob-orbit is-3" aria-hidden="true">${ICONS.checkCircle}</span>
-            <span class="gp-ob-orbit is-4" aria-hidden="true">${ICONS.cap}</span>
-            <div class="gp-ob-core-float">
-              <div class="gp-ob-core" role="button" tabindex="0" aria-label="Lauds" data-ob-mascot>
-                <span class="gp-ob-ripple" aria-hidden="true"></span>
-                <span class="gp-ob-ring" aria-hidden="true"></span>
-                <span class="gp-ob-eyes" aria-hidden="true"><i></i><i></i></span>
-                <div class="gp-ob-card-face" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path class="gp-ob-check" d="m9 12 2 2 4-4"/></svg>
-                  <div class="gp-ob-skel"><span></span><span></span><span></span></div>
+            <div class="gp-ob-orb-zone">
+              <span class="gp-ob-orbit is-1" aria-hidden="true">${ICONS.calc}</span>
+              <span class="gp-ob-orbit is-2" aria-hidden="true">${ICONS.calendar}</span>
+              <span class="gp-ob-orbit is-3" aria-hidden="true">${ICONS.checkCircle}</span>
+              <span class="gp-ob-orbit is-4" aria-hidden="true">${ICONS.cap}</span>
+              <div class="gp-ob-core-float">
+                <div class="gp-ob-core" role="button" tabindex="0" aria-label="Lauds" data-ob-mascot>
+                  <span class="gp-ob-ripple" aria-hidden="true"></span>
+                  <span class="gp-ob-ring" aria-hidden="true"></span>
+                  <span class="gp-ob-eyes" aria-hidden="true"><i></i><i></i></span>
+                  <div class="gp-ob-card-face" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path class="gp-ob-check" d="m9 12 2 2 4-4"/></svg>
+                    <div class="gp-ob-skel"><span></span><span></span><span></span></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1472,14 +1474,14 @@
       if (openingTimer) clearTimeout(openingTimer)
       openingTimer = setTimeout(() => {
         scrollEl.classList.remove('is-opening')
-      }, 1150)
+      }, 1050)
     }
 
     function transitionOnboardStep(nextStep, t) {
       if (onboardTransitioning) return
       const scrollEl = root.querySelector('.gp-ob-scroll')
       const contentEl = root.querySelector('.gp-ob-content')
-      const visualEl = root.querySelector('.gp-ob-visual')
+      const orbZone = root.querySelector('.gp-ob-orb-zone') || root.querySelector('.gp-ob-visual')
       if (!scrollEl || !contentEl) {
         state.onboardStep = nextStep
         render()
@@ -1488,44 +1490,61 @@
       onboardTransitioning = true
       scrollEl.classList.remove('is-opening')
       const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      const beforeTop = (!reduced && visualEl) ? visualEl.getBoundingClientRect().top : null
-      state.onboardStep = nextStep
-      scrollEl.dataset.step = String(nextStep)
-      if (nextStep === 1) startBubbleCycle(t)
-      else stopBubbleCycle()
-      if (nextStep === 3) warmSsoCookie()
+      const prevStep = state.onboardStep
+      const bubbleEl = scrollEl.querySelector('[data-onboard-bubble]')
+      if (prevStep === 1 && nextStep !== 1) {
+        stopBubbleCycle()
+        bubbleEl?.classList.add('is-fading-out')
+      }
+      contentEl.classList.remove('is-staged', 'is-revealing')
       contentEl.classList.add('is-leaving')
       const swap = () => {
+        const beforeRect = (!reduced && orbZone) ? orbZone.getBoundingClientRect() : null
+        const beforeCenterY = beforeRect ? beforeRect.top + beforeRect.height / 2 : null
+        state.onboardStep = nextStep
+        scrollEl.dataset.step = String(nextStep)
+        bubbleEl?.classList.remove('is-fading-out')
+        if (nextStep === 1) startBubbleCycle(t)
+        else stopBubbleCycle()
+        if (nextStep === 3) warmSsoCookie()
         contentEl.classList.remove('is-leaving')
+        contentEl.classList.add('is-staged')
         contentEl.innerHTML = renderOnboardStepContent(t)
-        contentEl.classList.remove('is-entering')
-        void contentEl.offsetWidth
-        contentEl.classList.add('is-entering')
         bindOnboardContentEvents(contentEl, t)
-        if (!reduced && visualEl && beforeTop !== null) {
-          const afterTop = visualEl.getBoundingClientRect().top
-          const deltaY = beforeTop - afterTop
+        let deltaY = 0
+        if (!reduced && orbZone && beforeCenterY !== null) {
+          const afterRect = orbZone.getBoundingClientRect()
+          const afterCenterY = afterRect.top + afterRect.height / 2
+          deltaY = beforeCenterY - afterCenterY
           if (Math.abs(deltaY) > 1) {
-            visualEl.style.transition = 'none'
-            visualEl.style.transform = `translate3d(0, ${deltaY}px, 0)`
-            void visualEl.offsetHeight
-            visualEl.style.transition = 'transform 720ms cubic-bezier(0.22, 1, 0.36, 1)'
-            visualEl.style.transform = 'translate3d(0, 0, 0)'
+            orbZone.style.transition = 'none'
+            orbZone.style.transform = `translate3d(0, ${deltaY}px, 0)`
+            void orbZone.offsetHeight
+            orbZone.style.transition = 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)'
+            orbZone.style.transform = 'translate3d(0, 0, 0)'
           }
         }
+        const contentDelay = reduced ? 0 : (deltaY > 24 ? 270 : 90)
+        const reveal = () => {
+          void contentEl.offsetHeight
+          contentEl.classList.remove('is-staged')
+          contentEl.classList.add('is-revealing')
+        }
+        if (contentDelay === 0) reveal()
+        else setTimeout(reveal, contentDelay)
         setTimeout(() => {
-          contentEl.classList.remove('is-entering')
-          if (visualEl) {
-            visualEl.style.transition = ''
-            visualEl.style.transform = ''
+          contentEl.classList.remove('is-revealing')
+          if (orbZone) {
+            orbZone.style.transition = ''
+            orbZone.style.transform = ''
           }
           onboardTransitioning = false
-        }, reduced ? 20 : 720)
+        }, reduced ? 20 : Math.max(580, contentDelay + 460))
       }
       if (reduced) {
         swap()
       } else {
-        setTimeout(swap, 260)
+        setTimeout(swap, 220)
       }
     }
 
