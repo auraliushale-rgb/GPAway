@@ -82,7 +82,7 @@ async function handlePlanApply(req, res, auth) {
           grade: '',
           credit: Number.isFinite(Number(c.credits)) ? Number(c.credits) : 3,
           confirmed: true,
-          notes: '由 GPAway AI 规划草案经本人确认添加'
+          notes: '由 Lauds 规划草案经本人确认添加'
         }
         added.push({ code, term: termKey || 'planned' })
       }
