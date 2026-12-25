@@ -234,7 +234,7 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.ok(wsJs.includes('gp-ai-hist-rename-input'), 'history rename must use inline input box')
   assert.ok(wsJs.includes('gp-ai-feedback-box'), 'dislike button must show structured feedback options')
   assert.ok(wsJs.includes('gp-ai-msg-user-text'), 'user message text must sit in dedicated pre-wrap element')
-  assert.ok(wsJs.includes("html.push('<hr>')"), 'markdown must render horizontal rules as <hr>')
+  assert.ok(wsJs.includes("blocks.push('<hr>')"), 'markdown must render horizontal rules as <hr>')
   const sessionsSrc = fs.readFileSync('api/_lib/ai-sessions.js', 'utf8')
   assert.ok(sessionsSrc.includes('feedback_reason'), 'ai-sessions vote must persist feedback_reason')
 
@@ -281,6 +281,20 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.ok(adminModels.includes('aim-box') && adminModels.includes('ad-modal-wide'), 'admin model config must reuse native Graphite box & dialog')
   assert.ok(adminDb.includes('ad-seg') && adminDb.includes('ad-modal-lg'), 'admin KB must reuse native segmented toolbar & dialog')
   assert.ok(adminHtmlBuilt.includes('id="gp-admin-ai-upgrade-style"'), 'built admin.html must include scoped native upgrade styles')
+
+  // Round-4: perf fixes, monochrome thinking, no streaming cursor, matching references rail, no composer shadow, blue web pill, consent email & Chinese-only wording
+  assert.ok(orchSrc.includes('不要出现“US”“China”') && orchSrc.includes('正文不要附加“来源：…”'), 'orchestrator must require Chinese 美方/中方 and no inline source notes')
+  assert.ok(wsJs.includes('function renderMarkdownBlocks('), 'ai-workspace must use block-level incremental markdown renderer')
+  assert.ok(wsJs.includes('gp-ai-sources-rail'), 'references must render in matching vertical hairline rail')
+  assert.equal(wsCss.includes('gpAiCursorBlink'), false, 'streaming cursor caret must be removed')
+  assert.ok(wsCss.includes('#analysis-page .gp-ai-tool-pill[aria-pressed="true"]'), 'active web search pill must override global styles.css')
+  assert.equal(wsCss.includes('box-shadow: var(--rim-sheet'), false, 'composer bottom drop shadow must be removed')
+  const siteI18nBuilt = fs.readFileSync('assets/site-i18n.js', 'utf8')
+  const lgaBuilt = fs.readFileSync('assets/liquid-glass-auth.js', 'utf8')
+  assert.ok(siteI18nBuilt.includes("m.target.closest?.('#analysis-page')"), 'site-i18n layout observer must skip AI workspace mutations')
+  assert.ok(lgaBuilt.includes('inAiView'), 'liquid-glass drawLight must skip pill scans in AI view')
+  const consentSrc = fs.readFileSync('api/_lib/ai-consent.js', 'utf8')
+  assert.ok(consentSrc.includes("eventType: 'ai_consent_granted'"), 'ai-consent grant must trigger automated confirmation email')
 })
 
 test('SCNet discovery helpers normalize Bearer prefix, parse shapes, and keep callable chat models', () => {

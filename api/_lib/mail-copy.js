@@ -644,6 +644,24 @@ function buildTemplates() {
       boxRow('操作時間：{{time}}（UTC+8）<br>處理方式：GPAway 團隊人工核查處理<br>操作說明：{{reason}}', '#7a2a25') +
       pRow('您已綁定的通行密鑰仍保留在設定中，如需重新啟用保護，可隨時在「設定 → 通行密鑰」中一鍵開啟。', '20px 0 0 0', '#4a3f32', 15, 26),
       '若您未向 GPAway 申請協助或對此操作存在疑問，請立即修改登入密碼並傳送郵件至 support@gpaway.cn 說明情況。'
+    ),
+    ai_consent_granted: mk(
+      'GPAway AI enabled',
+      'You have accepted the terms and enabled GPAway AI. You can manage or withdraw consent anytime in the Privacy Portal.',
+      pRow('You have accepted the Terms of Service, Privacy Policy, and GPAway AI data processing terms, and enabled the GPAway AI academic assistant. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Consented at: {{consented_at}}<br>Image analysis preference: {{vision_mode_resolved}}<br>Status: GPAway AI enabled') +
+      pRow('GPAway AI reads your authorized courses, grades, and degree plan only when you start a conversation or analysis. Your personal records and uploaded attachments remain strictly isolated and are never shared with other users. You can view your consent record, adjust image preferences, or withdraw consent anytime in Settings or the Privacy Portal:', '22px 0 22px 0') +
+      btnRow('{{portal_url}}', 'Manage AI consent'),
+      'If you did not perform this action, withdraw GPAway AI consent in the Privacy Portal and update your password right away, then contact support@gpaway.cn.',
+      '已啟用 GPAway AI',
+      '您已同意相關條款並啟用 GPAway AI，可隨時在隱私入口網站管理或撤回授權。',
+      pRow('您已同意服務條款、隱私權政策及 GPAway AI 資料處理說明，並成功啟用 GPAway AI 智慧學業助手。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('授權時間：{{consented_at}}<br>圖片分析偏好：{{vision_mode_resolved}}<br>目前狀態：GPAway AI 已啟用') +
+      pRow('GPAway AI 僅在您主動發起對話或分析時讀取已授權的課程、成績與培養方案資訊，您的個人記錄與上傳附件均嚴格隔離，不會共享給其他使用者。您可隨時在「設定」或隱私入口網站查看授權記錄、調整圖片偏好或撤回授權：', '22px 0 22px 0') +
+      btnRow('{{portal_url}}', '管理 AI 授權'),
+      '若這不是您本人的操作，請立即登入隱私入口網站撤回 GPAway AI 授權並變更帳號密碼，如有疑問請聯絡 support@gpaway.cn。'
     )
   };
 }
@@ -683,12 +701,17 @@ function localized(kind, lang, vars = {}) {
   const merged = {
     appeal_url: 'https://gpaway.cn/account/appeal',
     download_url: 'https://privacy.gpaway.cn/portal/history',
+    portal_url: 'https://privacy.gpaway.cn/portal/ai',
+    consented_at: vars.consented_at || '2026/12/25 16:00:00',
     reason: en ? 'Handled manually by the GPAway team.' : '經 GPAway 團隊人工核查處理。',
     reason_note: en ? 'Reviewed manually by the GPAway team.' : '經 GPAway 團隊人工核查處理。',
     decision_note: en ? 'Appeal approved after manual review.' : '經人工核實，申訴通過。',
     decision_reason: en ? 'The suspension decision remains in effect after manual review.' : '經人工覆核，維持暫停決定。',
     error_message: en ? 'Unable to package export archive.' : '匯出檔案打包失敗。',
     ...vars,
+    vision_mode_resolved: vars.allow_vision_raw_image === false
+      ? (en ? 'Text and redacted analysis only' : '僅文字與去識別化處理')
+      : (en ? 'Send original images when supported' : '支援視覺識別時傳送原圖'),
     ai_reason_resolved: risks[vars.risk]?.[en ? 0 : 1] || (en ? 'Content safety check triggered a block.' : (vars.ai_reason || '內容安全檢查觸發攔截。')),
     google_revoke_note_resolved: en
       ? 'If your account used Google sign-in, please verify and remove GPAway from https://myaccount.google.com/connections.'
