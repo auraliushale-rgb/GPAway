@@ -550,30 +550,36 @@
     return s
   }
 
-  function renderMarkdown(raw) {
+  function renderMarkdownBlocks(raw) {
     const src = String(raw || '').replace(/\r\n/g, '\n').replace(/([。！？.!?:：])[ \t]+(#{1,4}\s+)/g, '$1\n\n$2')
     const lines = src.split('\n')
-    const html = []
+    const blocks = []
     let inCode = false
     let codeBuf = []
     let listType = null
+    let listItems = []
     let tableRows = []
 
     const closeLists = () => {
-      if (listType) { html.push(`</${listType}>`); listType = null }
+      if (listType) {
+        blocks.push(`<${listType}>\n${listItems.join('\n')}\n</${listType}>`)
+        listType = null
+        listItems = []
+      }
     }
     const closeTable = () => {
       if (!tableRows.length) return
       const rows = tableRows.filter(r => !/^[\s|:-]+$/.test(r))
       if (rows.length) {
-        html.push('<table>')
+        const parts = ['<table>']
         rows.forEach((r, idx) => {
           const cells = r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
           const tag = idx === 0 ? 'th' : 'td'
-          html.push((idx === 0 ? '<thead>' : idx === 1 ? '<tbody>' : '') + '<tr>' + cells.map(c => `<${tag}>${renderInline(c)}</${tag}>`).join('') + '</tr>' + (idx === 0 ? '</thead>' : ''))
+          parts.push((idx === 0 ? '<thead>' : idx === 1 ? '<tbody>' : '') + '<tr>' + cells.map(c => `<${tag}>${renderInline(c)}</${tag}>`).join('') + '</tr>' + (idx === 0 ? '</thead>' : ''))
         })
-        if (rows.length > 1) html.push('</tbody>')
-        html.push('</table>')
+        if (rows.length > 1) parts.push('</tbody>')
+        parts.push('</table>')
+        blocks.push(parts.join('\n'))
       }
       tableRows = []
     }
@@ -582,33 +588,38 @@
       if (line.trim().startsWith('```')) {
         closeLists(); closeTable()
         if (!inCode) { inCode = true; codeBuf = [] }
-        else { html.push(`<pre><code>${esc(codeBuf.join('\n'))}</code></pre>`); inCode = false }
+        else { blocks.push(`<pre><code>${esc(codeBuf.join('\n'))}</code></pre>`); inCode = false }
         continue
       }
       if (inCode) { codeBuf.push(line); continue }
       if (/^\s*\|.*\|\s*$/.test(line)) { closeLists(); tableRows.push(line); continue }
       closeTable()
-      if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { closeLists(); html.push('<hr>'); continue }
+      if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { closeLists(); blocks.push('<hr>'); continue }
       const hm = line.match(/^(#{1,4})\s+(.*)$/)
-      if (hm) { closeLists(); const lvl = Math.max(2, hm[1].length); html.push(`<h${lvl}>${renderInline(hm[2])}</h${lvl}>`); continue }
+      if (hm) { closeLists(); const lvl = Math.max(2, hm[1].length); blocks.push(`<h${lvl}>${renderInline(hm[2])}</h${lvl}>`); continue }
       const ulm = line.match(/^\s*[-*•]\s+(.*)$/)
       if (ulm) {
-        if (listType !== 'ul') { closeLists(); listType = 'ul'; html.push('<ul>') }
-        html.push(`<li>${renderInline(ulm[1])}</li>`)
+        if (listType !== 'ul') { closeLists(); listType = 'ul'; listItems = [] }
+        listItems.push(`<li>${renderInline(ulm[1])}</li>`)
         continue
       }
       const olm = line.match(/^\s*\d+[.)]\s+(.*)$/)
       if (olm) {
-        if (listType !== 'ol') { closeLists(); listType = 'ol'; html.push('<ol>') }
-        html.push(`<li>${renderInline(olm[1])}</li>`)
+        if (listType !== 'ol') { closeLists(); listType = 'ol'; listItems = [] }
+        listItems.push(`<li>${renderInline(olm[1])}</li>`)
         continue
       }
       closeLists()
       if (!line.trim()) continue
-      html.push(`<p>${renderInline(line)}</p>`)
+      blocks.push(`<p>${renderInline(line)}</p>`)
     }
+    if (inCode && codeBuf.length) blocks.push(`<pre><code>${esc(codeBuf.join('\n'))}</code></pre>`)
     closeLists(); closeTable()
-    return html.join('\n')
+    return blocks
+  }
+
+  function renderMarkdown(raw) {
+    return renderMarkdownBlocks(raw).join('\n')
   }
 
   function groupSessionsByTime(sessions, t) {
@@ -971,6 +982,9 @@
       if (!chip) return
       const t = tr(isEn())
       const prof = resolveUserProfile(bridge, t)
+      const cacheKey = prof.label + '|' + prof.avatar
+      if (chip.__lastKey === cacheKey) return
+      chip.__lastKey = cacheKey
       const avatarEl = chip.querySelector('.gp-ai-user-avatar')
       const nameEl = chip.querySelector('.gp-ai-user-copy strong')
       if (avatarEl) {
@@ -1427,9 +1441,9 @@
             <span class="gp-ai-think-label${m.streaming ? ' gp-ai-think-shimmer' : ''}">${esc(thinkLabel)}</span>
             ${ICONS.chevDown}
           </button>` : ''}
-          ${hasSources ? `<button type="button" class="gp-ai-meta-toggle" data-toggle-sources="${idx}" aria-expanded="${sourcesOpen}">
-            ${ICONS.book}
-            <span>${esc(t.sourcesLabel(m.sources.length))}</span>
+          ${hasSources ? `<button type="button" class="gp-ai-think-toggle" data-toggle-sources="${idx}" aria-expanded="${sourcesOpen}">
+            <span class="gp-ai-think-done-icon" aria-hidden="true">${ICONS.book}</span>
+            <span class="gp-ai-think-label">${esc(t.sourcesLabel(m.sources.length))}</span>
             ${ICONS.chevDown}
           </button>` : ''}
         </div>
@@ -1440,15 +1454,16 @@
         </div>` : ''}
         ${hasSources ? `<div class="gp-ai-sources-collapse" data-sources-panel="${idx}" data-open="${sourcesOpen}">
           <div class="gp-ai-sources-collapse-inner">
-            <div class="gp-ai-sources-panel">
-              <div class="gp-ai-sources-list">${m.sources.map(s => {
-                const href = safeUrl(s.url)
-                const label = `${s.official ? t.officialTag : ''}${s.title}${s.year ? ' · ' + s.year : ''}${s.page ? ' ' + s.page : ''}`
-                return href
-                  ? `<a class="gp-ai-source-chip" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
-                  : `<span class="gp-ai-source-chip">${esc(label)}</span>`
-              }).join('')}</div>
-            </div>
+            <ul class="gp-ai-think-rail gp-ai-sources-rail">${m.sources.map(s => {
+              const href = safeUrl(s.url)
+              const label = `${s.official ? t.officialTag : ''}${s.title}${s.year ? ' · ' + s.year : ''}${s.page ? ' ' + s.page : ''}`
+              return `<li class="gp-ai-step-item">
+                <span class="gp-ai-step-check" aria-hidden="true">${ICONS.book}</span>
+                ${href
+                  ? `<a class="gp-ai-source-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
+                  : `<span>${esc(label)}</span>`}
+              </li>`
+            }).join('')}</ul>
           </div>
         </div>` : ''}
       </div>`
@@ -1482,7 +1497,7 @@
       const cardsHtml = (m.cards || []).map((c, ci) => renderCard(c, idx, ci, t)).join('')
       const bodyHtml = m.isError
         ? `<div class="gp-ai-fallback-note" style="display:flex;align-items:center;gap:6px;"><span class="gp-ai-inline-icon">${ICONS.alert}</span><span>${esc(m.content)}</span></div>`
-        : `<div class="gp-ai-prose${m.streaming && m.content ? ' is-streaming' : ''}">${m.content ? renderMarkdown(m.content) : ''}</div>`
+        : `<div class="gp-ai-prose">${m.content ? renderMarkdown(m.content) : ''}</div>`
       return `<div class="gp-ai-msg-assistant" data-assistant-idx="${idx}">
         <div class="gp-ai-fallback-slot">${fallbackHtml}</div>
         ${renderMetaBarHtml(m, idx, t)}
@@ -1498,32 +1513,43 @@
       ).join('')
     }
 
-    function patchProseNodes(proseEl, html) {
+    const sharedTemplate = document.createElement('template')
+    function patchProseNodes(proseEl, blocks) {
       if (!proseEl) return
-      const tpl = document.createElement('template')
-      tpl.innerHTML = html || ''
-      const nextNodes = Array.from(tpl.content.children)
-      const curNodes = proseEl.children
-      let i = 0
-      while (i < nextNodes.length && i < curNodes.length) {
-        if (curNodes[i].outerHTML !== nextNodes[i].outerHTML) {
-          if (i === nextNodes.length - 1 && curNodes[i].tagName === nextNodes[i].tagName) {
-            curNodes[i].innerHTML = nextNodes[i].innerHTML
-          } else {
-            curNodes[i].replaceWith(nextNodes[i].cloneNode(true))
-          }
-        }
-        i++
+      const nextBlocks = Array.isArray(blocks) ? blocks : []
+      const prevBlocks = Array.isArray(proseEl.__blocks) ? proseEl.__blocks : null
+      if (!prevBlocks && proseEl.children.length) {
+        proseEl.__blocks = renderMarkdownBlocks(proseEl.__lastRaw || '')
       }
-      while (curNodes.length > nextNodes.length) {
+      const prev = proseEl.__blocks || []
+      const curNodes = proseEl.children
+      const curLen = curNodes.length
+      if (!curLen && !prev.length && nextBlocks.length) {
+        sharedTemplate.innerHTML = nextBlocks.join('\n')
+        const frag = sharedTemplate.content
+        for (const el of frag.children) el.classList.add('gp-ai-block-in')
+        proseEl.appendChild(frag)
+        proseEl.__blocks = nextBlocks
+        return
+      }
+      const shared = Math.min(prev.length, nextBlocks.length, curLen)
+      let i = 0
+      while (i < shared && prev[i] === nextBlocks[i]) i++
+      while (curNodes.length > nextBlocks.length) {
         proseEl.lastElementChild?.remove()
       }
-      while (i < nextNodes.length) {
-        const node = nextNodes[i].cloneNode(true)
-        node.classList.add('gp-ai-block-in')
-        proseEl.appendChild(node)
-        i++
+      for (; i < nextBlocks.length; i++) {
+        sharedTemplate.innerHTML = nextBlocks[i]
+        const nextNode = sharedTemplate.content.firstElementChild
+        if (!nextNode) continue
+        if (i < proseEl.children.length) {
+          proseEl.children[i].replaceWith(nextNode)
+        } else {
+          nextNode.classList.add('gp-ai-block-in')
+          proseEl.appendChild(nextNode)
+        }
       }
+      proseEl.__blocks = nextBlocks
     }
 
     function bindMetaToggleEvents(scope) {
@@ -1565,7 +1591,7 @@
         const prevToggle = prevBar.querySelector('.gp-ai-think-toggle')
         const nextToggle = nextBar.querySelector('.gp-ai-think-toggle')
         const prevCollapse = prevBar.querySelector('.gp-ai-think-collapse')
-        const nextCollapse = prevBar.querySelector('.gp-ai-think-collapse')
+        const nextCollapse = nextBar.querySelector('.gp-ai-think-collapse')
         const prevSourcesBtn = prevBar.querySelector('[data-toggle-sources]')
         const nextSourcesBtn = nextBar.querySelector('[data-toggle-sources]')
         const prevSourcesCol = prevBar.querySelector('.gp-ai-sources-collapse')
@@ -1583,12 +1609,12 @@
           }
           if (prevSourcesBtn && nextSourcesBtn) {
             prevSourcesBtn.setAttribute('aria-expanded', nextSourcesBtn.getAttribute('aria-expanded') || 'false')
-            const sSpan = prevSourcesBtn.querySelector('span')
-            const nsSpan = nextSourcesBtn.querySelector('span')
+            const sSpan = prevSourcesBtn.querySelector('.gp-ai-think-label')
+            const nsSpan = nextSourcesBtn.querySelector('.gp-ai-think-label')
             if (sSpan && nsSpan && sSpan.textContent !== nsSpan.textContent) sSpan.textContent = nsSpan.textContent
             if (prevSourcesCol && nextSourcesCol) {
-              const pList = prevSourcesCol.querySelector('.gp-ai-sources-list')
-              const nList = nextSourcesCol.querySelector('.gp-ai-sources-list')
+              const pList = prevSourcesCol.querySelector('.gp-ai-sources-rail')
+              const nList = nextSourcesCol.querySelector('.gp-ai-sources-rail')
               if (pList && nList && pList.innerHTML !== nList.innerHTML) pList.innerHTML = nList.innerHTML
             }
           }
@@ -1603,33 +1629,42 @@
       bindMetaToggleEvents(nextBar)
     }
 
-    function updateStreamingAssistantInPlace(idx, msg, t) {
+    function updateStreamingAssistantInPlace(idx, msg, t, dirty) {
       const msgEl = root.querySelector(`[data-assistant-idx="${idx}"]`)
       if (!msgEl) return
-      const fbSlot = msgEl.querySelector('.gp-ai-fallback-slot')
-      if (fbSlot) {
-        const fbHtml = msg.fallbackInfo?.message
-          ? `<div class="gp-ai-fallback-note">${esc(msg.fallbackInfo.message)}</div>` : ''
-        if (fbSlot.innerHTML !== fbHtml) fbSlot.innerHTML = fbHtml
+      const all = !dirty
+      if (all || dirty.fallback) {
+        const fbSlot = msgEl.querySelector('.gp-ai-fallback-slot')
+        if (fbSlot) {
+          const fbHtml = msg.fallbackInfo?.message
+            ? `<div class="gp-ai-fallback-note">${esc(msg.fallbackInfo.message)}</div>` : ''
+          if (fbSlot.innerHTML !== fbHtml) fbSlot.innerHTML = fbHtml
+        }
       }
-      updateMetaBarInPlace(msgEl, idx, msg, t)
-      const prose = msgEl.querySelector('.gp-ai-prose')
-      if (prose) {
-        prose.classList.toggle('is-streaming', Boolean(msg.streaming && msg.content))
-        if (msg.content) patchProseNodes(prose, renderMarkdown(msg.content))
+      if (all || dirty.meta) {
+        updateMetaBarInPlace(msgEl, idx, msg, t)
       }
-      const cardsSlot = msgEl.querySelector('.gp-ai-cards-slot')
-      if (cardsSlot) {
-        const nextCount = (msg.cards || []).length
-        if (cardsSlot.children.length < nextCount) {
-          for (let ci = cardsSlot.children.length; ci < nextCount; ci++) {
-            const w = document.createElement('div')
-            w.innerHTML = renderCard(msg.cards[ci], idx, ci, t)
-            const cardNode = w.firstElementChild
-            if (cardNode) {
-              cardNode.classList.add('gp-ai-block-in')
-              cardsSlot.appendChild(cardNode)
-              bindPlanCardEvents(cardNode)
+      if (all || dirty.prose) {
+        const prose = msgEl.querySelector('.gp-ai-prose')
+        if (prose && msg.content) {
+          prose.__lastRaw = msg.content
+          patchProseNodes(prose, renderMarkdownBlocks(msg.content))
+        }
+      }
+      if (all || dirty.cards) {
+        const cardsSlot = msgEl.querySelector('.gp-ai-cards-slot')
+        if (cardsSlot) {
+          const nextCount = (msg.cards || []).length
+          if (cardsSlot.children.length < nextCount) {
+            for (let ci = cardsSlot.children.length; ci < nextCount; ci++) {
+              const w = document.createElement('div')
+              w.innerHTML = renderCard(msg.cards[ci], idx, ci, t)
+              const cardNode = w.firstElementChild
+              if (cardNode) {
+                cardNode.classList.add('gp-ai-block-in')
+                cardsSlot.appendChild(cardNode)
+                bindPlanCardEvents(cardNode)
+              }
             }
           }
         }
@@ -1659,8 +1694,8 @@
       } else {
         const prose = msgEl.querySelector('.gp-ai-prose')
         if (prose) {
-          prose.classList.remove('is-streaming')
-          patchProseNodes(prose, renderMarkdown(msg.content || ''))
+          prose.__lastRaw = msg.content || ''
+          patchProseNodes(prose, renderMarkdownBlocks(msg.content || ''))
         }
       }
       const cardsSlot = msgEl.querySelector('.gp-ai-cards-slot')
@@ -2056,13 +2091,27 @@
       }
     }
 
+    let autosizeRaf = 0
     function autosizeTextarea() {
       const ta = root.querySelector('[data-composer-input]')
       if (!ta) return
+      const v = ta.value
+      if (!v.includes('\n') && v.length < 36) {
+        if (ta.style.height !== '24px') ta.style.height = '24px'
+        if (ta.style.overflowY !== 'hidden') ta.style.overflowY = 'hidden'
+        return
+      }
       ta.style.height = 'auto'
       const nextH = Math.min(180, Math.max(24, ta.scrollHeight))
       ta.style.height = nextH + 'px'
       ta.style.overflowY = ta.scrollHeight > 180 ? 'auto' : 'hidden'
+    }
+    function scheduleAutosize() {
+      if (autosizeRaf) return
+      autosizeRaf = requestAnimationFrame(() => {
+        autosizeRaf = 0
+        autosizeTextarea()
+      })
     }
 
     function bindQuickPromptEvents() {
@@ -2297,7 +2346,7 @@
       if (ta) {
         ta.addEventListener('input', () => {
           state.drafts.set(currentDraftKey(), ta.value)
-          autosizeTextarea()
+          scheduleAutosize()
           const sendBtn = root.querySelector('[data-send-or-stop]')
           if (sendBtn && !state.busy) {
             sendBtn.disabled = !ta.value.trim() && !state.attachments.some(a => a.id)
@@ -2589,6 +2638,30 @@
         scroller.addEventListener('scroll', onScroll, { passive: true })
       }
 
+      const dirty = { meta: false, prose: false, cards: false, fallback: false }
+      let rafPending = false
+      let deltaTimer = 0
+      const flushPatch = () => {
+        rafPending = false
+        if (!dirty.meta && !dirty.prose && !dirty.cards && !dirty.fallback) return
+        const snap = { ...dirty }
+        dirty.meta = dirty.prose = dirty.cards = dirty.fallback = false
+        updateStreamingAssistantInPlace(assistantIdx, assistantMsg, t, snap)
+        if (scroller && autoFollow) scroller.scrollTop = scroller.scrollHeight
+      }
+      const scheduleImmediate = () => {
+        if (rafPending) return
+        rafPending = true
+        requestAnimationFrame(flushPatch)
+      }
+      const scheduleDelta = () => {
+        if (deltaTimer || rafPending) return
+        deltaTimer = setTimeout(() => {
+          deltaTimer = 0
+          scheduleImmediate()
+        }, 45)
+      }
+
       try {
         await bridge.flushNow?.().catch(() => null)
         const res = await apiFetch(bridge, 'analysis', {
@@ -2621,16 +2694,6 @@
         const decoder = new TextDecoder()
         let buf = ''
         let evtName = 'message'
-        let rafPending = false
-        const schedulePatch = () => {
-          if (rafPending) return
-          rafPending = true
-          requestAnimationFrame(() => {
-            rafPending = false
-            updateStreamingAssistantInPlace(assistantIdx, assistantMsg, t)
-            if (scroller && autoFollow) scroller.scrollTop = scroller.scrollHeight
-          })
-        }
 
         while (true) {
           const { value, done } = await reader.read()
@@ -2653,11 +2716,11 @@
               }
               state.currentSessionId = data.sessionId
               root.dataset.sessionKey = data.sessionId
-            } else if (evtName === 'progress') { assistantMsg.steps = data.steps || []; schedulePatch() }
-            else if (evtName === 'delta') { assistantMsg.content += data.text || ''; schedulePatch() }
-            else if (evtName === 'card' && data.card) { assistantMsg.cards.push(data.card); schedulePatch() }
-            else if (evtName === 'sources' && data.sources) { assistantMsg.sources = data.sources; schedulePatch() }
-            else if (evtName === 'fallback') { assistantMsg.fallbackInfo = data; schedulePatch() }
+            } else if (evtName === 'progress') { assistantMsg.steps = data.steps || []; dirty.meta = true; scheduleImmediate() }
+            else if (evtName === 'delta') { assistantMsg.content += data.text || ''; dirty.prose = true; scheduleDelta() }
+            else if (evtName === 'card' && data.card) { assistantMsg.cards.push(data.card); dirty.cards = true; scheduleImmediate() }
+            else if (evtName === 'sources' && data.sources) { assistantMsg.sources = data.sources; dirty.meta = true; scheduleImmediate() }
+            else if (evtName === 'fallback') { assistantMsg.fallbackInfo = data; dirty.fallback = true; scheduleImmediate() }
             else if (evtName === 'done') {
               assistantMsg.id = data.messageId
               assistantMsg.fallbackInfo = data.fallbackInfo || assistantMsg.fallbackInfo
@@ -2686,6 +2749,7 @@
           assistantMsg.content = t.sendFailed(err?.message)
         }
       } finally {
+        if (deltaTimer) { clearTimeout(deltaTimer); deltaTimer = 0 }
         if (scroller) scroller.removeEventListener('scroll', onScroll)
         assistantMsg.streaming = false
         state.busy = false
