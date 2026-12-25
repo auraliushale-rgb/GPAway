@@ -784,9 +784,11 @@ test('Named student lookups stop before local course rendering and provider call
 test('Analysis API refuses mismatched account and private lookups without any remote call',async()=>{
  const entry=require.resolve('../api/_lib/analysis')
  const portal=require.resolve('../api/_lib/portal-user')
- const saved=require.cache[entry],auth=require.cache[portal],key=process.env.DEEPSEEK_API_KEY
+ const consentMod=require.resolve('../api/_lib/ai-consent')
+ const saved=require.cache[entry],auth=require.cache[portal],savedConsent=require.cache[consentMod],key=process.env.DEEPSEEK_API_KEY
  try{
    require.cache[portal]={exports:async()=>({user:{id:'session-owner'}})}
+   require.cache[consentMod]={exports:{assertAiConsent:async()=>({ok:true,consent:{allowVisionRawImage:true}}),getConsentStatus:async()=>({consentValid:true})}}
    delete require.cache[entry]
    process.env.DEEPSEEK_API_KEY='test'
    const {handle}=require(entry)
@@ -802,6 +804,7 @@ test('Analysis API refuses mismatched account and private lookups without any re
  }finally{
    require.cache[entry]=saved
    require.cache[portal]=auth
+   require.cache[consentMod]=savedConsent
    if(key===undefined) delete process.env.DEEPSEEK_API_KEY
    else process.env.DEEPSEEK_API_KEY=key
  }
@@ -913,6 +916,7 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
    const {handle}=require(entry)
    global.fetch=async(url,options)=>{
      const path=new URL(url).pathname
+     if(path.endsWith('/gpaway_ai_consents')) return Response.json([{user_id:'owner',consent_version:'ai-v1.0',status:'granted',allow_vision_raw_image:true,authorized_providers:['scnet','deepseek']}])
      if(path.endsWith('/gpaway_analysis_quota')){
        const {p_action:a,p_request:id,p_user}=JSON.parse(options.body)
        assert.equal(p_user,'owner')
