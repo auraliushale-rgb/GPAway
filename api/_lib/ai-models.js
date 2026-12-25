@@ -11,7 +11,15 @@ const NON_CHAT_MODEL_RE = /(?:^|[-_/])(embed|embedding|bge|gte|rerank|whisper|tt
 let memoryModelsCache = { at: 0, scnet: null, error: null }
 
 function normalizeApiKey(raw) {
-  return String(raw || '').trim().replace(/^Bearer\s+/i, '').trim()
+  return String(raw || '')
+    .replace(/[\r\n\u200B-\u200D\uFEFF]/g, '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim()
+    .replace(/^Bearer\s+/i, '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim()
 }
 
 function inferCapabilitiesFromModel(raw, provider) {

@@ -1,6 +1,7 @@
 'use strict'
 const { supabaseRest } = require('./supabase')
 const { loadAcademic } = require('./academic-state')
+const dashboard = require('./dashboard.cjs')
 const { searchSharedKnowledge } = require('./kb-search')
 const studyPublic = require('./study-public.json')
 const courseData = require('../../assets/course-data.json')
@@ -74,7 +75,7 @@ const TOOL_DEFINITIONS = [
     type: 'function',
     function: {
       name: 'run_graduation_audit',
-      description: '执行毕业资格审核，准确识别已满足、在修中、未完成及待确认要求、学分缺口和先修关系。',
+      description: '执行毕业资格审核，准确识别已满足、在修中及尚未完成的课程要求、学分缺口和先修关系。通识选修与自由选修槽位若用户尚未在「美方课程 → 注册课程」中选择，应归类为尚未选修/未完成，而非待复核。',
       parameters: {
         type: 'object',
         properties: {
@@ -367,7 +368,10 @@ async function executeTool(name, args, { auth, online = false, question = '', em
 
   if (name === 'run_graduation_audit') {
     emitStep?.({ stage: 'audit', label: '正在执行毕业资格审核与学分缺口核对', status: 'running' })
-    const snap = await loadAcademic(auth, '毕业 进度 辅修 缺口')
+    const [snap, rawState] = await Promise.all([
+      loadAcademic(auth, '毕业 进度 辅修 缺口'),
+      getRawAccountState(auth).catch(() => ({ state: null }))
+    ])
     const major = getMajorObjByName(snap.academic?.major)
     const courses = snap.academic?.courses || []
     const passed = new Set(courses.filter(c => c[0] === '美方' && c[1] === 2 && !['F', 'NP', 'W', 'I'].includes(String(c[3] || '').toUpperCase())).map(c => norm(c[2])))
@@ -377,9 +381,39 @@ async function executeTool(name, args, { auth, online = false, question = '', em
     const met = []
     const inProgress = []
     const unmet = []
-    const unverified = []
 
-    if (major?.terms) {
+    if (rawState?.state) {
+      const db = dashboard(rawState.state)
+      const views = db.Core.courseViews(db.data, 'US')
+      for (const c of views) {
+        const selectedCode = String(c.courseCode || c.code || '').trim()
+        const hasConcreteCode = /^[A-Z]{2,8}\s*\d{4}[A-Z]?$/i.test(selectedCode)
+        const isElectiveSlot = Boolean(c.geGroup || !hasConcreteCode)
+        const cat = hasConcreteCode ? lookupCourseInfo(selectedCode) : null
+        const entry = {
+          code: hasConcreteCode ? selectedCode : (c.name || c.code || c.id),
+          title: c.courseName || c.name || cat?.cn || cat?.en || selectedCode,
+          en: cat?.en || '',
+          credits: Number(c.credits) || 0,
+          term: [c.year, c.semester].filter(Boolean).join(' · ') || null,
+          isElectiveSlot,
+          prereq: cat?.prereq || null
+        }
+        if (c.requirementMet || c.earnsCredit) {
+          met.push(entry)
+        } else if (c.status === 1) {
+          inProgress.push(entry)
+        } else {
+          const isUnselected = isElectiveSlot && !c.courseCode
+          unmet.push({
+            ...entry,
+            planned: c.status === 3,
+            selectionStatus: isUnselected ? 'unselected' : 'pending',
+            ...(isUnselected ? { note: '尚未在「美方课程 → 注册课程」中选择具体课程' } : {})
+          })
+        }
+      }
+    } else if (major?.terms) {
       for (const [term, list] of Object.entries(major.terms)) {
         for (const row of list || []) {
           const code = row[0]
@@ -387,19 +421,28 @@ async function executeTool(name, args, { auth, online = false, question = '', em
           const credits = Number(row[2]) || 0
           const isSlot = !/^[A-Z]{2,8}\s*\d{4}[A-Z]?$/i.test(String(code || ''))
           if (isSlot) {
-            unverified.push({ code: String(code), title: String(title || code), credits, term, reason: '通识/选修槽位需结合已选具体课程人工复核' })
+            unmet.push({
+              code: String(code),
+              title: String(title || code),
+              credits,
+              term,
+              isElectiveSlot: true,
+              selectionStatus: 'unselected',
+              note: '尚未在「美方课程 → 注册课程」中选择具体课程'
+            })
             continue
           }
           const k = norm(code)
           const cat = lookupCourseInfo(code)
-          const entry = { code, title: title || cat?.cn || cat?.en || code, en: cat?.en || '', credits, term, prereq: cat?.prereq || null }
+          const entry = { code, title: title || cat?.cn || cat?.en || code, en: cat?.en || '', credits, term, isElectiveSlot: false, prereq: cat?.prereq || null }
           if (passed.has(k)) met.push(entry)
           else if (active.has(k)) inProgress.push(entry)
-          else unmet.push({ ...entry, planned: planned.has(k) })
+          else unmet.push({ ...entry, planned: planned.has(k), selectionStatus: 'pending' })
         }
       }
     }
 
+    const unselectedElectiveCount = unmet.filter(x => x.selectionStatus === 'unselected').length
     const usSummary = snap.summaries.find(s => s.system === 'US') || {}
     const cnSummary = snap.summaries.find(s => s.system === 'China') || {}
 
@@ -412,11 +455,11 @@ async function executeTool(name, args, { auth, online = false, question = '', em
       metCount: met.length,
       inProgressCount: inProgress.length,
       unmetCount: unmet.length,
-      unverifiedCount: unverified.length,
+      unselectedElectiveCount,
       met: met.slice(0, 40),
       inProgress: inProgress.slice(0, 20),
-      unmet: unmet.slice(0, 30),
-      unverified: unverified.slice(0, 15),
+      unmet: unmet.slice(0, 40),
+      electiveNote: '通识选修与自由选修槽位可在「美方课程 → 注册课程」中选择具体课程，未选择仅代表尚未选修。',
       disclaimer: '毕业审核结果基于站内培养方案与已同步课程生成，不替代校方教务处正式审核。'
     }
     emitStep?.({ stage: 'audit', label: `毕业审核完成：已满足 ${met.length} 门，待完成 ${unmet.length} 门`, status: 'done' })
