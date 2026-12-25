@@ -1867,9 +1867,10 @@
       `
       menu.hidden = false
       const menuH = menu.offsetHeight || 84
-      let top = (list.offsetTop + row.offsetTop - list.scrollTop) + row.offsetHeight + 4
+      const rowTop = (row.offsetParent === list ? list.offsetTop + row.offsetTop : row.offsetTop) - list.scrollTop
+      let top = rowTop + row.offsetHeight + 4
       if (top + menuH > sidebar.clientHeight - 58) {
-        top = (list.offsetTop + row.offsetTop - list.scrollTop) - menuH - 4
+        top = rowTop - menuH - 4
       }
       menu.style.top = `${Math.max(8, Math.round(top))}px`
 
