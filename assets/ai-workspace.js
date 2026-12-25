@@ -12,6 +12,11 @@
     up: '<svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9h3Zm3 9h7.5a2 2 0 0 0 2-1.6l1.1-5.4a2 2 0 0 0-2-2.4H14l.8-3.8a1.5 1.5 0 0 0-2.8-1L7 11"/></svg>',
     down: '<svg viewBox="0 0 24 24"><path d="M17 13V4h3v9h-3Zm-3-9H6.5a2 2 0 0 0-2 1.6L3.4 11a2 2 0 0 0 2 2.4H10l-.8 3.8a1.5 1.5 0 0 0 2.8 1L17 13"/></svg>',
     regen: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+    edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    restore: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+    close: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    file: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>',
+    alert: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>',
     lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     calc: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>',
     calendar: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
@@ -79,14 +84,11 @@
         expand: 'Expand',
         usShort: 'US',
         cnShort: 'CN',
-        usCourses: 'United States Courses',
-        cnCourses: 'Chinese-Side Courses',
         cumGpa: 'Cumulative GPA',
         earnedCredits: 'Earned Credits',
-        completedPct: 'Completed',
         details: 'Credits and Semester Details',
         inProgress: 'In-Progress Credits',
-        remainingIncl: 'Remaining Credits (Incl. In Progress)',
+        remainingIncl: 'Remaining Credits',
         curTermGpa: 'Current Term GPA',
         setCurrentTerm: 'Set current semester',
         majorMinGpa: 'Major Minimum GPA',
@@ -101,7 +103,7 @@
         manageCourses: 'Manage Courses',
         askAiShort: 'Analyze',
         analyzeOverviewPrompt: track => track === 'China'
-          ? 'Analyze my Chinese-side courses, remaining credits, and Situation & Policies progress.'
+          ? 'Analyze my Chinese-side courses, remaining credits, and Situation and Policies progress.'
           : 'Analyze my current United States academic status, GPA, credits, and graduation progress.',
         histSearch: 'Search conversations',
         histLabel: ret => `History · ${ret}`,
@@ -126,49 +128,42 @@
         newChatBtn: 'New chat',
         quotaTitle: 'Remaining 24-hour / monthly shared quota',
         quotaPill: (h, m) => `24h ${h}% · Mo ${m}%`,
-        // Onboarding
-        onboard1TitleRe: 'GPAway AI terms updated',
+        // Onboarding — Official first-time user copy
+        stepAria: step => `Step ${step} of 3`,
+        onboard1TitleRe: 'Updated terms for GPAway AI',
         onboard1Title: 'Meet GPAway AI',
-        onboard1Lead: 'A calm academic planning workspace grounded in your real coursework, dual-campus guides, and verified shared knowledge base.',
-        cap1Title: 'Deterministic GPA analysis',
-        cap1Desc: 'Calculates current GPA, target-GPA grade requirements, and scenario comparisons with exact formulas.',
+        onboard1Lead: 'Your dedicated academic planning assistant, offering clear analysis and guidance based on your coursework and degree plan.',
+        cap1Title: 'Grades and GPA analysis',
+        cap1Desc: 'Calculates your current GPA, target grade requirements, and scenario impact from your course records and grading rules.',
         cap2Title: 'Term-by-term course planning',
-        cap2Desc: 'Checks prerequisites, credit caps, and offering records to draft editable schedules you approve.',
+        cap2Desc: 'Considers degree requirements, prerequisites, and credit limits to draft schedules you can preview and approve.',
         cap3Title: 'Graduation progress audit',
-        cap3Desc: 'Reviews major, minor, and GE requirements to clearly separate completed, remaining, and unverified items.',
-        cap4Title: 'Graduate admissions prep',
-        cap4Desc: 'Matches official requirements, competitive benchmarks, and candidate WKU prerequisite equivalents.',
-        notNow: 'Not now',
+        cap3Desc: 'Reviews major, minor, and general education requirements so completed credits and remaining items stay clear.',
+        cap4Title: 'Graduate admissions guidance',
+        cap4Desc: 'Organizes program requirements, candidate prerequisite references, and preparation checklists for target schools.',
         next: 'Continue',
         back: 'Back',
-        onboard2Title: 'Data & privacy',
-        onboard2Lead: 'Review how your authorized academic records are handled before enabling AI. Continuing does not grant consent.',
-        priv1Title: 'Scoped to your request',
-        priv1Desc: 'Only when you ask a question do we read your authorized courses, grades, GPA, major, and term records.',
-        priv2Title: 'Images, files & strict isolation',
-        priv2Desc: 'With consent and a vision-capable model, original images can be sent directly without forced grayscale. Your private files never enter the global knowledge base.',
-        priv3Title: 'Authorized model providers',
-        priv3Desc: 'Requests default to SCNet LLM services and fall back to official DeepSeek models when needed for budget or availability.',
-        priv4Title: 'Withdraw anytime',
-        priv4Desc: 'Manage or withdraw consent anytime in Settings or the Privacy Portal. All non-AI features remain available.',
-        readPrivacyPrefix: 'Read the full ',
-        privacyPolicy: 'Privacy Policy',
-        termsDoc: 'Terms of Service & AI Terms',
-        privacyDoc: 'Privacy Policy & Third-Party Disclosures',
-        portalLink: 'Privacy Portal',
-        onboard3Title: 'Review & confirm',
-        onboard3Lead: 'AI processing unlocks only after you actively check the agreement box and confirm below.',
-        effectiveVer: 'Active consent version',
-        visionToggle: 'Allow sending original images directly when uploading photos to a vision-capable model (can be changed anytime).',
-        acceptToggle: 'I have read and agree to the GPAway AI Terms, Privacy Policy, and third-party model processing disclosure (SCNet / DeepSeek).',
-        acceptErr: 'Please check the agreement box before enabling GPAway AI.',
+        onboard2Title: 'Data and privacy',
+        onboard2Lead: 'Before getting started, learn how GPAway AI accesses and protects your academic data.',
+        priv1Title: 'Read only when you ask',
+        priv1Desc: 'Your courses, grades, GPA, major, and semester records are accessed only when you start a conversation or analysis.',
+        priv2Title: 'Private records stay isolated',
+        priv2Desc: 'Uploaded images, files, and academic records are used solely to answer your requests and are never shared with other users.',
+        priv3Title: 'Protected model processing',
+        priv3Desc: 'Analysis requests are processed through protected third-party model services with strictly minimized data transfer.',
+        priv4Title: 'Manage or withdraw anytime',
+        priv4Desc: 'You can adjust preferences or withdraw consent anytime in Settings or the Privacy Portal without affecting other features.',
+        legalNoticeHtml: 'Review the <a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> to learn how we handle your data.',
+        onboard3Title: 'Review and get started',
+        onboard3LeadHtml: 'Review the <a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> to learn how we handle your data.',
+        visionToggleMain: 'Send original images when uploading photos for more accurate recognition',
+        visionToggleSub: 'You can adjust this option anytime in privacy settings.',
+        acceptToggle: 'I have read and agree to the Terms of Service, Privacy Policy, and GPAway AI data processing terms.',
+        acceptErr: 'Please check the box above to agree before getting started.',
         startAi: 'Start using GPAway AI',
-        declinedTitle: 'GPAway AI is not enabled',
-        declinedLead: 'Your full academic overview and all non-AI tools stay available below. You can enable GPAway AI whenever you are ready.',
-        enableAi: 'Enable GPAway AI',
         // Chat
         greetTitle: 'What would you like to plan today?',
-        greetSub: 'Grounded in your authorized coursework, dual-campus guides, and shared knowledge base.',
+        greetSub: 'Based on your course records, degree guides, and shared knowledge base.',
         quickPrompts: [
           'Analyze my current academic status.',
           'How can I raise my GPA effectively?',
@@ -176,13 +171,13 @@
           'Audit my remaining graduation requirements.',
           'Check gaps for my target graduate programs.'
         ],
-        composerPlaceholder: 'Ask about your grades, courses, graduation audit, or grad schools…',
+        composerPlaceholder: 'Ask about grades, courses, graduation requirements, or graduate programs...',
         addAttachment: 'Add attachment',
         uploadImage: 'Upload image',
         uploadFile: 'Upload file',
         plusOnly: 'Plus+',
         proOnly: 'Pro',
-        imgTitleOn: 'Upload an original image for analysis',
+        imgTitleOn: 'Upload an image for analysis',
         imgTitleOff: 'Available on Plus and Pro plans',
         fileTitleOn: 'Upload a document for analysis',
         fileTitleOff: 'Available on Pro plan',
@@ -193,8 +188,8 @@
         reasoning: 'Reasoning effort',
         send: 'Send',
         stop: 'Stop',
-        visionWarn: name => `${name} does not support image vision. Sending will try a vision-capable model or prompt you to switch.`,
-        statusReady: 'Parsed',
+        visionWarn: name => `${name} does not support image recognition. Sending will try a compatible model or prompt you to switch.`,
+        statusReady: 'Ready',
         statusFailed: 'Failed',
         statusUploading: 'Uploading',
         remove: 'Remove',
@@ -204,12 +199,12 @@
         dislike: 'Not helpful',
         regen: 'Regenerate',
         stepsDone: n => `Completed ${n} verification step(s)`,
-        sourcesLabel: n => `Sources (${n})`,
+        sourcesLabel: n => `Sources`,
         officialTag: 'Official · ',
-        analyzing: 'Analyzing…',
-        stopped: '(Generation stopped)',
-        sendFailed: msg => `⚠ ${msg || 'Analysis could not complete. Your draft and attachments are preserved.'}`,
-        savePlanConfirm: 'Save the courses in this draft to your official planned courses?',
+        analyzing: 'Analyzing...',
+        stopped: 'Generation stopped.',
+        sendFailed: msg => msg || 'Analysis could not complete. Your draft and attachments are preserved.',
+        savePlanConfirm: 'Save the courses in this draft to your planned courses?',
         savePlanOk: 'Saved to your planned courses',
         savePlanFail: 'Failed to save plan',
         undoPlanOk: 'Plan change undone',
@@ -221,41 +216,41 @@
         fileTierToast: 'File uploads are available on the Pro plan',
         sessionErr: 'Unable to load this conversation',
         uploadErr: 'Attachment upload failed',
-        consentErrDefault: 'Failed to save consent',
-        consentNeed: 'Please complete GPAway AI authorization first',
+        consentErrDefault: 'Unable to save consent. Please try again.',
+        consentNeed: 'Please complete GPAway AI confirmation first',
         reqFailed: 'Request failed; quota was not charged',
         effort: { off: 'Fast', low: 'Light', high: 'High', max: 'Max' },
-        settingsConsentOk: v => `Authorized (version ${v}) · Withdraw anytime`,
-        settingsConsentRe: 'Terms updated — re-confirmation required',
+        settingsConsentOk: 'Enabled · Withdraw anytime',
+        settingsConsentRe: 'Updated terms require confirmation',
         settingsConsentOff: 'Not enabled or withdrawn',
-        withdrawConfirm: 'Withdraw GPAway AI consent? Future AI processing stops immediately while all non-AI features remain available.',
+        withdrawConfirm: 'Withdraw GPAway AI consent? Future AI processing stops immediately while all other features remain available.',
         withdrawOk: 'GPAway AI consent withdrawn',
         withdrawFail: 'Failed to withdraw consent',
-        detTag: 'Deterministic',
+        detTag: 'Calculated',
         curGpaLabel: 'Current GPA',
         gradedCredits: 'Graded Credits',
         targetGpa: 'Target GPA',
-        avgNeeded: n => `Needed avg (${n} cr)`,
+        avgNeeded: n => `Needed avg across ${n} credits`,
         auditTag: 'Live audit',
         metCourses: 'Met',
         inProgCourses: 'In progress',
         unmetCourses: 'Unmet',
         pendingReview: 'Needs review',
-        unmetSample: 'Unmet examples: ',
+        unmetSample: 'Remaining examples: ',
         gradTitleTag: g => `GPA ${g}`,
-        gradNoData: 'No published structured hard-requirement records yet.',
-        prereqHead: 'WKU candidate prerequisite matches (not officially approved)',
+        gradNoData: 'No published requirement records yet.',
+        prereqHead: 'Candidate WKU prerequisite references',
         takenTag: 'Taken',
         candTag: 'Candidate',
         metTag: 'Met',
         unmetTag: 'Unmet',
         unknownTag: 'Unverified',
         draftSaved: 'Saved to plan',
-        draftPending: 'Draft — confirm to save',
+        draftPending: 'Draft pending confirmation',
         creditsShort: 'cr',
-        rawReq: 'Original requirement',
+        rawReq: 'Requirement',
         scale4: '4.0 scale',
-        refLabel: 'ref'
+        refLabel: 'reference'
       }
     }
     return {
@@ -264,14 +259,11 @@
       expand: '展开',
       usShort: '美方',
       cnShort: '中方',
-      usCourses: '美方课程',
-      cnCourses: '中方课程',
       cumGpa: '累计绩点',
       earnedCredits: '已获学分',
-      completedPct: '完成率',
       details: '学分与学期详情',
       inProgress: '在修学分',
-      remainingIncl: '剩余学分（含在修）',
+      remainingIncl: '剩余学分',
       curTermGpa: '当前学期绩点',
       setCurrentTerm: '设置当前学期',
       majorMinGpa: '专业最低绩点',
@@ -309,51 +301,44 @@
       sidebarAria: '学业概览与对话历史',
       toggleSidebar: '展开或收起侧栏',
       newChatBtn: '新建对话',
-      quotaTitle: '剩余 24 小时 / 每月共享额度',
+      quotaTitle: '剩余 24 小时及每月共享额度',
       quotaPill: (h, m) => `24h ${h}% · 月 ${m}%`,
-      // Onboarding
+      // Onboarding — Official first-time user copy
+      stepAria: step => `第 ${step} 步，共 3 步`,
       onboard1TitleRe: 'GPAway AI 条款已更新',
       onboard1Title: '认识 GPAway AI',
-      onboard1Lead: '你的个人学业规划工作区，结合你授权的真实修读记录、双校课程库与共享知识库，提供可核验的分析与建议。',
-      cap1Title: '确定性 GPA 分析',
-      cap1Desc: '使用确定性程序计算当前 GPA、目标所需成绩及不同方案对比。',
+      onboard1Lead: '你的专属学业规划助手，结合课程记录与培养方案，提供清晰的分析与建议。',
+      cap1Title: '学业成绩与 GPA 分析',
+      cap1Desc: '依据你的课程记录与绩点规则，精准计算当前 GPA、目标所需成绩及不同方案的影响。',
       cap2Title: '分学期选课规划',
-      cap2Desc: '结合培养方案、先修条件与学分上限，生成可预览调整并确认保存的草案。',
-      cap3Title: '毕业资格审核',
-      cap3Desc: '对照主修、辅修与通识要求，清晰区分已满足、未完成及待确认项目。',
-      cap4Title: '研究生申请辅助',
-      cap4Desc: '匹配院校硬性门槛、竞争性建议与温肯候选等价先修课程。',
-      notNow: '暂不启用',
+      cap2Desc: '结合培养方案、先修要求与学分上限，拟定可预览并自主确认的选课安排。',
+      cap3Title: '毕业要求核查',
+      cap3Desc: '对照主修、辅修与通识要求，清晰呈现已完成学分与尚未满足的毕业条件。',
+      cap4Title: '研究生申请参考',
+      cap4Desc: '结合目标院校与专业要求，整理申请门槛、先修课参考及准备建议。',
       next: '下一步',
       back: '上一步',
       onboard2Title: '数据与隐私',
-      onboard2Lead: '启用前请了解数据读取范围与第三方处理方式。点击「下一步」不代表已授权。',
-      priv1Title: '按需读取授权数据',
-      priv1Desc: '仅在你主动发起请求时，读取当前账号已授权的课程、成绩、GPA、专业及学期记录。',
-      priv2Title: '原图视觉与严格隔离',
-      priv2Desc: '获得授权且模型支持视觉识别时，可直接发送原图，不再强制灰度转换；私人附件绝不进入全局共享知识库。',
-      priv3Title: '已披露模型服务',
-      priv3Desc: '默认优先使用 SCNet 超算互联网模型服务，预算上限或异常时回退至 DeepSeek 官方模型。',
-      priv4Title: '随时可撤回授权',
-      priv4Desc: '可随时在设置或隐私门户撤回授权；撤回后立即停止后续 AI 数据处理，不影响非 AI 功能。',
-      readPrivacyPrefix: '详阅 ',
-      privacyPolicy: '《隐私权政策》',
-      termsDoc: '《服务条款与 AI 使用条款》',
-      privacyDoc: '《隐私权政策与第三方披露》',
-      portalLink: '隐私门户',
-      onboard3Title: '确认使用条款',
-      onboard3Lead: '只有主动勾选同意并点击确认后，服务端才会记录授权并解锁 AI 工作区。',
-      effectiveVer: '当前有效授权版本',
-      visionToggle: '允许在上传图片且模型支持视觉识别时，将原图直接发送给已授权的模型服务（可随时关闭）。',
-      acceptToggle: '我已阅读并同意 GPAway AI 使用条款、隐私权政策及第三方模型服务（SCNet / DeepSeek）数据处理说明。',
-      acceptErr: '请先勾选同意条款后再启用 GPAway AI。',
+      onboard2Lead: '开始使用前，你可以先了解 GPAway AI 如何读取并保护你的学业数据。',
+      priv1Title: '仅按你的请求读取数据',
+      priv1Desc: '仅在你主动发起对话或分析时，读取你的课程、成绩、GPA、专业与学期信息。',
+      priv2Title: '个人资料严格隔离',
+      priv2Desc: '你上传的图片、文件及个人学业记录仅用于为你生成回答，不会共享给其他用户。',
+      priv3Title: '受保护的模型服务处理',
+      priv3Desc: '你的分析请求将通过受保护的第三方模型服务完成，平台严格限制传输的数据范围。',
+      priv4Title: '随时管理与撤回授权',
+      priv4Desc: '你可以随时在设置或隐私门户中调整偏好或撤回授权，撤回后不影响其他功能使用。',
+      legalNoticeHtml: '查看<a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">服务条款</a>和<a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">隐私权政策</a>，了解我们会如何处理你的数据。',
+      onboard3Title: '确认并开始使用',
+      onboard3LeadHtml: '查看<a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">服务条款</a>和<a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">隐私权政策</a>，了解我们会如何处理你的数据。',
+      visionToggleMain: '上传图片时发送原图以获得更准确的识别结果',
+      visionToggleSub: '你随时可以在隐私设置中调整此选项。',
+      acceptToggle: '我已阅读并同意服务条款、隐私权政策以及 GPAway AI 的数据处理说明。',
+      acceptErr: '请先勾选上方的同意选项，再开始使用 GPAway AI。',
       startAi: '开始使用 GPAway AI',
-      declinedTitle: 'GPAway AI 尚未启用',
-      declinedLead: '你的完整学业概览与所有非 AI 功能仍可在下方正常使用；随时可以重新启用智能助手。',
-      enableAi: '启用 GPAway AI',
       // Chat
       greetTitle: '你好，今天想规划什么？',
-      greetSub: '结合你的真实修读记录、双校课程导览与共享知识库',
+      greetSub: '结合你的课程记录、培养方案与共享知识库，为你提供参考建议。',
       quickPrompts: [
         '分析我目前的学业情况。',
         '我应该如何提高 GPA？',
@@ -361,13 +346,13 @@
         '检查我距离毕业还有哪些要求。',
         '分析我申请目标院校的条件缺口。'
       ],
-      composerPlaceholder: '输入你的学业问题、选课疑问或目标院校…',
+      composerPlaceholder: '输入你的学业问题、选课疑问或目标院校...',
       addAttachment: '添加附件',
       uploadImage: '上传图片',
       uploadFile: '上传文件',
       plusOnly: 'Plus+',
       proOnly: 'Pro',
-      imgTitleOn: '上传原图进行分析',
+      imgTitleOn: '上传图片进行分析',
       imgTitleOff: '仅 Plus 及 Pro 用户可用',
       fileTitleOn: '上传文档进行解析分析',
       fileTitleOff: '仅 Pro 用户可用',
@@ -378,7 +363,7 @@
       reasoning: '推理强度',
       send: '发送',
       stop: '停止生成',
-      visionWarn: name => `当前模型 ${name} 不支持图片视觉识别，发送时将尝试切换至支持视觉的模型或提示你更换。`,
+      visionWarn: name => `当前模型 ${name} 不支持图片识别，发送时将尝试切换至兼容模型或提示你更换。`,
       statusReady: '已解析',
       statusFailed: '解析失败',
       statusUploading: '上传中',
@@ -389,11 +374,11 @@
       dislike: '点踩',
       regen: '重新生成',
       stepsDone: n => `已完成 ${n} 个核查步骤`,
-      sourcesLabel: n => `参考来源（${n}）`,
+      sourcesLabel: () => '参考来源',
       officialTag: '官方 · ',
-      analyzing: '正在分析…',
-      stopped: '（已停止生成）',
-      sendFailed: msg => `⚠ ${msg || '分析未能完成，已保留你的输入与附件。'}`,
+      analyzing: '正在分析...',
+      stopped: '已停止生成。',
+      sendFailed: msg => msg || '分析未能完成，已保留你的输入与附件。',
       savePlanConfirm: '确认将这份规划草案中的课程保存至你的正式计划课程吗？',
       savePlanOk: '已保存至个人计划课程',
       savePlanFail: '保存失败',
@@ -406,17 +391,17 @@
       fileTierToast: '上传文件仅 Pro 用户可用',
       sessionErr: '无法读取该会话',
       uploadErr: '附件上传失败',
-      consentErrDefault: '授权保存失败',
-      consentNeed: '请先完成 AI 使用授权',
+      consentErrDefault: '授权保存失败，请重试。',
+      consentNeed: '请先完成 GPAway AI 使用确认',
       reqFailed: '请求失败，未扣额度',
       effort: { off: '快速', low: '轻度', high: '高', max: '最高' },
-      settingsConsentOk: v => `已授权（版本 ${v}）· 可随时撤回`,
-      settingsConsentRe: '条款已更新，需重新确认授权',
-      settingsConsentOff: '尚未授权或已撤回',
-      withdrawConfirm: '确认撤回 GPAway AI 授权？撤回后将立即禁止后续 AI 数据处理，但不影响非 AI 功能。',
+      settingsConsentOk: '已启用 · 可随时撤回',
+      settingsConsentRe: '条款已更新，需重新确认',
+      settingsConsentOff: '尚未启用或已撤回',
+      withdrawConfirm: '确认撤回 GPAway AI 授权？撤回后将停止后续 AI 数据处理，但不影响其他功能。',
       withdrawOk: '已撤回 GPAway AI 授权',
       withdrawFail: '撤回失败',
-      detTag: '确定性计算',
+      detTag: '精准计算',
       curGpaLabel: '当前 GPA',
       gradedCredits: '已计入绩点学分',
       targetGpa: '目标 GPA',
@@ -428,8 +413,8 @@
       pendingReview: '待人工确认',
       unmetSample: '未完成示例：',
       gradTitleTag: g => `个人 GPA ${g}`,
-      gradNoData: '知识库暂无已发布的结构化硬性门槛记录。',
-      prereqHead: '温肯候选先修课程对照（非正式认可）',
+      gradNoData: '知识库暂无已发布的院校门槛记录。',
+      prereqHead: '温肯候选先修课程参考',
       takenTag: '已修',
       candTag: '候选参考',
       metTag: '已满足',
@@ -438,7 +423,7 @@
       draftSaved: '已保存至个人计划',
       draftPending: '草案待确认',
       creditsShort: '学分',
-      rawReq: '原始要求',
+      rawReq: '要求',
       scale4: '4.0制',
       refLabel: '参考'
     }
@@ -595,6 +580,7 @@
     const qs = options.query ? '&' + new URLSearchParams(options.query).toString() : ''
     return fetch(`/api/account-status?action=${encodeURIComponent(action)}${qs}`, {
       method: options.method || 'GET',
+      credentials: 'include',
       headers,
       body: options.body ? (typeof options.body === 'string' ? options.body : JSON.stringify(options.body)) : undefined,
       signal: options.signal
@@ -612,14 +598,13 @@
       acadOpen: true,
       acadTrack: 'US',
       acadDetailsOpen: false,
-      declinedDetailsUS: false,
-      declinedDetailsCN: false,
       consentLoaded: false,
       consentValid: false,
       requiresReconsent: false,
       consentVersion: 'ai-v1.0',
-      declined: false,
       onboardStep: 1,
+      onboardDir: 0,
+      enteringWorkspace: false,
       allowVisionRawImage: true,
       tier: 'free',
       models: [],
@@ -741,41 +726,6 @@
       </section>`
     }
 
-    function renderDeclinedOverview(t, en) {
-      const ov = getOverviewData(bridge)
-      const panel = (key, data, open, toggleAttr) => {
-        const isUS = key === 'US'
-        return `<section class="gp-ai-acad-panel">
-          <div class="gp-ai-acad-panel-head">
-            <h3>${esc(isUS ? t.usCourses : t.cnCourses)}</h3>
-            <button type="button" class="gp-ai-acad-link" data-open-courses="${key}">${esc(t.manageCourses)}</button>
-          </div>
-          <div class="gp-ai-acad-hero">
-            <div class="gp-ai-acad-metrics">
-              <div class="gp-ai-acad-metric">
-                <small>${esc(t.cumGpa)}</small>
-                <strong>${esc(data.gpaText || '—')}</strong>
-              </div>
-              <div class="gp-ai-acad-metric">
-                <small>${esc(t.earnedCredits)}</small>
-                <strong>${data.completed} <span>/ ${data.total}</span></strong>
-              </div>
-            </div>
-            ${renderRing(data.percent)}
-          </div>
-          <button type="button" class="gp-ai-acad-detail-btn" ${toggleAttr} aria-expanded="${open}">
-            <span>${esc(t.details)}</span>
-            <span>${esc(open ? t.collapse : t.expand)}</span>
-          </button>
-          ${open ? `<div class="gp-ai-acad-details">${renderTrackDetails(data, isUS, t, en)}</div>` : ''}
-        </section>`
-      }
-      return `<div class="gp-ai-acad-grid">
-        ${panel('US', ov.us, state.declinedDetailsUS, 'data-declined-detail="US"')}
-        ${panel('China', ov.china, state.declinedDetailsCN, 'data-declined-detail="China"')}
-      </div>`
-    }
-
     function renderSidebar(t, en) {
       const groups = groupSessionsByTime(state.sessions, t)
       const listHtml = groups.length
@@ -785,9 +735,9 @@
               <div class="gp-ai-hist-item ${s.id === state.currentSessionId ? 'is-active' : ''}">
                 <button type="button" class="gp-ai-hist-title" data-open-session="${esc(s.id)}" title="${esc(s.title)}">${esc(s.title || t.newChatTitle)}</button>
                 ${state.showDeleted
-                  ? `<button type="button" class="gp-ai-hist-act" data-restore-session="${esc(s.id)}" title="${esc(t.restore)}">↺</button>`
-                  : `<button type="button" class="gp-ai-hist-act" data-rename-session="${esc(s.id)}" title="${esc(t.rename)}">✎</button>
-                     <button type="button" class="gp-ai-hist-act" data-delete-session="${esc(s.id)}" title="${esc(t.del)}">×</button>`
+                  ? `<button type="button" class="gp-ai-hist-act" data-restore-session="${esc(s.id)}" title="${esc(t.restore)}" aria-label="${esc(t.restore)}">${ICONS.restore}</button>`
+                  : `<button type="button" class="gp-ai-hist-act" data-rename-session="${esc(s.id)}" title="${esc(t.rename)}" aria-label="${esc(t.rename)}">${ICONS.edit}</button>
+                     <button type="button" class="gp-ai-hist-act" data-delete-session="${esc(s.id)}" title="${esc(t.del)}" aria-label="${esc(t.del)}">${ICONS.close}</button>`
                 }
               </div>`).join('')}
           `).join('')
@@ -808,23 +758,10 @@
       ${state.sidebarOpen && window.innerWidth <= 960 ? '<div class="gp-ai-sidebar-backdrop" data-close-sidebar></div>' : ''}`
     }
 
-    function renderOnboarding(t, en) {
-      if (state.declined) {
-        return `<div class="gp-ai-onboard-scroll">
-          <div class="gp-ai-onboard-stage is-declined">
-            <div class="gp-ai-onboard-hero">
-              <div class="gp-ai-brand-mark"><img src="/assets/gpaway-logo.svg" alt="GPAway"><span class="gp-ai-brand-pill">AI</span></div>
-              <h1 class="gp-ai-onboard-title">${esc(t.declinedTitle)}</h1>
-              <p class="gp-ai-onboard-lead">${esc(t.declinedLead)}</p>
-              <button type="button" class="gp-ai-btn gp-ai-btn-primary" data-restart-onboard>${esc(t.enableAi)}</button>
-            </div>
-            ${renderDeclinedOverview(t, en)}
-          </div>
-        </div>`
-      }
-
+    function renderOnboarding(t) {
       const step = state.onboardStep
-      const dots = `<div class="gp-ai-step-dots" aria-label="Step ${step} of 3">
+      const dirCls = state.onboardDir > 0 ? ' is-dir-next' : state.onboardDir < 0 ? ' is-dir-prev' : ''
+      const dots = `<div class="gp-ai-step-dots" role="status" aria-label="${esc(t.stepAria(step))}">
         <span class="${step === 1 ? 'is-active' : ''}"></span>
         <span class="${step === 2 ? 'is-active' : ''}"></span>
         <span class="${step === 3 ? 'is-active' : ''}"></span>
@@ -832,22 +769,20 @@
 
       if (step === 1) {
         return `<div class="gp-ai-onboard-scroll">
-          <div class="gp-ai-onboard-stage">
+          <div class="gp-ai-onboard-stage${dirCls}">
             <div class="gp-ai-onboard-hero">
-              <div class="gp-ai-brand-mark"><img src="/assets/gpaway-logo.svg" alt="GPAway"><span class="gp-ai-brand-pill">AI</span></div>
               <h1 class="gp-ai-onboard-title">${esc(state.requiresReconsent ? t.onboard1TitleRe : t.onboard1Title)}</h1>
               <p class="gp-ai-onboard-lead">${esc(t.onboard1Lead)}</p>
             </div>
             <div class="gp-ai-onboard-sheet">
-              <div class="gp-ai-onboard-row"><span class="gp-ai-row-icon" aria-hidden="true">${ICONS.calc}</span><div><strong>${esc(t.cap1Title)}</strong><span>${esc(t.cap1Desc)}</span></div></div>
-              <div class="gp-ai-onboard-row"><span class="gp-ai-row-icon" aria-hidden="true">${ICONS.calendar}</span><div><strong>${esc(t.cap2Title)}</strong><span>${esc(t.cap2Desc)}</span></div></div>
-              <div class="gp-ai-onboard-row"><span class="gp-ai-row-icon" aria-hidden="true">${ICONS.checkCircle}</span><div><strong>${esc(t.cap3Title)}</strong><span>${esc(t.cap3Desc)}</span></div></div>
-              <div class="gp-ai-onboard-row"><span class="gp-ai-row-icon" aria-hidden="true">${ICONS.cap}</span><div><strong>${esc(t.cap4Title)}</strong><span>${esc(t.cap4Desc)}</span></div></div>
+              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.calc}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap1Title)}</strong><span>${esc(t.cap1Desc)}</span></div></div>
+              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.calendar}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap2Title)}</strong><span>${esc(t.cap2Desc)}</span></div></div>
+              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.checkCircle}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap3Title)}</strong><span>${esc(t.cap3Desc)}</span></div></div>
+              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.cap}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap4Title)}</strong><span>${esc(t.cap4Desc)}</span></div></div>
             </div>
             <div class="gp-ai-onboard-foot">
               ${dots}
               <div class="gp-ai-onboard-btns">
-                <button type="button" class="gp-ai-btn gp-ai-btn-secondary" data-decline-ai>${esc(t.notNow)}</button>
                 <button type="button" class="gp-ai-btn gp-ai-btn-primary" data-onboard-next>${esc(t.next)}</button>
               </div>
             </div>
@@ -857,19 +792,18 @@
 
       if (step === 2) {
         return `<div class="gp-ai-onboard-scroll">
-          <div class="gp-ai-onboard-stage">
+          <div class="gp-ai-onboard-stage${dirCls}">
             <div class="gp-ai-onboard-hero">
-              <div class="gp-ai-brand-mark"><img src="/assets/gpaway-logo.svg" alt="GPAway"><span class="gp-ai-brand-pill">AI</span></div>
               <h1 class="gp-ai-onboard-title">${esc(t.onboard2Title)}</h1>
               <p class="gp-ai-onboard-lead">${esc(t.onboard2Lead)}</p>
             </div>
             <div class="gp-ai-onboard-sheet">
-              <div class="gp-ai-onboard-row"><span class="gp-ai-row-icon" aria-hidden="true">${ICONS.database}</span><div><strong>${esc(t.priv1Title)}</strong><span>${esc(t.priv1Desc)}</span></div></div>
-              <div class="gp-ai-onboard-row"><span class="gp-ai-row-icon" aria-hidden="true">${ICONS.image}</span><div><strong>${esc(t.priv2Title)}</strong><span>${esc(t.priv2Desc)}</span></div></div>
-              <div class="gp-ai-onboard-row"><span class="gp-ai-row-icon" aria-hidden="true">${ICONS.shield}</span><div><strong>${esc(t.priv3Title)}</strong><span>${esc(t.priv3Desc)}</span></div></div>
-              <div class="gp-ai-onboard-row"><span class="gp-ai-row-icon" aria-hidden="true">${ICONS.sliders}</span><div><strong>${esc(t.priv4Title)}</strong><span>${esc(t.priv4Desc)}</span></div></div>
+              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.database}</div><div class="gp-ai-row-copy"><strong>${esc(t.priv1Title)}</strong><span>${esc(t.priv1Desc)}</span></div></div>
+              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.image}</div><div class="gp-ai-row-copy"><strong>${esc(t.priv2Title)}</strong><span>${esc(t.priv2Desc)}</span></div></div>
+              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.shield}</div><div class="gp-ai-row-copy"><strong>${esc(t.priv3Title)}</strong><span>${esc(t.priv3Desc)}</span></div></div>
+              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.sliders}</div><div class="gp-ai-row-copy"><strong>${esc(t.priv4Title)}</strong><span>${esc(t.priv4Desc)}</span></div></div>
             </div>
-            <p class="gp-ai-onboard-note">${esc(t.readPrivacyPrefix)}<a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">${esc(t.privacyPolicy)}</a> · <a class="gp-ai-inline-link" href="https://privacy.gpaway.cn/portal/ai" target="_blank" rel="noopener noreferrer">${esc(t.portalLink)}</a></p>
+            <p class="gp-ai-onboard-note">${t.legalNoticeHtml}</p>
             <div class="gp-ai-onboard-foot">
               ${dots}
               <div class="gp-ai-onboard-btns">
@@ -882,24 +816,24 @@
       }
 
       return `<div class="gp-ai-onboard-scroll">
-        <div class="gp-ai-onboard-stage">
+        <div class="gp-ai-onboard-stage${dirCls}">
           <div class="gp-ai-onboard-hero">
-            <div class="gp-ai-brand-mark"><img src="/assets/gpaway-logo.svg" alt="GPAway"><span class="gp-ai-brand-pill">AI</span></div>
             <h1 class="gp-ai-onboard-title">${esc(t.onboard3Title)}</h1>
-            <p class="gp-ai-onboard-lead">${esc(t.onboard3Lead)}</p>
+            <p class="gp-ai-onboard-lead">${t.onboard3LeadHtml}</p>
           </div>
           <div class="gp-ai-onboard-sheet">
-            <div class="gp-ai-consent-meta">
-              <span>${esc(t.effectiveVer)}: <strong>${esc(state.consentVersion)}</strong></span>
-              <span><a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">${esc(t.termsDoc)}</a> · <a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">${esc(t.privacyDoc)}</a></span>
-            </div>
             <label class="gp-ai-consent-row">
               <input type="checkbox" id="gp-ai-vision-toggle" ${state.allowVisionRawImage ? 'checked' : ''}>
-              <span>${esc(t.visionToggle)}</span>
+              <div class="gp-ai-consent-copy">
+                <strong>${esc(t.visionToggleMain)}</strong>
+                <span class="gp-ai-consent-sub">${esc(t.visionToggleSub)}</span>
+              </div>
             </label>
             <label class="gp-ai-consent-row">
               <input type="checkbox" id="gp-ai-accept-check">
-              <span>${esc(t.acceptToggle)}</span>
+              <div class="gp-ai-consent-copy">
+                <strong>${esc(t.acceptToggle)}</strong>
+              </div>
             </label>
           </div>
           <p id="gp-ai-consent-err" class="gp-ai-consent-err" hidden></p>
@@ -948,12 +882,12 @@
           const badgeCls = r.status === 'met' ? 'is-ok' : r.status === 'unmet' ? 'is-miss' : 'is-warn'
           const badgeTxt = r.status === 'met' ? t.metTag : r.status === 'unmet' ? t.unmetTag : t.unknownTag
           return `<div class="gp-ai-plan-course">
-            <span><strong>${esc(r.program)}</strong> (${esc(r.year)}) · ${esc(t.rawReq)}: ${esc(r.gpaRaw)}${r.gpa4Scale != null ? ` · ${esc(t.scale4)} ${r.gpa4Scale} (${esc(r.gpaConversionSource || t.refLabel)})` : ''}</span>
+            <span><strong>${esc(r.program)}</strong> · ${esc(r.year)} · ${esc(t.rawReq)}: ${esc(r.gpaRaw)}${r.gpa4Scale != null ? ` · ${esc(t.scale4)} ${r.gpa4Scale}` : ''}</span>
             <span class="gp-ai-card-tag ${badgeCls}">${esc(badgeTxt)}</span>
           </div>`
         }).join('')
         const prereqs = (card.prereqMappings || []).map(p => `<div class="gp-ai-plan-course">
-          <span>${esc(p.targetRequirement)} → <strong>${esc(p.wkuCode || '—')}</strong> ${esc(p.wkuCn)} ${p.wkuEn ? `(${esc(p.wkuEn)})` : ''} ${p.credits != null ? `· ${p.credits} ${esc(t.creditsShort)}` : ''}${p.confidence != null ? ` · ${Math.round(p.confidence * 100)}%` : ''}</span>
+          <span>${esc(p.targetRequirement)} → <strong>${esc(p.wkuCode || '—')}</strong> ${esc(p.wkuCn)} ${p.credits != null ? `· ${p.credits} ${esc(t.creditsShort)}` : ''}${p.confidence != null ? ` · ${Math.round(p.confidence * 100)}%` : ''}</span>
           <span class="gp-ai-card-tag ${p.taken ? 'is-ok' : 'is-warn'}">${esc(p.taken ? t.takenTag : t.candTag)}</span>
         </div>`).join('')
         return `<div class="gp-ai-card">
@@ -966,12 +900,12 @@
       if (card.type === 'plan_draft') {
         const termsHtml = (card.terms || []).map((tm, ti) => `
           <div>
-            <div style="font-size:12.5px;font-weight:700;margin-bottom:4px;">${esc(tm.term)} (${tm.totalCredits} ${esc(t.creditsShort)})</div>
+            <div style="font-size:12.5px;font-weight:700;margin-bottom:4px;">${esc(tm.term)} · ${tm.totalCredits} ${esc(t.creditsShort)}</div>
             <div style="display:grid;gap:4px;">
               ${(tm.courses || []).map((c, ci) => `
                 <div class="gp-ai-plan-course">
                   <span><strong>${esc(c.code)}</strong> ${esc(c.cn)} · ${c.credits} ${esc(t.creditsShort)} · <small style="color:var(--ink-secondary);">${esc(c.offeringLabel || '')}</small></span>
-                  ${card.confirmed ? '' : `<button type="button" data-remove-plan-course="${msgIdx}:${cardIdx}:${ti}:${ci}" title="${esc(t.remove)}">×</button>`}
+                  ${card.confirmed ? '' : `<button type="button" data-remove-plan-course="${msgIdx}:${cardIdx}:${ti}:${ci}" title="${esc(t.remove)}" aria-label="${esc(t.remove)}">${ICONS.close}</button>`}
                 </div>`).join('')}
             </div>
           </div>`).join('')
@@ -995,7 +929,7 @@
           const files = (m.attachments || []).filter(a => a.kind === 'file')
           return `<div class="gp-ai-msg-user">
             ${thumbs.length ? `<div class="gp-ai-msg-thumbs">${thumbs.map(th => `<img src="${esc(th.previewUrl)}" alt="${esc(th.fileName)}" data-lightbox="${esc(th.previewUrl)}">`).join('')}</div>` : ''}
-            ${files.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">${files.map(f => `<span class="gp-ai-card-tag">📎 ${esc(f.fileName)}</span>`).join('')}</div>` : ''}
+            ${files.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">${files.map(f => `<span class="gp-ai-card-tag"><span class="gp-ai-inline-icon">${ICONS.file}</span>${esc(f.fileName)}</span>`).join('')}</div>` : ''}
             ${esc(m.content)}
           </div>`
         }
@@ -1012,10 +946,10 @@
         const sourcesOpen = state.openSources.has(idx)
         const sourcesHtml = m.sources?.length
           ? `<div class="gp-ai-sources">
-              <button type="button" class="gp-ai-sources-toggle" data-toggle-sources="${idx}" aria-expanded="${sourcesOpen}">${esc(t.sourcesLabel(m.sources.length))}</button>
+              <button type="button" class="gp-ai-sources-toggle" data-toggle-sources="${idx}" aria-expanded="${sourcesOpen}">${esc(t.sourcesLabel(m.sources.length))} · ${m.sources.length}</button>
               ${sourcesOpen ? `<div class="gp-ai-sources-list">${m.sources.map(s => {
                 const href = safeUrl(s.url)
-                const label = `${s.official ? t.officialTag : ''}${s.title}${s.year ? ' (' + s.year + ')' : ''}${s.page ? ' ' + s.page : ''}`
+                const label = `${s.official ? t.officialTag : ''}${s.title}${s.year ? ' · ' + s.year : ''}${s.page ? ' ' + s.page : ''}`
                 return href
                   ? `<a class="gp-ai-source-chip" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
                   : `<span class="gp-ai-source-chip">${esc(label)}</span>`
@@ -1024,12 +958,15 @@
         const fallbackHtml = m.fallbackInfo?.message
           ? `<div class="gp-ai-fallback-note">${esc(m.fallbackInfo.message)}</div>` : ''
         const metaHtml = m.modelLabel || m.model
-          ? `<div class="gp-ai-model-meta"><span>${esc(m.modelLabel || m.model)}${m.modelVersion ? ' · ' + esc(m.modelVersion) : ''}</span>${m.provider ? `<span class="gp-ai-card-tag">${esc(m.provider.toUpperCase())}</span>` : ''}</div>` : ''
+          ? `<div class="gp-ai-model-meta"><span>${esc(m.modelLabel || m.model)}</span>${m.provider ? `<span class="gp-ai-card-tag">${esc(m.provider.toUpperCase())}</span>` : ''}</div>` : ''
+        const bodyHtml = m.isError
+          ? `<div class="gp-ai-fallback-note" style="display:flex;align-items:center;gap:6px;"><span class="gp-ai-inline-icon">${ICONS.alert}</span><span>${esc(m.content)}</span></div>`
+          : `<div class="gp-ai-prose">${renderMarkdown(m.content || (m.streaming ? t.analyzing : ''))}</div>`
         return `<div class="gp-ai-msg-assistant">
           ${metaHtml}
           ${fallbackHtml}
           ${stepsHtml}
-          <div class="gp-ai-prose">${renderMarkdown(m.content || (m.streaming ? t.analyzing : ''))}</div>
+          ${bodyHtml}
           ${cardsHtml}
           ${sourcesHtml}
           ${!m.streaming ? `<div class="gp-ai-actions">
@@ -1061,7 +998,7 @@
           ${state.attachments.length ? `<div class="gp-ai-attach-strip">
             ${state.attachments.map((a, i) => a.kind === 'image' && a.previewUrl
               ? `<div class="gp-ai-thumb"><img src="${esc(a.previewUrl)}" alt="${esc(a.fileName)}"><button type="button" data-rm-att="${i}" aria-label="${esc(t.remove)}">×</button></div>`
-              : `<div class="gp-ai-file-chip"><span>${esc(a.fileName)} · ${esc(a.parseStatus === 'ready' ? t.statusReady : a.parseStatus === 'failed' ? t.statusFailed : t.statusUploading)}</span><button type="button" data-rm-att="${i}" aria-label="${esc(t.remove)}">×</button></div>`
+              : `<div class="gp-ai-file-chip">${ICONS.file}<span>${esc(a.fileName)} · ${esc(a.parseStatus === 'ready' ? t.statusReady : a.parseStatus === 'failed' ? t.statusFailed : t.statusUploading)}</span><button type="button" data-rm-att="${i}" aria-label="${esc(t.remove)}">×</button></div>`
             ).join('')}
           </div>` : ''}
           <textarea rows="1" placeholder="${esc(t.composerPlaceholder)}" data-composer-input ${state.busy ? 'disabled' : ''}>${esc(draft)}</textarea>
@@ -1097,7 +1034,7 @@
                     ].filter(Boolean).join(' · ')
                     return `<button type="button" class="gp-ai-model-opt" data-pick-model="${esc(m.slug)}" aria-pressed="${m.slug === selected?.slug}">
                       <strong>${esc(m.display_name)}</strong>
-                      <small>${esc(tags)}${m.version_label && m.version_label !== m.display_name ? ' · ' + esc(m.version_label) : ''}</small>
+                      <small>${esc(tags)}</small>
                     </button>`
                   }).join('') || `<div style="font-size:12px;color:var(--ink-secondary);padding:8px;">${esc(t.noModels)}</div>`}
                 </div>
@@ -1118,7 +1055,7 @@
       const withdrawBtn = document.getElementById('profile-ai-withdraw-btn')
       if (descEl) {
         descEl.textContent = state.consentValid
-          ? t.settingsConsentOk(state.consentVersion)
+          ? t.settingsConsentOk
           : state.requiresReconsent
             ? t.settingsConsentRe
             : t.settingsConsentOff
@@ -1131,8 +1068,8 @@
             const r = await apiFetch(bridge, 'ai-consent', { method: 'POST', body: { op: 'withdraw' } })
             if (!r.ok) throw new Error(t.withdrawFail)
             state.consentValid = false
-            state.declined = false
             state.onboardStep = 1
+            state.onboardDir = 0
             syncSettingsConsent(t)
             bridge.toast(t.withdrawOk)
             render()
@@ -1155,7 +1092,7 @@
 
       if (!state.consentValid) {
         root.className = 'gp-ai-shell is-onboarding'
-        root.innerHTML = `<div class="gp-ai-main">${renderOnboarding(t, en)}</div>`
+        root.innerHTML = `<div class="gp-ai-main">${renderOnboarding(t)}</div>`
         bindEvents(t)
         syncSettingsConsent(t)
         return
@@ -1163,10 +1100,12 @@
 
       // Active Consented Workspace
       const isNew = !state.messages.length
+      const enterCls = state.enteringWorkspace ? ' is-entering' : ''
+      state.enteringWorkspace = false
       root.className = 'gp-ai-shell' + (state.sidebarOpen ? ' sidebar-open' : '')
 
       const stageHtml = isNew
-        ? `<div class="gp-ai-stage is-empty">
+        ? `<div class="gp-ai-stage is-empty${enterCls}">
             <div class="gp-ai-greeting">
               <h1>${esc(t.greetTitle)}</h1>
               <p>${esc(t.greetSub)}</p>
@@ -1176,7 +1115,7 @@
               ${t.quickPrompts.map(q => `<button type="button" class="gp-ai-quick-btn" data-quick="${esc(q)}">${esc(q)}</button>`).join('')}
             </div>
           </div>`
-        : `<div class="gp-ai-stage">
+        : `<div class="gp-ai-stage${enterCls}">
             <div class="gp-ai-scroll" role="log">
               <div class="gp-ai-log">${renderMessages(t)}</div>
             </div>
@@ -1227,11 +1166,6 @@
         render()
       }))
       root.querySelector('[data-acad-details]')?.addEventListener('click', () => { state.acadDetailsOpen = !state.acadDetailsOpen; render() })
-      root.querySelectorAll('[data-declined-detail]').forEach(b => b.addEventListener('click', () => {
-        if (b.dataset.declinedDetail === 'US') state.declinedDetailsUS = !state.declinedDetailsUS
-        else state.declinedDetailsCN = !state.declinedDetailsCN
-        render()
-      }))
       root.querySelectorAll('[data-open-courses]').forEach(b => b.addEventListener('click', () => bridge.openCourses?.(b.dataset.openCourses)))
       root.querySelectorAll('[data-open-settings]').forEach(b => b.addEventListener('click', () => bridge.openSettings?.()))
       root.querySelectorAll('[data-analyze-overview]').forEach(b => b.addEventListener('click', () => {
@@ -1247,11 +1181,17 @@
         sendMessage(q)
       }))
 
-      // Onboarding
-      root.querySelector('[data-onboard-next]')?.addEventListener('click', () => { state.onboardStep = Math.min(3, state.onboardStep + 1); render() })
-      root.querySelector('[data-onboard-prev]')?.addEventListener('click', () => { state.onboardStep = Math.max(1, state.onboardStep - 1); render() })
-      root.querySelector('[data-decline-ai]')?.addEventListener('click', () => { state.declined = true; render() })
-      root.querySelector('[data-restart-onboard]')?.addEventListener('click', () => { state.declined = false; state.onboardStep = 1; render() })
+      // Onboarding (directional step transitions, no Not-Now fallback)
+      root.querySelector('[data-onboard-next]')?.addEventListener('click', () => {
+        state.onboardDir = 1
+        state.onboardStep = Math.min(3, state.onboardStep + 1)
+        render()
+      })
+      root.querySelector('[data-onboard-prev]')?.addEventListener('click', () => {
+        state.onboardDir = -1
+        state.onboardStep = Math.max(1, state.onboardStep - 1)
+        render()
+      })
       root.querySelector('[data-consent-submit]')?.addEventListener('click', async () => {
         const accepted = root.querySelector('#gp-ai-accept-check')?.checked
         const errEl = root.querySelector('#gp-ai-consent-err')
@@ -1270,6 +1210,7 @@
           state.consentValid = Boolean(d.consentValid)
           state.requiresReconsent = false
           state.allowVisionRawImage = allowVision
+          state.enteringWorkspace = true
           state.sidebarOpen = window.innerWidth > 1080
           await loadModelsAndSessions()
           render()
@@ -1493,6 +1434,7 @@
       render()
 
       try {
+        await bridge.flushNow?.().catch(() => null)
         const res = await apiFetch(bridge, 'analysis', {
           method: 'POST',
           query: { stream: '1' },
@@ -1574,6 +1516,7 @@
         } else {
           state.drafts.set(currentDraftKey(), prevDraft || text)
           state.attachments = sentAtts
+          assistantMsg.isError = true
           assistantMsg.content = t.sendFailed(err?.message)
         }
       } finally {
