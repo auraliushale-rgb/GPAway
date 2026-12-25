@@ -101,25 +101,37 @@ function formatLogRow(row) {
   const model = String(row.model || '');
   const effort = String(row.effort || 'off');
   const status = String(row.status || 'error');
+  const provider = String(row.provider || 'deepseek');
   return {
     id: row.id,
     requestId: row.request_id,
     userId: row.user_id || null,
-    email: row.email || null,
+    email: row.email || (row.task_type === 'admin_archive' || row.task_type === 'kb_embedding' ? '管理员后台任务' : null),
+    provider,
+    taskType: row.task_type || 'student_chat',
     model,
+    modelVersion: row.model_version || null,
     modelLabel: MODEL_LABELS[model] || model || '未知模型',
     effort,
     effortLabel: EFFORT_LABELS[effort] || effort,
     online: row.online === true,
     hasScan: row.has_scan === true,
+    hasAttachment: row.has_attachment === true,
     status,
     statusLabel: STATUS_LABELS[status] || status,
+    fallbackFrom: row.fallback_from || null,
+    fallbackReason: row.fallback_reason || null,
+    toolCalls: Array.isArray(row.tool_calls) ? row.tool_calls : [],
     promptTokens: toNum(row.prompt_tokens),
     completionTokens: toNum(row.completion_tokens),
     reasoningTokens: toNum(row.reasoning_tokens),
     cacheHitTokens: toNum(row.cache_hit_tokens),
     totalTokens: toNum(row.total_tokens),
     costCny: Number((Math.max(0, toNum(row.cost_nano_cny)) / 1e9).toFixed(4)),
+    costUsd: Number((Math.max(0, toNum(row.cost_usd_micros)) / 1e6).toFixed(6)),
+    originalCost: row.original_cost != null ? Number(row.original_cost) : null,
+    originalCurrency: row.original_currency || 'CNY',
+    pricingSource: row.pricing_source || 'official_rate',
     latencyMs: row.latency_ms === null || row.latency_ms === undefined ? null : Math.max(0, toNum(row.latency_ms)),
     createdAt: row.created_at || null,
     createdAtFormatted: row.created_at ? formatBeijingTime(row.created_at) : '—'
@@ -156,6 +168,155 @@ async function fetchUserCostMap(env, userId = null) {
 }
 
 async function handleAdminAi(request, response, env, session, action) {
+  // === Dynamic Multi-Model & Provider Configuration ===
+  if (request.method === 'GET' && (action === 'ai-models-list' || action === 'ai-models-refresh')) {
+    const { getModelRegistry } = require('./ai-models');
+    const { getScnetBudgetEnv, fetchScnetOfficialStatus, getFxRateCnyPerUsd } = require('./ai-budget');
+    const [reg, scnetStatus, fx] = await Promise.all([
+      getModelRegistry(env, { forceRefresh: action === 'ai-models-refresh', includeDisabled: true, forAdmin: true }),
+      fetchScnetOfficialStatus().catch(() => ({ configured: false, available: false })),
+      getFxRateCnyPerUsd(env).catch(() => ({ rate: 7.0, source: 'conservative_estimate' }))
+    ]);
+    return response.json({
+      ok: true,
+      models: reg.models,
+      defaults: reg.defaults,
+      discovery: reg.discovery,
+      providerStates: reg.providerStates,
+      scnetBudgetEnv: getScnetBudgetEnv(),
+      scnetStatus,
+      fx
+    });
+  }
+
+  if (request.method === 'POST' && action === 'ai-model-test') {
+    const { provider = 'custom', baseUrl, modelId, apiKey, slug, useCase = 'chat' } = request.body || {};
+    if (!modelId) return response.status(400).json({ error: '请填写模型 ID。' });
+    let testKey = typeof apiKey === 'string' && apiKey.trim() ? apiKey.trim() : null;
+    if (!testKey && slug) {
+      const { getModelRegistry } = require('./ai-models');
+      const { decryptApiKey } = require('./ai-crypto');
+      const reg = await getModelRegistry(env, { includeDisabled: true, forAdmin: false });
+      const existing = reg._rawModels.find(m => m.slug === slug);
+      if (existing?._api_key_enc) testKey = decryptApiKey(existing._api_key_enc);
+    }
+    const result = await require('./ai-models').testModelConfig({ provider, baseUrl, modelId, apiKey: testKey, useCase });
+    return response.json(result);
+  }
+
+  if (request.method === 'POST' && action === 'ai-model-save') {
+    const { slug, displayName, provider = 'custom', baseUrl, modelId, apiKey, useCase = 'chat', versionLabel, overrideOf, capabilities, enabled = true, skipTest = false } = request.body || {};
+    if (!displayName || !modelId || !['scnet', 'deepseek', 'custom'].includes(provider) || !['chat', 'admin_archive', 'embedding'].includes(useCase)) {
+      return response.status(400).json({ error: '模型配置参数不完整。' });
+    }
+    const { validateCustomBaseUrl, encryptApiKey, decryptApiKey } = require('./ai-crypto');
+    let cleanBaseUrl = null;
+    if (provider === 'custom' || (baseUrl && String(baseUrl).trim())) {
+      const checked = validateCustomBaseUrl(baseUrl);
+      if (!checked.ok) return response.status(400).json({ error: checked.error });
+      cleanBaseUrl = checked.url;
+    }
+    const cleanSlug = String(slug || `${provider}:${modelId}`).replace(/[^a-zA-Z0-9:_./-]/g, '-').slice(0, 100);
+    // Test connection BEFORE saving! On failure, existing valid configuration stays untouched.
+    let keyToUse = typeof apiKey === 'string' && apiKey.trim() ? apiKey.trim() : null;
+    let encryptedKey = keyToUse ? encryptApiKey(keyToUse) : null;
+    if (!encryptedKey) {
+      const existingRes = await supabaseRest(env, `/rest/v1/gpaway_ai_model_configs?slug=eq.${encodeURIComponent(cleanSlug)}&limit=1`);
+      const [ex] = existingRes.ok ? await existingRes.json() : [];
+      if (ex?.api_key_enc) {
+        encryptedKey = ex.api_key_enc;
+        keyToUse = decryptApiKey(ex.api_key_enc);
+      }
+    }
+    let testResult = { ok: true };
+    if (!skipTest) {
+      testResult = await require('./ai-models').testModelConfig({ provider, baseUrl: cleanBaseUrl, modelId, apiKey: keyToUse, useCase });
+      if (!testResult.ok) {
+        return response.status(400).json({ error: '模型连通性测试未通过，已保留原有有效配置：' + (testResult.error || '未知错误'), testResult });
+      }
+    }
+    const nowIso = new Date().toISOString();
+    const row = {
+      slug: overrideOf ? `override:${overrideOf}` : cleanSlug,
+      display_name: String(displayName).trim().slice(0, 120),
+      provider,
+      base_url: cleanBaseUrl,
+      model_id: String(modelId).trim().slice(0, 160),
+      use_case: useCase,
+      enabled: enabled !== false,
+      capabilities: capabilities && typeof capabilities === 'object' ? capabilities : {},
+      version_label: versionLabel ? String(versionLabel).trim().slice(0, 80) : (testResult.modelVersion || modelId),
+      override_of: overrideOf ? String(overrideOf).trim().slice(0, 100) : null,
+      last_test_ok: testResult.ok,
+      last_tested_at: nowIso,
+      last_test_error: testResult.ok ? null : (testResult.error || null),
+      updated_by: session?.username || 'admin',
+      updated_at: nowIso
+    };
+    if (encryptedKey) row.api_key_enc = encryptedKey;
+
+    const saveRes = await supabaseRest(env, '/rest/v1/gpaway_ai_model_configs', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: row
+    });
+    if (!saveRes.ok) throw new Error('Model config save failed');
+    const [saved] = await saveRes.json();
+    delete saved.api_key_enc;
+    return response.json({ ok: true, model: saved, testResult });
+  }
+
+  if (request.method === 'POST' && action === 'ai-model-toggle') {
+    const { slug, enabled, displayName, provider = 'scnet', modelId, useCase = 'chat' } = request.body || {};
+    if (!slug || typeof enabled !== 'boolean') return response.status(400).json({ error: '参数无效。' });
+    const row = {
+      slug: String(slug).slice(0, 100),
+      display_name: String(displayName || slug).slice(0, 120),
+      provider: ['scnet', 'deepseek', 'custom'].includes(provider) ? provider : 'scnet',
+      model_id: String(modelId || slug).slice(0, 160),
+      use_case: ['chat', 'admin_archive', 'embedding'].includes(useCase) ? useCase : 'chat',
+      enabled,
+      updated_by: session?.username || 'admin',
+      updated_at: new Date().toISOString()
+    };
+    await supabaseRest(env, '/rest/v1/gpaway_ai_model_configs', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates' },
+      body: row
+    });
+    return response.json({ ok: true, slug, enabled });
+  }
+
+  if (request.method === 'POST' && action === 'ai-model-delete') {
+    const { slug } = request.body || {};
+    if (!slug) return response.status(400).json({ error: '缺少模型标识。' });
+    await supabaseRest(env, `/rest/v1/gpaway_ai_model_configs?or=(slug.eq.${encodeURIComponent(slug)},override_of.eq.${encodeURIComponent(slug)})`, {
+      method: 'DELETE'
+    });
+    return response.json({ ok: true });
+  }
+
+  if (request.method === 'POST' && action === 'ai-provider-settings') {
+    const { provider = 'scnet', enabled, budgetLimitUsd, autoStopOnBudget, voucherStatus, voucherNote, voucherExpiresAt, defaultChatModel, defaultArchiveModel, defaultEmbeddingModel } = request.body || {};
+    if (!['scnet', 'deepseek', 'custom'].includes(provider)) return response.status(400).json({ error: '无效提供商。' });
+    const patch = { updated_by: session?.username || 'admin', updated_at: new Date().toISOString() };
+    if (typeof enabled === 'boolean') patch.enabled = enabled;
+    if (budgetLimitUsd !== undefined && Number.isFinite(Number(budgetLimitUsd)) && Number(budgetLimitUsd) >= 0) patch.budget_limit_usd = Number(budgetLimitUsd);
+    if (typeof autoStopOnBudget === 'boolean') patch.auto_stop_on_budget = autoStopOnBudget;
+    if (voucherStatus && ['unverified', 'active', 'exhausted', 'expired'].includes(voucherStatus)) patch.voucher_status = voucherStatus;
+    if (voucherNote !== undefined) patch.voucher_note = String(voucherNote || '').slice(0, 300);
+    if (voucherExpiresAt !== undefined) patch.voucher_expires_at = voucherExpiresAt || null;
+    if (defaultChatModel !== undefined) patch.default_chat_model = defaultChatModel || null;
+    if (defaultArchiveModel !== undefined) patch.default_archive_model = defaultArchiveModel || null;
+    if (defaultEmbeddingModel !== undefined) patch.default_embedding_model = defaultEmbeddingModel || null;
+    const r = await supabaseRest(env, `/rest/v1/gpaway_ai_provider_state?provider=eq.${encodeURIComponent(provider)}`, {
+      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: patch
+    });
+    if (!r.ok) return response.status(503).json({ error: '保存提供商配置失败。' });
+    const [state] = await r.json();
+    return response.json({ ok: true, state });
+  }
+
   if (request.method === 'POST' && action === 'ai-reset-all') {
     if (!session?.username || request.body?.confirm !== 'reset-all-usage') return response.status(400).json({error:'请确认重置全员额度'});
     const result = await supabaseRest(env,'/rest/v1/rpc/gpaway_reset_all_ai_usage',{
