@@ -1,0 +1,211 @@
+'use strict'
+const { createHash } = require('node:crypto')
+const { supabaseRest, getClientIp } = require('./supabase')
+
+const CURRENT_AI_CONSENT_VERSION = 'ai-v1.0'
+
+const AI_CONSENT_POLICY = {
+  version: CURRENT_AI_CONSENT_VERSION,
+  effectiveDate: '2026-12-25',
+  providers: [
+    { id: 'scnet', name: 'SCNet 超算互联网模型服务', purpose: '默认对话分析、文档解析归档与知识库向量检索', policyUrl: 'https://www.scnet.cn/' },
+    { id: 'deepseek', name: 'DeepSeek 官方模型服务', purpose: '备用对话分析、联网检索与内容安全检查', policyUrl: 'https://cdn.deepseek.com/policies/zh-CN/deepseek-privacy-policy.html' }
+  ],
+  links: {
+    terms: 'https://gpaway.cn/legal/terms',
+    privacy: 'https://gpaway.cn/legal/privacy',
+    portal: 'https://privacy.gpaway.cn/portal/ai'
+  }
+}
+
+function hashIp(ip) {
+  if (!ip || ip === 'unknown') return null
+  return createHash('sha256').update('gpaway-consent-ip:' + ip).digest('hex').slice(0, 24)
+}
+
+async function getConsentStatus(env, userId) {
+  if (!env?.serviceKey || !userId) {
+    return {
+      consentValid: false,
+      requiresReconsent: false,
+      status: 'none',
+      currentVersion: CURRENT_AI_CONSENT_VERSION,
+      record: null,
+      policy: AI_CONSENT_POLICY
+    }
+  }
+  const r = await supabaseRest(
+    env,
+    `/rest/v1/gpaway_ai_consents?user_id=eq.${encodeURIComponent(userId)}&limit=1`
+  )
+  if (!r.ok) throw new Error('ai_consent_lookup_failed')
+  const [row] = await r.json()
+  if (!row) {
+    return {
+      consentValid: false,
+      requiresReconsent: false,
+      status: 'none',
+      currentVersion: CURRENT_AI_CONSENT_VERSION,
+      record: null,
+      policy: AI_CONSENT_POLICY
+    }
+  }
+  const versionCurrent = row.consent_version === CURRENT_AI_CONSENT_VERSION
+  const granted = row.status === 'granted'
+  const consentValid = granted && versionCurrent
+  return {
+    consentValid,
+    requiresReconsent: granted && !versionCurrent,
+    status: row.status,
+    currentVersion: CURRENT_AI_CONSENT_VERSION,
+    record: {
+      consentVersion: row.consent_version,
+      status: row.status,
+      scopes: row.scopes || {},
+      allowVisionRawImage: row.allow_vision_raw_image !== false,
+      authorizedProviders: row.authorized_providers || ['scnet', 'deepseek'],
+      grantedAt: row.granted_at,
+      withdrawnAt: row.withdrawn_at,
+      updatedAt: row.updated_at
+    },
+    policy: AI_CONSENT_POLICY
+  }
+}
+
+/**
+ * Server-side gate: MUST be called by every student AI endpoint before any model call,
+ * attachment upload, or automated academic analysis.
+ */
+async function assertAiConsent(auth) {
+  const state = await getConsentStatus(auth.env, auth.user.id)
+  if (!state.consentValid) {
+    return {
+      ok: false,
+      status: 403,
+      body: {
+        error: state.requiresReconsent ? 'ai_reconsent_required' : 'ai_consent_required',
+        message: state.requiresReconsent
+          ? 'AI 使用条款或第三方服务方式已更新，请重新确认授权后继续使用。'
+          : '请先完成 GPAway AI 首次启用授权后再使用此功能。',
+        consentRequired: true,
+        requiresReconsent: state.requiresReconsent,
+        currentVersion: CURRENT_AI_CONSENT_VERSION
+      }
+    }
+  }
+  return { ok: true, consent: state.record }
+}
+
+async function handleConsent(req, res, auth) {
+  res.setHeader('Cache-Control', 'private, no-store')
+  if (req.method === 'GET') {
+    const status = await getConsentStatus(auth.env, auth.user.id)
+    return res.json(status)
+  }
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST')
+    return res.status(405).end()
+  }
+  const op = String(req.body?.op || '')
+  const ua = String(req.headers['user-agent'] || '').slice(0, 300)
+  const ipHash = hashIp(getClientIp(req))
+  const nowIso = new Date().toISOString()
+
+  if (op === 'grant') {
+    const { accepted, version, allowVisionRawImage = true, scopes } = req.body || {}
+    if (accepted !== true) {
+      return res.status(400).json({ error: '请先勾选明确同意选项。' })
+    }
+    if (version !== CURRENT_AI_CONSENT_VERSION) {
+      return res.status(409).json({ error: '条款版本已更新，请刷新后重新阅读确认。', currentVersion: CURRENT_AI_CONSENT_VERSION })
+    }
+    const cleanScopes = {
+      academic_context: true,
+      shared_kb_search: true,
+      attachment_processing: true,
+      third_party_providers: true,
+      vision_raw_image: Boolean(allowVisionRawImage),
+      ...(scopes && typeof scopes === 'object' ? { web_search_opt_in: Boolean(scopes.web_search_opt_in) } : {})
+    }
+    const existing = await getConsentStatus(auth.env, auth.user.id)
+    const auditAction = existing.record && existing.record.status === 'granted' ? 'reconfirm' : 'grant'
+
+    const upRes = await supabaseRest(auth.env, '/rest/v1/gpaway_ai_consents', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: {
+        user_id: auth.user.id,
+        consent_version: CURRENT_AI_CONSENT_VERSION,
+        status: 'granted',
+        scopes: cleanScopes,
+        allow_vision_raw_image: Boolean(allowVisionRawImage),
+        authorized_providers: ['scnet', 'deepseek'],
+        granted_at: nowIso,
+        withdrawn_at: null,
+        updated_at: nowIso
+      }
+    })
+    if (!upRes.ok) return res.status(503).json({ error: '无法保存授权记录，请重试。' })
+    await supabaseRest(auth.env, '/rest/v1/gpaway_ai_consent_audit', {
+      method: 'POST',
+      body: {
+        user_id: auth.user.id,
+        action: auditAction,
+        consent_version: CURRENT_AI_CONSENT_VERSION,
+        scopes: cleanScopes,
+        user_agent: ua,
+        ip_hash: ipHash
+      }
+    }).catch(() => {})
+    return res.json(await getConsentStatus(auth.env, auth.user.id))
+  }
+
+  if (op === 'withdraw') {
+    const upRes = await supabaseRest(auth.env, '/rest/v1/gpaway_ai_consents', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+      body: {
+        user_id: auth.user.id,
+        consent_version: CURRENT_AI_CONSENT_VERSION,
+        status: 'withdrawn',
+        withdrawn_at: nowIso,
+        updated_at: nowIso
+      }
+    })
+    if (!upRes.ok) return res.status(503).json({ error: '撤回授权失败，请重试。' })
+    await supabaseRest(auth.env, '/rest/v1/gpaway_ai_consent_audit', {
+      method: 'POST',
+      body: {
+        user_id: auth.user.id,
+        action: 'withdraw',
+        consent_version: CURRENT_AI_CONSENT_VERSION,
+        scopes: {},
+        user_agent: ua,
+        ip_hash: ipHash
+      }
+    }).catch(() => {})
+    return res.json(await getConsentStatus(auth.env, auth.user.id))
+  }
+
+  if (op === 'update-privacy') {
+    const cur = await getConsentStatus(auth.env, auth.user.id)
+    if (!cur.consentValid) return res.status(403).json({ error: '尚未启用 GPAway AI 授权。' })
+    const allowVisionRawImage = Boolean(req.body?.allowVisionRawImage)
+    const nextScopes = { ...(cur.record?.scopes || {}), vision_raw_image: allowVisionRawImage }
+    await supabaseRest(auth.env, `/rest/v1/gpaway_ai_consents?user_id=eq.${encodeURIComponent(auth.user.id)}`, {
+      method: 'PATCH',
+      body: { allow_vision_raw_image: allowVisionRawImage, scopes: nextScopes, updated_at: nowIso }
+    })
+    return res.json(await getConsentStatus(auth.env, auth.user.id))
+  }
+
+  return res.status(400).json({ error: '不支持的授权操作。' })
+}
+
+module.exports = {
+  CURRENT_AI_CONSENT_VERSION,
+  AI_CONSENT_POLICY,
+  getConsentStatus,
+  assertAiConsent,
+  handleConsent
+}

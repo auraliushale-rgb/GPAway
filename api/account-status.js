@@ -106,6 +106,38 @@ module.exports = async function accountStatus(request, response) {
   }
 
   if (request.query?.action === 'analysis') return require('./_lib/analysis').handle(request,response)
+  if (['ai-consent','ai-models','ai-sessions','ai-attachments','ai-plan-apply','ai-risks'].includes(request.query?.action)) {
+    const portalUser = require('./_lib/portal-user')
+    if (!request.headers.authorization?.startsWith('Bearer ')) return response.status(401).json({ error: '请先登录' })
+    const auth = await portalUser(request)
+    if (auth.error) return response.status(auth.status).json({ error: auth.error })
+    if (request.headers['x-gpaway-account'] !== auth.user.id) return response.status(409).json({ error: '请刷新页面后确认当前登录账号。' })
+    const a = request.query.action
+    if (a === 'ai-consent') return require('./_lib/ai-consent').handleConsent(request, response, auth)
+    if (a === 'ai-sessions') return require('./_lib/ai-sessions').handleSessions(request, response, auth)
+    if (a === 'ai-attachments') return require('./_lib/ai-attachments').handleAttachments(request, response, auth)
+    if (a === 'ai-plan-apply') return require('./_lib/ai-plan-apply').handlePlanApply(request, response, auth)
+    if (a === 'ai-risks') {
+      try {
+        return response.json(await require('./_lib/ai-risks').detectAcademicRisks(auth))
+      } catch {
+        return response.status(503).json({ error: '暂时无法读取学业风险指标。' })
+      }
+    }
+    if (a === 'ai-models') {
+      const reg = await require('./_lib/ai-models').getModelRegistry(auth.env, { forceRefresh: request.query?.refresh === '1' })
+      const tier = await require('./_lib/ai-sessions').getUserTier(auth.env, auth.user.id)
+      const consent = await require('./_lib/ai-consent').getConsentStatus(auth.env, auth.user.id)
+      return response.json({
+        models: reg.models.filter(m => m.capabilities?.type === 'chat' && m.effective_enabled),
+        defaults: reg.defaults,
+        tier,
+        consentValid: consent.consentValid,
+        requiresReconsent: consent.requiresReconsent,
+        currentConsentVersion: consent.currentVersion
+      })
+    }
+  }
   const ticket = request.method === 'POST' && request.body?.ticket
   if (ticket === 'clear' && request.headers.origin === 'https://' + request.headers.host) {
     response.setHeader('Set-Cookie',[
