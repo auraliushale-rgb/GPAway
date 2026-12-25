@@ -189,6 +189,8 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.ok(coreApp.includes("if (next === 'home') next = 'analysis'"), 'legacy home navigation must redirect to analysis')
   assert.ok(coreApp.includes('policyVisits') && coreApp.includes('policyMinutes'), 'bridge must include Chinese-side policy fields')
   assert.ok(coreApp.includes('openCourses:'), 'bridge must expose openCourses')
+  assert.ok(coreApp.includes('openSubscription:'), 'bridge must expose openSubscription')
+  assert.ok(coreApp.includes('getUserLabel:'), 'bridge must expose getUserLabel')
 
   assert.ok(wsJs.includes("root.setAttribute('data-i18n-skip', '')"), 'AI workspace must set data-i18n-skip to prevent mixed-language mangling')
   assert.ok(wsJs.includes('is-onboarding'), 'AI workspace must apply full-canvas onboarding mode')
@@ -208,4 +210,95 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.equal(wsJs.includes('不再强制灰度转换'), false, 'must not expose internal migration phrasing')
   assert.ok(wsJs.includes("credentials: 'include'"), 'apiFetch must include credentials')
   assert.ok(!/[✎↺📎⚠\uFFFD]/.test(wsJs), 'must not use rare Unicode symbol glyphs or replacement chars')
+
+  // ChatGPT-style sidebar, quota popover, pill-track selector, clean messages & cards
+  assert.ok(wsJs.includes("web: '联网搜索'"), 'web toggle must read 联网搜索')
+  assert.equal(wsJs.includes('data-hist-search'), false, 'sidebar must not show history search input')
+  assert.equal(wsJs.includes('data-toggle-deleted'), false, 'sidebar must not show deleted chats tab')
+  assert.ok(wsJs.includes('data-nav-overview'), 'sidebar must include Academic Overview nav replacing right canvas')
+  assert.ok(wsJs.includes('gp-ai-quota-pop'), 'must render white ChatGPT-style quota popover')
+  assert.ok(wsJs.includes('gp-ai-track'), 'must render pill-track reasoning slider')
+  assert.equal(wsJs.includes("caps.context_window ? Math.round"), false, 'student model list must not show 131K/Tools metadata')
+  assert.equal(wsJs.includes('gp-ai-model-meta'), false, 'completed assistant replies must not show model badge')
+  assert.ok(wsJs.indexOf('metaBarHtml') < wsJs.indexOf('${bodyHtml}'), 'steps and sources must be placed strictly above AI answer')
+  assert.equal(wsJs.includes('待人工确认'), false, 'graduation audit card must not show 待人工确认 tile')
+  assert.equal(wsJs.includes('未完成示例'), false, 'graduation audit card must not show 未完成示例 line')
+  assert.ok(wsJs.includes("document.addEventListener('pointerdown'"), 'must close popovers on outside click')
+  assert.ok(wsCss.includes('#analysis-page .gp-ai-composer textarea'), 'must override global textarea styling inside composer')
+})
+
+test('SCNet discovery helpers normalize Bearer prefix, parse shapes, and keep callable chat models', () => {
+  const { normalizeApiKey, extractRawModelList, inferCapabilitiesFromModel } = require('../api/_lib/ai-models')
+  assert.equal(normalizeApiKey('  Bearer sk-abc123  '), 'sk-abc123')
+  assert.equal(normalizeApiKey('sk-xyz'), 'sk-xyz')
+  assert.deepEqual(extractRawModelList({ data: [{ id: 'm1' }] }), [{ id: 'm1' }])
+  assert.deepEqual(extractRawModelList({ models: [{ id: 'm2' }] }), [{ id: 'm2' }])
+  assert.deepEqual(extractRawModelList({ data: { list: [{ id: 'm3' }] } }), [{ id: 'm3' }])
+  assert.deepEqual(extractRawModelList([{ id: 'm4' }]), [{ id: 'm4' }])
+  assert.equal(inferCapabilitiesFromModel({ id: 'Qwen3-235B-A22B' }, 'scnet').type, 'chat')
+  assert.equal(inferCapabilitiesFromModel({ id: 'DeepSeek-V3.1' }, 'scnet').type, 'chat')
+  assert.equal(inferCapabilitiesFromModel({ id: 'bge-large-zh-v1.5' }, 'scnet').type, 'embedding')
+  assert.equal(inferCapabilitiesFromModel({ id: 'bge-reranker-v2-m3' }, 'scnet').type, 'rerank')
+  assert.equal(inferCapabilitiesFromModel({ id: 'flux-1-dev' }, 'scnet').type, 'non_chat')
+})
+
+test('Session title cleaner strips think tags, quotes, and trailing punctuation', () => {
+  const { cleanGeneratedTitle } = require('../api/_lib/ai-orchestrator')
+  assert.equal(cleanGeneratedTitle('<think>hmm</think> "春季选课与绩点规划。"'), '春季选课与绩点规划')
+  assert.equal(cleanGeneratedTitle('《GPA 提升方案》！\n'), 'GPA 提升方案')
+})
+
+test('Custom shortcuts enforce Free (0), Plus (10), and Pro (unlimited) limits', async () => {
+  const { getShortcutLimit, handleShortcuts } = require('../api/_lib/ai-shortcuts')
+  assert.equal(getShortcutLimit('free'), 0)
+  assert.equal(getShortcutLimit('plus'), 10)
+  assert.equal(getShortcutLimit('pro'), null)
+
+  const sessionsMod = require.resolve('../api/_lib/ai-sessions')
+  const supaMod = require.resolve('../api/_lib/supabase')
+  const savedSessions = require.cache[sessionsMod]
+  const savedSupa = require.cache[supaMod]
+  const makeRes = () => {
+    const out = { statusCode: 200, body: null }
+    return {
+      out,
+      setHeader() {},
+      status(n) { out.statusCode = n; return this },
+      json(d) { out.body = d; return d },
+      end() {}
+    }
+  }
+  try {
+    // Free tier rejected
+    require.cache[sessionsMod] = { exports: { getUserTier: async () => 'free' } }
+    delete require.cache[require.resolve('../api/_lib/ai-shortcuts')]
+    let mod = require('../api/_lib/ai-shortcuts')
+    let r = makeRes()
+    await mod.handleShortcuts({ method: 'POST', body: { op: 'create', title: 'Test', prompt: 'Hello' } }, r, { user: { id: 'u1' }, env: {} })
+    assert.equal(r.out.statusCode, 403)
+    assert.equal(r.out.body.code, 'upgrade_required')
+
+    // Plus tier at 10 rejected on 11th create
+    require.cache[sessionsMod] = { exports: { getUserTier: async () => 'plus' } }
+    require.cache[supaMod] = {
+      exports: {
+        supabaseRest: async () => ({
+          ok: true,
+          json: async () => Array.from({ length: 10 }, (_, i) => ({ id: `s${i}`, title: `T${i}`, prompt: `P${i}` }))
+        })
+      }
+    }
+    delete require.cache[require.resolve('../api/_lib/ai-shortcuts')]
+    mod = require('../api/_lib/ai-shortcuts')
+    r = makeRes()
+    await mod.handleShortcuts({ method: 'POST', body: { op: 'create', title: '11th', prompt: 'Overflow' } }, r, { user: { id: 'u2' }, env: {} })
+    assert.equal(r.out.statusCode, 403)
+    assert.equal(r.out.body.code, 'shortcut_limit_reached')
+  } finally {
+    if (savedSessions) require.cache[sessionsMod] = savedSessions
+    else delete require.cache[sessionsMod]
+    if (savedSupa) require.cache[supaMod] = savedSupa
+    else delete require.cache[supaMod]
+    delete require.cache[require.resolve('../api/_lib/ai-shortcuts')]
+  }
 })

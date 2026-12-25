@@ -62,7 +62,7 @@ function patchLegalDefaults() {
 function patchCoreApp() {
   const file = 'assets/core-app.js'
   let src = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-  if (src.includes('getAcademicOverview')) return
+  if (src.includes('openSubscription')) return
 
   src = replaceOnce(
     src,
@@ -154,6 +154,12 @@ function patchCoreApp() {
         openDashboard: () => openPage('analysis'),
         openCourses: sys => startCourses(sys === 'China' ? 'China' : 'US'),
         openSettings: () => openPage('settings'),
+        openSubscription: () => {
+          const btn = document.getElementById('plan-open')
+          if (btn) btn.click()
+          else openPage('settings')
+        },
+        getUserLabel: () => window.__gpawayActiveAccount?.displayName || window.__gpawayActiveAccount?.email || '',
         getLang: () => document.documentElement.lang || 'zh-CN',
         toast: (msg, undo) => announce(msg, undo),
         refreshState: nextState => {
