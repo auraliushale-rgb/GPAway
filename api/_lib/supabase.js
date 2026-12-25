@@ -93,7 +93,11 @@ async function getAuthenticatedUser(request, {challenge = false, allowSuspended 
     if (request.headers.origin && request.headers.origin !== 'https://'+request.headers.host)
       return {status:403,error:'请在当前站点重新登录。'}
     const cookies = parseCookies(request.headers.cookie);
-    const ticket = cookies['__Host-gpaway'] && require('./ticket').open(cookies['__Host-gpaway'],request.headers.host);
+    const ticketLib = require('./ticket');
+    let ticket = cookies['__Host-gpaway'] && ticketLib.open(cookies['__Host-gpaway'],request.headers.host);
+    if (!ticket && ['gpaway.cn','privacy.gpaway.cn'].includes(request.headers.host) && cookies['gpaway_sso']) {
+      ticket = ticketLib.openSso(cookies['gpaway_sso']);
+    }
     if (ticket) bearer = 'Bearer ' + ticket;
   }
   if (!bearer?.startsWith('Bearer ')) {

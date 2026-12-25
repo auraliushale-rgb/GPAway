@@ -88,7 +88,7 @@ async function assertAiConsent(auth) {
         error: state.requiresReconsent ? 'ai_reconsent_required' : 'ai_consent_required',
         message: state.requiresReconsent
           ? 'AI 使用条款或第三方服务方式已更新，请重新确认授权后继续使用。'
-          : '请先完成 GPAway AI 首次启用授权后再使用此功能。',
+          : '请先完成 Lauds 首次启用授权后再使用此功能。',
         consentRequired: true,
         requiresReconsent: state.requiresReconsent,
         currentVersion: CURRENT_AI_CONSENT_VERSION
@@ -126,8 +126,16 @@ async function handleConsent(req, res, auth) {
       shared_kb_search: true,
       attachment_processing: true,
       third_party_providers: true,
+      data_transfer_accepted: true,
+      disclaimer_accepted: true,
+      original_media_upload: Boolean(allowVisionRawImage),
       vision_raw_image: Boolean(allowVisionRawImage),
       ...(scopes && typeof scopes === 'object' ? { web_search_opt_in: Boolean(scopes.web_search_opt_in) } : {})
+    }
+    if (scopes && typeof scopes === 'object') {
+      if (scopes.data_transfer_accepted === false || scopes.disclaimer_accepted === false) {
+        return res.status(400).json({ error: '请先开启所有必需的确认开关。' })
+      }
     }
     const existing = await getConsentStatus(auth.env, auth.user.id)
     const auditAction = existing.record && existing.record.status === 'granted' ? 'reconfirm' : 'grant'
@@ -217,7 +225,7 @@ async function handleConsent(req, res, auth) {
 
   if (op === 'update-privacy') {
     const cur = await getConsentStatus(auth.env, auth.user.id)
-    if (!cur.consentValid) return res.status(403).json({ error: '尚未启用 GPAway AI 授权。' })
+    if (!cur.consentValid) return res.status(403).json({ error: '尚未启用 Lauds 授权。' })
     const allowVisionRawImage = Boolean(req.body?.allowVisionRawImage)
     const nextScopes = { ...(cur.record?.scopes || {}), vision_raw_image: allowVisionRawImage }
     await supabaseRest(auth.env, `/rest/v1/gpaway_ai_consents?user_id=eq.${encodeURIComponent(auth.user.id)}`, {

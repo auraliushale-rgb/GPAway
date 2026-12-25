@@ -108,7 +108,7 @@ module.exports = async function accountStatus(request, response) {
   if (request.query?.action === 'analysis') return require('./_lib/analysis').handle(request,response)
   if (['ai-consent','ai-models','ai-sessions','ai-attachments','ai-plan-apply','ai-risks','ai-shortcuts'].includes(request.query?.action)) {
     const portalUser = require('./_lib/portal-user')
-    if (!request.headers.authorization?.startsWith('Bearer ')) return response.status(401).json({ error: '请先登录' })
+    if (request.query.action !== 'ai-consent' && !request.headers.authorization?.startsWith('Bearer ')) return response.status(401).json({ error: '请先登录' })
     const auth = await portalUser(request)
     if (auth.error) return response.status(auth.status).json({ error: auth.error })
     if (request.headers['x-gpaway-account'] !== auth.user.id) return response.status(409).json({ error: '请刷新页面后确认当前登录账号。' })
@@ -144,7 +144,7 @@ module.exports = async function accountStatus(request, response) {
   if (ticket === 'clear' && request.headers.origin === 'https://' + request.headers.host) {
     response.setHeader('Set-Cookie',[
       ...['__Host-gpaway','__Host-gpaway-privacy','__Host-gpaway-google'].map(name=>name+'=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0'),
-      ...['gpaway_google_at','gpaway_privacy_verified'].map(name=>name+'=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0')
+      ...['gpaway_google_at','gpaway_privacy_verified','gpaway_sso'].map(name=>name+'=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0')
     ])
     return response.json({ok:true})
   }
@@ -174,7 +174,12 @@ module.exports = async function accountStatus(request, response) {
   if (ticket === 'issue') {
     if (!request.headers.authorization || request.headers.origin !== 'https://' + request.headers.host)
       return response.status(403).json({ok:false})
-    response.setHeader('Set-Cookie','__Host-gpaway='+require('./_lib/ticket').issue(authResult.bearer.slice(7),request.headers.host)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=600')
+    const ticketLib = require('./_lib/ticket');
+    const cookies = ['__Host-gpaway='+ticketLib.issue(authResult.bearer.slice(7),request.headers.host)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=600'];
+    if (authResult.verified === true && ['gpaway.cn','privacy.gpaway.cn'].includes(request.headers.host)) {
+      cookies.push('gpaway_sso='+ticketLib.issueSso(authResult.bearer.slice(7))+'; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=3600');
+    }
+    response.setHeader('Set-Cookie', cookies.length === 1 ? cookies[0] : cookies);
     return response.json({ok:true})
   }
 
