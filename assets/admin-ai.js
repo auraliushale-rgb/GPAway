@@ -167,31 +167,39 @@
           <thead>
             <tr>
               <th>时间</th>
-              ${showEmail ? '<th>账号</th>' : ''}
-              <th>模型</th>
-              <th>Token</th>
-              <th>状态</th>
+              ${showEmail ? '<th>账号 / 任务</th>' : ''}
+              <th>提供商 / 模型</th>
+              <th>Token / 费用</th>
+              <th>状态 / 延迟</th>
             </tr>
           </thead>
           <tbody>
             ${logs.map(l => {
-              const shortModel = l.model === 'deepseek-v4-pro' ? 'Pro' : 'Flash';
+              const provLabel = String(l.provider || 'deepseek').toUpperCase();
+              const modelName = l.modelLabel || l.model || '未知';
               const meta = [
+                l.modelVersion && l.modelVersion !== modelName ? l.modelVersion : '',
                 `思考${l.effortLabel || '关'}`,
                 l.online ? '联网' : '',
-                l.hasScan ? '截图' : ''
+                l.hasScan ? '原图' : '',
+                l.hasAttachment ? '附件' : '',
+                l.toolCalls?.length ? `工具×${l.toolCalls.length}` : '',
+                l.fallbackFrom ? `回退自${l.fallbackFrom}` : ''
               ].filter(Boolean).join(' · ');
+              const taskMap = { student_chat: '学生对话', admin_archive: '后台归档', kb_embedding: '向量索引' };
+              const costSub = l.costUsd > 0 ? `$${l.costUsd.toFixed(5)} · ${fmtCost(l.costCny)}` : fmtCost(l.costCny);
               return `
                 <tr>
                   <td style="white-space:nowrap;">${esc(l.createdAtFormatted || '—')}</td>
-                  ${showEmail ? `<td><div class="ad-cell-primary">${esc(l.email || '—')}</div></td>` : ''}
+                  ${showEmail ? `<td><div class="ad-cell-primary">${esc(l.email || '—')}</div><div class="ad-cell-sub">${esc(taskMap[l.taskType] || l.taskType || '')}</div></td>` : ''}
                   <td>
-                    <div class="ad-cell-primary">${esc(shortModel)}</div>
+                    <div class="ad-cell-primary">[${esc(provLabel)}] ${esc(modelName)}</div>
                     <div class="ad-cell-sub">${esc(meta)}</div>
                   </td>
                   <td style="white-space:nowrap;">
                     <div class="ad-cell-primary">${fmtInt(l.totalTokens)}</div>
-                    <div class="ad-cell-sub">${fmtInt(l.promptTokens)} / ${fmtInt(l.completionTokens)}</div>
+                    <div class="ad-cell-sub">入${fmtInt(l.promptTokens)} / 出${fmtInt(l.completionTokens)}${l.reasoningTokens ? ` / 推${fmtInt(l.reasoningTokens)}` : ''}${l.cacheHitTokens ? ` / 缓${fmtInt(l.cacheHitTokens)}` : ''}</div>
+                    <div class="ad-cell-sub">${esc(costSub)}</div>
                   </td>
                   <td style="white-space:nowrap;">
                     <div>${logStatusHtml(l.status, l.statusLabel)}</div>
