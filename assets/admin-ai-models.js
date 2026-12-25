@@ -16,7 +16,6 @@
   const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 
   let data = { models: [], defaults: {}, providerStates: {}, scnetBudgetEnv: { limit: 100, currency: 'USD' }, scnetStatus: {}, fx: {} }
-  let modalOpen = false
   let editing = null
 
   async function api(action, opts = {}) {
@@ -32,22 +31,148 @@
     return json
   }
 
+  function confirmDialog(title, message, confirmText = '确认', danger = true) {
+    if (typeof window.GPAwayAdminConfirm === 'function') {
+      return window.GPAwayAdminConfirm({ title, message, confirmText, danger })
+    }
+    return Promise.resolve(confirm(message))
+  }
+
+  function providerLabel(p) {
+    if (p === 'scnet') return 'SCNet'
+    if (p === 'deepseek') return 'DeepSeek'
+    return '自定义'
+  }
+
   async function load(refresh = false) {
     try {
       data = await api(refresh ? 'ai-models-refresh' : 'ai-models-list')
       render()
     } catch (err) {
-      root.innerHTML = `<div class="ad-card ad-card-pad" style="margin-bottom:16px;"><p style="margin:0;color:#FCA5A5;">模型服务配置加载失败：${esc(err.message)}</p></div>`
+      root.innerHTML = `<div class="ad-card aim-table-card"><div class="ad-empty">模型服务配置加载失败：${esc(err.message)}</div></div>`
     }
+  }
+
+  function openModelDialog(model) {
+    editing = model || null
+    let dlg = document.getElementById('aim-model-dialog')
+    if (dlg) dlg.remove()
+    dlg = document.createElement('dialog')
+    dlg.id = 'aim-model-dialog'
+    dlg.className = 'ad-modal ad-modal-wide'
+    dlg.setAttribute('aria-labelledby', 'aim-model-dialog-title')
+    dlg.innerHTML = `
+      <div class="ad-modal-head">
+        <h2 id="aim-model-dialog-title">${editing ? '配置模型' : '新增自定义模型'}</h2>
+      </div>
+      <div class="ad-modal-body ad-form-grid">
+        <p class="ad-form-hint">测试连通性成功后生效；凭证仅在服务端加密保存。</p>
+        <label class="ad-field">显示名称
+          <input id="aim-f-name" class="ad-field-input" placeholder="如 DeepSeek V4.1 Flash" value="${esc(editing?.display_name || '')}">
+        </label>
+        <div class="ad-form-row-2">
+          <label class="ad-field">提供商
+            <select id="aim-f-provider" class="ad-field-input">
+              <option value="scnet" ${editing?.provider === 'scnet' ? 'selected' : ''}>SCNet</option>
+              <option value="deepseek" ${editing?.provider === 'deepseek' ? 'selected' : ''}>DeepSeek</option>
+              <option value="custom" ${!editing || editing?.provider === 'custom' ? 'selected' : ''}>自定义 HTTPS 接口</option>
+            </select>
+          </label>
+          <label class="ad-field">用途
+            <select id="aim-f-usecase" class="ad-field-input">
+              <option value="chat" ${!editing || editing?.use_case === 'chat' ? 'selected' : ''}>对话模型</option>
+              <option value="admin_archive" ${editing?.use_case === 'admin_archive' ? 'selected' : ''}>管理员归档</option>
+              <option value="embedding" ${editing?.use_case === 'embedding' ? 'selected' : ''}>向量模型</option>
+            </select>
+          </label>
+        </div>
+        <label class="ad-field">API 地址（仅 HTTPS）
+          <input id="aim-f-url" class="ad-field-input" placeholder="https://api.scnet.cn/api/llm/v1" value="${esc(editing?.base_url || '')}">
+        </label>
+        <div class="ad-form-row-2">
+          <label class="ad-field">模型 ID
+            <input id="aim-f-model" class="ad-field-input" placeholder="实际模型标识" value="${esc(editing?.model_id || '')}">
+          </label>
+          <label class="ad-field">版本标签（可选）
+            <input id="aim-f-version" class="ad-field-input" placeholder="如 FT-v2026.12" value="${esc(editing?.version_label || '')}">
+          </label>
+        </div>
+        <label class="ad-field">API Key（留空保留现有密钥或环境变量）
+          <input id="aim-f-key" class="ad-field-input" type="password" autocomplete="new-password" placeholder="留空不修改">
+        </label>
+        <div class="ad-check-group">
+          <label class="ad-check-row"><input type="checkbox" id="aim-f-vision" ${editing?.capabilities?.vision ? 'checked' : ''}><span>支持图片视觉</span></label>
+          <label class="ad-check-row"><input type="checkbox" id="aim-f-tools" ${editing?.capabilities?.tools !== false ? 'checked' : ''}><span>支持工具调用</span></label>
+        </div>
+      </div>
+      <div class="ad-modal-foot">
+        <button type="button" class="ad-modal-btn" id="aim-m-cancel">取消</button>
+        <button type="button" class="ad-modal-btn ad-modal-btn-primary" id="aim-m-save">测试并保存</button>
+      </div>
+    `
+    document.body.appendChild(dlg)
+    const close = () => { dlg.close(); dlg.remove() }
+    dlg.addEventListener('click', e => { if (e.target === dlg) close() })
+    dlg.addEventListener('cancel', e => { e.preventDefault(); close() })
+    dlg.querySelector('#aim-m-cancel').addEventListener('click', close)
+    dlg.querySelector('#aim-m-save').addEventListener('click', async () => {
+      const saveBtn = dlg.querySelector('#aim-m-save')
+      saveBtn.disabled = true
+      try {
+        const res = await api('ai-model-save', {
+          method: 'POST',
+          body: {
+            slug: editing?.slug,
+            overrideOf: editing && editing.source !== 'custom' ? editing.slug : null,
+            displayName: dlg.querySelector('#aim-f-name').value.trim(),
+            provider: dlg.querySelector('#aim-f-provider').value,
+            useCase: dlg.querySelector('#aim-f-usecase').value,
+            baseUrl: dlg.querySelector('#aim-f-url').value.trim(),
+            modelId: dlg.querySelector('#aim-f-model').value.trim(),
+            versionLabel: dlg.querySelector('#aim-f-version').value.trim(),
+            apiKey: dlg.querySelector('#aim-f-key').value.trim(),
+            capabilities: {
+              type: dlg.querySelector('#aim-f-usecase').value === 'embedding' ? 'embedding' : 'chat',
+              vision: dlg.querySelector('#aim-f-vision').checked,
+              tools: dlg.querySelector('#aim-f-tools').checked,
+              streaming: true
+            }
+          }
+        })
+        showToast('测试通过并已生效：' + (res.model?.display_name || ''))
+        close()
+        load(false)
+      } catch (err) {
+        showToast(err.message, true)
+        saveBtn.disabled = false
+      }
+    })
+    dlg.showModal()
   }
 
   function render() {
     const scnet = data.providerStates?.scnet || {}
-    const spentUsd = (Number(scnet.spent_usd_micros || 0) / 1e6).toFixed(4)
-    const reservedUsd = (Number(scnet.reserved_usd_micros || 0) / 1e6).toFixed(4)
+    const spentNum = Number(scnet.spent_usd_micros || 0) / 1e6
     const limitUsd = Number(data.scnetBudgetEnv?.limit || scnet.budget_limit_usd || 100)
+    const scnetCurrency = data.scnetBudgetEnv?.currency || 'USD'
+    const scnetActive = Boolean(data.scnetStatus?.available || spentNum > 0)
     const chatModels = (data.models || []).filter(m => (m.capabilities?.type || 'chat') === 'chat')
     const embedModels = (data.models || []).filter(m => m.capabilities?.type === 'embedding' || m.use_case === 'embedding')
+
+    const statusOutput = scnetActive
+      ? `SCNet $${spentNum.toFixed(4)} / $${limitUsd} ${esc(scnetCurrency)}`
+      : ''
+
+    const voucherField = scnetActive
+      ? `<label class="aim-field">SCNet 代金券状态
+          <select id="aim-voucher-status" class="aim-select">
+            <option value="unverified" ${scnet.voucher_status === 'unverified' ? 'selected' : ''}>默认限额控制</option>
+            <option value="active" ${scnet.voucher_status === 'active' ? 'selected' : ''}>有效可用</option>
+            <option value="exhausted" ${scnet.voucher_status === 'exhausted' ? 'selected' : ''}>已耗尽（自动回退）</option>
+            <option value="expired" ${scnet.voucher_status === 'expired' ? 'selected' : ''}>已到期（自动回退）</option>
+          </select>
+        </label>`
+      : ''
 
     const rows = (data.models || []).map(m => {
       const caps = m.capabilities || {}
@@ -62,128 +187,82 @@
           <div class="ad-cell-primary">${esc(m.display_name)}</div>
           <div class="ad-cell-sub">${esc(m.model_id)}${m.version_label ? ' · ' + esc(m.version_label) : ''}</div>
         </td>
-        <td><span class="ad-pill-box ad-pill-neutral">${esc(m.provider.toUpperCase())}</span></td>
-        <td style="font-size:12px;color:#A1A1A6;">${esc(badges)}${m.has_custom_key ? ' · 自定义密钥' : ''}</td>
+        <td><span class="ad-pill-box ad-pill-neutral">${esc(providerLabel(m.provider))}</span></td>
+        <td class="aim-cap-cell">${esc(badges)}${m.has_custom_key ? ' · 自定义密钥' : ''}</td>
         <td><span class="ad-pill-box ${m.enabled ? 'ad-pill-green' : 'ad-pill-red'}">${m.enabled ? '启用' : '停用'}</span></td>
-        <td style="white-space:nowrap;">
-          <button type="button" class="ad-btn ad-btn-sm" data-m-edit="${esc(m.slug)}">配置</button>
-          <button type="button" class="ad-btn ad-btn-sm" data-m-toggle="${esc(m.slug)}" data-m-next="${!m.enabled}">${m.enabled ? '停用' : '启用'}</button>
-          ${m.source === 'custom' || m.source === 'override' ? `<button type="button" class="ad-btn ad-btn-sm ad-btn-danger" data-m-del="${esc(m.slug)}">删除</button>` : ''}
+        <td class="aim-act-cell">
+          <div class="ad-table-actions">
+            <button type="button" class="ad-btn ad-btn-sm" data-m-edit="${esc(m.slug)}">配置</button>
+            <button type="button" class="ad-btn ad-btn-sm" data-m-toggle="${esc(m.slug)}" data-m-next="${!m.enabled}">${m.enabled ? '停用' : '启用'}</button>
+            ${m.source === 'custom' || m.source === 'override' ? `<button type="button" class="ad-btn ad-btn-sm ad-btn-danger" data-m-del="${esc(m.slug)}">删除</button>` : ''}
+          </div>
         </td>
       </tr>`
     }).join('')
 
     root.innerHTML = `
-      <section class="ad-card ad-card-pad" style="margin-bottom:16px;display:grid;gap:14px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-          <div>
-            <h2 style="margin:0;font-size:16px;color:#EDEDED;">动态模型服务与预算配置</h2>
-            <p style="margin:4px 0 0;font-size:12.5px;color:#A1A1A6;">
-              SCNet 状态：${data.scnetStatus?.available ? '<strong style="color:#6EE7B7;">正常连接</strong>' : '<strong style="color:#FCD34D;">未连接/回退中</strong>'}
-              · 累计预算：<strong>$${spentUsd}</strong>（预留 $${reservedUsd}） / $${limitUsd} ${esc(data.scnetBudgetEnv?.currency || 'USD')}
-              · 汇率：1 USD ≈ ${esc(data.fx?.rate || '7.0')} CNY（${esc(data.fx?.source || '估算')}）
-            </p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="ad-btn ad-btn-sm" id="aim-refresh-btn">动态刷新模型列表</button>
-            <button type="button" class="ad-btn ad-btn-sm ad-btn-primary" id="aim-add-btn">新增 / 替换自定义模型</button>
-          </div>
+      <div class="aim-box">
+        <div class="aim-head">
+          <strong>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>
+            模型服务与路由
+          </strong>
+          <output aria-live="polite">${statusOutput}</output>
+          <button type="button" class="ad-btn ad-btn-sm" id="aim-refresh-btn">刷新模型</button>
+          <button type="button" class="ad-btn ad-btn-sm" id="aim-add-btn">新增模型</button>
+          <button type="button" class="ad-btn ad-btn-sm ad-btn-primary" id="aim-save-defaults">保存策略</button>
         </div>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;padding:12px;border-radius:10px;background:#141415;border:1px solid rgba(255,255,255,0.08);">
-          <label style="display:grid;gap:5px;font-size:12px;color:#A1A1A6;">学生聊天默认模型
-            <select id="aim-def-chat" class="ai-input" style="height:34px;border-radius:8px;background:#232325;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 8px;">
-              ${chatModels.map(m => `<option value="${esc(m.slug)}" ${data.defaults?.chat === m.slug ? 'selected' : ''}>${esc(m.display_name)} (${esc(m.provider)})</option>`).join('')}
+        <div class="aim-grid${scnetActive ? ' is-four' : ''}">
+          <label class="aim-field">学生聊天默认模型
+            <select id="aim-def-chat" class="aim-select">
+              ${chatModels.map(m => `<option value="${esc(m.slug)}" ${data.defaults?.chat === m.slug ? 'selected' : ''}>${esc(m.display_name)} · ${esc(providerLabel(m.provider))}</option>`).join('')}
             </select>
           </label>
-          <label style="display:grid;gap:5px;font-size:12px;color:#A1A1A6;">管理员自动归档模型
-            <select id="aim-def-archive" class="ai-input" style="height:34px;border-radius:8px;background:#232325;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 8px;">
-              ${chatModels.map(m => `<option value="${esc(m.slug)}" ${data.defaults?.admin_archive === m.slug ? 'selected' : ''}>${esc(m.display_name)} (${esc(m.provider)})</option>`).join('')}
+          <label class="aim-field">管理员归档模型
+            <select id="aim-def-archive" class="aim-select">
+              ${chatModels.map(m => `<option value="${esc(m.slug)}" ${data.defaults?.admin_archive === m.slug ? 'selected' : ''}>${esc(m.display_name)} · ${esc(providerLabel(m.provider))}</option>`).join('')}
             </select>
           </label>
-          <label style="display:grid;gap:5px;font-size:12px;color:#A1A1A6;">共享知识库向量模型
-            <select id="aim-def-embed" class="ai-input" style="height:34px;border-radius:8px;background:#232325;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 8px;">
+          <label class="aim-field">知识库向量模型
+            <select id="aim-def-embed" class="aim-select">
               <option value="">自动 / 仅关键词</option>
-              ${embedModels.map(m => `<option value="${esc(m.slug)}" ${data.defaults?.embedding === m.slug ? 'selected' : ''}>${esc(m.display_name)} (${esc(m.provider)})</option>`).join('')}
+              ${embedModels.map(m => `<option value="${esc(m.slug)}" ${data.defaults?.embedding === m.slug ? 'selected' : ''}>${esc(m.display_name)} · ${esc(providerLabel(m.provider))}</option>`).join('')}
             </select>
           </label>
-          <label style="display:grid;gap:5px;font-size:12px;color:#A1A1A6;">SCNet 代金券核验状态
-            <select id="aim-voucher-status" class="ai-input" style="height:34px;border-radius:8px;background:#232325;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 8px;">
-              <option value="unverified" ${scnet.voucher_status === 'unverified' ? 'selected' : ''}>无法核实（保守限额）</option>
-              <option value="active" ${scnet.voucher_status === 'active' ? 'selected' : ''}>有效可用</option>
-              <option value="exhausted" ${scnet.voucher_status === 'exhausted' ? 'selected' : ''}>已耗尽（自动回退）</option>
-              <option value="expired" ${scnet.voucher_status === 'expired' ? 'selected' : ''}>已到期（自动回退）</option>
-            </select>
-          </label>
+          ${voucherField}
         </div>
-        <div style="display:flex;justify-content:flex-end;">
-          <button type="button" class="ad-btn ad-btn-sm ad-btn-primary" id="aim-save-defaults">保存路由与预算策略</button>
-        </div>
+      </div>
 
-        <div class="ad-table-wrap">
+      <div class="ad-card aim-table-card">
+        ${rows ? `<div class="ad-table-wrap">
           <table class="ad-table">
             <thead><tr><th>模型名称 / ID</th><th>提供商</th><th>能力</th><th>状态</th><th>操作</th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:#85858B;">暂未发现模型，请检查 SCNET_API_KEY 或 DEEPSEEK_API_KEY</td></tr>'}</tbody>
+            <tbody>${rows}</tbody>
           </table>
-        </div>
-      </section>
-
-      ${modalOpen ? `
-      <div style="position:fixed;inset:0;z-index:220;background:rgba(0,0,0,0.68);display:flex;align-items:center;justify-content:center;padding:16px;" id="aim-modal-backdrop">
-        <div class="ad-card ad-card-pad" style="width:min(520px,100%);display:grid;gap:12px;">
-          <h3 style="margin:0;color:#EDEDED;">${editing ? '编辑 / 替换模型底层配置' : '新增自定义模型'}</h3>
-          <p style="margin:0;font-size:12px;color:#A1A1A6;">测试连通性成功后才会生效；测试失败将保留原有有效配置。凭证仅在服务端加密保存。</p>
-          <input id="aim-f-name" placeholder="前端显示名称（如 DeepSeek V4.1 Flash）" value="${esc(editing?.display_name || '')}" style="height:36px;border-radius:8px;background:#141415;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 10px;">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <select id="aim-f-provider" style="height:36px;border-radius:8px;background:#141415;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 8px;">
-              <option value="scnet" ${editing?.provider === 'scnet' ? 'selected' : ''}>SCNet</option>
-              <option value="deepseek" ${editing?.provider === 'deepseek' ? 'selected' : ''}>DeepSeek</option>
-              <option value="custom" ${!editing || editing?.provider === 'custom' ? 'selected' : ''}>自定义 HTTPS 接口</option>
-            </select>
-            <select id="aim-f-usecase" style="height:36px;border-radius:8px;background:#141415;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 8px;">
-              <option value="chat" ${!editing || editing?.use_case === 'chat' ? 'selected' : ''}>对话模型</option>
-              <option value="admin_archive" ${editing?.use_case === 'admin_archive' ? 'selected' : ''}>管理员归档</option>
-              <option value="embedding" ${editing?.use_case === 'embedding' ? 'selected' : ''}>向量模型</option>
-            </select>
-          </div>
-          <input id="aim-f-url" placeholder="API 地址（仅 HTTPS，如 https://api.scnet.cn/api/llm/v1）" value="${esc(editing?.base_url || '')}" style="height:36px;border-radius:8px;background:#141415;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 10px;">
-          <input id="aim-f-model" placeholder="实际模型 ID（如微调部署后的模型标识）" value="${esc(editing?.model_id || '')}" style="height:36px;border-radius:8px;background:#141415;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 10px;">
-          <input id="aim-f-version" placeholder="版本展示标签（可选，如 FT-v2026.12）" value="${esc(editing?.version_label || '')}" style="height:36px;border-radius:8px;background:#141415;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 10px;">
-          <input id="aim-f-key" type="password" placeholder="API Key（留空则保留现有密钥或使用环境变量）" autocomplete="new-password" style="height:36px;border-radius:8px;background:#141415;color:#EDEDED;border:1px solid rgba(255,255,255,0.14);padding:0 10px;">
-          <div style="display:flex;gap:14px;font-size:12.5px;color:#D4D4D8;">
-            <label><input type="checkbox" id="aim-f-vision" ${editing?.capabilities?.vision ? 'checked' : ''}> 支持图片视觉</label>
-            <label><input type="checkbox" id="aim-f-tools" ${editing?.capabilities?.tools !== false ? 'checked' : ''}> 支持工具调用</label>
-          </div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;">
-            <button type="button" class="ad-btn ad-btn-sm" id="aim-m-cancel">取消</button>
-            <button type="button" class="ad-btn ad-btn-sm ad-btn-primary" id="aim-m-save">测试并保存</button>
-          </div>
-        </div>
-      </div>` : ''}
+        </div>` : '<div class="ad-empty">暂无可用模型</div>'}
+      </div>
     `
 
     root.querySelector('#aim-refresh-btn')?.addEventListener('click', () => load(true))
-    root.querySelector('#aim-add-btn')?.addEventListener('click', () => { editing = null; modalOpen = true; render() })
+    root.querySelector('#aim-add-btn')?.addEventListener('click', () => openModelDialog(null))
     root.querySelector('#aim-save-defaults')?.addEventListener('click', async () => {
       try {
-        await api('ai-provider-settings', {
-          method: 'POST',
-          body: {
-            provider: 'scnet',
-            defaultChatModel: root.querySelector('#aim-def-chat').value,
-            defaultArchiveModel: root.querySelector('#aim-def-archive').value,
-            defaultEmbeddingModel: root.querySelector('#aim-def-embed').value,
-            voucherStatus: root.querySelector('#aim-voucher-status').value
-          }
-        })
-        showToast('已保存模型路由与预算策略')
+        const body = {
+          provider: 'scnet',
+          defaultChatModel: root.querySelector('#aim-def-chat')?.value || '',
+          defaultArchiveModel: root.querySelector('#aim-def-archive')?.value || '',
+          defaultEmbeddingModel: root.querySelector('#aim-def-embed')?.value || ''
+        }
+        const vSel = root.querySelector('#aim-voucher-status')
+        if (vSel) body.voucherStatus = vSel.value
+        await api('ai-provider-settings', { method: 'POST', body })
+        showToast('已保存模型路由策略')
         load(false)
       } catch (err) { showToast(err.message, true) }
     })
     root.querySelectorAll('[data-m-edit]').forEach(b => b.addEventListener('click', () => {
-      editing = data.models.find(m => m.slug === b.dataset.mEdit) || null
-      modalOpen = true
-      render()
+      const m = data.models.find(x => x.slug === b.dataset.mEdit)
+      if (m) openModelDialog(m)
     }))
     root.querySelectorAll('[data-m-toggle]').forEach(b => b.addEventListener('click', async () => {
       const m = data.models.find(x => x.slug === b.dataset.mToggle)
@@ -194,41 +273,14 @@
       } catch (err) { showToast(err.message, true) }
     }))
     root.querySelectorAll('[data-m-del]').forEach(b => b.addEventListener('click', async () => {
-      if (!confirm('确认删除此自定义/覆盖配置？')) return
+      const ok = await confirmDialog('删除模型配置', '确认删除此自定义/覆盖配置？', '删除', true)
+      if (!ok) return
       try {
         await api('ai-model-delete', { method: 'POST', body: { slug: b.dataset.mDel } })
         showToast('已删除配置')
         load(false)
       } catch (err) { showToast(err.message, true) }
     }))
-    root.querySelector('#aim-m-cancel')?.addEventListener('click', () => { modalOpen = false; render() })
-    root.querySelector('#aim-m-save')?.addEventListener('click', async () => {
-      try {
-        const res = await api('ai-model-save', {
-          method: 'POST',
-          body: {
-            slug: editing?.slug,
-            overrideOf: editing && editing.source !== 'custom' ? editing.slug : null,
-            displayName: root.querySelector('#aim-f-name').value.trim(),
-            provider: root.querySelector('#aim-f-provider').value,
-            useCase: root.querySelector('#aim-f-usecase').value,
-            baseUrl: root.querySelector('#aim-f-url').value.trim(),
-            modelId: root.querySelector('#aim-f-model').value.trim(),
-            versionLabel: root.querySelector('#aim-f-version').value.trim(),
-            apiKey: root.querySelector('#aim-f-key').value.trim(),
-            capabilities: {
-              type: root.querySelector('#aim-f-usecase').value === 'embedding' ? 'embedding' : 'chat',
-              vision: root.querySelector('#aim-f-vision').checked,
-              tools: root.querySelector('#aim-f-tools').checked,
-              streaming: true
-            }
-          }
-        })
-        showToast('测试通过并已生效：' + (res.model?.display_name || ''))
-        modalOpen = false
-        load(false)
-      } catch (err) { showToast(err.message, true) }
-    })
   }
 
   window.GPAwayAdminAiModelsLoad = () => load(false)

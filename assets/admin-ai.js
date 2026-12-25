@@ -175,7 +175,7 @@
           </thead>
           <tbody>
             ${logs.map(l => {
-              const provLabel = String(l.provider || 'deepseek').toUpperCase();
+              const provLabel = l.provider === 'scnet' ? 'SCNet' : (l.provider === 'deepseek' ? 'DeepSeek' : String(l.provider || 'DeepSeek'));
               const modelName = l.modelLabel || l.model || '未知';
               const meta = [
                 l.modelVersion && l.modelVersion !== modelName ? l.modelVersion : '',
@@ -193,7 +193,7 @@
                   <td style="white-space:nowrap;">${esc(l.createdAtFormatted || '—')}</td>
                   ${showEmail ? `<td><div class="ad-cell-primary">${esc(l.email || '—')}</div><div class="ad-cell-sub">${esc(taskMap[l.taskType] || l.taskType || '')}</div></td>` : ''}
                   <td>
-                    <div class="ad-cell-primary">[${esc(provLabel)}] ${esc(modelName)}</div>
+                    <div class="ad-cell-primary">${esc(provLabel)} · ${esc(modelName)}</div>
                     <div class="ad-cell-sub">${esc(meta)}</div>
                   </td>
                   <td style="white-space:nowrap;">
@@ -343,7 +343,7 @@
         <div class="ad-stat-card">
           <small>累计 AI 成本</small>
           <strong>${esc(fmtCost(acc.costCny))}</strong>
-          <span class="ad-stat-sub">Flash + Pro 估算成本</span>
+          <span class="ad-stat-sub">累计估算成本</span>
         </div>
         <div class="ad-stat-card">
           <small>最近调用</small>

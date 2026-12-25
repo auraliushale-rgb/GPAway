@@ -125,24 +125,23 @@
     const byModel = Array.isArray(ai?.by_model) ? ai.by_model : [];
     const byTask = Array.isArray(ai?.by_task_type) ? ai.by_task_type : [];
 
-    // SCNet cumulative budget progress (100 USD stage cap, NOT monthly reset)
+    // SCNet cumulative budget progress (stage cap, NOT monthly reset)
     const scLimit = Number(scnet.budgetLimit || 100);
     const scSpent = Number(scnet.spentUsd || 0);
     const scReserved = Number(scnet.reservedUsd || 0);
     const scTotalUsed = scSpent + scReserved;
+    const scCurrency = scnet.budgetCurrency || 'USD';
+    const scHasLiveData = Boolean(scnet.configured && (scnet.available || scTotalUsed > 0));
     const scPct = scLimit > 0 ? fmtPct(scTotalUsed, scLimit) : 0;
-    const scDotCls = !scnet.configured ? 'ad-dot-amber' : (!scnet.available ? 'ad-dot-red' : (scPct >= 85 ? 'ad-dot-red' : (scPct >= 65 ? 'ad-dot-amber' : 'ad-dot-green')));
-    const scStatusTxt = !scnet.configured ? '未配置' : (scnet.voucherStatus === 'exhausted' ? '代金券已耗尽' : scnet.voucherStatus === 'expired' ? '代金券已到期' : (scnet.available ? '连接正常' : '连接异常'));
-    const scVoucherNote = scnet.voucherStatus === 'unverified' ? '估算控制（代金券待核实）' : scnet.voucherStatus === 'active' ? '代金券有效' : scStatusTxt;
 
     // DeepSeek official balance
     const totalCostCny = Number(total.cost_nano_cny || 0) / 1_000_000_000;
     const totalCostUsd = Number(total.cost_usd_micros || 0) / 1_000_000;
     let balanceNum = 0;
     let balanceAvailable = false;
-    let balanceText = '未读取';
-    let balanceSub = '未配置 API 密钥或超时';
-    let balDotCls = 'ad-dot-amber';
+    let balanceText = '';
+    let balanceSub = '';
+    let balDotCls = 'ad-dot-green';
     if (bal.configured && bal.available && Array.isArray(bal.balances) && bal.balances.length) {
       const cny = bal.balances.find(b => b.currency === 'CNY') || bal.balances[0];
       const prefix = cny.currency === 'USD' ? '$' : '¥';
@@ -151,19 +150,50 @@
       balanceText = `${prefix}${balanceNum.toFixed(2)}`;
       balanceSub = `充值 ${prefix}${Number(cny.toppedUp || 0).toFixed(2)} · 赠金 ${prefix}${Number(cny.granted || 0).toFixed(2)}`;
       balDotCls = balanceNum < 1 ? 'ad-dot-red' : (balanceNum < 5 ? 'ad-dot-amber' : 'ad-dot-green');
-    } else if (bal.configured && !bal.available) {
-      balanceSub = bal.error ? `查询失败 (${bal.error})` : '账户不可用';
-      balDotCls = 'ad-dot-red';
     }
 
-    const scnetBarBlock = `
-      <div class="cost-quota-item">
-        <div class="cost-quota-label">
-          <span>SCNet 累计预算（${esc(scVoucherNote)}）</span>
-          <span class="cost-quota-right"><strong>$${scTotalUsed.toFixed(4)} / $${scLimit.toFixed(0)} ${esc(scnet.budgetCurrency || 'USD')}</strong><span class="cost-pct">${fmtPctText(scPct)}</span></span>
-        </div>
-        ${barHtml(scTotalUsed, scLimit || 1, scPct >= 85 ? 'is-danger' : (scPct >= 65 ? 'is-warn' : 'is-blue'))}
-      </div>`;
+    // Strict 2-column symmetric metric row (hide unavailable providers cleanly)
+    let firstMetricHtml = '';
+    if (balanceAvailable) {
+      firstMetricHtml = `
+          <div class="cost-metric">
+            <small><span class="ad-dot ${balDotCls}"></span>DeepSeek 账户余额</small>
+            <strong class="cost-value">${esc(balanceText)}</strong>
+            <span class="cost-sub">${esc(balanceSub)}</span>
+          </div>`;
+    } else if (scHasLiveData) {
+      const scDotCls = scnet.voucherStatus === 'exhausted' || scnet.voucherStatus === 'expired' || scPct >= 85
+        ? 'ad-dot-red' : (scPct >= 65 ? 'ad-dot-amber' : 'ad-dot-green');
+      firstMetricHtml = `
+          <div class="cost-metric">
+            <small><span class="ad-dot ${scDotCls}"></span>SCNet 累计消费</small>
+            <strong class="cost-value">$${scTotalUsed.toFixed(4)}</strong>
+            <span class="cost-sub">上限 $${scLimit.toFixed(0)} ${esc(scCurrency)}</span>
+          </div>`;
+    } else {
+      firstMetricHtml = `
+          <div class="cost-metric">
+            <small>累计调用次数</small>
+            <strong class="cost-value">${fmtInt(total.calls)}</strong>
+            <span class="cost-sub">今日 ${fmtInt(today.calls)} 次</span>
+          </div>`;
+    }
+
+    const scVoucherSuffix = scnet.voucherStatus === 'active'
+      ? ' · 代金券有效'
+      : (scnet.voucherStatus === 'exhausted' || scnet.voucherStatus === 'expired')
+        ? ' · 已暂停'
+        : '';
+
+    const scnetBarBlock = scHasLiveData
+      ? `<div class="cost-quota-item">
+           <div class="cost-quota-label">
+             <span>SCNet 累计预算${scVoucherSuffix}</span>
+             <span class="cost-quota-right"><strong>$${scTotalUsed.toFixed(4)} / $${scLimit.toFixed(0)} ${esc(scCurrency)}</strong><span class="cost-pct">${fmtPctText(scPct)}</span></span>
+           </div>
+           ${barHtml(scTotalUsed, scLimit || 1, scPct >= 85 ? 'is-danger' : (scPct >= 65 ? 'is-warn' : 'is-blue'))}
+         </div>`
+      : '';
 
     const totalPool = balanceAvailable ? (balanceNum + totalCostCny) : 0;
     const balancePct = totalPool > 0 ? fmtPct(balanceNum, totalPool) : 0;
@@ -174,7 +204,7 @@
     const balanceBarBlock = balanceAvailable
       ? `<div class="cost-quota-item">
            <div class="cost-quota-label">
-             <span>DeepSeek 官方余额余量</span>
+             <span>DeepSeek 余额余量</span>
              <span class="cost-quota-right"><strong>${esc(balanceText)}</strong><span class="cost-pct">${fmtPctText(balancePct)}</span></span>
            </div>
            ${barHtml(balanceNum, totalPool, balanceTone)}
@@ -187,10 +217,10 @@
           const mCost = Math.max(0, Number(m.cost_nano_cny || 0));
           const mPct = totalModelCost > 0 ? fmtPct(mCost, totalModelCost) : 0;
           const tone = String(m.model || '').includes('pro') ? 'is-warn' : (m.provider === 'scnet' ? 'is-blue' : '');
-          const provTag = m.provider ? `[${String(m.provider).toUpperCase()}] ` : '';
+          const provLabel = m.provider === 'scnet' ? 'SCNet · ' : (m.provider === 'deepseek' ? 'DeepSeek · ' : (m.provider ? `${m.provider} · ` : ''));
           return `<div class="cost-quota-item">
             <div class="cost-quota-label">
-              <span>${esc(provTag + modelDisplayName(m.model))}</span>
+              <span>${esc(provLabel + modelDisplayName(m.model))}</span>
               <span class="cost-quota-right"><span>${fmtInt(m.calls)} 次 · ${fmtCny(mCost, true)}</span><span class="cost-pct">${fmtPctText(mPct)}</span></span>
             </div>
             ${barHtml(mCost, totalModelCost || 1, tone)}
@@ -199,9 +229,15 @@
       : '';
 
     const taskLabelMap = { student_chat: '学生聊天', admin_archive: '管理员归档', kb_embedding: '知识库索引', admin_test: '连通测试' };
-    const taskSummary = byTask.length
-      ? byTask.map(t => `${esc(taskLabelMap[t.task_type] || t.task_type)} ${fmtCny(t.cost_nano_cny, true)}`).join(' · ')
-      : '暂无任务分项费用';
+    const taskRow = byTask.length
+      ? `<div class="cost-kv-row"><span>用途费用分布</span><span>${byTask.map(t => `${esc(taskLabelMap[t.task_type] || t.task_type)} ${fmtCny(t.cost_nano_cny, true)}`).join(' · ')}</span></div>`
+      : '';
+    const quotaListHtml = (scnetBarBlock || balanceBarBlock || modelBars)
+      ? `<div class="cost-quota-list">${scnetBarBlock}${balanceBarBlock}${modelBars}</div>`
+      : '';
+    const costSubLine = totalCostUsd > 0
+      ? `折合 $${totalCostUsd.toFixed(4)} · 本月 ${fmtCny(month.cost_nano_cny, true)} · 今日 ${fmtCny(today.cost_nano_cny, true)}`
+      : `本月 ${fmtCny(month.cost_nano_cny, true)} · 今日 ${fmtCny(today.cost_nano_cny, true)}`;
 
     return `
       <section class="cost-card">
@@ -213,31 +249,18 @@
           </div>
         </div>
         <div class="cost-metrics-row">
+          ${firstMetricHtml}
           <div class="cost-metric">
-            <small><span class="ad-dot ${scDotCls}"></span>SCNet 服务状态 · ${esc(scStatusTxt)}</small>
-            <strong class="cost-value">$${scSpent.toFixed(4)}</strong>
-            <span class="cost-sub">预留 $${scReserved.toFixed(4)} · 上限 $${scLimit.toFixed(0)} ${esc(scnet.budgetCurrency || 'USD')} · 汇率 ${esc(scnet.fxRate || 7.0)}</span>
-          </div>
-          <div class="cost-metric">
-            <small><span class="ad-dot ${balDotCls}"></span>DeepSeek 官方余额</small>
-            <strong class="cost-value">${esc(balanceText)}</strong>
-            <span class="cost-sub">${esc(balanceSub)}</span>
-          </div>
-          <div class="cost-metric">
-            <small>全部模型累计成本</small>
+            <small>累计调用成本</small>
             <strong class="cost-value">${fmtCny(total.cost_nano_cny, true)}</strong>
-            <span class="cost-sub">折合 ≈ $${totalCostUsd.toFixed(4)} · 本月 ${fmtCny(month.cost_nano_cny, true)} · 今日 ${fmtCny(today.cost_nano_cny, true)}</span>
+            <span class="cost-sub">${esc(costSubLine)}</span>
           </div>
         </div>
-        <div class="cost-quota-list">
-          ${scnetBarBlock}
-          ${balanceBarBlock}
-          ${modelBars}
-        </div>
+        ${quotaListHtml}
         <div class="cost-kv-list">
           <div class="cost-kv-row"><span>累计调用（总 / 今日 / 异常）</span><span><strong>${fmtInt(total.calls)}</strong> / ${fmtInt(today.calls)} / ${fmtInt(total.error_calls)}</span></div>
           <div class="cost-kv-row"><span>Token 总量</span><span>${fmtInt(total.total_tokens)}（入 ${fmtInt(total.prompt_tokens)} · 出 ${fmtInt(total.completion_tokens)} · 缓存 ${fmtInt(total.cache_hit_tokens)}）</span></div>
-          <div class="cost-kv-row"><span>用途费用分布</span><span>${taskSummary}</span></div>
+          ${taskRow}
         </div>
       </section>`;
   }
@@ -297,46 +320,11 @@
       </section>`;
   }
 
-  function renderVercelMetricFallback(label, limitLabel, source) {
-    let note = 'Hobby 套餐仅支持控制台查看';
-    if (source === 'auth_error') note = '令牌权限异常，请检查 GPAWAY_VERCEL_API_TOKEN';
-    else if (source === 'unconfigured') note = '尚未配置 GPAWAY_VERCEL_API_TOKEN';
-    else if (source === 'unavailable') note = '暂未获取到实时数据，请稍后刷新';
-    return `
-      <div class="cost-quota-item">
-        <div class="cost-quota-label">
-          <span>${esc(label)}</span>
-          <span class="cost-quota-right"><span>免费额度 ${esc(limitLabel)}</span></span>
-        </div>
-        <div class="cost-bar-track"><div class="cost-bar-fill is-muted" style="width:100%"></div></div>
-        <span class="cost-quota-note">${esc(note)}</span>
-      </div>`;
-  }
-
   function renderVercelCard(vc) {
     const limits = vc?.limits || { fastDataTransferBytes: 100 * 1024 ** 3, functionInvocations: 1_000_000, deploymentsDaily: 100 };
     const consoleUrl = esc(vc?.consoleUrl || 'https://vercel.com/silasatisfaction-4332/~/usage');
-    const source = vc?.usageSource || (vc?.configured ? 'unavailable' : 'unconfigured');
     const planLabel = vc?.plan || 'Hobby';
-
-    if (!vc?.configured) {
-      return `
-        <section class="cost-card">
-          <div class="cost-card-head">
-            <h2>Vercel 流量、函数与部署</h2>
-            <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-              <a class="ad-btn ad-btn-sm" href="${consoleUrl}" target="_blank" rel="noopener noreferrer">Vercel 官网</a>
-            </div>
-          </div>
-          <div class="cost-notice">
-            暂未配置 <code>GPAWAY_VERCEL_API_TOKEN</code> 环境变量。
-          </div>
-          <div class="cost-quota-list">
-            ${renderVercelMetricFallback('Fast Data Transfer（月度流量）', `${fmtBytes(limits.fastDataTransferBytes)} / 月`, 'unconfigured')}
-            ${renderVercelMetricFallback('Function Invocations（月度函数调用）', `${fmtInt(limits.functionInvocations)} 次 / 月`, 'unconfigured')}
-          </div>
-        </section>`;
-    }
+    if (!vc?.configured) return '';
 
     const dep = vc.deployments;
     const bw = vc.bandwidthBytes;
@@ -351,9 +339,9 @@
            ${barHtml(dep.today, limits.deploymentsDaily, 'is-blue')}
            <span class="cost-quota-note">本月累计 ${fmtInt(dep.month)}${dep.capped ? '+' : ''} 次 · 最近状态 ${esc(dep.latestState || '—')}（${esc(fmtTime(dep.latestAt))}）</span>
          </div>`
-      : renderVercelMetricFallback('今日部署次数', `${fmtInt(limits.deploymentsDaily)} 次 / 日`, source === 'auth_error' ? 'auth_error' : 'unavailable');
+      : '';
 
-    const bwBlock = bw !== null && Number.isFinite(Number(bw))
+    const bwBlock = bw !== null && bw !== undefined && Number.isFinite(Number(bw))
       ? `<div class="cost-quota-item">
            <div class="cost-quota-label">
              <span>Fast Data Transfer（月度流量）</span>
@@ -361,9 +349,9 @@
            </div>
            ${barHtml(bw, limits.fastDataTransferBytes)}
          </div>`
-      : renderVercelMetricFallback('Fast Data Transfer（月度流量）', `${fmtBytes(limits.fastDataTransferBytes)} / 月`, source);
+      : '';
 
-    const invBlock = inv !== null && Number.isFinite(Number(inv))
+    const invBlock = inv !== null && inv !== undefined && Number.isFinite(Number(inv))
       ? `<div class="cost-quota-item">
            <div class="cost-quota-label">
              <span>Function Invocations（月度函数调用）</span>
@@ -371,7 +359,9 @@
            </div>
            ${barHtml(inv, limits.functionInvocations)}
          </div>`
-      : renderVercelMetricFallback('Function Invocations（月度函数调用）', `${fmtInt(limits.functionInvocations)} 次 / 月`, source);
+      : '';
+
+    if (!depBlock && !bwBlock && !invBlock) return '';
 
     return `
       <section class="cost-card">
