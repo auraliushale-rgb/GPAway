@@ -32,6 +32,8 @@
     shield: '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>',
     sliders: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>',
     book: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>',
+    more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>',
+    trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m-9 0 1 14a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-14M10 11v6m4-6v6"/></svg>',
     quotaRing: (dPct, mPct) => {
       const dp = Number.isFinite(dPct) ? Math.max(0, Math.min(100, dPct)) : 0
       const mp = Number.isFinite(mPct) ? Math.max(0, Math.min(100, mPct)) : 0
@@ -164,6 +166,8 @@
         newChatTitle: 'New chat',
         renamePrompt: 'Rename conversation:',
         rename: 'Rename',
+        renamePlaceholder: 'Conversation title',
+        moreActions: 'More',
         del: 'Delete',
         deletedToast: 'Conversation deleted',
         restoreFail: 'Could not restore conversation',
@@ -175,6 +179,9 @@
         toggleSidebar: 'Toggle sidebar',
         newChatBtn: 'New chat',
         quotaBtnAria: 'Usage and quota',
+        previewDaily: p => `24-hour limit · ${p}% left`,
+        previewMonthly: p => `Monthly limit · ${p}% left`,
+        previewPending: 'Loading usage…',
         quotaTitleExhausted: dt => `Usage limit reached. Resets on ${dt}.`,
         quotaTitlePlan: tier => `Current plan: ${tier}`,
         quotaSubExhausted: 'Upgrade your subscription to get higher limits, or wait for your allowance to reset.',
@@ -184,9 +191,14 @@
         upgradePlan: tier => tier === 'free' ? 'Upgrade plan' : 'View subscription',
         dailyLimit: '24-hour limit',
         monthlyLimit: 'Monthly limit',
-        currentPlan: 'Plan',
         leftPct: p => `${p}% left`,
-        manageUsage: 'Manage usage',
+        feedbackTitle: 'Tell us what went wrong',
+        feedbackReasons: ['Inaccurate', 'Wrong GPA or data', 'Missed instructions', 'Outdated info', 'Unclear formatting', 'Too slow / interrupted', 'Other'],
+        feedbackPlaceholder: 'Add details (optional)…',
+        feedbackSubmit: 'Submit feedback',
+        feedbackSent: 'Thanks for your feedback',
+        feedbackClose: 'Close',
+        feedbackSavedBadge: 'Feedback submitted',
         // Onboarding — Official first-time user copy
         stepAria: step => `Step ${step} of 3`,
         onboard1TitleRe: 'Updated terms for GPAway AI',
@@ -355,6 +367,8 @@
       newChatTitle: '新对话',
       renamePrompt: '重命名对话：',
       rename: '重命名',
+      renamePlaceholder: '输入对话标题',
+      moreActions: '更多',
       del: '删除',
       deletedToast: '已删除对话',
       restoreFail: '恢复对话失败',
@@ -366,6 +380,9 @@
       toggleSidebar: '展开或收起侧栏',
       newChatBtn: '新聊天',
       quotaBtnAria: '查看使用额度',
+      previewDaily: p => `24 小时使用限额 · 剩余 ${p}%`,
+      previewMonthly: p => `每月使用限额 · 剩余 ${p}%`,
+      previewPending: '正在读取用量…',
       quotaTitleExhausted: dt => `你的使用额度已用完，将于 ${dt} 重置`,
       quotaTitlePlan: tier => `当前套餐：${tier}`,
       quotaSubExhausted: '升级订阅即可立即获得更多用量，或等待额度重置。',
@@ -375,9 +392,14 @@
       upgradePlan: tier => tier === 'free' ? '升级订阅' : '查看订阅方案',
       dailyLimit: '24 小时用量上限',
       monthlyLimit: '每月用量上限',
-      currentPlan: '当前方案',
       leftPct: p => `剩余 ${p}%`,
-      manageUsage: '管理用量',
+      feedbackTitle: '告诉我们哪里出了问题',
+      feedbackReasons: ['内容不准确', '数据或计算有误', '未按要求回答', '课程或申请信息过时', '排版或表达不清晰', '响应太慢或中断', '其他'],
+      feedbackPlaceholder: '补充具体说明（可选）…',
+      feedbackSubmit: '提交反馈',
+      feedbackSent: '感谢你的反馈',
+      feedbackClose: '关闭',
+      feedbackSavedBadge: '已提交反馈',
       // Onboarding — Official first-time user copy
       stepAria: step => `第 ${step} 步，共 3 步`,
       onboard1TitleRe: 'GPAway AI 条款已更新',
@@ -527,7 +549,7 @@
   }
 
   function renderMarkdown(raw) {
-    const src = String(raw || '').replace(/\r\n/g, '\n')
+    const src = String(raw || '').replace(/\r\n/g, '\n').replace(/([。！？.!?:：])[ \t]+(#{1,4}\s+)/g, '$1\n\n$2')
     const lines = src.split('\n')
     const html = []
     let inCode = false
@@ -564,6 +586,7 @@
       if (inCode) { codeBuf.push(line); continue }
       if (/^\s*\|.*\|\s*$/.test(line)) { closeLists(); tableRows.push(line); continue }
       closeTable()
+      if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { closeLists(); html.push('<hr>'); continue }
       const hm = line.match(/^(#{1,4})\s+(.*)$/)
       if (hm) { closeLists(); const lvl = Math.max(2, hm[1].length); html.push(`<h${lvl}>${renderInline(hm[2])}</h${lvl}>`); continue }
       const ulm = line.match(/^\s*[-*•]\s+(.*)$/)
@@ -672,6 +695,31 @@
     })
   }
 
+  function isSafeAvatar(raw) {
+    const s = String(raw || '').trim()
+    if (!s) return ''
+    if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) return s
+    return safeUrl(s) || ''
+  }
+
+  function resolveUserProfile(bridge, t) {
+    let info = {}
+    if (typeof bridge.getUserProfile === 'function') {
+      try { info = bridge.getUserProfile() || {} } catch {}
+    }
+    const acct = window.__gpawayActiveAccount || {}
+    let localProf = {}
+    try {
+      const keyId = acct.keyId || 'guest'
+      localProf = JSON.parse(localStorage.getItem('gpaway.profile.v1:' + keyId) || '{}') || {}
+    } catch {}
+    const displayName = String(info.displayName || localProf.displayName || '').trim()
+    const username = String(info.username || acct.username || bridge.getUserLabel?.() || '').trim()
+    const avatar = isSafeAvatar(info.avatar || localProf.avatar || '')
+    const label = displayName || username || t.userFallback
+    return { label, avatar, avatarChar: label.slice(0, 1).toUpperCase() }
+  }
+
   function mount(host, owner, bridge) {
     if (host.firstElementChild?.studyOwner === owner) {
       host.firstElementChild.__refresh?.()
@@ -715,7 +763,11 @@
       modelPopOpen: false,
       modelView: 'slider', // 'slider' | 'list'
       quotaPopOpen: false,
-      quotaAnchor: null
+      quotaPlacement: null,
+      openHistMenuId: null,
+      editingSessionId: null,
+      openFeedbackIdx: null,
+      feedbackDraft: { reason: '', note: '' }
     }
 
     const root = document.createElement('div')
@@ -724,16 +776,23 @@
     root.studyOwner = owner
     host.replaceChildren(root)
 
-    // Persistent floating quota popover positioned via fixed coords (never clipped!)
-    let quotaPopEl = null
-    function removeQuotaPop() {
-      if (quotaPopEl) { quotaPopEl.remove(); quotaPopEl = null }
+    // In-place popover closers (NEVER re-render full DOM on outside click!)
+    function closeQuotaPop() {
       state.quotaPopOpen = false
-      state.quotaAnchor = null
+      state.quotaPlacement = null
+      root.querySelectorAll('.gp-ai-quota-wrap.is-open').forEach(w => w.classList.remove('is-open'))
+      root.querySelectorAll('.gp-ai-quota-pop').forEach(p => { p.hidden = true })
       root.querySelectorAll('[data-quota-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'))
     }
 
-    // In-place popover closers (NEVER re-render full DOM on outside click!)
+    function closeHistMenu() {
+      state.openHistMenuId = null
+      const menu = root.querySelector('.gp-ai-hist-menu')
+      if (menu) menu.hidden = true
+      root.querySelectorAll('.gp-ai-hist-item.is-menu-open').forEach(el => el.classList.remove('is-menu-open'))
+      root.querySelectorAll('[data-hist-menu-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'))
+    }
+
     function closePlusMenu() {
       state.plusOpen = false
       const menu = root.querySelector('.gp-ai-plus-menu')
@@ -755,7 +814,8 @@
     function closeAllPopovers() {
       closePlusMenu()
       closeModelPop()
-      removeQuotaPop()
+      closeQuotaPop()
+      closeHistMenu()
     }
 
     function syncModelPopView() {
@@ -826,14 +886,7 @@
       }
     }
 
-    function openQuotaPop(anchorEl) {
-      if (state.quotaPopOpen && state.quotaAnchor === anchorEl) {
-        removeQuotaPop()
-        return
-      }
-      removeQuotaPop()
-      const en = isEn()
-      const t = tr(en)
+    function renderQuotaWidget(t, en, placement) {
       const m = state.meter || {}
       const dPct = Number.isFinite(m.remainingPercent) ? m.remainingPercent : null
       const moPct = Number.isFinite(m.monthlyPercent) ? m.monthlyPercent : null
@@ -843,19 +896,25 @@
       const resetIso = exhaustedMonthly ? m.monthlyRestoreAt : m.dailyRestoreAt
       const resetDateStr = formatResetDate(resetIso, en)
       const tierLabel = tierDisplay(m.tier || state.tier)
-
       const headText = exhausted && resetDateStr
         ? t.quotaTitleExhausted(resetDateStr)
         : t.quotaTitlePlan(tierLabel)
       const subText = exhausted
         ? t.quotaSubExhausted
         : t.quotaSubActive(m.tier || state.tier)
+      const isOpen = state.quotaPopOpen && state.quotaPlacement === placement
 
-      const pop = document.createElement('div')
-      pop.className = 'gp-ai-quota-pop'
-      pop.setAttribute('role', 'dialog')
-      pop.setAttribute('data-i18n-skip', '')
-      pop.innerHTML = `
+      const triggerHtml = `<div class="gp-ai-quota-wrap is-${placement}${isOpen ? ' is-open' : ''}">
+        <button type="button" class="gp-ai-quota-trigger" data-quota-toggle="${placement}" aria-expanded="${isOpen}" aria-label="${esc(t.quotaBtnAria)}">
+          ${ICONS.quotaRing(dPct, moPct)}
+        </button>
+        <span class="gp-ai-quota-preview" role="tooltip">
+          <span>${esc(dPct !== null ? t.previewDaily(dPct) : t.previewPending)}</span>
+          ${moPct !== null ? `<span>${esc(t.previewMonthly(moPct))}</span>` : ''}
+        </span>
+      </div>`
+
+      const popHtml = `<div class="gp-ai-quota-pop" data-quota-pop="${placement}" role="dialog" data-i18n-skip ${isOpen ? '' : 'hidden'}>
         <h3 class="gp-ai-quota-head">${esc(headText)}</h3>
         <p class="gp-ai-quota-sub">${esc(subText)}</p>
         <button type="button" class="gp-ai-quota-cta" data-quota-upgrade>${esc(t.upgradePlan(m.tier || state.tier))}</button>
@@ -875,72 +934,73 @@
             </div>
             <small>${esc(formatCountdown(m.monthlyRestoreAt, 720, en))}</small>
           </div>
-          <div class="gp-ai-quota-row">
-            <div class="gp-ai-quota-row-top">
-              <span>${esc(t.currentPlan)}</span>
-              <strong>${esc(tierLabel)}</strong>
-            </div>
-          </div>
         </div>
-        <div class="gp-ai-quota-div"></div>
-        <button type="button" class="gp-ai-quota-manage" data-quota-manage>${esc(t.manageUsage)}</button>
-      `
-      // Position inside #analysis-page so CSS scoped rules apply cleanly
-      const mountParent = document.getElementById('analysis-page') || document.body
-      mountParent.appendChild(pop)
+      </div>`
 
-      const rect = anchorEl.getBoundingClientRect()
-      const pw = Math.min(304, window.innerWidth - 24)
-      const ph = pop.offsetHeight || 280
-      let left = rect.left
-      if (left + pw > window.innerWidth - 12) left = window.innerWidth - pw - 12
-      if (left < 12) left = 12
-      let top = rect.top - ph - 10
-      if (top < 12) top = rect.bottom + 10
-      if (top + ph > window.innerHeight - 12) top = Math.max(12, window.innerHeight - ph - 12)
-      pop.style.left = `${Math.round(left)}px`
-      pop.style.top = `${Math.round(top)}px`
-
-      pop.querySelector('[data-quota-upgrade]')?.addEventListener('click', () => {
-        removeQuotaPop()
-        bridge.openSubscription?.()
-      })
-      pop.querySelector('[data-quota-manage]')?.addEventListener('click', () => {
-        removeQuotaPop()
-        bridge.openSubscription?.()
-      })
-
-      quotaPopEl = pop
-      state.quotaPopOpen = true
-      state.quotaAnchor = anchorEl
-      anchorEl.setAttribute('aria-expanded', 'true')
+      return { triggerHtml, popHtml }
     }
 
-    // Bind global outside-click & Escape dismissal ONCE per mounted root
+    function toggleQuotaPop(placement) {
+      if (state.quotaPopOpen && state.quotaPlacement === placement) {
+        closeQuotaPop()
+        return
+      }
+      closeQuotaPop()
+      closePlusMenu()
+      closeModelPop()
+      closeHistMenu()
+      const pop = root.querySelector(`[data-quota-pop="${placement}"]`)
+      const btn = root.querySelector(`[data-quota-toggle="${placement}"]`)
+      const wrap = btn?.closest('.gp-ai-quota-wrap')
+      if (!pop || !btn) return
+      pop.hidden = false
+      wrap?.classList.add('is-open')
+      btn.setAttribute('aria-expanded', 'true')
+      state.quotaPopOpen = true
+      state.quotaPlacement = placement
+    }
+
+    function syncUserChipInPlace() {
+      const chip = root.querySelector('.gp-ai-user-chip')
+      if (!chip) return
+      const t = tr(isEn())
+      const prof = resolveUserProfile(bridge, t)
+      const avatarEl = chip.querySelector('.gp-ai-user-avatar')
+      const nameEl = chip.querySelector('.gp-ai-user-copy strong')
+      if (avatarEl) {
+        avatarEl.innerHTML = prof.avatar ? `<img src="${esc(prof.avatar)}" alt="${esc(prof.label)}">` : esc(prof.avatarChar)
+      }
+      if (nameEl) nameEl.textContent = prof.label
+    }
+
+    // Bind global outside-click, Escape & profile-sync listeners ONCE per mounted root
     const onDocPointerDown = e => {
       if (!root.isConnected) {
         document.removeEventListener('pointerdown', onDocPointerDown, true)
         document.removeEventListener('keydown', onDocKeyDown)
-        removeQuotaPop()
+        window.removeEventListener('storage', syncUserChipInPlace)
+        window.removeEventListener('focus', syncUserChipInPlace)
         return
       }
       const target = e.target
       if (state.plusOpen && !target.closest('.gp-ai-add-wrap')) closePlusMenu()
       if (state.modelPopOpen && !target.closest('.gp-ai-model-wrap')) closeModelPop()
-      if (state.quotaPopOpen && !target.closest('.gp-ai-quota-pop') && !target.closest('[data-quota-toggle]')) {
-        removeQuotaPop()
-      }
+      if (state.quotaPopOpen && !target.closest('.gp-ai-quota-pop') && !target.closest('[data-quota-toggle]')) closeQuotaPop()
+      if (state.openHistMenuId && !target.closest('.gp-ai-hist-menu') && !target.closest('[data-hist-menu-toggle]')) closeHistMenu()
     }
     const onDocKeyDown = e => {
       if (!root.isConnected) return
       if (e.key === 'Escape') {
         if (state.shortcutModalOpen) { state.shortcutModalOpen = false; state.editingShortcut = null; state.shortcutError = ''; renderShortcutModal() }
         else if (state.modelPopOpen && state.modelView === 'list') { state.modelView = 'slider'; syncModelPopView() }
+        else if (state.openFeedbackIdx !== null) { state.openFeedbackIdx = null; syncFeedbackBoxInPlace(Number(root.querySelector('[data-feedback-box]')?.dataset.feedbackBox ?? -1)) }
         else closeAllPopovers()
       }
     }
     document.addEventListener('pointerdown', onDocPointerDown, true)
     document.addEventListener('keydown', onDocKeyDown)
+    window.addEventListener('storage', syncUserChipInPlace)
+    window.addEventListener('focus', syncUserChipInPlace)
 
     function renderTrackDetails(trackData, isUS, t, en) {
       if (isUS) {
@@ -1035,28 +1095,36 @@
       </div>`
     }
 
-    function renderSidebar(t) {
+    function renderHistoryListHtml(t) {
+      const groups = groupSessionsByTime(state.sessions, t)
+      return groups.length
+        ? groups.map(g => `
+            <div class="gp-ai-hist-group">${esc(g.label)}</div>
+            ${g.items.map(s => {
+              const activeCls = state.activeView === 'chat' && s.id === state.currentSessionId ? 'is-active' : ''
+              if (state.editingSessionId === s.id) {
+                return `<div class="gp-ai-hist-item is-editing ${activeCls}" data-hist-row="${esc(s.id)}">
+                  <input type="text" class="gp-ai-hist-rename-input" data-rename-input="${esc(s.id)}" value="${esc(s.title || '')}" maxlength="120" placeholder="${esc(t.renamePlaceholder)}" aria-label="${esc(t.rename)}">
+                </div>`
+              }
+              const menuOpen = state.openHistMenuId === s.id
+              return `<div class="gp-ai-hist-item ${activeCls} ${menuOpen ? 'is-menu-open' : ''}" data-hist-row="${esc(s.id)}">
+                <button type="button" class="gp-ai-hist-title" data-open-session="${esc(s.id)}" title="${esc(s.title)}">${esc(s.title || t.newChatTitle)}</button>
+                <button type="button" class="gp-ai-hist-more" data-hist-menu-toggle="${esc(s.id)}" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-label="${esc(t.moreActions)}" title="${esc(t.moreActions)}">${ICONS.more}</button>
+              </div>`
+            }).join('')}
+          `).join('')
+        : `<div class="gp-ai-hist-empty">${esc(t.noHistory)}</div>`
+    }
+
+    function renderSidebar(t, en) {
       const ov = getOverviewData(bridge)
       const hasHighRisk = state.risks.some(r => r.severity === 'high')
       const hasAnyRisk = state.risks.length > 0
-      const groups = groupSessionsByTime(state.sessions, t)
-      const listHtml = groups.length
-        ? groups.map(g => `
-            <div class="gp-ai-hist-group">${esc(g.label)}</div>
-            ${g.items.map(s => `
-              <div class="gp-ai-hist-item ${state.activeView === 'chat' && s.id === state.currentSessionId ? 'is-active' : ''}">
-                <button type="button" class="gp-ai-hist-title" data-open-session="${esc(s.id)}" title="${esc(s.title)}">${esc(s.title || t.newChatTitle)}</button>
-                <button type="button" class="gp-ai-hist-act" data-rename-session="${esc(s.id)}" title="${esc(t.rename)}" aria-label="${esc(t.rename)}">${ICONS.edit}</button>
-                <button type="button" class="gp-ai-hist-act" data-delete-session="${esc(s.id)}" title="${esc(t.del)}" aria-label="${esc(t.del)}">${ICONS.close}</button>
-              </div>`).join('')}
-          `).join('')
-        : `<div class="gp-ai-hist-empty">${esc(t.noHistory)}</div>`
-
-      const userLabel = String(bridge.getUserLabel?.() || '').trim() || t.userFallback
-      const avatarChar = userLabel.slice(0, 1).toUpperCase()
+      const listHtml = renderHistoryListHtml(t)
+      const prof = resolveUserProfile(bridge, t)
       const tierLabel = tierDisplay(state.meter?.tier || state.tier)
-      const dPct = state.meter?.remainingPercent
-      const moPct = state.meter?.monthlyPercent
+      const quota = renderQuotaWidget(t, en, 'sidebar')
 
       return `<aside class="gp-ai-sidebar" aria-label="${esc(t.sidebarAria)}">
         <div class="gp-ai-sidebar-inner">
@@ -1077,18 +1145,18 @@
           <div class="gp-ai-hist-head"><span>${esc(t.recent)}</span></div>
           <div class="gp-ai-hist-list">${listHtml}</div>
           <div class="gp-ai-sidebar-foot">
-            <button type="button" class="gp-ai-user-chip" data-quota-toggle aria-expanded="${state.quotaPopOpen}">
-              <span class="gp-ai-user-avatar" aria-hidden="true">${esc(avatarChar)}</span>
+            <button type="button" class="gp-ai-user-chip" data-open-settings title="${esc(prof.label)}">
+              <span class="gp-ai-user-avatar" aria-hidden="true">${prof.avatar ? `<img src="${esc(prof.avatar)}" alt="${esc(prof.label)}">` : esc(prof.avatarChar)}</span>
               <span class="gp-ai-user-copy">
-                <strong>${esc(userLabel)}</strong>
+                <strong>${esc(prof.label)}</strong>
                 <small>${esc(tierLabel)}</small>
               </span>
             </button>
-            <button type="button" class="gp-ai-quota-trigger" data-quota-toggle aria-expanded="${state.quotaPopOpen}" aria-label="${esc(t.quotaBtnAria)}" title="${esc(t.quotaBtnAria)}">
-              ${ICONS.quotaRing(dPct, moPct)}
-            </button>
+            ${quota.triggerHtml}
+            ${quota.popHtml}
           </div>
         </div>
+        <div class="gp-ai-hist-menu" role="menu" hidden></div>
       </aside>
       ${state.sidebarOpen && window.innerWidth <= 960 ? '<div class="gp-ai-sidebar-backdrop" data-close-sidebar></div>' : ''}`
     }
@@ -1097,18 +1165,7 @@
       const list = root.querySelector('.gp-ai-hist-list')
       if (!list) return
       const t = tr(isEn())
-      const groups = groupSessionsByTime(state.sessions, t)
-      list.innerHTML = groups.length
-        ? groups.map(g => `
-            <div class="gp-ai-hist-group">${esc(g.label)}</div>
-            ${g.items.map(s => `
-              <div class="gp-ai-hist-item ${state.activeView === 'chat' && s.id === state.currentSessionId ? 'is-active' : ''}">
-                <button type="button" class="gp-ai-hist-title" data-open-session="${esc(s.id)}" title="${esc(s.title)}">${esc(s.title || t.newChatTitle)}</button>
-                <button type="button" class="gp-ai-hist-act" data-rename-session="${esc(s.id)}" title="${esc(t.rename)}" aria-label="${esc(t.rename)}">${ICONS.edit}</button>
-                <button type="button" class="gp-ai-hist-act" data-delete-session="${esc(s.id)}" title="${esc(t.del)}" aria-label="${esc(t.del)}">${ICONS.close}</button>
-              </div>`).join('')}
-          `).join('')
-        : `<div class="gp-ai-hist-empty">${esc(t.noHistory)}</div>`
+      list.innerHTML = renderHistoryListHtml(t)
       bindHistoryItemEvents(t)
     }
 
@@ -1274,16 +1331,94 @@
       return ''
     }
 
+    function renderFeedbackBoxHtml(idx, t) {
+      return `<div class="gp-ai-feedback-box" data-feedback-box="${idx}">
+        <div class="gp-ai-feedback-head">
+          <strong>${esc(t.feedbackTitle)}</strong>
+          <button type="button" class="gp-ai-act-btn" data-feedback-close="${idx}" aria-label="${esc(t.feedbackClose)}" title="${esc(t.feedbackClose)}">${ICONS.close}</button>
+        </div>
+        <div class="gp-ai-feedback-chips">
+          ${t.feedbackReasons.map(r => `<button type="button" class="gp-ai-feedback-chip" data-feedback-reason="${esc(r)}" aria-pressed="${state.feedbackDraft.reason === r}">${esc(r)}</button>`).join('')}
+        </div>
+        <div class="gp-ai-feedback-foot">
+          <input type="text" class="gp-ai-feedback-input" data-feedback-note maxlength="500" placeholder="${esc(t.feedbackPlaceholder)}" value="${esc(state.feedbackDraft.note || '')}">
+          <button type="button" class="gp-ai-btn gp-ai-btn-primary gp-ai-feedback-submit" data-feedback-submit="${idx}">${esc(t.feedbackSubmit)}</button>
+        </div>
+      </div>`
+    }
+
+    function bindFeedbackBoxEvents(container, idx, t) {
+      if (!container) return
+      container.querySelector('[data-feedback-close]')?.addEventListener('click', () => {
+        state.openFeedbackIdx = null
+        syncFeedbackBoxInPlace(idx)
+      })
+      container.querySelectorAll('[data-feedback-reason]').forEach(btn => btn.addEventListener('click', () => {
+        const val = btn.dataset.feedbackReason
+        state.feedbackDraft.reason = state.feedbackDraft.reason === val ? '' : val
+        container.querySelectorAll('[data-feedback-reason]').forEach(x => {
+          x.setAttribute('aria-pressed', String(x.dataset.feedbackReason === state.feedbackDraft.reason))
+        })
+      }))
+      const noteInput = container.querySelector('[data-feedback-note]')
+      noteInput?.addEventListener('input', () => { state.feedbackDraft.note = noteInput.value })
+      noteInput?.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.isComposing) {
+          e.preventDefault()
+          container.querySelector('[data-feedback-submit]')?.click()
+        }
+      })
+      container.querySelector('[data-feedback-submit]')?.addEventListener('click', async () => {
+        const msg = state.messages[idx]
+        if (!msg) return
+        const t2 = tr(isEn())
+        const fallbackOther = t2.feedbackReasons[t2.feedbackReasons.length - 1]
+        const reason = state.feedbackDraft.reason || fallbackOther
+        const note = String(state.feedbackDraft.note || '').trim()
+        msg.feedback_reason = reason
+        msg.feedback_note = note || null
+        state.openFeedbackIdx = null
+        syncFeedbackBoxInPlace(idx)
+        bridge.toast(t2.feedbackSent)
+        if (msg.id) {
+          await apiFetch(bridge, 'ai-sessions', {
+            method: 'POST',
+            body: { op: 'vote', id: state.currentSessionId, messageId: msg.id, value: -1, reason, note }
+          }).catch(() => {})
+        }
+      })
+    }
+
+    function syncFeedbackBoxInPlace(idx) {
+      if (idx < 0) return
+      const msgEl = root.querySelector(`[data-assistant-idx="${idx}"]`)
+      if (!msgEl) return
+      const t = tr(isEn())
+      const msg = state.messages[idx]
+      msgEl.querySelector('.gp-ai-feedback-box')?.remove()
+      msgEl.querySelector('.gp-ai-feedback-saved')?.remove()
+      if (state.openFeedbackIdx === idx && msg && !msg.streaming) {
+        const wrap = document.createElement('div')
+        wrap.innerHTML = renderFeedbackBoxHtml(idx, t)
+        const box = wrap.firstElementChild
+        msgEl.appendChild(box)
+        bindFeedbackBoxEvents(box, idx, t)
+      } else if (msg?.vote === -1 && msg.feedback_reason) {
+        const saved = document.createElement('span')
+        saved.className = 'gp-ai-feedback-saved'
+        saved.textContent = `${t.feedbackSavedBadge} · ${msg.feedback_reason}`
+        msgEl.querySelector('.gp-ai-actions')?.appendChild(saved)
+      }
+    }
+
     function renderMessages(t) {
       return state.messages.map((m, idx) => {
         if (m.role === 'user') {
           const thumbs = (m.attachments || []).filter(a => a.kind === 'image' && a.previewUrl)
           const files = (m.attachments || []).filter(a => a.kind === 'file')
-          return `<div class="gp-ai-msg-user">
-            ${thumbs.length ? `<div class="gp-ai-msg-thumbs">${thumbs.map(th => `<img src="${esc(th.previewUrl)}" alt="${esc(th.fileName)}" data-lightbox="${esc(th.previewUrl)}">`).join('')}</div>` : ''}
-            ${files.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">${files.map(f => `<span class="gp-ai-card-tag"><span class="gp-ai-inline-icon">${ICONS.file}</span>${esc(f.fileName)}</span>`).join('')}</div>` : ''}
-            ${esc(m.content)}
-          </div>`
+          const thumbsHtml = thumbs.length ? `<div class="gp-ai-msg-thumbs">${thumbs.map(th => `<img src="${esc(th.previewUrl)}" alt="${esc(th.fileName)}" data-lightbox="${esc(th.previewUrl)}">`).join('')}</div>` : ''
+          const filesHtml = files.length ? `<div class="gp-ai-msg-files">${files.map(f => `<span class="gp-ai-card-tag"><span class="gp-ai-inline-icon">${ICONS.file}</span>${esc(f.fileName)}</span>`).join('')}</div>` : ''
+          return `<div class="gp-ai-msg-user">${thumbsHtml}${filesHtml}<div class="gp-ai-msg-user-text">${esc(m.content)}</div></div>`
         }
 
         // Consolidate BOTH Steps ("思考过程") AND References ("参考资料") strictly ABOVE the AI answer text!
@@ -1326,8 +1461,11 @@
         const bodyHtml = m.isError
           ? `<div class="gp-ai-fallback-note" style="display:flex;align-items:center;gap:6px;"><span class="gp-ai-inline-icon">${ICONS.alert}</span><span>${esc(m.content)}</span></div>`
           : `<div class="gp-ai-prose">${renderMarkdown(m.content || (m.streaming ? t.analyzing : ''))}</div>`
+        const savedFbHtml = !m.streaming && m.vote === -1 && m.feedback_reason && state.openFeedbackIdx !== idx
+          ? `<span class="gp-ai-feedback-saved">${esc(t.feedbackSavedBadge)} · ${esc(m.feedback_reason)}</span>` : ''
+        const fbBoxHtml = !m.streaming && state.openFeedbackIdx === idx ? renderFeedbackBoxHtml(idx, t) : ''
 
-        return `<div class="gp-ai-msg-assistant">
+        return `<div class="gp-ai-msg-assistant" data-assistant-idx="${idx}">
           ${fallbackHtml}
           ${metaBarHtml}
           ${bodyHtml}
@@ -1337,7 +1475,8 @@
             <button type="button" class="gp-ai-act-btn" data-vote-msg="${idx}:1" aria-pressed="${m.vote === 1}" title="${esc(t.like)}" aria-label="${esc(t.like)}">${ICONS.up}</button>
             <button type="button" class="gp-ai-act-btn" data-vote-msg="${idx}:-1" aria-pressed="${m.vote === -1}" title="${esc(t.dislike)}" aria-label="${esc(t.dislike)}">${ICONS.down}</button>
             <button type="button" class="gp-ai-act-btn" data-regen-msg="${idx}" title="${esc(t.regen)}" aria-label="${esc(t.regen)}">${ICONS.regen}</button>
-          </div>` : ''}
+            ${savedFbHtml}
+          </div>${fbBoxHtml}` : ''}
         </div>`
       }).join('')
     }
@@ -1602,7 +1741,9 @@
     function render() {
       const en = isEn()
       const t = tr(en)
-      removeQuotaPop()
+      state.quotaPopOpen = false
+      state.quotaPlacement = null
+      state.openHistMenuId = null
 
       if (!state.consentLoaded) {
         root.className = 'gp-ai-shell is-onboarding'
@@ -1642,14 +1783,11 @@
               ${renderComposer(t)}
             </div>`
 
-      const topRightQuota = !state.sidebarOpen
-        ? `<button type="button" class="gp-ai-quota-trigger" data-quota-toggle aria-expanded="false" aria-label="${esc(t.quotaBtnAria)}" title="${esc(t.quotaBtnAria)}">
-            ${ICONS.quotaRing(state.meter?.remainingPercent, state.meter?.monthlyPercent)}
-          </button>`
-        : ''
+      const topRightQuotaObj = !state.sidebarOpen ? renderQuotaWidget(t, en, 'topbar') : null
+      const topRightQuota = topRightQuotaObj ? `${topRightQuotaObj.triggerHtml}${topRightQuotaObj.popHtml}` : ''
 
       root.innerHTML = `
-        ${renderSidebar(t)}
+        ${renderSidebar(t, en)}
         <div class="gp-ai-main">
           <div class="gp-ai-topbar">
             <div class="gp-ai-topbar-left">
@@ -1686,41 +1824,114 @@
       })
     }
 
+    async function deleteSessionById(id, t) {
+      const removed = state.sessions.find(s => s.id === id)
+      state.sessions = state.sessions.filter(s => s.id !== id)
+      if (state.currentSessionId === id) {
+        state.currentSessionId = null
+        state.messages = []
+        render()
+      } else {
+        updateHistoryListInPlace()
+      }
+      await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'delete', id } }).catch(() => {})
+      bridge.toast(t.deletedToast, async () => {
+        try {
+          const r = await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'restore', id } })
+          if (!r.ok) { bridge.toast(t.restoreFail); return }
+          if (removed) state.sessions.unshift(removed)
+          await loadSessions()
+        } catch { bridge.toast(t.restoreFail) }
+      })
+    }
+
+    function openHistMenuFor(id, btn, t) {
+      const menu = root.querySelector('.gp-ai-hist-menu')
+      const sidebar = root.querySelector('.gp-ai-sidebar')
+      const list = root.querySelector('.gp-ai-hist-list')
+      const row = btn.closest('.gp-ai-hist-item')
+      if (!menu || !sidebar || !list || !row) return
+
+      if (state.openHistMenuId === id) {
+        closeHistMenu()
+        return
+      }
+      closeAllPopovers()
+      state.openHistMenuId = id
+      row.classList.add('is-menu-open')
+      btn.setAttribute('aria-expanded', 'true')
+
+      menu.innerHTML = `
+        <button type="button" role="menuitem" class="gp-ai-hist-menu-item" data-menu-rename="${esc(id)}">${ICONS.edit}<span>${esc(t.rename)}</span></button>
+        <button type="button" role="menuitem" class="gp-ai-hist-menu-item is-danger" data-menu-delete="${esc(id)}">${ICONS.trash}<span>${esc(t.del)}</span></button>
+      `
+      menu.hidden = false
+      const menuH = menu.offsetHeight || 84
+      let top = (list.offsetTop + row.offsetTop - list.scrollTop) + row.offsetHeight + 4
+      if (top + menuH > sidebar.clientHeight - 58) {
+        top = (list.offsetTop + row.offsetTop - list.scrollTop) - menuH - 4
+      }
+      menu.style.top = `${Math.max(8, Math.round(top))}px`
+
+      menu.querySelector('[data-menu-rename]')?.addEventListener('click', e => {
+        e.stopPropagation()
+        closeHistMenu()
+        state.editingSessionId = id
+        updateHistoryListInPlace()
+      })
+      menu.querySelector('[data-menu-delete]')?.addEventListener('click', async e => {
+        e.stopPropagation()
+        closeHistMenu()
+        await deleteSessionById(id, t)
+      })
+    }
+
     function bindHistoryItemEvents(t) {
       root.querySelectorAll('[data-open-session]').forEach(b => b.addEventListener('click', () => openSession(b.dataset.openSession, t)))
-      root.querySelectorAll('[data-delete-session]').forEach(b => b.addEventListener('click', async e => {
+      root.querySelectorAll('[data-hist-menu-toggle]').forEach(b => b.addEventListener('click', e => {
         e.stopPropagation()
-        const id = b.dataset.deleteSession
-        const removed = state.sessions.find(s => s.id === id)
-        state.sessions = state.sessions.filter(s => s.id !== id)
-        if (state.currentSessionId === id) {
-          state.currentSessionId = null
-          state.messages = []
-          render()
-        } else {
+        openHistMenuFor(b.dataset.histMenuToggle, b, t)
+      }))
+      root.querySelectorAll('[data-rename-input]').forEach(input => {
+        const id = input.dataset.renameInput
+        let done = false
+        const cancel = () => {
+          if (done) return
+          done = true
+          state.editingSessionId = null
           updateHistoryListInPlace()
         }
-        await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'delete', id } }).catch(() => {})
-        bridge.toast(t.deletedToast, async () => {
+        const commit = async () => {
+          if (done) return
+          done = true
+          const nextTitle = input.value.trim().slice(0, 120)
+          const item = state.sessions.find(s => s.id === id)
+          state.editingSessionId = null
+          if (!nextTitle || !item || nextTitle === item.title) {
+            updateHistoryListInPlace()
+            return
+          }
+          const prevTitle = item.title
+          item.title = nextTitle
+          updateHistoryListInPlace()
           try {
-            const r = await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'restore', id } })
-            if (!r.ok) { bridge.toast(t.restoreFail); return }
-            if (removed) state.sessions.unshift(removed)
-            await loadSessions()
-          } catch { bridge.toast(t.restoreFail) }
+            const r = await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'rename', id, title: nextTitle } })
+            if (!r.ok) { item.title = prevTitle; updateHistoryListInPlace() }
+          } catch {
+            item.title = prevTitle
+            updateHistoryListInPlace()
+          }
+        }
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commit() }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel() }
         })
-      }))
-      root.querySelectorAll('[data-rename-session]').forEach(b => b.addEventListener('click', async e => {
-        e.stopPropagation()
-        const id = b.dataset.renameSession
-        const curTitle = state.sessions.find(s => s.id === id)?.title || ''
-        const title = prompt(t.renamePrompt, curTitle)
-        if (!title?.trim()) return
-        await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'rename', id, title: title.trim() } })
-        const item = state.sessions.find(s => s.id === id)
-        if (item) item.title = title.trim()
-        updateHistoryListInPlace()
-      }))
+        input.addEventListener('blur', commit)
+        requestAnimationFrame(() => {
+          input.focus()
+          input.select()
+        })
+      })
     }
 
     function bindEvents(t) {
@@ -1739,6 +1950,9 @@
         state.attachments = []
         state.openSteps.clear()
         state.openSources.clear()
+        state.openFeedbackIdx = null
+        state.openHistMenuId = null
+        state.editingSessionId = null
         if (window.innerWidth <= 960) state.sidebarOpen = false
         render()
       }
@@ -1757,10 +1971,15 @@
       // Quota triggers (sidebar footer & collapsed topbar)
       root.querySelectorAll('[data-quota-toggle]').forEach(btn => btn.addEventListener('click', e => {
         e.stopPropagation()
-        closePlusMenu()
-        closeModelPop()
-        openQuotaPop(btn)
+        toggleQuotaPop(btn.dataset.quotaToggle)
       }))
+      root.querySelectorAll('[data-quota-upgrade]').forEach(btn => btn.addEventListener('click', () => {
+        closeQuotaPop()
+        bridge.openSubscription?.()
+      }))
+      root.querySelector('.gp-ai-hist-list')?.addEventListener('scroll', () => {
+        if (state.openHistMenuId) closeHistMenu()
+      })
 
       // Academic Overview actions
       root.querySelectorAll('[data-open-courses]').forEach(b => b.addEventListener('click', () => bridge.openCourses?.(b.dataset.openCourses)))
@@ -1875,7 +2094,8 @@
       root.querySelector('[data-plus-toggle]')?.addEventListener('click', e => {
         e.stopPropagation()
         closeModelPop()
-        removeQuotaPop()
+        closeQuotaPop()
+        closeHistMenu()
         state.plusOpen = !state.plusOpen
         const menu = root.querySelector('.gp-ai-plus-menu')
         if (menu) menu.hidden = !state.plusOpen
@@ -1884,7 +2104,8 @@
       root.querySelector('[data-model-toggle]')?.addEventListener('click', e => {
         e.stopPropagation()
         closePlusMenu()
-        removeQuotaPop()
+        closeQuotaPop()
+        closeHistMenu()
         state.modelPopOpen = !state.modelPopOpen
         if (!state.modelPopOpen) state.modelView = 'slider'
         const pop = root.querySelector('.gp-ai-model-pop')
@@ -1959,17 +2180,31 @@
       }))
       root.querySelectorAll('[data-vote-msg]').forEach(b => b.addEventListener('click', async () => {
         const [idxStr, valStr] = b.dataset.voteMsg.split(':')
-        const msg = state.messages[Number(idxStr)]
+        const idx = Number(idxStr)
+        const val = Number(valStr)
+        const msg = state.messages[idx]
         if (!msg) return
-        const nextVal = msg.vote === Number(valStr) ? 0 : Number(valStr)
+        const nextVal = msg.vote === val ? 0 : val
         msg.vote = nextVal === 0 ? null : nextVal
+        if (nextVal !== -1) {
+          msg.feedback_reason = null
+          msg.feedback_note = null
+          if (state.openFeedbackIdx === idx) state.openFeedbackIdx = null
+        } else {
+          state.openFeedbackIdx = idx
+          state.feedbackDraft = { reason: msg.feedback_reason || '', note: msg.feedback_note || '' }
+        }
         root.querySelectorAll(`[data-vote-msg^="${idxStr}:"]`).forEach(btn => {
           btn.setAttribute('aria-pressed', String(msg.vote === Number(btn.dataset.voteMsg.split(':')[1])))
         })
+        syncFeedbackBoxInPlace(idx)
         if (msg.id) {
           await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'vote', id: state.currentSessionId, messageId: msg.id, value: nextVal } }).catch(() => {})
         }
       }))
+      root.querySelectorAll('[data-feedback-box]').forEach(box => {
+        bindFeedbackBoxEvents(box, Number(box.dataset.feedbackBox), t)
+      })
       root.querySelectorAll('[data-regen-msg]').forEach(b => b.addEventListener('click', () => {
         const idx = Number(b.dataset.regenMsg)
         const prevUser = state.messages.slice(0, idx).reverse().find(m => m.role === 'user')
@@ -2175,6 +2410,9 @@
         state.attachments = []
         state.openSteps.clear()
         state.openSources.clear()
+        state.openFeedbackIdx = null
+        state.openHistMenuId = null
+        state.editingSessionId = null
         if (window.innerWidth <= 960) state.sidebarOpen = false
         render()
       } catch {}
