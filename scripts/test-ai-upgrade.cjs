@@ -14,6 +14,7 @@ test('AI Crypto: AES-256-GCM encryption/masking and SSRF protection', () => {
   assert.ok(maskApiKey(enc).includes('••••'))
 
   // SSRF checks
+  assert.equal(validateCustomBaseUrl('https://api.scnet.ai/api/llm/v1').ok, true)
   assert.equal(validateCustomBaseUrl('https://api.scnet.cn/api/llm/v1').ok, true)
   assert.equal(validateCustomBaseUrl('http://api.scnet.cn/api/llm/v1').ok, false)
   assert.equal(validateCustomBaseUrl('https://127.0.0.1/v1').ok, false)
@@ -295,10 +296,47 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.ok(lgaBuilt.includes('inAiView'), 'liquid-glass drawLight must skip pill scans in AI view')
   const consentSrc = fs.readFileSync('api/_lib/ai-consent.js', 'utf8')
   assert.ok(consentSrc.includes("eventType: 'ai_consent_granted'"), 'ai-consent grant must trigger automated confirmation email')
+  assert.ok(consentSrc.includes("eventType: 'ai_consent_withdrawn'"), 'ai-consent withdraw must trigger automated withdrawal email')
+
+  // Round-5: model merging/grouping, silent 401 failover, right glass frame, compact picker + exhausted state, video-inspired onboarding, single 《》 legal notice, fast boot cache, welcome copy, /app route fix & dark privacy confirm dialog
+  const { cleanModelDisplayName, sortModelsByFamily } = require('../api/_lib/ai-models')
+  assert.equal(cleanModelDisplayName('DeepSeek-V4.1-Flash-1017', 'DeepSeek-V4.1-Flash-1017'), 'DeepSeek V4.1 Flash')
+  assert.equal(cleanModelDisplayName('DeepSeek-V4-Pro-0813', 'DeepSeek-V4-Pro-0813'), 'DeepSeek V4 Pro')
+  const sortedTest = sortModelsByFamily([
+    { model_id: 'GLM-5.2', display_name: 'GLM-5.2' },
+    { model_id: 'Kimi-K3', display_name: 'Kimi-K3' },
+    { model_id: 'Qwen3.7-Plus', display_name: 'Qwen3.7-Plus' },
+    { model_id: 'Qwen3.8-Max', display_name: 'Qwen3.8-Max' },
+    { model_id: 'DeepSeek-V4-Pro-0813', display_name: 'DeepSeek V4 Pro' },
+    { model_id: 'DeepSeek-V4.1-Flash-1017', display_name: 'DeepSeek V4.1 Flash' }
+  ])
+  assert.deepEqual(sortedTest.map(m => m.display_name), ['DeepSeek V4.1 Flash', 'DeepSeek V4 Pro', 'Qwen3.8-Max', 'Qwen3.7-Plus', 'Kimi-K3', 'GLM-5.2'])
+
+  const provSrc = fs.readFileSync('api/_lib/ai-provider.js', 'utf8')
+  assert.ok(provSrc.includes('status === 401') && provSrc.includes('status === 403'), 'ai-provider must fail over on model-level 401/403 errors')
+  assert.equal(provSrc.includes('SCNet 暂不可用'), false, 'student-facing fallback message must not expose SCNet')
+
+  assert.equal(wsJs.includes('<span class="gp-ai-card-tag">${trackData.percent}%</span>'), false, 'overview cards must not display top-right percentage pill')
+  assert.ok(wsJs.includes('gp-ai-model-exhausted') && wsJs.includes('gp-ai-mascot') && wsJs.includes('gpaway.ai.boot.v1:'), 'workspace must render exhausted model panel, expressive onboarding mascot, and boot cache')
+  assert.ok(wsJs.includes('《服务条款》') && wsJs.includes('《隐私权政策》'), 'onboarding legal links must use Chinese book-title marks')
+  assert.equal((wsJs.match(/了解我们会如何处理你的数据/g) || []).length, 1, 'onboarding legal notice must appear exactly once')
+  assert.ok(wsCss.includes('min(248px') && wsCss.includes('.gp-ai-main::after'), 'model popover must be compact 248px and right canvas must have rounded glass frame')
+
+  const welcomeHtml = fs.readFileSync('welcome.html', 'utf8')
+  const welcomeI18n = fs.readFileSync('assets/welcome-i18n.js', 'utf8')
+  assert.ok(welcomeHtml.includes('多模型驱动') && !welcomeHtml.includes('SCNet'), 'welcome.html must highlight multiple models without mentioning SCNet')
+  assert.ok(welcomeI18n.includes('Multi-Model AI') && !welcomeI18n.includes('SCNet'), 'welcome-i18n.js must highlight multiple models without mentioning SCNet')
+
+  const capJs = fs.readFileSync('assets/compliance-auth-patch.js', 'utf8')
+  assert.ok(capJs.includes('[data-page="analysis"]'), 'compliance-auth-patch must route /app to GPAway AI')
+
+  const privacyBuilt = fs.readFileSync('privacy.html', 'utf8')
+  assert.ok(privacyBuilt.includes('id="privacy-confirm-dialog"') && privacyBuilt.includes('id="gp-privacy-ai-style"'), 'privacy.html must style AI consent view uniformly and use custom confirm dialog')
 })
 
 test('SCNet discovery helpers normalize Bearer prefix, parse shapes, and keep callable chat models', () => {
-  const { normalizeApiKey, extractRawModelList, inferCapabilitiesFromModel } = require('../api/_lib/ai-models')
+  const { SCNET_BASE_URL, normalizeApiKey, extractRawModelList, inferCapabilitiesFromModel } = require('../api/_lib/ai-models')
+  assert.equal(SCNET_BASE_URL, 'https://api.scnet.ai/api/llm/v1')
   assert.equal(normalizeApiKey('  Bearer sk-abc123  '), 'sk-abc123')
   assert.equal(normalizeApiKey('  "Bearer sk-abc123" \r\n '), 'sk-abc123')
   assert.equal(normalizeApiKey('sk-xyz'), 'sk-xyz')
@@ -308,6 +346,14 @@ test('SCNet discovery helpers normalize Bearer prefix, parse shapes, and keep ca
   assert.deepEqual(extractRawModelList([{ id: 'm4' }]), [{ id: 'm4' }])
   assert.equal(inferCapabilitiesFromModel({ id: 'Qwen3-235B-A22B' }, 'scnet').type, 'chat')
   assert.equal(inferCapabilitiesFromModel({ id: 'DeepSeek-V3.1' }, 'scnet').type, 'chat')
+  for (const id of ['Kimi-K3.1-Pro', 'GLM-5.4', 'Qwen3.8-Max', 'Claude-Sonnet-5.5', 'GPT-5.6-Terra']) {
+    const cap = inferCapabilitiesFromModel({ id }, 'scnet')
+    assert.equal(cap.type, 'chat', id)
+    assert.equal(cap.tools, true, id)
+    assert.ok(cap.reasoning_levels.includes('max'), id + ' should include max effort')
+  }
+  assert.equal(inferCapabilitiesFromModel({ id: 'Claude-Sonnet-5.5' }, 'scnet').vision, true)
+  assert.equal(inferCapabilitiesFromModel({ id: 'GPT-5.6-Terra' }, 'scnet').vision, true)
   assert.equal(inferCapabilitiesFromModel({ id: 'bge-large-zh-v1.5' }, 'scnet').type, 'embedding')
   assert.equal(inferCapabilitiesFromModel({ id: 'bge-reranker-v2-m3' }, 'scnet').type, 'rerank')
   assert.equal(inferCapabilitiesFromModel({ id: 'flux-1-dev' }, 'scnet').type, 'non_chat')
