@@ -245,7 +245,7 @@
           <h2>AI 成本与服务额度</h2>
           <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
             <a class="ad-btn ad-btn-sm" href="https://platform.deepseek.com/usage" target="_blank" rel="noopener noreferrer">DeepSeek 官网</a>
-            <button type="button" class="ad-btn ad-btn-sm" data-dash-jump="ai">AI 管理</button>
+            <button type="button" class="ad-btn ad-btn-sm" data-dash-jump="ai">Lauds 管理</button>
           </div>
         </div>
         <div class="cost-metrics-row">
