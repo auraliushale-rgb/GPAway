@@ -551,6 +551,24 @@ const DEFAULT_TEMPLATES = {
       <tr><td align="left" style="padding:22px 0 0 0; font-family:${SERIF_FONT}; font-size:13px; line-height:24px; color:#7a6e5a;">生效日期之后继续使用 GPAway，即表示您同意更新后的条款。如果您不同意，可以在隐私门户中删除账号。</td></tr>`,
       { preheader: 'GPAway 的服务条款和隐私权政策即将更新，请查阅。' }
     )
+  },
+  ai_consent_granted: {
+    display_name: 'GPAway AI 启用授权通知',
+    from_address: FROM_NO_REPLY,
+    subject: '已启用 GPAway AI',
+    variables: ['email', 'consented_at', 'vision_mode', 'portal_url'],
+    html_body: wrapEmailLayout(
+      '已启用 GPAway AI',
+      `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您已同意服务条款、隐私权政策及 GPAway AI 数据处理说明，并成功启用 GPAway AI 智能学业助手。账号邮箱：</td></tr>
+      <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>
+      <tr><td align="left" style="padding:14px 18px; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:#4a3f32; background-color:#f4efe3; border-left:3px solid #7a2a25;">授权时间：{{consented_at}}<br>图片分析偏好：{{vision_mode}}<br>当前状态：GPAway AI 已启用</td></tr>
+      <tr><td align="left" style="padding:22px 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">GPAway AI 仅在您主动发起对话或分析时读取已授权的课程、成绩与培养方案信息，您的个人记录与上传附件均严格隔离，不会共享给其他用户。您可随时在「设置」或隐私门户查看授权记录、调整图片偏好或撤回授权：</td></tr>
+      <tr><td align="left" style="padding:0;">${renderEmailButton('{{portal_url}}', '管理 AI 授权')}</td></tr>`,
+      {
+        preheader: '您已同意相关条款并启用 GPAway AI，可随时在隐私门户管理或撤回授权。',
+        securityNote: '如果这不是您本人进行的操作，请立即登录隐私门户撤回 GPAway AI 授权并修改账号密码，如有疑问请联系 support@gpaway.cn。'
+      }
+    )
   }
 };
 
@@ -597,7 +615,7 @@ async function resolveTemplate(env, eventType) {
                 tagName,
                 attribs: {
                   ...attribs,
-                  href: /^(?:https:\/\/(?:privacy\.)?gpaway\.cn\/|\{\{(?:appeal_url|download_url)\}\}$)/.test(attribs.href || '') ? attribs.href : ''
+                  href: /^(?:https:\/\/(?:privacy\.)?gpaway\.cn\/|\{\{(?:appeal_url|download_url|portal_url)\}\}$)/.test(attribs.href || '') ? attribs.href : ''
                 }
               })
             },
@@ -679,6 +697,7 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
     const vars = {
       appeal_url: 'https://gpaway.cn/account/appeal',
       download_url: 'https://privacy.gpaway.cn/portal/history',
+      portal_url: 'https://privacy.gpaway.cn/portal/ai',
       reason_note: '经 GPAway 团队人工核查处理',
       ...variables
     };

@@ -20,7 +20,7 @@ test('all 35 split business and 5 auth layouts use brand chrome and bulletproof 
       bodies.push(body);
     }
   }
-  assert.equal(bodies.length, 35);
+  assert.equal(bodies.length, 36);
   assert.doesNotMatch(mail.DEFAULT_TEMPLATES.account_suspended_manual.html_body, /自动化/);
   assert.match(mail.DEFAULT_TEMPLATES.account_suspended_manual.html_body, /人工核查/);
   assert.match(mail.DEFAULT_TEMPLATES.account_suspended_manual.html_body, /gp-cta-btn/);
@@ -28,6 +28,7 @@ test('all 35 split business and 5 auth layouts use brand chrome and bulletproof 
   assert.match(mail.DEFAULT_TEMPLATES.account_restored_manual.html_body, /人工恢复/);
   assert.match(mail.DEFAULT_TEMPLATES.account_suspended_major_change.html_body, /更换了专业 3 次/);
   assert.match(mail.DEFAULT_TEMPLATES.account_suspended_ai.html_body, /AI 内容安全/);
+  assert.match(mail.DEFAULT_TEMPLATES.ai_consent_granted.html_body, /gp-cta-btn/);
   for (const fn of [
     totp.renderAdminTotpRemovedNoticeEmail,
     totp.renderAdminTotpDisabledNoticeEmail,
@@ -43,7 +44,7 @@ test('all 35 split business and 5 auth layouts use brand chrome and bulletproof 
     assert.doesNotMatch(html, /GPAway 登录验证码|重置 GPAway 密码|确认注册 GPAway/);
     bodies.push(html);
   }
-  assert.equal(bodies.length, 40);
+  assert.equal(bodies.length, 41);
   for (const html of bodies) {
     assert.match(html, /#fcf9f2/);
     assert.match(html, /no-reply@gpaway\.cn/);

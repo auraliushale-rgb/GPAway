@@ -32,7 +32,7 @@ test('background lookup is keyed to recipient without storing clear email', asyn
 });
 
 test('all 35 business templates have full parity in zh-Hant and en with zero dashes or CJK leaks', () => {
-  assert.equal(Object.keys(messages).length, 35);
+  assert.equal(Object.keys(messages).length, 36);
   for (const kind of Object.keys(messages)) {
     assert.deepEqual(localized(kind, 'zh'), {});
     for (const locale of ['zh-Hant', 'en']) {
@@ -52,6 +52,7 @@ test('all 35 business templates have full parity in zh-Hant and en with zero das
         failed_at: '2026/12/22 00:00:00',
         deleted_at: '2026/12/22 00:00:00',
         effective_date: '2027-01-01',
+        consented_at: '2026/12/25 16:00:00',
         summary: locale === 'en' ? 'Updated terms summary.' : '更新摘要。',
         label: 'Okta Verify'
       });
@@ -65,7 +66,7 @@ test('all 35 business templates have full parity in zh-Hant and en with zero das
       } else {
         assert.match(html, /團隊/);
       }
-      if (['account_suspended_manual', 'account_suspended_major_change', 'account_suspended_ai', 'account_restored_manual', 'export_completed', 'terms_updated'].includes(kind)) {
+      if (['account_suspended_manual', 'account_suspended_major_change', 'account_suspended_ai', 'account_restored_manual', 'export_completed', 'terms_updated', 'ai_consent_granted'].includes(kind)) {
         assert.match(html, /gp-cta-btn/, `${kind} ${locale} missing bulletproof button`);
         assert.match(html, /text-decoration:none/, `${kind} ${locale} missing text-decoration:none`);
       }
