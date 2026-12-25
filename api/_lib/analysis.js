@@ -202,10 +202,10 @@ async function handle(req,res) {
     return status===200?res.json(body):res.status(status).json(body)
   }
   const requestId=randomUUID()
-  async function quota(action,modelKind='flash') {
+  async function quota(action,modelKind='flash',explicitTokens=null) {
     const body={p_user:auth.user.id,p_action:action,p_request:requestId}
     const usage=meta.usage||{}
-    body.p_tokens=action==='finish'?Number(usage.total_tokens)||Number(usage.prompt_tokens||0)+Number(usage.completion_tokens||0):0
+    body.p_tokens=action==='finish'?(Number.isSafeInteger(explicitTokens)&&explicitTokens>0?explicitTokens:(Number(usage.total_tokens)||Number(usage.prompt_tokens||0)+Number(usage.completion_tokens||0))):0
     if(action==='finish'&&(!Number.isSafeInteger(body.p_tokens)||body.p_tokens<=0)){
       await quota('cancel',modelKind)
       return {status:'unavailable'}
@@ -223,14 +223,19 @@ async function handle(req,res) {
     const remainingPercent=unlimited?100:state.remaining===0?0:Math.max(0.1,Math.floor(1000*state.remaining/maxLimit)/10)
     meta.meter={remainingPercent,monthlyPercent:state.monthlyPercent,
       tier:state.tier||'free',dailyRestoreAt:state.dailyRestoreAt,monthlyRestoreAt:state.monthlyRestoreAt}
-    return state
+    return {...state,meter:meta.meter}
   }
   try {
     if(req.method==='GET') {
-      const [status,pro]=await Promise.all([quota('status'),hasPro(auth).catch(()=>false)])
-      return res.json({...meta.meter,busy:!!status.busy,pro,available:Boolean(process.env.DEEPSEEK_API_KEY)})
+      const [status,pro,consent]=await Promise.all([quota('status'),hasPro(auth).catch(()=>false),require('./ai-consent').getConsentStatus(auth.env,auth.user.id).catch(()=>({consentValid:false}))])
+      return res.json({...meta.meter,busy:!!status.busy,pro,available:Boolean(process.env.SCNET_API_KEY||process.env.DEEPSEEK_API_KEY),consentValid:consent.consentValid,requiresReconsent:consent.requiresReconsent})
     }
-    if(!process.env.DEEPSEEK_API_KEY) return res.status(503).json({error:'智能分析尚未开放'})
+    if(req.body?.stream===true||req.query?.stream==='1'){
+      return require('./ai-orchestrator').handleStreamChat(req,res,auth,{quota,requestId,startedAt})
+    }
+    const consentCheck=await require('./ai-consent').assertAiConsent(auth)
+    if(!consentCheck.ok) return res.status(consentCheck.status).json(consentCheck.body)
+    if(!process.env.DEEPSEEK_API_KEY&&!process.env.SCNET_API_KEY) return res.status(503).json({error:'智能分析尚未开放'})
     const input=conversation(req.body)
     if(!input) return res.status(400).json({error:'请核对问题长度并确认发送'})
     input.lang=req.body?.lang==='en'?'en':(req.body?.lang==='zh-Hant'?'zh-Hant':'zh')
