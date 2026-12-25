@@ -47,7 +47,7 @@ function patchLegalDefaults() {
   const pr = docs.portal.blocks['portal-requests']
   const aiPortalBlock = '<h3>GPAway AI 授权与撤回管理</h3><p>您可登录隐私门户进入「AI 授权」（/portal/ai）查看当前 AI 授权版本、授权时间与已披露第三方模型服务商（SCNet / DeepSeek），随时调整图片原图发送偏好，或一键撤回 GPAway AI 授权。撤回授权立即停止后续 AI 数据处理，不影响课程管理、GPA 计算、数据导出及账号注销等非 AI 功能。如需查阅或删除服务端保存的 AI 调用与审计记录，请联系 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>。</p>'
   if (!/<h3>智能学业分析相关请求[\s\S]*$/.test(pr)) throw new Error('Missing portal-requests AI section')
-  docs.portal.blocks['portal-requests'] = pr.replace(/<h3>智能学业分析相关请求[\s\S]*$/, aiPortalBlock)
+  docs.portal.blocks['portal-requests'] = pr.replace(/<h3>智能学业分析相关请求[\s\S]*$/.test(pr) ? /<h3>智能学业分析相关请求[\s\S]*$/ : '', aiPortalBlock)
   docs.portal.updated_at = now
   docs.portal.revision = 3
 
@@ -329,7 +329,108 @@ function patchIndexHtml() {
 function patchPrivacyHtml() {
   const file = 'privacy.html'
   let html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-  if (html.includes('btn-nav-ai') && html.includes('view-ai-consent') && html.includes('loadAiConsentPortal')) return
+  if (html.includes('btn-nav-ai') && html.includes('privacy-confirm-dialog') && html.includes('gp-privacy-ai-style')) return
+
+  // Ensure /portal/ai enters dark checking view without flashing policy page
+  if (html.includes('export|delete|history|account-log')) {
+    html = html.replace(
+      "if (/^\\/(?:login|portal(?:\\/(?:export|delete|history|account-log))?)\\/?$/.test(location.pathname))",
+      "if (/^\\/(?:login|portal(?:\\/(?:export|delete|history|account-log|ai))?)\\/?$/.test(location.pathname))"
+    )
+  }
+
+  // Uniform full-CJK serif font & dark modal styles to prevent subset-font glyph mismatch (mojibake)
+  if (!html.includes('id="gp-privacy-ai-style"')) {
+    const styleBlock = `<style id="gp-privacy-ai-style">
+    #view-ai-consent,
+    #privacy-confirm-dialog {
+      font-family: "GPAway Tinos", "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif !important;
+      color-scheme: dark;
+    }
+    #view-ai-consent * ,
+    #privacy-confirm-dialog * {
+      font-family: inherit !important;
+    }
+    #view-ai-consent .ai-consent-card {
+      padding: 20px 22px;
+      display: grid;
+      gap: 16px;
+    }
+    #view-ai-consent .ai-consent-card .portal-fields {
+      margin: 0;
+      display: grid;
+      gap: 12px;
+    }
+    #view-ai-consent .ai-consent-card .portal-fields > div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    #view-ai-consent .ai-consent-card .portal-fields > div:last-child {
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+    #view-ai-consent .ai-consent-card dt {
+      font-size: 13.5px;
+      color: #a1a1a6;
+    }
+    #view-ai-consent .ai-consent-card dd {
+      margin: 0;
+      font-size: 14px;
+      color: #ededed;
+      font-variant-numeric: tabular-nums;
+    }
+    #view-ai-consent .ai-consent-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    #view-ai-consent .ai-consent-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    #privacy-confirm-dialog {
+      width: min(calc(100% - 32px), 400px);
+      box-sizing: border-box;
+      padding: 24px;
+      background: #1c1c1f;
+      color: #ededed;
+      border: 1px solid #38383c;
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+    }
+    #privacy-confirm-dialog::backdrop {
+      background: rgb(0 0 0 / 58%);
+    }
+    #privacy-confirm-dialog h2 {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+      color: #ededed;
+    }
+    #privacy-confirm-dialog p {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #b6b6ba;
+    }
+    #privacy-confirm-dialog .confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #privacy-confirm-dialog .confirm-actions .subpage-btn-black,
+    #privacy-confirm-dialog .confirm-actions .subpage-btn-outline {
+      margin-top: 0;
+    }
+    </style>`
+    html = replaceOnce(html, '</head>', styleBlock + '\n</head>', 'privacy ai style')
+  }
 
   html = replaceOnce(
     html,
@@ -339,20 +440,21 @@ function patchPrivacyHtml() {
   )
 
   const viewMarkup = `    <main id="view-ai-consent" class="subpage-main privacy-view" hidden>
-      <h1 class="subpage-title">GPAway AI 授权管理</h1>
-      <p class="subpage-lead">管理 GPAway AI 的首次启用授权、第三方模型服务范围与图片原图分析偏好。撤回授权后将立即停止后续 AI 数据处理，但不影响非 AI 功能。</p>
-      <div id="ai-consent-box" class="subpage-box" style="display:grid;gap:14px;">
-        <div id="ai-consent-status-text">正在读取授权状态…</div>
-        <div style="font-size:13.5px;color:rgba(245,245,247,0.75);">
-          <p style="margin:0 0 6px;">相关条款：<a href="https://gpaway.cn/legal/terms" target="_blank" rel="noopener noreferrer">《服务条款与 AI 使用条款》</a> · <a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">《隐私权政策与第三方披露》</a></p>
-          <p style="margin:0;">已披露服务商：SCNet 超算互联网模型服务（默认）、DeepSeek 官方模型服务（备用及联网检索）。</p>
-        </div>
+      <h1 class="subpage-title">GPAway AI 授权</h1>
+      <p class="subpage-lead">管理你的 GPAway AI 授权状态与图片识别偏好。撤回后将停止后续 AI 处理，不影响其他功能。</p>
+      <div id="ai-consent-box" class="subpage-box ai-consent-card">
+        <dl class="portal-fields" id="ai-consent-fields">
+          <div><dt>当前状态</dt><dd id="ai-consent-status-text">正在读取…</dd></div>
+          <div id="ai-consent-time-row" hidden><dt>授权时间</dt><dd id="ai-consent-time-text">—</dd></div>
+          <div><dt>相关协议</dt><dd><a href="https://gpaway.cn/legal/terms" target="_blank" rel="noopener noreferrer">《服务条款》</a> · <a href="https://gpaway.cn/legal/privacy" target="_blank" rel="noopener noreferrer">《隐私权政策》</a></dd></div>
+        </dl>
+        <div class="ai-consent-divider" id="ai-consent-divider" hidden></div>
         <label class="subpage-checkbox" id="ai-consent-vision-wrap" hidden>
           <input type="checkbox" id="ai-consent-vision-check">
-          <span>允许在上传图片且模型支持视觉识别时发送原图</span>
+          <span>允许在上传图片时发送原图</span>
         </label>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button type="button" id="btn-ai-withdraw" class="subpage-btn-black subpage-btn-danger" style="margin-top:0;" hidden>撤回 GPAway AI 授权</button>
+        <div class="ai-consent-actions">
+          <button type="button" id="btn-ai-withdraw" class="subpage-btn-black subpage-btn-danger" style="margin-top:0;" hidden>撤回授权</button>
           <a href="https://gpaway.cn/app" class="subpage-btn-outline" style="text-decoration:none;display:inline-flex;align-items:center;">返回 GPAway AI</a>
         </div>
       </div>
@@ -364,6 +466,23 @@ function patchPrivacyHtml() {
     '    <main id="view-account-log" class="subpage-main privacy-view" hidden>',
     viewMarkup + '    <main id="view-account-log" class="subpage-main privacy-view" hidden>',
     'privacy view-ai-consent'
+  )
+
+  // Add dark confirmation dialog right after #privacy-message
+  const confirmDialogMarkup = `
+  <dialog id="privacy-confirm-dialog" aria-labelledby="privacy-confirm-title" aria-describedby="privacy-confirm-body">
+    <h2 id="privacy-confirm-title">确认撤回授权</h2>
+    <p id="privacy-confirm-body">撤回后将立即停止后续 AI 数据处理，课程管理、绩点计算及数据导出等其他功能不受影响。</p>
+    <div class="confirm-actions">
+      <button type="button" id="privacy-confirm-cancel" class="subpage-btn-outline">取消</button>
+      <button type="button" id="privacy-confirm-ok" class="subpage-btn-black subpage-btn-danger">确认撤回</button>
+    </div>
+  </dialog>`
+  html = replaceOnce(
+    html,
+    '  <dialog id="privacy-message" aria-labelledby="privacy-message-title" aria-describedby="privacy-message-body">\n    <h2 id="privacy-message-title">操作提示</h2>\n    <p id="privacy-message-body"></p>\n    <form method="dialog"><button class="subpage-btn-outline">确定</button></form>\n  </dialog>',
+    '  <dialog id="privacy-message" aria-labelledby="privacy-message-title" aria-describedby="privacy-message-body">\n    <h2 id="privacy-message-title">操作提示</h2>\n    <p id="privacy-message-body"></p>\n    <form method="dialog"><button class="subpage-btn-outline">确定</button></form>\n  </dialog>' + confirmDialogMarkup,
+    'privacy confirm dialog'
   )
 
   html = replaceOnce(
@@ -407,6 +526,9 @@ function patchPrivacyHtml() {
       }));
       async function loadAiConsentPortal() {
         const statusEl = document.getElementById('ai-consent-status-text');
+        const timeRow = document.getElementById('ai-consent-time-row');
+        const timeEl = document.getElementById('ai-consent-time-text');
+        const divider = document.getElementById('ai-consent-divider');
         const visionWrap = document.getElementById('ai-consent-vision-wrap');
         const visionCheck = document.getElementById('ai-consent-vision-check');
         const withdrawBtn = document.getElementById('btn-ai-withdraw');
@@ -419,16 +541,27 @@ function patchPrivacyHtml() {
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || '无法读取授权状态');
           if (data.consentValid) {
-            statusEl.innerHTML = '<strong>当前状态：已授权启用</strong>' + (data.record?.grantedAt ? '（授权时间 ' + new Date(data.record.grantedAt).toLocaleString('zh-CN') + '）' : '');
+            statusEl.textContent = '已启用';
+            if (data.record?.grantedAt) {
+              timeEl.textContent = new Date(data.record.grantedAt).toLocaleString('zh-CN');
+              timeRow.hidden = false;
+            } else {
+              timeRow.hidden = true;
+            }
+            divider.hidden = false;
             visionWrap.hidden = false;
             visionCheck.checked = data.record?.allowVisionRawImage !== false;
             withdrawBtn.hidden = false;
           } else if (data.record?.status === 'withdrawn') {
-            statusEl.innerHTML = '<strong>当前状态：已撤回授权</strong>（撤回后所有 AI 数据处理已停止，非 AI 功能不受影响）';
+            statusEl.textContent = '已撤回';
+            timeRow.hidden = true;
+            divider.hidden = true;
             visionWrap.hidden = true;
             withdrawBtn.hidden = true;
           } else {
-            statusEl.innerHTML = '<strong>当前状态：尚未授权</strong>（前往 GPAway AI 首页完成三步启用引导即可使用）';
+            statusEl.textContent = '尚未启用';
+            timeRow.hidden = true;
+            divider.hidden = true;
             visionWrap.hidden = true;
             withdrawBtn.hidden = true;
           }
@@ -443,11 +576,19 @@ function patchPrivacyHtml() {
             headers: { 'Content-Type': 'application/json', ...(currentUser?.id ? { 'X-GPAway-Account': currentUser.id } : {}) },
             body: JSON.stringify({ op: 'update-privacy', allowVisionRawImage: e.target.checked })
           });
-          showAlert(null, 'success', '已更新图片原图分析偏好。');
+          showAlert(null, 'success', '已更新图片识别偏好。');
         } catch { showAlert(null, 'error', '更新失败，请重试。'); }
       });
-      document.getElementById('btn-ai-withdraw')?.addEventListener('click', async () => {
-        if (!confirm('确认撤回 GPAway AI 授权？撤回后将立即停止后续 AI 数据处理，但不影响课程管理、GPA 计算、导出及删除账号等非 AI 功能。')) return;
+      const confirmDlg = document.getElementById('privacy-confirm-dialog');
+      const confirmCancel = document.getElementById('privacy-confirm-cancel');
+      const confirmOk = document.getElementById('privacy-confirm-ok');
+      document.getElementById('btn-ai-withdraw')?.addEventListener('click', () => {
+        if (confirmDlg && typeof confirmDlg.showModal === 'function') confirmDlg.showModal();
+      });
+      confirmCancel?.addEventListener('click', () => confirmDlg?.close());
+      confirmDlg?.addEventListener('click', e => { if (e.target === confirmDlg) confirmDlg.close(); });
+      confirmOk?.addEventListener('click', async () => {
+        confirmOk.disabled = true;
         try {
           const res = await portalFetch('/api/account-status?action=ai-consent', {
             method: 'POST', credentials: 'include',
@@ -455,9 +596,15 @@ function patchPrivacyHtml() {
             body: JSON.stringify({ op: 'withdraw' })
           });
           if (!res.ok) throw new Error('撤回失败');
-          showAlert(null, 'success', '已撤回 GPAway AI 授权，后续 AI 数据处理已立即停止。');
+          confirmDlg?.close();
+          showAlert(null, 'success', '已撤回 GPAway AI 授权，并已发送确认邮件。');
           loadAiConsentPortal();
-        } catch (err) { showAlert(null, 'error', err.message || '撤回失败，请重试。'); }
+        } catch (err) {
+          confirmDlg?.close();
+          showAlert(null, 'error', err.message || '撤回失败，请重试。');
+        } finally {
+          confirmOk.disabled = false;
+        }
       });
 `
   html = replaceOnce(
@@ -475,6 +622,79 @@ function patchPrivacyHtml() {
   )
 
   fs.writeFileSync(file, html)
+}
+
+function patchComplianceAuthPatch() {
+  const file = 'assets/compliance-auth-patch.js'
+  if (!fs.existsSync(file)) return
+  let src = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+  if (src.includes("document.querySelector('[data-page=\"analysis\"]')?.click();")) return
+
+  src = replaceOnce(
+    src,
+    "          document.querySelector('[data-page=\"home\"]')?.click();",
+    "          document.querySelector('[data-page=\"analysis\"]')?.click();",
+    'compliance-auth-patch default /app -> analysis'
+  )
+  src = replaceOnce(
+    src,
+    "      if (t.matches('[data-page=\"home\"]')) setAppPath('/app');",
+    "      if (t.matches('[data-page=\"home\"], [data-page=\"analysis\"], [data-m-tab=\"analysis\"]')) setAppPath('/app');",
+    'compliance-auth-patch analysis click -> /app'
+  )
+  fs.writeFileSync(file, src)
+}
+
+function patchWelcomeCopy() {
+  // Update public homepage marketing copy to reflect multi-model support (no SCNet mention!)
+  const wFile = 'welcome.html'
+  if (fs.existsSync(wFile)) {
+    let w = fs.readFileSync(wFile, 'utf8').replace(/\r\n/g, '\n')
+    if (w.includes('由 DeepSeek 驱动的 GPAway AI')) {
+      w = w
+        .replace('并使用由 DeepSeek 驱动的 GPAway AI 规划每个学期', '并使用多模型驱动的 GPAway AI 规划每个学期')
+        .replace('<span class="gpa-delta">DeepSeek 驱动</span>', '<span class="gpa-delta">多模型驱动</span>')
+        .replace('<span class="ai-tag">DeepSeek V4 Pro</span>', '<span class="ai-tag">Qwen · Kimi · GLM</span>')
+        .replace('<h2>由 DeepSeek 驱动，<br>懂你课表的学业顾问</h2>', '<h2>汇聚多款前沿模型，<br>懂你课表的学业顾问</h2>')
+        .replace(
+          '内置由 DeepSeek 驱动的 GPAway AI，支持 DeepSeek V4.1 Flash 与 DeepSeek V4 Pro<sup class="fn"><a href="#fn-5" aria-label="注释 5">5</a></sup>（均提供四档推理强度）及公开联网检索。',
+          '内置 GPAway AI，支持 DeepSeek、Qwen、Kimi、GLM 等多款模型自由切换<sup class="fn"><a href="#fn-5" aria-label="注释 5">5</a></sup>，提供四档推理强度与公开联网检索。'
+        )
+        .replace(
+          'GPAway AI 当前默认向登录账号开放 DeepSeek V4.1 Flash（含四档推理强度）；DeepSeek V4 Pro 处于分阶段开放与测试中，实际可用模型、公开联网检索能力及每日请求额度以主站界面实时展示为准，并可能随版本迭代持续优化。',
+          'GPAway AI 支持 DeepSeek、Qwen、Kimi、GLM 等多款模型及四档推理强度，实际可用模型、联网检索能力与额度以主站界面实时展示为准。'
+        )
+        .replace(
+          '当你主动同意并发送问题时，平台按最小必要原则将问题关键词、必要学业摘要及站内离线识别后的课号等第提交至 DeepSeek 生成回答；数据处理详情见<a href="/legal/privacy">《隐私政策》</a>与 DeepSeek 开放平台说明。',
+          '当你主动同意并发送问题后，平台仅按最小必要原则传输相关学业摘要与附件内容；详情见<a href="/legal/privacy">《隐私权政策》</a>。'
+        )
+      fs.writeFileSync(wFile, w)
+    }
+  }
+
+  const iFile = 'assets/welcome-i18n.js'
+  if (fs.existsSync(iFile)) {
+    let s = fs.readFileSync(iFile, 'utf8').replace(/\r\n/g, '\n')
+    if (s.includes("setText(qs('#ai .ai-bar .gpa-delta'), 'Powered by DeepSeek');")) {
+      s = s
+        .replace("setText(qs('#ai .ai-bar .gpa-delta'), 'Powered by DeepSeek');", "setText(qs('#ai .ai-bar .gpa-delta'), 'Multi-Model AI');")
+        .replace("tags: ['Graduate Prerequisite Mapping', 'Public Web Search', 'DeepSeek V4 Pro']", "tags: ['Graduate Prerequisite Mapping', 'Public Web Search', 'Qwen, Kimi, GLM']")
+        .replace("setHtml(qs('#ai .copy-col h2'), 'Powered by DeepSeek,<br>built around your degree');", "setHtml(qs('#ai .copy-col h2'), 'Multiple leading models,<br>built around your degree');")
+        .replace(
+          'GPAway AI runs on DeepSeek V4.1 Flash and DeepSeek V4 Pro<sup class="fn"><a href="#fn-5" aria-label="Note 5">5</a></sup> (both with four reasoning levels) plus optional public web search.',
+          'GPAway AI lets you switch freely across DeepSeek, Qwen, Kimi, and GLM<sup class="fn"><a href="#fn-5" aria-label="Note 5">5</a></sup> with four reasoning levels and optional public web search.'
+        )
+        .replace(
+          'GPAway AI currently enables DeepSeek V4.1 Flash (with four reasoning levels) by default for signed-in users. DeepSeek V4 Pro is rolling out gradually in testing; available models, web search, and daily quotas reflect what is shown live in the app.',
+          'GPAway AI supports DeepSeek, Qwen, Kimi, GLM, and other compatible models with four reasoning levels. Available models, web search, and quotas reflect what is shown live in the app.'
+        )
+        .replace(
+          'Only after you opt in and submit a question are minimized keywords, necessary academic summaries, and locally recognized course and grade pairs sent to DeepSeek. See our <a href="/legal/privacy">Privacy Policy</a> and DeepSeek platform documentation for details.',
+          'Only after you opt in and submit a question are necessary academic summaries and authorized attachments sent to generate your answer. See our <a href="/legal/privacy">Privacy Policy</a> for details.'
+        )
+      fs.writeFileSync(iFile, s)
+    }
+  }
 }
 
 function patchSiteI18nPerf() {
@@ -521,6 +741,8 @@ function patchPreBuild() {
   patchCoreApp()
   patchIndexHtml()
   patchPrivacyHtml()
+  patchComplianceAuthPatch()
+  patchWelcomeCopy()
   patchSiteI18nPerf()
   patchLiquidGlassPerf()
 }
@@ -677,43 +899,47 @@ function patchAdmin() {
     dialog.ad-modal .ad-form-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     dialog.ad-modal .ad-form-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     dialog.ad-modal .ad-field { display: grid; gap: 6px; font-size: 12.5px; color: #A1A1A6; min-width: 0; }
-    dialog.ad-modal .ad-field .ad-input { width: 100%; margin: 0; box-sizing: border-box; }
-    dialog.ad-modal .ad-field select.ad-input { color-scheme: dark; height: 38px; padding: 0 10px; }
+    dialog.ad-modal .ad-field-input,
+    dialog.ad-modal .ad-field-textarea {
+      color-scheme: dark;
+      width: 100%;
+      box-sizing: border-box;
+      background: #141415 !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      border-radius: 8px !important;
+      color: #EDEDED !important;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+    dialog.ad-modal .ad-field-input { height: 38px; padding: 0 12px; }
+    dialog.ad-modal .ad-field-textarea { padding: 10px 12px; line-height: 1.6; resize: vertical; }
+    dialog.ad-modal .ad-field-input:focus,
+    dialog.ad-modal .ad-field-textarea:focus { border-color: rgba(255, 255, 255, 0.34) !important; }
+    dialog.ad-modal .ad-check-group { display: flex; flex-wrap: wrap; gap: 16px; }
     dialog.ad-modal .ad-check-row {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       font-size: 13px;
-      color: #D4D4D8;
+      color: #EAEAEB;
       cursor: pointer;
+      user-select: none;
     }
-    dialog.ad-modal .ad-check-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      align-items: center;
-    }
-    dialog.ad-modal .ad-ver-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+    dialog.ad-modal .ad-warn-box {
       padding: 10px 12px;
       border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      background: #141415;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      font-size: 12.5px;
+      color: #FCD34D;
+      line-height: 1.5;
     }
-    dialog.ad-modal .ad-ver-row strong { display: block; font-size: 13px; color: #EDEDED; }
-    dialog.ad-modal .ad-ver-row small { display: block; font-size: 12px; color: #8F8F96; margin-top: 2px; }
-    dialog.ad-modal .ad-status-out { margin: 0; font-size: 12.5px; color: #A1A1A6; line-height: 1.5; }
-    dialog.ad-modal .ad-status-out:empty { display: none; }
-    @container (max-width: 720px) {
+    dialog.ad-modal .ad-version-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    @container (max-width: 680px) {
       #admin-dashboard-section .aim-grid,
-      #admin-dashboard-section .aim-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @container (max-width: 460px) {
-      #admin-dashboard-section .aim-grid,
-      #admin-dashboard-section .aim-grid.is-four { grid-template-columns: 1fr; }
+      #admin-dashboard-section .aim-grid.is-four { grid-template-columns: 1fr; gap: 10px; }
+      #admin-dashboard-section .aim-head strong { width: 100%; }
     }
     @media (max-width: 640px) {
       dialog.ad-modal .ad-form-row-2,

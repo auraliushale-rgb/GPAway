@@ -647,21 +647,39 @@ function buildTemplates() {
     ),
     ai_consent_granted: mk(
       'GPAway AI enabled',
-      'You have accepted the terms and enabled GPAway AI. You can manage or withdraw consent anytime in the Privacy Portal.',
-      pRow('You have accepted the Terms of Service, Privacy Policy, and GPAway AI data processing terms, and enabled the GPAway AI academic assistant. Account email:', '0 0 6px 0') +
+      'You have accepted the terms and enabled GPAway AI.',
+      pRow('You have accepted the Terms of Service and Privacy Policy, and GPAway AI is now enabled. Account email:', '0 0 6px 0') +
       emailRow('0 0 22px 0') +
-      boxRow('Consented at: {{consented_at}}<br>Image analysis preference: {{vision_mode_resolved}}<br>Status: GPAway AI enabled') +
-      pRow('GPAway AI reads your authorized courses, grades, and degree plan only when you start a conversation or analysis. Your personal records and uploaded attachments remain strictly isolated and are never shared with other users. You can view your consent record, adjust image preferences, or withdraw consent anytime in Settings or the Privacy Portal:', '22px 0 22px 0') +
+      boxRow('Enabled at: {{consented_at}}') +
+      pRow('GPAway AI reads your authorized courses, grades, and degree plan only when you start a conversation, and keeps your personal records and attachments strictly isolated. You can manage or withdraw consent anytime in Settings or the Privacy Portal:', '22px 0 22px 0') +
       btnRow('{{portal_url}}', 'Manage AI consent'),
-      'If you did not perform this action, withdraw GPAway AI consent in the Privacy Portal and update your password right away, then contact support@gpaway.cn.',
+      'If you did not perform this action, withdraw GPAway AI consent in the Privacy Portal and update your password, then contact support@gpaway.cn.',
       '已啟用 GPAway AI',
-      '您已同意相關條款並啟用 GPAway AI，可隨時在隱私入口網站管理或撤回授權。',
-      pRow('您已同意服務條款、隱私權政策及 GPAway AI 資料處理說明，並成功啟用 GPAway AI 智慧學業助手。帳號電子郵件：', '0 0 6px 0') +
+      '您已同意相關條款並啟用 GPAway AI。',
+      pRow('您已同意《服務條款》和《隱私權政策》，GPAway AI 已為您啟用。帳號電子郵件：', '0 0 6px 0') +
       emailRow('0 0 22px 0') +
-      boxRow('授權時間：{{consented_at}}<br>圖片分析偏好：{{vision_mode_resolved}}<br>目前狀態：GPAway AI 已啟用') +
-      pRow('GPAway AI 僅在您主動發起對話或分析時讀取已授權的課程、成績與培養方案資訊，您的個人記錄與上傳附件均嚴格隔離，不會共享給其他使用者。您可隨時在「設定」或隱私入口網站查看授權記錄、調整圖片偏好或撤回授權：', '22px 0 22px 0') +
+      boxRow('啟用時間：{{consented_at}}') +
+      pRow('GPAway AI 僅在您主動發起對話時讀取授權的課程、成績與培養方案，個人記錄與附件均嚴格隔離。您可隨時在設定或隱私入口網站管理或撤回授權：', '22px 0 22px 0') +
       btnRow('{{portal_url}}', '管理 AI 授權'),
-      '若這不是您本人的操作，請立即登入隱私入口網站撤回 GPAway AI 授權並變更帳號密碼，如有疑問請聯絡 support@gpaway.cn。'
+      '若這不是您本人的操作，請登入隱私入口網站撤回 GPAway AI 授權並變更密碼，如有疑問請聯絡 support@gpaway.cn。'
+    ),
+    ai_consent_withdrawn: mk(
+      'GPAway AI consent withdrawn',
+      'Your GPAway AI consent has been withdrawn and further AI processing has stopped.',
+      pRow('Your GPAway AI consent has been withdrawn. Further AI data processing has stopped, while course management and GPA calculation remain unaffected. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Withdrawn at: {{withdrawn_at}}') +
+      pRow('Whenever you want to use GPAway AI again, you can re-enable it inside GPAway:', '22px 0 22px 0') +
+      btnRow('https://gpaway.cn/app', 'Open GPAway'),
+      'If you did not perform this action, please change your password right away and contact support@gpaway.cn.',
+      '已撤回 GPAway AI 授權',
+      '您已撤回 GPAway AI 授權，後續 AI 資料處理已停止。',
+      pRow('您已撤回 GPAway AI 授權，後續 AI 資料處理已停止，課程管理與績點計算等其他功能不受影響。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('撤回時間：{{withdrawn_at}}') +
+      pRow('如需重新啟用，可隨時登入 GPAway 完成授權確認：', '22px 0 22px 0') +
+      btnRow('https://gpaway.cn/app', '前往 GPAway'),
+      '若這不是您本人的操作，請立即變更密碼並聯絡 support@gpaway.cn。'
     )
   };
 }
@@ -703,6 +721,7 @@ function localized(kind, lang, vars = {}) {
     download_url: 'https://privacy.gpaway.cn/portal/history',
     portal_url: 'https://privacy.gpaway.cn/portal/ai',
     consented_at: vars.consented_at || '2026/12/25 16:00:00',
+    withdrawn_at: vars.withdrawn_at || '2026/12/25 16:10:00',
     reason: en ? 'Handled manually by the GPAway team.' : '經 GPAway 團隊人工核查處理。',
     reason_note: en ? 'Reviewed manually by the GPAway team.' : '經 GPAway 團隊人工核查處理。',
     decision_note: en ? 'Appeal approved after manual review.' : '經人工核實，申訴通過。',
