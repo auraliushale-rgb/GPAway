@@ -190,7 +190,7 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.ok(coreApp.includes('policyVisits') && coreApp.includes('policyMinutes'), 'bridge must include Chinese-side policy fields')
   assert.ok(coreApp.includes('openCourses:'), 'bridge must expose openCourses')
   assert.ok(coreApp.includes('openSubscription:'), 'bridge must expose openSubscription')
-  assert.ok(coreApp.includes('getUserLabel:'), 'bridge must expose getUserLabel')
+  assert.ok(coreApp.includes('getUserProfile'), 'bridge must expose getUserProfile')
 
   assert.ok(wsJs.includes("root.setAttribute('data-i18n-skip', '')"), 'AI workspace must set data-i18n-skip to prevent mixed-language mangling')
   assert.ok(wsJs.includes('is-onboarding'), 'AI workspace must apply full-canvas onboarding mode')
@@ -225,6 +225,18 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.equal(wsJs.includes('未完成示例'), false, 'graduation audit card must not show 未完成示例 line')
   assert.ok(wsJs.includes("document.addEventListener('pointerdown'"), 'must close popovers on outside click')
   assert.ok(wsCss.includes('#analysis-page .gp-ai-composer textarea'), 'must override global textarea styling inside composer')
+
+  // Avatar/username, simplified quota popover + hover preview, ... menu + inline rename, dislike feedback box, bubble & hr fixes
+  assert.ok(wsJs.includes('gp-ai-quota-preview'), 'quota trigger must include hover preview tooltip')
+  assert.equal(wsJs.includes('data-quota-manage'), false, 'quota popover must not show 管理用量 button')
+  assert.equal(wsJs.includes('prompt(t.renamePrompt'), false, 'rename must be inline input, never window.prompt')
+  assert.ok(wsJs.includes('gp-ai-hist-menu'), 'history items must use ... dropdown menu')
+  assert.ok(wsJs.includes('gp-ai-hist-rename-input'), 'history rename must use inline input box')
+  assert.ok(wsJs.includes('gp-ai-feedback-box'), 'dislike button must show structured feedback options')
+  assert.ok(wsJs.includes('gp-ai-msg-user-text'), 'user message text must sit in dedicated pre-wrap element')
+  assert.ok(wsJs.includes("html.push('<hr>')"), 'markdown must render horizontal rules as <hr>')
+  const sessionsSrc = fs.readFileSync('api/_lib/ai-sessions.js', 'utf8')
+  assert.ok(sessionsSrc.includes('feedback_reason'), 'ai-sessions vote must persist feedback_reason')
 })
 
 test('SCNet discovery helpers normalize Bearer prefix, parse shapes, and keep callable chat models', () => {

@@ -137,10 +137,25 @@ async function handleSessions(req, res, auth) {
     const value = Number(req.body?.value)
     if (!UUID_RE.test(msgId) || ![1, -1, 0].includes(value)) return res.status(400).json({ error: '反馈参数无效。' })
     const voteVal = value === 0 ? null : value
+    const hasReason = Object.prototype.hasOwnProperty.call(req.body || {}, 'reason')
+    const hasNote = Object.prototype.hasOwnProperty.call(req.body || {}, 'note')
+    const reason = String(req.body?.reason || '').trim().slice(0, 80) || null
+    const note = String(req.body?.note || '').trim().slice(0, 500) || null
+    const patchBody = voteVal === -1
+      ? {
+          vote: -1,
+          ...(hasReason ? { feedback_reason: reason } : {}),
+          ...(hasNote ? { feedback_note: note } : {})
+        }
+      : {
+          vote: voteVal,
+          feedback_reason: null,
+          feedback_note: null
+        }
     const r = await supabaseRest(
       auth.env,
       `/rest/v1/gpaway_ai_messages?id=eq.${encodeURIComponent(msgId)}&user_id=eq.${encodeURIComponent(uid)}`,
-      { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { vote: voteVal } }
+      { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: patchBody }
     )
     if (!r.ok) return res.status(503).json({ error: '反馈保存失败。' })
     const [msg] = await r.json()
@@ -150,7 +165,12 @@ async function handleSessions(req, res, auth) {
         body: { voted: voteVal !== null, vote_value: voteVal }
       }).catch(() => {})
     }
-    return res.json({ ok: true, vote: voteVal })
+    return res.json({
+      ok: true,
+      vote: voteVal,
+      feedbackReason: msg?.feedback_reason ?? (voteVal === -1 ? reason : null),
+      feedbackNote: msg?.feedback_note ?? (voteVal === -1 ? note : null)
+    })
   }
 
   return res.status(400).json({ error: '不支持的会话操作。' })

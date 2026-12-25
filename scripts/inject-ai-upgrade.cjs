@@ -62,7 +62,7 @@ function patchLegalDefaults() {
 function patchCoreApp() {
   const file = 'assets/core-app.js'
   let src = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-  if (src.includes('openSubscription')) return
+  if (src.includes('getUserProfile')) return
 
   src = replaceOnce(
     src,
@@ -159,7 +159,17 @@ function patchCoreApp() {
           if (btn) btn.click()
           else openPage('settings')
         },
-        getUserLabel: () => window.__gpawayActiveAccount?.displayName || window.__gpawayActiveAccount?.email || '',
+        getUserProfile: () => {
+          const acct = window.__gpawayActiveAccount || {}
+          const keyId = acct.keyId || 'guest'
+          let prof = {}
+          try { prof = JSON.parse(localStorage.getItem('gpaway.profile.v1:' + keyId) || '{}') || {} } catch {}
+          return {
+            displayName: String(prof.displayName || '').trim(),
+            username: String(acct.username || '').trim(),
+            avatar: String(prof.avatar || '').trim()
+          }
+        },
         getLang: () => document.documentElement.lang || 'zh-CN',
         toast: (msg, undo) => announce(msg, undo),
         refreshState: nextState => {
