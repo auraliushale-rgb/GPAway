@@ -66,43 +66,18 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* ---- Specular Glass Rim Helper (matches .masthead::after / .card::after) ---- */
-.gp-ai-sidebar::after,
-.gp-ai-main::after,
-.gp-ai-onboard-sheet::after,
-.gp-ai-composer::after,
-.gp-ai-card::after,
-.gp-ai-ov-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.25px;
-  pointer-events: none;
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(255, 255, 255, 0.28) 38%,
-    rgba(46, 48, 54, 0.04) 68%,
-    rgba(255, 255, 255, 0.62) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
-}
+/* ---- Porcelain White Surface Frame (zero GPU blur / mask-composite cost) ---- */
 
-/* ---- ChatGPT-Style White Liquid Glass AI Sidebar ---- */
+/* ---- ChatGPT-Style White AI Sidebar ---- */
 .gp-ai-sidebar {
   position: relative;
   height: 100%;
   min-height: 0;
   overflow: visible;
   border-radius: var(--radius-2xl, 30px);
-  background: var(--glass-chrome, rgba(255, 255, 255, 0.36));
-  -webkit-backdrop-filter: blur(32px) saturate(190%) brightness(1.03);
-          backdrop-filter: blur(32px) saturate(190%) brightness(1.03);
-  box-shadow: var(--rim-chrome, 0 18px 44px -18px rgba(24, 28, 38, 0.14));
+  background: rgba(255, 255, 255, 0.90);
+  border: 1px solid rgba(46, 48, 54, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 18px 44px -20px rgba(24, 28, 38, 0.12);
   display: flex;
   flex-direction: column;
   isolation: isolate;
@@ -225,7 +200,6 @@
   overflow-x: hidden;
   overscroll-behavior: contain;
   contain: layout style;
-  will-change: scroll-position;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -626,7 +600,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- Main Workspace Area (Enclosed in Rounded Liquid Glass Frame on Desktop) ---- */
+/* ---- Main Workspace Area (Enclosed in Rounded Porcelain White Frame on Desktop) ---- */
 .gp-ai-main {
   min-width: 0;
   height: 100%;
@@ -641,16 +615,12 @@
   .gp-ai-main {
     isolation: isolate;
     border-radius: var(--radius-2xl, 30px);
-    background: var(--glass-chrome, rgba(255, 255, 255, 0.36));
-    -webkit-backdrop-filter: blur(32px) saturate(190%) brightness(1.03);
-            backdrop-filter: blur(32px) saturate(190%) brightness(1.03);
-    box-shadow: var(--rim-chrome, 0 18px 44px -18px rgba(24, 28, 38, 0.14));
+    background: rgba(255, 255, 255, 0.90);
+    border: 1px solid rgba(46, 48, 54, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 18px 44px -20px rgba(24, 28, 38, 0.12);
     padding: 16px 18px 18px;
     box-sizing: border-box;
   }
-}
-@media (max-width: 760px) {
-  .gp-ai-main::after { content: none; }
 }
 
 .gp-ai-topbar {
@@ -672,11 +642,9 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 0;
-  background: var(--glass-control, rgba(255, 255, 255, 0.48));
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-          backdrop-filter: blur(22px) saturate(160%);
-  box-shadow: var(--rim-control, 0 4px 14px rgba(24, 28, 38, 0.08));
+  border: 1px solid rgba(46, 48, 54, 0.09);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 4px 12px -4px rgba(24, 28, 38, 0.08);
   color: var(--ink-strong, #22242A);
   display: inline-flex;
   align-items: center;
@@ -782,10 +750,9 @@
   isolation: isolate;
   contain: layout style;
   border-radius: 26px;
-  background: var(--glass-card, rgba(255, 255, 255, 0.42));
-  -webkit-backdrop-filter: blur(28px) saturate(175%) brightness(1.03);
-          backdrop-filter: blur(28px) saturate(175%) brightness(1.03);
-  box-shadow: var(--rim-card, 0 18px 46px -22px rgba(24, 28, 38, 0.14));
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(46, 48, 54, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 16px 40px -22px rgba(24, 28, 38, 0.12);
   padding: 22px;
   display: flex;
   flex-direction: column;
@@ -943,180 +910,351 @@
   padding-top: 6px;
 }
 
-/* ---- Video-Inspired Expressive Light-Glass 3-Step Onboarding ---- */
-.gp-ai-onboard-scroll {
+/* ---- Continuous-Morph 3-Step Onboarding (Zero GPU blur, Persistent Core) ---- */
+.gp-ob-scroll {
   flex: 1;
   min-height: 0;
   width: 100%;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  padding: clamp(18px, 4vh, 42px) 20px clamp(24px, 4vh, 42px);
+  padding: clamp(20px, 4.5vh, 48px) 20px clamp(26px, 4.5vh, 48px);
   box-sizing: border-box;
   position: relative;
 }
-.gp-ai-onboard-aura {
+.gp-ob-aura {
   position: absolute;
   left: 50%;
-  top: 42%;
+  top: 40%;
   width: min(560px, 86vw);
   height: min(560px, 86vw);
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(20, 131, 250, 0.14) 0%, rgba(147, 197, 253, 0.08) 38%, rgba(255, 255, 255, 0) 72%);
-  transform: translate(-50%, -50%) scale(1);
+  background: radial-gradient(circle, rgba(20, 131, 250, 0.14) 0%, rgba(147, 197, 253, 0.08) 40%, rgba(255, 255, 255, 0) 72%);
+  transform: translate3d(-50%, -50%, 0) scale(1);
   pointer-events: none;
   z-index: 0;
-  animation: gpAiBloomIn 900ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms ease;
+  animation: gpObAuraIn 820ms cubic-bezier(0.22, 1, 0.36, 1), gpObAuraBreathe 7.2s ease-in-out 820ms infinite;
 }
-@keyframes gpAiBloomIn {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.72); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.gp-ob-scroll[data-step="2"] .gp-ob-aura {
+  transform: translate3d(-50%, -56%, 0) scale(1.08);
+  opacity: 0.92;
 }
-.gp-ai-onboard-stage {
+.gp-ob-scroll[data-step="3"] .gp-ob-aura {
+  transform: translate3d(-50%, -52%, 0) scale(1.02);
+  opacity: 0.85;
+}
+@keyframes gpObAuraIn {
+  from { opacity: 0; transform: translate3d(-50%, -50%, 0) scale(0.72); }
+  to { opacity: 1; transform: translate3d(-50%, -50%, 0) scale(1); }
+}
+@keyframes gpObAuraBreathe {
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 1; }
+}
+.gp-ob-stage {
   position: relative;
   z-index: 1;
-  width: min(460px, 100%);
+  width: min(468px, 100%);
   margin: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 20px;
-  animation: gpAiStepIn 360ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  transition: opacity 200ms cubic-bezier(0.4, 0, 0.2, 1), transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
 }
-.gp-ai-onboard-stage.is-dir-next {
-  animation: gpAiSlideNext 340ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+.gp-ob-stage.is-exiting {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(0.975);
+  pointer-events: none;
 }
-.gp-ai-onboard-stage.is-dir-prev {
-  animation: gpAiSlidePrev 340ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
-}
-.gp-ai-mascot-wrap {
+
+/* Persistent Morph Visual Stage */
+.gp-ob-visual {
   position: relative;
+  width: 220px;
+  height: 146px;
   display: grid;
-  justify-items: center;
-  padding-top: 34px;
-  margin-bottom: -4px;
+  place-items: center;
+  flex-shrink: 0;
 }
-.gp-ai-mascot-bubble {
+
+/* Floating Speech Pill (Step 1 only) */
+.gp-ob-bubble {
   position: absolute;
   top: 0;
   left: 50%;
-  transform: translateX(-50%);
-  padding: 5px 13px;
+  transform: translate3d(-50%, 0, 0) scale(1);
+  padding: 5px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid rgba(46, 48, 54, 0.08);
-  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 8px 22px -8px rgba(15, 23, 42, 0.14);
   font-size: 12.5px;
   font-weight: 500;
   color: var(--ink-strong, #22242A);
   white-space: nowrap;
-  animation: gpAiBubblePop 420ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  pointer-events: none;
+  z-index: 4;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.gp-ai-mascot-bubble::after {
+.gp-ob-bubble::after {
   content: "";
   position: absolute;
   bottom: -4px;
   left: 50%;
   width: 8px;
   height: 8px;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.96);
   border-right: 1px solid rgba(46, 48, 54, 0.08);
   border-bottom: 1px solid rgba(46, 48, 54, 0.08);
   transform: translateX(-50%) rotate(45deg);
 }
-@keyframes gpAiBubblePop {
-  from { opacity: 0; transform: translate(-50%, 6px) scale(0.92); }
-  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.gp-ob-bubble.is-swapping {
+  opacity: 0;
+  transform: translate3d(-50%, -4px, 0) scale(0.95);
 }
-.gp-ai-mascot {
-  position: relative;
-  width: 78px;
-  height: 78px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #f1f6ff 56%, #dce9ff 100%);
-  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.96), inset 0 -6px 14px rgba(20, 120, 236, 0.12), 0 18px 36px -14px rgba(20, 120, 236, 0.28);
-  display: grid;
-  place-items: center;
-  animation: gpAiFloat 3.8s ease-in-out infinite;
+.gp-ob-scroll:not([data-step="1"]) .gp-ob-bubble {
+  opacity: 0;
+  transform: translate3d(-50%, 8px, 0) scale(0.88);
 }
-.gp-ai-mascot-eyes {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  transform: translateY(-1px);
-}
-.gp-ai-mascot-eyes i {
-  width: 6.5px;
-  height: 11px;
-  border-radius: 99px;
-  background: #22242A;
-  display: block;
-  animation: gpAiBlink 4.6s ease-in-out infinite;
-}
-@keyframes gpAiFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
-}
-@keyframes gpAiBlink {
-  0%, 44%, 48%, 100% { transform: scaleY(1); }
-  46% { transform: scaleY(0.14); }
-}
-.gp-ai-orbit-badge {
+
+/* Radial Orbit Capability Tiles (Spring out on Step 2, retract smoothly on Step 3) */
+.gp-ob-orbit {
   position: absolute;
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(46, 48, 54, 0.07);
-  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.14);
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(46, 48, 54, 0.08);
+  box-shadow: 0 10px 20px -8px rgba(15, 23, 42, 0.16);
   display: grid;
   place-items: center;
   color: var(--ink-strong, #22242A);
-  animation: gpAiFloat 4.2s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transform: translate3d(0, 0, 0) scale(0.35);
+  transition: transform 520ms cubic-bezier(0.22, 1.24, 0.36, 1), opacity 260ms ease;
 }
-.gp-ai-orbit-badge svg {
-  width: 15px;
-  height: 15px;
+.gp-ob-orbit svg {
+  width: 16px;
+  height: 16px;
   stroke: currentColor;
   stroke-width: 1.7;
   fill: none;
   display: block;
 }
-.gp-ai-orbit-badge.is-1 { top: 20px; left: calc(50% - 82px); animation-delay: -0.4s; }
-.gp-ai-orbit-badge.is-2 { top: 14px; right: calc(50% - 84px); animation-delay: -1.6s; }
-.gp-ai-orbit-badge.is-3 { bottom: 6px; left: calc(50% - 76px); animation-delay: -2.4s; }
-.gp-ai-orbit-badge.is-4 { bottom: 2px; right: calc(50% - 78px); animation-delay: -1.0s; }
-.gp-ai-preview-card {
-  width: 126px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(46, 48, 54, 0.08);
-  box-shadow: 0 18px 34px -14px rgba(15, 23, 42, 0.18);
-  display: grid;
-  gap: 8px;
-  justify-items: center;
-  animation: gpAiFloat 4s ease-in-out infinite;
+.gp-ob-scroll[data-step="2"] .gp-ob-orbit {
+  opacity: 1;
 }
-.gp-ai-preview-card svg {
-  width: 24px;
-  height: 24px;
+.gp-ob-scroll[data-step="2"] .gp-ob-orbit.is-1 {
+  transform: translate3d(-76px, -30px, 0) scale(1);
+  transition-delay: 40ms;
+}
+.gp-ob-scroll[data-step="2"] .gp-ob-orbit.is-2 {
+  transform: translate3d(76px, -34px, 0) scale(1);
+  transition-delay: 90ms;
+}
+.gp-ob-scroll[data-step="2"] .gp-ob-orbit.is-3 {
+  transform: translate3d(-68px, 34px, 0) scale(1);
+  transition-delay: 140ms;
+}
+.gp-ob-scroll[data-step="2"] .gp-ob-orbit.is-4 {
+  transform: translate3d(70px, 30px, 0) scale(1);
+  transition-delay: 190ms;
+}
+
+/* Single Persistent Morphing Core (78x78 circle -> pulse -> 138x92 rounded card) */
+.gp-ob-core-float {
+  position: relative;
+  z-index: 3;
+  animation: gpObFloat 4.2s ease-in-out infinite;
+}
+@keyframes gpObFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -6px, 0); }
+}
+.gp-ob-core {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #f1f6ff 56%, #dce9ff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.96),
+    inset 0 -6px 14px rgba(20, 120, 236, 0.12),
+    0 18px 36px -14px rgba(20, 120, 236, 0.28);
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  transition:
+    width 560ms cubic-bezier(0.22, 1.12, 0.36, 1),
+    height 560ms cubic-bezier(0.22, 1.12, 0.36, 1),
+    border-radius 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 420ms ease,
+    box-shadow 460ms ease,
+    transform 460ms cubic-bezier(0.22, 1.24, 0.36, 1);
+}
+.gp-ob-scroll[data-step="2"] .gp-ob-core {
+  transform: scale(1.06);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.98),
+    inset 0 -6px 16px rgba(20, 120, 236, 0.16),
+    0 22px 42px -14px rgba(20, 120, 236, 0.34);
+}
+.gp-ob-scroll[data-step="3"] .gp-ob-core {
+  width: 138px;
+  height: 92px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #ffffff 0%, #f4f7fc 100%);
+  border-color: rgba(46, 48, 54, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 20px 38px -14px rgba(15, 23, 42, 0.18);
+  transform: scale(1);
+}
+
+/* Rotating Orbital Hairline Ring (Step 1 & 2) */
+.gp-ob-ring {
+  position: absolute;
+  inset: -11px;
+  border-radius: 50%;
+  border: 1px dashed rgba(20, 120, 236, 0.24);
+  pointer-events: none;
+  animation: gpObOrbitSpin 16s linear infinite;
+  transition: opacity 280ms ease, transform 420ms ease;
+}
+.gp-ob-ring::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: rgba(20, 131, 250, 0.72);
+  box-shadow: 0 0 8px rgba(20, 131, 250, 0.38);
+}
+.gp-ob-scroll[data-step="2"] .gp-ob-ring {
+  transform: scale(1.12);
+  border-color: rgba(20, 120, 236, 0.30);
+}
+.gp-ob-scroll[data-step="3"] .gp-ob-ring {
+  opacity: 0;
+  transform: scale(0.75);
+}
+@keyframes gpObOrbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Blinking Eyes Face (Step 1 & 2) */
+.gp-ob-eyes {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  transform: translateY(-1px) scale(1);
+  transition: opacity 200ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gp-ob-eyes i {
+  width: 6.5px;
+  height: 11px;
+  border-radius: 99px;
+  background: #22242A;
+  display: block;
+  animation: gpObBlink 4.6s ease-in-out infinite;
+}
+.gp-ob-scroll[data-step="3"] .gp-ob-eyes {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.5);
+}
+@keyframes gpObBlink {
+  0%, 44%, 48%, 100% { transform: scaleY(1); }
+  46% { transform: scaleY(0.14); }
+}
+
+/* Card Shield Face (Step 3 morph target) */
+.gp-ob-card-face {
+  position: absolute;
+  inset: 0;
+  padding: 15px 18px;
+  display: grid;
+  gap: 9px;
+  justify-items: center;
+  align-content: center;
+  opacity: 0;
+  transform: scale(0.84);
+  pointer-events: none;
+  transition: opacity 320ms ease 140ms, transform 420ms cubic-bezier(0.22, 1.18, 0.36, 1) 120ms;
+}
+.gp-ob-scroll[data-step="3"] .gp-ob-card-face {
+  opacity: 1;
+  transform: scale(1);
+}
+.gp-ob-card-face svg {
+  width: 26px;
+  height: 26px;
   stroke: #1478ec;
   stroke-width: 1.8;
   fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.gp-ai-preview-lines {
+.gp-ob-card-face svg .gp-ob-check {
+  stroke-dasharray: 18;
+  stroke-dashoffset: 18;
+  transition: stroke-dashoffset 480ms cubic-bezier(0.22, 1, 0.36, 1) 300ms;
+}
+.gp-ob-scroll[data-step="3"] .gp-ob-card-face svg .gp-ob-check {
+  stroke-dashoffset: 0;
+}
+.gp-ob-skel {
   width: 100%;
   display: grid;
   gap: 5px;
 }
-.gp-ai-preview-lines span {
+.gp-ob-skel span {
   height: 5px;
   border-radius: 99px;
   background: rgba(46, 48, 54, 0.12);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.gp-ai-preview-lines span:last-child { width: 68%; justify-self: start; }
+.gp-ob-skel span:nth-child(2) { width: 88%; transition-delay: 260ms; }
+.gp-ob-skel span:nth-child(3) { width: 64%; justify-self: start; transition-delay: 320ms; }
+.gp-ob-scroll[data-step="3"] .gp-ob-skel span {
+  transform: scaleX(1);
+}
+
+/* Smooth Step Content Swap (leaves persistent core untouched) */
+.gp-ob-content {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.gp-ob-content.is-leaving {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+}
+.gp-ob-content.is-entering {
+  animation: gpObContentIn 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes gpObContentIn {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
 .gp-ai-switch-row {
   display: flex;
   align-items: center;
@@ -1202,30 +1340,16 @@
   padding: 0 26px !important;
   font-size: 14px !important;
 }
-.gp-ai-onboard-ghost {
-  height: 30px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--ink-secondary, rgba(46, 48, 54, 0.64));
-  cursor: pointer;
-  transition: color 140ms ease, background 140ms ease;
+.gp-ai-onboard-cta:disabled {
+  opacity: 0.72;
+  cursor: wait;
 }
-.gp-ai-onboard-ghost:hover {
-  color: var(--ink-strong, #22242A);
-  background: rgba(46, 48, 54, 0.05);
-}
-/* Styled Liquid Glass Confirm Modal */
+/* Styled Confirm Modal (zero GPU backdrop blur) */
 .gp-ai-confirm-backdrop {
   position: fixed;
   inset: 0;
   z-index: 140;
-  background: rgba(15, 23, 42, 0.28);
-  -webkit-backdrop-filter: blur(5px);
-          backdrop-filter: blur(5px);
+  background: rgba(15, 23, 42, 0.34);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1322,10 +1446,9 @@
   isolation: isolate;
   width: 100%;
   border-radius: 26px;
-  background: var(--glass-card, rgba(255, 255, 255, 0.38));
-  -webkit-backdrop-filter: blur(28px) saturate(175%) brightness(1.03);
-          backdrop-filter: blur(28px) saturate(175%) brightness(1.03);
-  box-shadow: var(--rim-card, 0 18px 46px -22px rgba(24, 28, 38, 0.14));
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(46, 48, 54, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 16px 40px -22px rgba(24, 28, 38, 0.12);
   padding: 8px 24px;
   box-sizing: border-box;
   text-align: left;
@@ -1436,18 +1559,6 @@
   flex-wrap: wrap;
   padding-top: 2px;
 }
-.gp-ai-step-dots { display: inline-flex; align-items: center; gap: 6px; }
-.gp-ai-step-dots span {
-  width: 6px;
-  height: 6px;
-  border-radius: 99px;
-  background: rgba(46, 48, 54, 0.18);
-  transition: width 240ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)), background 220ms ease;
-}
-.gp-ai-step-dots span.is-active {
-  width: 22px;
-  background: var(--ink-strong, #22242A);
-}
 .gp-ai-onboard-btns { display: inline-flex; align-items: center; gap: 10px; }
 .gp-ai-btn {
   display: inline-flex;
@@ -1483,13 +1594,6 @@
   box-shadow: var(--rim-control, 0 4px 12px rgba(24, 28, 38, 0.06));
 }
 .gp-ai-btn-secondary:hover { background: rgba(255, 255, 255, 0.88); }
-.gp-ai-onboard-note {
-  margin: -8px 0 0;
-  font-size: 13px;
-  line-height: 1.6;
-  text-wrap: balance;
-  color: var(--ink-secondary, rgba(46, 48, 54, 0.66));
-}
 
 /* ---- Active Chat Workspace ---- */
 .gp-ai-scroll {
@@ -1498,7 +1602,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   contain: layout style;
-  will-change: scroll-position;
   display: flex;
   flex-direction: column;
   padding: 0 16px;
@@ -1962,10 +2065,9 @@
   position: relative;
   isolation: isolate;
   contain: layout style;
-  background: var(--glass-card, rgba(255, 255, 255, 0.42));
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-          backdrop-filter: blur(22px) saturate(160%);
-  box-shadow: var(--rim-card, 0 18px 46px -22px rgba(24, 28, 38, 0.14));
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(46, 48, 54, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), 0 12px 28px -18px rgba(24, 28, 38, 0.12);
   border-radius: var(--radius-lg, 20px);
   padding: 16px 18px;
   display: grid;
@@ -2063,9 +2165,7 @@
   margin-top: 2px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.90);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
-          backdrop-filter: blur(20px) saturate(150%);
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid rgba(46, 48, 54, 0.10);
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
   display: grid;
@@ -2153,10 +2253,9 @@
 .gp-ai-composer {
   position: relative;
   isolation: isolate;
-  background: var(--glass-control, rgba(255, 255, 255, 0.66));
-  -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.03);
-          backdrop-filter: blur(28px) saturate(180%) brightness(1.03);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 0 0 1px rgba(255, 255, 255, 0.78), 0 0 0 0.5px rgba(46, 48, 54, 0.08);
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(46, 48, 54, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98);
   border-radius: 26px;
   padding: 13px 15px 11px;
   display: flex;
@@ -2736,9 +2835,7 @@
   position: fixed;
   inset: 0;
   z-index: 120;
-  background: rgba(15, 23, 42, 0.24);
-  -webkit-backdrop-filter: blur(4px);
-          backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, 0.32);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2902,7 +2999,7 @@
     height: calc(100dvh - 96px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     overflow: hidden;
   }
-  .gp-ai-onboard-scroll { padding: 16px 8px 28px; }
+  .gp-ob-scroll { padding: 16px 8px 28px; }
   .gp-ai-onboard-sheet { padding: 6px 18px; }
   .gp-ai-btn { min-height: 42px; }
   .gp-ai-circle-btn { width: 42px; height: 42px; }
@@ -2942,7 +3039,17 @@
 @media (prefers-reduced-motion: reduce) {
   .gp-ai-shell,
   .gp-ai-sidebar,
-  .gp-ai-onboard-stage,
+  .gp-ob-aura,
+  .gp-ob-stage,
+  .gp-ob-core,
+  .gp-ob-ring,
+  .gp-ob-orbit,
+  .gp-ob-eyes,
+  .gp-ob-bubble,
+  .gp-ob-card-face,
+  .gp-ob-card-face svg .gp-ob-check,
+  .gp-ob-skel span,
+  .gp-ob-content,
   .gp-ai-stage,
   .gp-ai-ring-fill,
   .gp-ai-bar > span,
@@ -2968,12 +3075,10 @@
   .gp-ai-think-dots span,
   .gp-ai-think-shimmer,
   .gp-ai-step-spin,
-  .gp-ai-onboard-aura,
-  .gp-ai-mascot,
-  .gp-ai-mascot-bubble,
-  .gp-ai-mascot-eyes i,
-  .gp-ai-orbit-badge,
-  .gp-ai-preview-card {
+  .gp-ob-aura,
+  .gp-ob-core-float,
+  .gp-ob-ring,
+  .gp-ob-eyes i {
     animation: none !important;
   }
   .gp-ai-think-shimmer {
