@@ -2,13 +2,21 @@
 const { supabaseRest } = require('./supabase')
 const { decryptApiKey, maskApiKey, assertSafeOutboundUrl } = require('./ai-crypto')
 
-const SCNET_BASE_URL = 'https://api.scnet.cn/api/llm/v1'
+const SCNET_DEFAULT_ENDPOINTS = [
+  'https://api.scnet.ai/api/llm/v1',
+  'https://api.scnet.cn/api/llm/v1'
+]
+const SCNET_BASE_URL = (process.env.SCNET_BASE_URL || SCNET_DEFAULT_ENDPOINTS[0]).replace(/\/+$/, '')
 const DEEPSEEK_BASE_URL = 'https://api.deepseek.com'
 const MODELS_CACHE_TTL_MS = 5 * 60_000
 
 const NON_CHAT_MODEL_RE = /(?:^|[-_/])(embed|embedding|bge|gte|rerank|whisper|tts|asr|bark|flux|sdxl|stable-diffusion|dall-e|cogvideo|wan2|cosyvoice)/i
 
-let memoryModelsCache = { at: 0, scnet: null, error: null }
+let memoryModelsCache = { at: 0, scnet: null, error: null, baseUrl: SCNET_BASE_URL }
+
+function getActiveScnetBaseUrl() {
+  return memoryModelsCache.baseUrl || SCNET_BASE_URL
+}
 
 function normalizeApiKey(raw) {
   return String(raw || '')
@@ -35,7 +43,7 @@ function inferCapabilitiesFromModel(raw, provider) {
     meta.vision ||
     meta.image_input ||
     (Array.isArray(raw?.input_modalities) && raw.input_modalities.includes('image')) ||
-    /\b(vl|vision|omni|4o|gemini|claude-3|claude-4|pixtral|llava|qvq|qwen2\.5-vl|qwen3-vl|glm-4v|internvl)\b/i.test(lower)
+    /\b(vl|vision|omni|4o|gemini|claude-3|claude-4|claude-5|claude-sonnet|claude-opus|claude-fable|gpt-5|pixtral|llava|qvq|qwen2\.5-vl|qwen3-vl|glm-4v|internvl)\b/i.test(lower)
   )
 
   const tools = Boolean(
@@ -52,7 +60,7 @@ function inferCapabilitiesFromModel(raw, provider) {
     reasoningLevels = meta.reasoning_levels
   } else if (/\b(deepseek-r1|deepseek-reasoner|qwq|o1|o3|o4|thinking)\b/i.test(lower)) {
     reasoningLevels = ['low', 'high']
-  } else if (/\b(deepseek-v4|deepseek-flash|deepseek-v3|qwen3|qwen4|glm-4\.5|glm-5|kimi-k2)\b/i.test(lower)) {
+  } else if (/\b(deepseek-v4|deepseek-flash|deepseek-v3|qwen3|qwen4|glm-4\.5|glm-5|kimi-k2|kimi-k3|claude-sonnet|claude-opus|claude-fable|gemini-2|gemini-3|gpt-5)\b/i.test(lower)) {
     reasoningLevels = ['off', 'low', 'high', 'max']
   } else if (provider === 'deepseek') {
     reasoningLevels = ['off', 'low', 'high', 'max']
@@ -123,56 +131,64 @@ async function discoverScnetModels(env, { force = false } = {}) {
     return { models: [], error: errMsg, source: 'unconfigured' }
   }
   if (!force && memoryModelsCache.scnet && Date.now() - memoryModelsCache.at < MODELS_CACHE_TTL_MS) {
-    return { models: memoryModelsCache.scnet, error: memoryModelsCache.error, source: 'memory_cache' }
+    return { models: memoryModelsCache.scnet, error: memoryModelsCache.error, source: 'memory_cache', baseUrl: getActiveScnetBaseUrl() }
   }
 
-  let lastErr = null
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const res = await fetch(SCNET_BASE_URL + '/models', {
-        headers: {
-          Authorization: 'Bearer ' + apiKey,
-          Accept: 'application/json'
-        },
-        redirect: 'follow',
-        signal: AbortSignal.timeout(15000)
-      })
-      if (!res.ok) {
-        const bodySnippet = (await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 200)
-        const err = new Error(`HTTP ${res.status}${bodySnippet ? ': ' + bodySnippet : ''}`)
-        err.retryable = res.status >= 500 || res.status === 429 || res.status === 408
-        throw err
-      }
-      const payload = await res.json()
-      const rawList = extractRawModelList(payload)
-      const models = rawList
-        .map(raw => {
-          const id = String(raw?.id || raw?.model || '').trim()
-          if (!id) return null
-          const caps = inferCapabilitiesFromModel(raw, 'scnet')
-          return {
-            slug: 'scnet:' + id,
-            provider: 'scnet',
-            model_id: id,
-            display_name: String(raw?.name || raw?.display_name || id).slice(0, 80),
-            version_label: String(raw?.version || raw?.owned_by || 'SCNet').slice(0, 64),
-            base_url: SCNET_BASE_URL,
-            enabled: true,
-            capabilities: caps,
-            source: 'discovered',
-            use_case: caps.type === 'embedding' ? 'embedding' : 'chat'
-          }
-        })
-        .filter(Boolean)
+  const endpoints = process.env.SCNET_BASE_URL?.trim()
+    ? [process.env.SCNET_BASE_URL.trim().replace(/\/+$/, '')]
+    : SCNET_DEFAULT_ENDPOINTS
 
-      memoryModelsCache = { at: Date.now(), scnet: models, error: null }
-      await persistScnetCache(env, { models, error: null })
-      return { models, error: null, source: 'live' }
-    } catch (err) {
-      lastErr = err
-      const retryable = err?.retryable || err?.name === 'TimeoutError' || err?.name === 'AbortError' || /fetch|network|econnreset|socket/i.test(String(err?.message || ''))
-      if (attempt === 0 && retryable) continue
-      break
+  let lastErr = null
+  for (const endpoint of endpoints) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(endpoint + '/models', {
+          headers: {
+            Authorization: 'Bearer ' + apiKey,
+            Accept: 'application/json'
+          },
+          redirect: 'follow',
+          signal: AbortSignal.timeout(15000)
+        })
+        if (!res.ok) {
+          const bodySnippet = (await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 200)
+          const err = new Error(`HTTP ${res.status}${bodySnippet ? ': ' + bodySnippet : ''}`)
+          err.status = res.status
+          err.retryable = res.status >= 500 || res.status === 429 || res.status === 408
+          throw err
+        }
+        const payload = await res.json()
+        const rawList = extractRawModelList(payload)
+        const models = rawList
+          .map(raw => {
+            const id = String(raw?.id || raw?.model || '').trim()
+            if (!id) return null
+            const caps = inferCapabilitiesFromModel(raw, 'scnet')
+            return {
+              slug: 'scnet:' + id,
+              provider: 'scnet',
+              model_id: id,
+              display_name: String(raw?.name || raw?.display_name || id).slice(0, 80),
+              version_label: String(raw?.version || raw?.owned_by || 'SCNet').slice(0, 64),
+              base_url: endpoint,
+              enabled: true,
+              capabilities: caps,
+              source: 'discovered',
+              use_case: caps.type === 'embedding' ? 'embedding' : 'chat'
+            }
+          })
+          .filter(Boolean)
+
+        memoryModelsCache = { at: Date.now(), scnet: models, error: null, baseUrl: endpoint }
+        await persistScnetCache(env, { models, error: null })
+        return { models, error: null, source: 'live', baseUrl: endpoint }
+      } catch (err) {
+        lastErr = err
+        if (err?.status === 401 || err?.status === 403) break
+        const retryable = err?.retryable || err?.name === 'TimeoutError' || err?.name === 'AbortError' || /fetch|network|econnreset|socket/i.test(String(err?.message || ''))
+        if (attempt === 0 && retryable) continue
+        break
+      }
     }
   }
 
@@ -394,7 +410,7 @@ function resolveCredentials(modelEntry) {
   } else if (modelEntry.provider === 'deepseek') {
     apiKey = normalizeApiKey(process.env.DEEPSEEK_API_KEY) || null
   }
-  const baseUrl = modelEntry.base_url || (modelEntry.provider === 'scnet' ? SCNET_BASE_URL : DEEPSEEK_BASE_URL)
+  const baseUrl = modelEntry.base_url || (modelEntry.provider === 'scnet' ? getActiveScnetBaseUrl() : DEEPSEEK_BASE_URL)
   if (!apiKey) return null
   return { apiKey, baseUrl: baseUrl.replace(/\/+$/, '') }
 }
@@ -425,7 +441,9 @@ function findFallbackModel(rawModels, { requireVision = false, requireTools = fa
  * Test a candidate model configuration before activating it.
  */
 async function testModelConfig({ provider, baseUrl, modelId, apiKey, useCase = 'chat' }) {
-  const safeBase = provider === 'scnet' ? SCNET_BASE_URL : provider === 'deepseek' ? DEEPSEEK_BASE_URL : await assertSafeOutboundUrl(baseUrl)
+  const safeBase = provider === 'scnet'
+    ? (baseUrl ? await assertSafeOutboundUrl(baseUrl) : getActiveScnetBaseUrl())
+    : provider === 'deepseek' ? DEEPSEEK_BASE_URL : await assertSafeOutboundUrl(baseUrl)
   const key = normalizeApiKey(apiKey) || (provider === 'scnet' ? normalizeApiKey(process.env.SCNET_API_KEY) : provider === 'deepseek' ? normalizeApiKey(process.env.DEEPSEEK_API_KEY) : '')
   if (!key) return { ok: false, error: '未提供 API 密钥' }
   const start = Date.now()
@@ -465,6 +483,8 @@ async function testModelConfig({ provider, baseUrl, modelId, apiKey, useCase = '
 
 module.exports = {
   SCNET_BASE_URL,
+  SCNET_DEFAULT_ENDPOINTS,
+  getActiveScnetBaseUrl,
   DEEPSEEK_BASE_URL,
   normalizeApiKey,
   extractRawModelList,
