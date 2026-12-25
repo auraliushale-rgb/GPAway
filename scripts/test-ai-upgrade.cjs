@@ -183,7 +183,7 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
 
   assert.equal(indexHtml.includes('data-page="home"'), false, 'desktop home nav button should be removed')
   assert.equal(indexHtml.includes('data-m-tab="home"'), false, 'mobile dock home tab should be removed')
-  assert.ok(indexHtml.includes('<button data-page="analysis" aria-current="page">'), 'GPAway AI should be default desktop nav')
+  assert.ok(indexHtml.includes('<button data-page="analysis" aria-current="page">'), 'Lauds should be default desktop nav')
   assert.ok(indexHtml.includes('<button type="button" class="mobile-dock-tab" data-m-tab="analysis" aria-current="page">'), 'AI should be default mobile dock tab')
 
   assert.ok(coreApp.includes('getAcademicOverview'), 'bridge must expose getAcademicOverview')
@@ -359,7 +359,7 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.ok(lgaBuilt.includes('skipAiPointerMove'), 'liquid-glass pointermove listener must skip churn inside AI workspace')
 
   const capJs = fs.readFileSync('assets/compliance-auth-patch.js', 'utf8')
-  assert.ok(capJs.includes('[data-page="analysis"]'), 'compliance-auth-patch must route /app to GPAway AI')
+  assert.ok(capJs.includes('[data-page="analysis"]'), 'compliance-auth-patch must route /app to Lauds')
 
   const privacyBuilt = fs.readFileSync('privacy.html', 'utf8')
   assert.ok(privacyBuilt.includes('id="privacy-confirm-dialog"') && privacyBuilt.includes('id="gp-privacy-ai-style"'), 'privacy.html must style AI consent view uniformly and use custom confirm dialog')
@@ -449,4 +449,121 @@ test('Custom shortcuts enforce Free (0), Plus (10), and Pro (unlimited) limits',
     else delete require.cache[supaMod]
     delete require.cache[require.resolve('../api/_lib/ai-shortcuts')]
   }
+})
+
+test('Round 7: Lauds rename, cross-subdomain SSO, Privacy Portal link, disclaimers, Settings cleanup & fonts', async () => {
+  const fs = require('node:fs')
+  const crypto = require('node:crypto')
+
+  // 1. Cross-subdomain SSO ticket helper
+  const ticket = require('../api/_lib/ticket')
+  const key = crypto.randomBytes(32)
+  const ssoVal = ticket.issueSso('jwt-sample', key, 1000, 3600000)
+  assert.equal(ticket.openSso(ssoVal, key, 2000), 'jwt-sample')
+  assert.equal(ticket.openSso(ssoVal, key, 3602000), null)
+  assert.equal(ticket.openSso(ssoVal + 'x', key, 2000), null)
+  assert.equal(ticket.open(ssoVal, 'privacy.gpaway.cn', key, 2000), null, 'SSO token must not open via host-bound open()')
+  const hostVal = ticket.issue('jwt-host', 'gpaway.cn', key, 1000)
+  assert.equal(ticket.openSso(hostVal, key, 2000), null, 'host-bound token must not open via openSso()')
+
+  // 2. Host scoping in supabase.js & account-status.js
+  const supaSrc = fs.readFileSync('api/_lib/supabase.js', 'utf8')
+  const acctSrc = fs.readFileSync('api/account-status.js', 'utf8')
+  const ssoLine = supaSrc.split(/\r?\n/).find(l => l.includes('openSso')) || ''
+  assert.ok(supaSrc.includes("['gpaway.cn','privacy.gpaway.cn'].includes(request.headers.host)") && ssoLine.includes("cookies['gpaway_sso']"))
+  assert.equal((supaSrc.match(/gpaway_sso[\s\S]{0,120}/)?.[0] || '').includes('admin.gpaway.cn'), false)
+  assert.ok(acctSrc.includes("request.query.action !== 'ai-consent'"))
+  assert.ok(acctSrc.includes("'gpaway_sso'") && acctSrc.includes('issueSso'))
+  assert.ok(acctSrc.includes("Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=3600"))
+
+  // 3. ai-consent rejects explicit false for required data transfer / disclaimer scopes
+  const supaMod = require.resolve('../api/_lib/supabase')
+  const savedSupa = require.cache[supaMod]
+  const consentPath = require.resolve('../api/_lib/ai-consent')
+  const makeRes = () => {
+    const out = { statusCode: 200, body: null }
+    return {
+      out,
+      setHeader() {},
+      status(n) { out.statusCode = n; return this },
+      json(d) { out.body = d; return d },
+      end() {}
+    }
+  }
+  try {
+    require.cache[supaMod] = {
+      exports: {
+        supabaseRest: async () => ({ ok: true, json: async () => [] }),
+        getClientIp: () => '127.0.0.1',
+        formatBeijingTime: v => String(v || '')
+      }
+    }
+    delete require.cache[consentPath]
+    const consentMod = require('../api/_lib/ai-consent')
+    const r = makeRes()
+    await consentMod.handleConsent(
+      {
+        method: 'POST',
+        headers: { 'user-agent': 'test' },
+        body: { op: 'grant', version: consentMod.CURRENT_AI_CONSENT_VERSION, accepted: true, scopes: { data_transfer_accepted: true, disclaimer_accepted: false } }
+      },
+      r,
+      { env: { serviceKey: 'k' }, user: { id: 'u-disc', email: 'u@example.com' } }
+    )
+    assert.equal(r.out.statusCode, 400)
+  } finally {
+    if (savedSupa) require.cache[supaMod] = savedSupa
+    else delete require.cache[supaMod]
+    delete require.cache[consentPath]
+  }
+
+  // 4. Zero remaining "GPAway AI" in user-facing source & built artifacts
+  const checkFiles = [
+    'welcome.html', 'index.html', 'privacy.html', 'admin.html',
+    'assets/welcome-i18n.js', 'assets/ai-workspace.js', 'assets/i18n-dict-en.js', 'assets/i18n-legal-en.js',
+    'api/_lib/legal-defaults.json', 'api/_lib/mail-copy.js', 'api/_lib/email.js',
+    'api/_lib/ai-consent.js', 'api/_lib/ai-orchestrator.js', 'api/_lib/ai-plan-apply.js', 'api/_lib/study-prompt.js'
+  ]
+  for (const f of checkFiles) {
+    const content = fs.readFileSync(f, 'utf8')
+    assert.equal(content.includes('GPAway AI'), false, `${f} still contains "GPAway AI"`)
+  }
+
+  // 5. Fonts, homepage link underline removal, privacy portal single-column serif layout
+  const welcomeHtml = fs.readFileSync('welcome.html', 'utf8')
+  assert.ok(welcomeHtml.includes('.trust-card a{color:#e4d3bc;text-decoration:none}'))
+  const i18nCss = fs.readFileSync('assets/i18n-en.css', 'utf8')
+  assert.ok(i18nCss.includes('--font-editorial: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif SC"'))
+  assert.ok(i18nCss.includes('--font-serif: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif SC"'))
+  const privacyHtml = fs.readFileSync('privacy.html', 'utf8')
+  assert.equal(privacyHtml.includes('media="print" onload="this.media=\'all\'"'), false, 'privacy.html Noto Serif SC must load eagerly')
+  assert.ok(privacyHtml.includes('ai-consent-list'))
+  assert.ok(privacyHtml.includes('允许在上传图片与文件时发送原始内容'))
+
+  // 6. Settings AI row removed
+  const indexHtml = fs.readFileSync('index.html', 'utf8')
+  assert.equal(indexHtml.includes('profile-ai-withdraw-btn'), false)
+  assert.equal(indexHtml.includes('Lauds 授权与隐私'), false)
+
+  // 7. Onboarding Step 3 link, switches, back button, spinner, interactive mascot
+  const wsJs = fs.readFileSync('assets/ai-workspace.js', 'utf8')
+  const wsCss = fs.readFileSync('assets/ai-workspace.css', 'utf8')
+  for (const token of ['https://privacy.gpaway.cn/portal/ai', 'gp-ai-data-check', 'gp-ai-disclaimer-check', 'gp-ai-accept-check', 'gp-ob-back', 'gp-ob-btn-spinner', 'is-poked', 'is-opening', 'warmSsoCookie']) {
+    assert.ok(wsJs.includes(token), `ai-workspace.js missing ${token}`)
+  }
+  assert.equal(wsJs.includes('设置或隐私门户'), false)
+  assert.ok(wsCss.includes('.gp-ob-back') && wsCss.includes('.gp-ob-btn-spinner') && wsCss.includes('.gp-ob-ripple'))
+
+  // 8. Zero em/en dashes in EN values & welcome-i18n / i18n-legal-en
+  for (const f of ['assets/welcome-i18n.js', 'assets/i18n-legal-en.js']) {
+    assert.equal(/[—–]/.test(fs.readFileSync(f, 'utf8')), false, `${f} contains em/en dash`)
+  }
+  const dictLines = fs.readFileSync('assets/i18n-dict-en.js', 'utf8').split(/\r?\n/)
+  for (const line of dictLines) {
+    const m = line.match(/:\s*'((?:\\'|[^'])*)'/)
+    if (m) assert.equal(/[—–]/.test(m[1]), false, `EN dict value contains em/en dash: ${m[1]}`)
+  }
+  const mailCopy = fs.readFileSync('api/_lib/mail-copy.js', 'utf8')
+  const consentGrantedMatch = mailCopy.match(/ai_consent_granted:\s*mk\(([\s\S]*?)ai_consent_withdrawn:/)
+  assert.ok(consentGrantedMatch && !/[—–]/.test(consentGrantedMatch[1]), 'mail-copy ai_consent_granted EN/ZH-Hant must not contain em/en dashes')
 })
