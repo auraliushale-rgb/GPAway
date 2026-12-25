@@ -487,7 +487,204 @@ function patchPreBuild() {
 function patchAdmin() {
   const file = 'admin.html'
   let html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-  if (html.includes('id="panel-ai-db"') && html.includes('data-dash-tab="ai-db"') && html.includes('id="ai-models-config-root"')) return
+  const alreadyWired = html.includes('id="panel-ai-db"') && html.includes('data-dash-tab="ai-db"') && html.includes('id="ai-models-config-root"') && html.includes('id="gp-admin-ai-upgrade-style"')
+  if (alreadyWired) return
+
+  // 0. Native Graphite styles for AI model routing & knowledge base panels/dialogs
+  if (!html.includes('id="gp-admin-ai-upgrade-style"')) {
+    const adminUpgradeCss = `<style id="gp-admin-ai-upgrade-style">
+    #admin-dashboard-section .aim-box {
+      background: #1a1a1c;
+      border: 1px solid #ffffff14;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      container-type: inline-size;
+    }
+    #admin-dashboard-section .aim-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #admin-dashboard-section .aim-head strong {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      color: var(--ad-ink);
+      margin-right: auto;
+    }
+    #admin-dashboard-section .aim-head output {
+      font-size: 12px;
+      color: #a1a1a6;
+      font-variant-numeric: tabular-nums;
+    }
+    #admin-dashboard-section .aim-head output:empty { display: none; }
+    #admin-dashboard-section .aim-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    #admin-dashboard-section .aim-grid.is-four {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    #admin-dashboard-section .aim-field {
+      display: grid;
+      gap: 6px;
+      color: #a1a1a6;
+      font-size: 12px;
+      min-width: 0;
+    }
+    #admin-dashboard-section .aim-select,
+    #admin-dashboard-section .ad-select {
+      color-scheme: dark;
+      height: 34px;
+      min-width: 0;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #141415;
+      color: #EDEDED;
+      font-size: 13px;
+      outline: none;
+      box-sizing: border-box;
+    }
+    #admin-dashboard-section .ad-select {
+      height: 36px;
+      background: var(--ad-card);
+      border-color: var(--ad-border-strong);
+    }
+    #admin-dashboard-section .aim-select:focus,
+    #admin-dashboard-section .ad-select:focus {
+      border-color: rgba(255, 255, 255, 0.32);
+    }
+    #admin-dashboard-section .aim-table-card { margin-bottom: 18px; }
+    #admin-dashboard-section .aim-cap-cell { font-size: 12.5px; color: var(--ad-ink-2); }
+    #admin-dashboard-section .aim-date-cell { font-size: 12.5px; color: var(--ad-ink-2); white-space: nowrap; }
+    #admin-dashboard-section .aim-act-cell { white-space: nowrap; }
+    #admin-dashboard-section .aim-chk-cell { width: 36px; text-align: center; }
+    #admin-dashboard-section .aim-ver { font-size: 11.5px; font-weight: 400; color: var(--ad-ink-3); margin-left: 4px; }
+    #admin-dashboard-section .aim-flag { color: #FCD34D; }
+    #admin-dashboard-section .ad-table-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    #admin-dashboard-section .ad-page-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    #admin-dashboard-section .ad-head-sub {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--ad-ink-3);
+      margin-left: 10px;
+    }
+    #admin-dashboard-section .ad-head-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #admin-dashboard-section .ad-check,
+    dialog.ad-modal .ad-check-row input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      padding: 0;
+      flex: none;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.24) !important;
+      background: #141415 !important;
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      vertical-align: middle;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+    #admin-dashboard-section .ad-check:hover,
+    dialog.ad-modal .ad-check-row input[type="checkbox"]:hover {
+      border-color: rgba(255, 255, 255, 0.42) !important;
+    }
+    #admin-dashboard-section .ad-check:checked,
+    dialog.ad-modal .ad-check-row input[type="checkbox"]:checked {
+      background: #EDEDED !important;
+      border-color: #EDEDED !important;
+    }
+    #admin-dashboard-section .ad-check:checked::after,
+    dialog.ad-modal .ad-check-row input[type="checkbox"]:checked::after {
+      content: "";
+      width: 4px;
+      height: 8px;
+      border: solid #141415;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg) translate(-0.5px, -1px);
+    }
+    dialog.ad-modal.ad-modal-wide { width: min(540px, calc(100vw - 32px)); }
+    dialog.ad-modal.ad-modal-lg { width: min(680px, calc(100vw - 32px)); }
+    dialog.ad-modal .ad-form-grid { display: grid; gap: 12px; }
+    dialog.ad-modal .ad-form-hint { margin: 0; font-size: 12.5px; color: #8F8F96; line-height: 1.5; }
+    dialog.ad-modal .ad-form-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    dialog.ad-modal .ad-form-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    dialog.ad-modal .ad-field { display: grid; gap: 6px; font-size: 12.5px; color: #A1A1A6; min-width: 0; }
+    dialog.ad-modal .ad-field-input,
+    dialog.ad-modal .ad-field-textarea {
+      color-scheme: dark;
+      width: 100%;
+      box-sizing: border-box;
+      background: #141415 !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      border-radius: 8px !important;
+      color: #EDEDED !important;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+    dialog.ad-modal .ad-field-input { height: 38px; padding: 0 12px; }
+    dialog.ad-modal .ad-field-textarea { padding: 10px 12px; line-height: 1.6; resize: vertical; }
+    dialog.ad-modal .ad-field-input:focus,
+    dialog.ad-modal .ad-field-textarea:focus { border-color: rgba(255, 255, 255, 0.34) !important; }
+    dialog.ad-modal .ad-check-group { display: flex; flex-wrap: wrap; gap: 16px; }
+    dialog.ad-modal .ad-check-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 13px;
+      color: #EAEAEB;
+      cursor: pointer;
+      user-select: none;
+    }
+    dialog.ad-modal .ad-warn-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      font-size: 12.5px;
+      color: #FCD34D;
+      line-height: 1.5;
+    }
+    dialog.ad-modal .ad-version-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    @container (max-width: 680px) {
+      #admin-dashboard-section .aim-grid,
+      #admin-dashboard-section .aim-grid.is-four { grid-template-columns: 1fr; gap: 10px; }
+      #admin-dashboard-section .aim-head strong { width: 100%; }
+    }
+    @media (max-width: 640px) {
+      dialog.ad-modal .ad-form-row-2,
+      dialog.ad-modal .ad-form-row-3 { grid-template-columns: 1fr; }
+    }
+    </style>`
+    html = replaceOnce(html, '</head>', adminUpgradeCss + '\n</head>', 'admin upgrade style')
+  }
 
   // 1. Sidebar nav entry directly below "GPAway AI 管理"
   if (!html.includes('data-dash-tab="ai-db"')) {
