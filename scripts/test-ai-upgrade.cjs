@@ -317,15 +317,46 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.equal(provSrc.includes('SCNet 暂不可用'), false, 'student-facing fallback message must not expose SCNet')
 
   assert.equal(wsJs.includes('<span class="gp-ai-card-tag">${trackData.percent}%</span>'), false, 'overview cards must not display top-right percentage pill')
-  assert.ok(wsJs.includes('gp-ai-model-exhausted') && wsJs.includes('gp-ai-mascot') && wsJs.includes('gpaway.ai.boot.v1:'), 'workspace must render exhausted model panel, expressive onboarding mascot, and boot cache')
+  assert.ok(wsJs.includes('gp-ai-model-exhausted') && wsJs.includes('gp-ob-core') && wsJs.includes('gpaway.ai.boot.v1:'), 'workspace must render exhausted model panel, continuous-morph onboarding core, and boot cache')
   assert.ok(wsJs.includes('《服务条款》') && wsJs.includes('《隐私权政策》'), 'onboarding legal links must use Chinese book-title marks')
-  assert.equal((wsJs.match(/了解我们会如何处理你的数据/g) || []).length, 1, 'onboarding legal notice must appear exactly once')
-  assert.ok(wsCss.includes('min(248px') && wsCss.includes('.gp-ai-main::after'), 'model popover must be compact 248px and right canvas must have rounded glass frame')
+  assert.equal((wsJs.match(/了解我们会如何处理你的数据/g) || []).length, 0, 'duplicate bottom legal notice must be removed')
+  assert.ok(wsCss.includes('min(248px'), 'model popover must be compact 248px')
 
   const welcomeHtml = fs.readFileSync('welcome.html', 'utf8')
   const welcomeI18n = fs.readFileSync('assets/welcome-i18n.js', 'utf8')
   assert.ok(welcomeHtml.includes('多模型驱动') && !welcomeHtml.includes('SCNet'), 'welcome.html must highlight multiple models without mentioning SCNet')
   assert.ok(welcomeI18n.includes('Multi-Model AI') && !welcomeI18n.includes('SCNet'), 'welcome-i18n.js must highlight multiple models without mentioning SCNet')
+
+  // Round-6: unified Noto Serif SC font, sequential footnotes 1..9, Passkey security copy, zero GPU blur/mask lag, continuous-morph onboarding
+  assert.ok(welcomeHtml.includes('fonts.loli.net') && welcomeHtml.includes('Noto+Serif+SC:wght@400;600;700'), 'welcome.html must load Noto Serif SC 400/600/700')
+  assert.ok(welcomeHtml.indexOf('"Noto Serif SC",SourceHanSerif') >= 0, 'welcome.html --font-serif must prioritize Noto Serif SC before SourceHanSerif')
+  assert.ok(welcomeHtml.includes('通行密钥（Passkey）'), 'welcome.html security card must mention Passkeys')
+  assert.equal(welcomeHtml.includes('原始图片不发给模型'), false, 'welcome.html must remove outdated OCR-only claim')
+  const zhFnRefs = [...welcomeHtml.matchAll(/<sup class="fn"><a href="#fn-(\d+)"/g)].map(m => Number(m[1]))
+  assert.deepEqual(zhFnRefs, [1, 2, 3, 4, 5, 6, 7, 8, 9], 'welcome.html footnote references must appear strictly 1..9')
+  const zhFnDefs = [...welcomeHtml.matchAll(/<li id="fn-(\d+)">/g)].map(m => Number(m[1]))
+  assert.deepEqual(zhFnDefs, [1, 2, 3, 4, 5, 6, 7, 8, 9], 'welcome.html footnote definitions must be strictly #fn-1..#fn-9')
+
+  assert.ok(welcomeI18n.includes('Passkeys'), 'welcome-i18n.js must mention Passkeys')
+  assert.equal(/[—–]/.test(welcomeI18n), false, 'welcome-i18n.js must contain zero em-dashes or en-dashes')
+  // In welcome-i18n.js source, #ai appears after #calculator while visually rendered as section 01 (between #features and #sync)
+  const enRefs = [...welcomeI18n.matchAll(/<sup class="fn"><a href="#fn-(\d+)"/g)].map(m => Number(m[1]))
+  assert.deepEqual(enRefs, [1, 2, 5, 6, 7, 3, 4, 8, 9], 'welcome-i18n.js footnote refs must match rendered DOM order 1..9 (#features, #ai, #sync, #calculator, #privacy)')
+  assert.ok(welcomeI18n.indexOf("#ai .copy-col > p") > welcomeI18n.indexOf("#calculator .feature-list"), 'confirm #ai block follows #calculator in welcome-i18n.js source')
+  const enFnBlock = (welcomeI18n.match(/const fnTexts = \[([\s\S]*?)\];/) || [])[1] || ''
+  assert.equal((enFnBlock.match(/^\s{6}'/gm) || []).length, 9, 'welcome-i18n.js fnTexts must contain exactly 9 notes')
+
+  assert.equal(/backdrop-filter:\s*blur\(/i.test(wsCss), false, 'ai-workspace.css must contain zero backdrop-filter blur rules')
+  assert.equal(wsCss.includes('mask-composite: exclude'), false, 'ai-workspace.css must contain zero mask-composite exclude rules')
+  assert.equal(wsCss.includes('will-change: scroll-position'), false, 'ai-workspace.css must drop will-change scroll-position')
+  assert.ok(wsCss.includes('.gp-ob-core') && wsCss.includes('.gp-ob-orbit') && wsCss.includes('border-radius: var(--radius-2xl, 30px)'), 'ai-workspace.css must define morph onboarding and rounded main frame')
+
+  assert.ok(wsJs.includes('transitionOnboardStep') && wsJs.includes('gp-ob-core'), 'ai-workspace.js must implement continuous-morph onboarding')
+  assert.ok(wsJs.includes('acceptToggleHtml') && wsJs.includes('href="/legal/terms"') && wsJs.includes('href="/legal/privacy"'), 'agreement row must embed clickable legal links')
+  assert.equal(wsJs.includes('gp-ai-step-dots'), false, 'onboarding must remove progress dots')
+  assert.equal(wsJs.includes('data-onboard-prev'), false, 'onboarding must remove Back button')
+  assert.equal(wsJs.includes('data-onboard-step'), false, 'onboarding step must not persist across refresh')
+  assert.ok(lgaBuilt.includes('skipAiPointerMove'), 'liquid-glass pointermove listener must skip churn inside AI workspace')
 
   const capJs = fs.readFileSync('assets/compliance-auth-patch.js', 'utf8')
   assert.ok(capJs.includes('[data-page="analysis"]'), 'compliance-auth-patch must route /app to GPAway AI')
