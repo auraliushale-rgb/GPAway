@@ -3,7 +3,8 @@
 
   const ICONS = {
     sidebar: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>',
-    newChat: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    newChat: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    overview: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>',
     send: '<svg viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>',
@@ -13,19 +14,36 @@
     down: '<svg viewBox="0 0 24 24"><path d="M17 13V4h3v9h-3Zm-3-9H6.5a2 2 0 0 0-2 1.6L3.4 11a2 2 0 0 0 2 2.4H10l-.8 3.8a1.5 1.5 0 0 0 2.8 1L17 13"/></svg>',
     regen: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
     edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
-    restore: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
     close: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     file: '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>',
     alert: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>',
-    lock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+    lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
     calc: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>',
     calendar: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
     checkCircle: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></svg>',
+    chevDown: '<svg class="gp-ai-chev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>',
+    chevRight: '<svg viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></svg>',
+    chevLeft: '<svg viewBox="0 0 16 16"><path d="m10 4-4 4 4 4"/></svg>',
+    reset: '<svg viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>',
     cap: '<svg viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg>',
     database: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>',
     image: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>',
     shield: '<svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>',
-    sliders: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>'
+    sliders: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg>',
+    book: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>',
+    quotaRing: (dPct, mPct) => {
+      const dp = Number.isFinite(dPct) ? Math.max(0, Math.min(100, dPct)) : 0
+      const mp = Number.isFinite(mPct) ? Math.max(0, Math.min(100, mPct)) : 0
+      const dColor = dp <= 15 ? '#e55a52' : 'currentColor'
+      const mColor = mp <= 15 ? '#e55a52' : 'currentColor'
+      return `<svg viewBox="0 0 32 32" aria-hidden="true">
+        <path class="gp-q-track" d="M4 10a13.4 13.4 0 0 1 24 0 M3 16a13 13 0 0 0 26 0"/>
+        <path pathLength="100" d="M4 10a13.4 13.4 0 0 1 24 0" style="stroke:${dColor};stroke-dasharray:${dp} 100;opacity:${dp > 0 ? 1 : 0}"/>
+        <path pathLength="100" d="M3 16a13 13 0 0 0 26 0" style="stroke:${mColor};stroke-dasharray:${mp} 100;opacity:${mp > 0 ? 1 : 0}"/>
+        <rect class="gp-q-diamond" x="12" y="12" width="8" height="8" rx="1.5" transform="rotate(45 16 16)"/>
+      </svg>`
+    }
   }
 
   function esc(s) {
@@ -46,8 +64,7 @@
   }
 
   function isEn() {
-    const lang = String(document.documentElement.lang || '').toLowerCase()
-    return lang.startsWith('en')
+    return String(document.documentElement.lang || '').toLowerCase().startsWith('en')
   }
 
   function translateYear(label, en) {
@@ -76,17 +93,53 @@
       .trim()
   }
 
+  function tierDisplay(tier) {
+    if (tier === 'pro') return 'Pro'
+    if (tier === 'plus') return 'Plus'
+    return 'Free'
+  }
+
+  function formatResetDate(iso, en) {
+    const ms = Date.parse(iso || '')
+    if (!Number.isFinite(ms)) return ''
+    const d = new Date(ms)
+    const mo = d.getMonth() + 1
+    const day = d.getDate()
+    const hh = String(d.getHours()).padStart(2, '0')
+    const mm = String(d.getMinutes()).padStart(2, '0')
+    if (en) return `${mo}/${day} ${hh}:${mm}`
+    return `${mo}月${day}日 ${hh}:${mm}`
+  }
+
+  function formatCountdown(iso, fallbackHours, en) {
+    const ts = Date.parse(iso || '')
+    const ms = Number.isFinite(ts) ? Math.max(60_000, ts - Date.now()) : fallbackHours * 3600_000
+    const hours = Math.floor(ms / 3600_000)
+    const days = Math.floor(hours / 24)
+    if (hours < 1) {
+      const mins = Math.max(1, Math.min(59, Math.ceil(ms / 60_000)))
+      return en ? `Resets in ${mins} min` : `${mins} 分钟后重置`
+    }
+    if (days >= 1) {
+      const remH = hours - days * 24
+      return en
+        ? `Resets in ${days}d${remH ? ' ' + remH + 'h' : ''}`
+        : `${days} 天${remH ? ' ' + remH + ' 小时' : ''}后重置`
+    }
+    return en ? `Resets in ${hours}h` : `${hours} 小时后重置`
+  }
+
   function tr(en) {
     if (en) {
       return {
+        newChat: 'New chat',
         overview: 'Academic Overview',
-        collapse: 'Collapse',
-        expand: 'Expand',
-        usShort: 'US',
-        cnShort: 'CN',
+        overviewSub: 'Real-time progress across your United States and Chinese-side coursework.',
+        backToChat: 'Back to chat',
+        usTrack: 'United States Courses',
+        cnTrack: 'Chinese-Side Courses',
         cumGpa: 'Cumulative GPA',
         earnedCredits: 'Earned Credits',
-        details: 'Credits and Semester Details',
         inProgress: 'In-Progress Credits',
         remainingIncl: 'Remaining Credits',
         curTermGpa: 'Current Term GPA',
@@ -101,33 +154,39 @@
         minutesUnit: 'minutes',
         unmatchedRules: n => `${n} course(s) need GPA grading rules configured.`,
         manageCourses: 'Manage Courses',
-        askAiShort: 'Analyze',
+        deepAnalyze: 'Analyze with AI',
+        analyzeRisk: 'Analyze',
         analyzeOverviewPrompt: track => track === 'China'
           ? 'Analyze my Chinese-side courses, remaining credits, and Situation and Policies progress.'
           : 'Analyze my current United States academic status, GPA, credits, and graduation progress.',
-        histSearch: 'Search conversations',
-        histLabel: ret => `History · ${ret}`,
-        retPro: 'Long-term',
-        retPlus: '1 year',
-        retFree: '24 hours',
-        trash: 'Deleted',
-        backList: 'Back',
+        recent: 'Recent',
         noHistory: 'No conversations yet',
-        emptyTrash: 'No deleted conversations',
         newChatTitle: 'New chat',
         renamePrompt: 'Rename conversation:',
-        restore: 'Restore',
         rename: 'Rename',
         del: 'Delete',
+        deletedToast: 'Conversation deleted',
+        restoreFail: 'Could not restore conversation',
         today: 'Today',
         yesterday: 'Yesterday',
         last7: 'Last 7 days',
         earlier: 'Earlier',
-        sidebarAria: 'Academic overview and conversation history',
+        sidebarAria: 'Navigation and conversation history',
         toggleSidebar: 'Toggle sidebar',
         newChatBtn: 'New chat',
-        quotaTitle: 'Remaining 24-hour / monthly shared quota',
-        quotaPill: (h, m) => `24h ${h}% · Mo ${m}%`,
+        quotaBtnAria: 'Usage and quota',
+        quotaTitleExhausted: dt => `Usage limit reached. Resets on ${dt}.`,
+        quotaTitlePlan: tier => `Current plan: ${tier}`,
+        quotaSubExhausted: 'Upgrade your subscription to get higher limits, or wait for your allowance to reset.',
+        quotaSubActive: tier => tier === 'pro'
+          ? 'You have our highest shared AI allowance and long-term history.'
+          : 'Your shared allowance covers both 24-hour and monthly windows.',
+        upgradePlan: tier => tier === 'free' ? 'Upgrade plan' : 'View subscription',
+        dailyLimit: '24-hour limit',
+        monthlyLimit: 'Monthly limit',
+        currentPlan: 'Plan',
+        leftPct: p => `${p}% left`,
+        manageUsage: 'Manage usage',
         // Onboarding — Official first-time user copy
         stepAria: step => `Step ${step} of 3`,
         onboard1TitleRe: 'Updated terms for GPAway AI',
@@ -144,7 +203,7 @@
         next: 'Continue',
         back: 'Back',
         onboard2Title: 'Data and privacy',
-        onboard2Lead: 'Before getting started, learn how GPAway AI accesses and protects your academic data.',
+        onboard2Lead: 'Before getting started, learn how GPAway\u00a0AI accesses and protects your academic data.',
         priv1Title: 'Read only when you ask',
         priv1Desc: 'Your courses, grades, GPA, major, and semester records are accessed only when you start a conversation or analysis.',
         priv2Title: 'Private records stay isolated',
@@ -153,9 +212,9 @@
         priv3Desc: 'Analysis requests are processed through protected third-party model services with strictly minimized data transfer.',
         priv4Title: 'Manage or withdraw anytime',
         priv4Desc: 'You can adjust preferences or withdraw consent anytime in Settings or the Privacy Portal without affecting other features.',
-        legalNoticeHtml: 'Review the <a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> to learn how we handle your data.',
+        legalNoticeHtml: 'Review the <a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy\u00a0Policy</a> to learn how we handle your data.',
         onboard3Title: 'Review and get started',
-        onboard3LeadHtml: 'Review the <a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a> to learn how we handle your data.',
+        onboard3LeadHtml: 'Review the <a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy\u00a0Policy</a> to learn how we handle your data.',
         visionToggleMain: 'Send original images when uploading photos for more accurate recognition',
         visionToggleSub: 'You can adjust this option anytime in privacy settings.',
         acceptToggle: 'I have read and agree to the Terms of Service, Privacy Policy, and GPAway AI data processing terms.',
@@ -171,6 +230,17 @@
           'Audit my remaining graduation requirements.',
           'Check gaps for my target graduate programs.'
         ],
+        customize: 'Customize',
+        scTitle: 'Custom quick prompts',
+        scAddTitle: 'Add quick prompt',
+        scEditTitle: 'Edit quick prompt',
+        scLabelPh: 'Short label (e.g. Target GPA)',
+        scPromptPh: 'Question to send when clicked...',
+        scSave: 'Save',
+        scCancel: 'Cancel',
+        scFreeMsg: 'Custom quick prompts are available on Plus (up to 10) and Pro (unlimited).',
+        scEmpty: 'No custom prompts yet.',
+        scLimitHit: n => `Plus supports up to ${n} custom prompts. Upgrade to Pro for unlimited prompts.`,
         composerPlaceholder: 'Ask about grades, courses, graduation requirements, or graduate programs...',
         addAttachment: 'Add attachment',
         uploadImage: 'Upload image',
@@ -181,11 +251,12 @@
         imgTitleOff: 'Available on Plus and Pro plans',
         fileTitleOn: 'Upload a document for analysis',
         fileTitleOff: 'Available on Pro plan',
-        web: 'Web',
+        web: 'Web Search',
         webTitle: 'Checks internal knowledge base first, then combines public web results',
         chooseModel: 'Select model',
         noModels: 'No available models',
-        reasoning: 'Reasoning effort',
+        resetDefault: 'Reset to default',
+        effortNa: 'Reasoning effort is not adjustable for this model.',
         send: 'Send',
         stop: 'Stop',
         visionWarn: name => `${name} does not support image recognition. Sending will try a compatible model or prompt you to switch.`,
@@ -198,8 +269,8 @@
         like: 'Helpful',
         dislike: 'Not helpful',
         regen: 'Regenerate',
-        stepsDone: n => `Completed ${n} verification step(s)`,
-        sourcesLabel: n => `Sources`,
+        stepsLabel: n => `Thinking & steps · ${n}`,
+        sourcesLabel: n => `References · ${n}`,
         officialTag: 'Official · ',
         analyzing: 'Analyzing...',
         stopped: 'Generation stopped.',
@@ -235,8 +306,6 @@
         metCourses: 'Met',
         inProgCourses: 'In progress',
         unmetCourses: 'Unmet',
-        pendingReview: 'Needs review',
-        unmetSample: 'Remaining examples: ',
         gradTitleTag: g => `GPA ${g}`,
         gradNoData: 'No published requirement records yet.',
         prereqHead: 'Candidate WKU prerequisite references',
@@ -250,18 +319,18 @@
         creditsShort: 'cr',
         rawReq: 'Requirement',
         scale4: '4.0 scale',
-        refLabel: 'reference'
+        userFallback: 'Account'
       }
     }
     return {
-      overview: '学业概览',
-      collapse: '收起',
-      expand: '展开',
-      usShort: '美方',
-      cnShort: '中方',
+      newChat: '新聊天',
+      overview: '学业看板',
+      overviewSub: '实时汇总美方与中方学分进度、绩点及毕业核查情况。',
+      backToChat: '返回对话',
+      usTrack: '美方课程',
+      cnTrack: '中方课程',
       cumGpa: '累计绩点',
       earnedCredits: '已获学分',
-      details: '学分与学期详情',
       inProgress: '在修学分',
       remainingIncl: '剩余学分',
       curTermGpa: '当前学期绩点',
@@ -276,33 +345,39 @@
       minutesUnit: '分钟',
       unmatchedRules: n => `${n} 门课程的成绩待配置绩点规则。`,
       manageCourses: '管理课程',
-      askAiShort: 'AI 分析',
+      deepAnalyze: 'AI 深度分析',
+      analyzeRisk: 'AI 分析',
       analyzeOverviewPrompt: track => track === 'China'
         ? '分析我目前的中方课程进度、剩余学分及形势与政策完成情况。'
         : '分析我目前的美方学业情况、GPA、学分进度及毕业要求。',
-      histSearch: '搜索历史对话',
-      histLabel: ret => `历史记录 · ${ret}`,
-      retPro: '长期保留',
-      retPlus: '保留 1 年',
-      retFree: '保留 1 天',
-      trash: '已删除',
-      backList: '返回列表',
-      noHistory: '暂无历史对话',
-      emptyTrash: '回收站为空',
+      recent: '最近',
+      noHistory: '暂无聊天',
       newChatTitle: '新对话',
       renamePrompt: '重命名对话：',
-      restore: '恢复',
       rename: '重命名',
       del: '删除',
+      deletedToast: '已删除对话',
+      restoreFail: '恢复对话失败',
       today: '今天',
       yesterday: '昨天',
       last7: '最近 7 天',
       earlier: '更早',
-      sidebarAria: '学业概览与对话历史',
+      sidebarAria: '导航与最近对话',
       toggleSidebar: '展开或收起侧栏',
-      newChatBtn: '新建对话',
-      quotaTitle: '剩余 24 小时及每月共享额度',
-      quotaPill: (h, m) => `24h ${h}% · 月 ${m}%`,
+      newChatBtn: '新聊天',
+      quotaBtnAria: '查看使用额度',
+      quotaTitleExhausted: dt => `你的使用额度已用完，将于 ${dt} 重置`,
+      quotaTitlePlan: tier => `当前套餐：${tier}`,
+      quotaSubExhausted: '升级订阅即可立即获得更多用量，或等待额度重置。',
+      quotaSubActive: tier => tier === 'pro'
+        ? '你当前享有最高档共享 AI 额度与长期历史记录。'
+        : '24 小时与每月额度共用同一套用量统计。',
+      upgradePlan: tier => tier === 'free' ? '升级订阅' : '查看订阅方案',
+      dailyLimit: '24 小时用量上限',
+      monthlyLimit: '每月用量上限',
+      currentPlan: '当前方案',
+      leftPct: p => `剩余 ${p}%`,
+      manageUsage: '管理用量',
       // Onboarding — Official first-time user copy
       stepAria: step => `第 ${step} 步，共 3 步`,
       onboard1TitleRe: 'GPAway AI 条款已更新',
@@ -319,7 +394,7 @@
       next: '下一步',
       back: '上一步',
       onboard2Title: '数据与隐私',
-      onboard2Lead: '开始使用前，你可以先了解 GPAway AI 如何读取并保护你的学业数据。',
+      onboard2Lead: '开始使用前，你可以先了解 GPAway\u00a0AI 如何读取并保护你的学业数据。',
       priv1Title: '仅按你的请求读取数据',
       priv1Desc: '仅在你主动发起对话或分析时，读取你的课程、成绩、GPA、专业与学期信息。',
       priv2Title: '个人资料严格隔离',
@@ -346,6 +421,17 @@
         '检查我距离毕业还有哪些要求。',
         '分析我申请目标院校的条件缺口。'
       ],
+      customize: '自定义',
+      scTitle: '自定义快捷指令',
+      scAddTitle: '新增快捷指令',
+      scEditTitle: '编辑快捷指令',
+      scLabelPh: '简称（如：目标 GPA 测算）',
+      scPromptPh: '点击后发送的完整提问内容...',
+      scSave: '保存',
+      scCancel: '取消',
+      scFreeMsg: '升级至 Plus 最多可保存 10 条快捷指令，升级 Pro 不限数量。',
+      scEmpty: '还没有自定义快捷指令。',
+      scLimitHit: n => `Plus 方案最多可保存 ${n} 条快捷指令，升级 Pro 不限数量。`,
       composerPlaceholder: '输入你的学业问题、选课疑问或目标院校...',
       addAttachment: '添加附件',
       uploadImage: '上传图片',
@@ -356,11 +442,12 @@
       imgTitleOff: '仅 Plus 及 Pro 用户可用',
       fileTitleOn: '上传文档进行解析分析',
       fileTitleOff: '仅 Pro 用户可用',
-      web: '联网',
+      web: '联网搜索',
       webTitle: '开启后先查询站内知识库，再结合公开网络检索',
       chooseModel: '选择模型',
       noModels: '暂无可用模型',
-      reasoning: '推理强度',
+      resetDefault: '恢复默认设置',
+      effortNa: '当前模型不支持调节推理强度',
       send: '发送',
       stop: '停止生成',
       visionWarn: name => `当前模型 ${name} 不支持图片识别，发送时将尝试切换至兼容模型或提示你更换。`,
@@ -373,8 +460,8 @@
       like: '点赞',
       dislike: '点踩',
       regen: '重新生成',
-      stepsDone: n => `已完成 ${n} 个核查步骤`,
-      sourcesLabel: () => '参考来源',
+      stepsLabel: n => `思考过程 · ${n} 步`,
+      sourcesLabel: n => `参考资料 · ${n}`,
       officialTag: '官方 · ',
       analyzing: '正在分析...',
       stopped: '已停止生成。',
@@ -410,8 +497,6 @@
       metCourses: '已满足课程',
       inProgCourses: '在修课程',
       unmetCourses: '尚未满足',
-      pendingReview: '待人工确认',
-      unmetSample: '未完成示例：',
       gradTitleTag: g => `个人 GPA ${g}`,
       gradNoData: '知识库暂无已发布的院校门槛记录。',
       prereqHead: '温肯候选先修课程参考',
@@ -420,82 +505,82 @@
       metTag: '已满足',
       unmetTag: '尚未满足',
       unknownTag: '无法确认',
-      draftSaved: '已保存至个人计划',
+      draftSaved: '已保存至计划',
       draftPending: '草案待确认',
       creditsShort: '学分',
-      rawReq: '要求',
-      scale4: '4.0制',
-      refLabel: '参考'
+      rawReq: '原始要求',
+      scale4: '4.0 换算',
+      userFallback: '当前账号'
     }
   }
 
-  function renderMarkdown(md) {
-    const src = String(md || '').replace(/\r\n/g, '\n')
-    const blocks = []
-    let text = src.replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
-      const id = blocks.length
-      blocks.push(`<pre><code class="lang-${esc(lang)}">${esc(code)}</code></pre>`)
-      return `\u0000BLOCK${id}\u0000`
+  function renderInline(text) {
+    let s = esc(text)
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>')
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
+      const safe = safeUrl(url.replaceAll('&amp;', '&'))
+      return safe ? `<a href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${label}</a>` : label
     })
+    return s
+  }
 
-    const inline = s => {
-      let out = esc(s)
-      out = out.replace(/`([^`\n]+)`/g, '<code>$1</code>')
-      out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      out = out.replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
-      out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
-      return out
-    }
-
-    const lines = text.split('\n')
+  function renderMarkdown(raw) {
+    const src = String(raw || '').replace(/\r\n/g, '\n')
+    const lines = src.split('\n')
     const html = []
-    let inUl = false, inOl = false, inTable = false
+    let inCode = false
+    let codeBuf = []
+    let listType = null
+    let tableRows = []
+
     const closeLists = () => {
-      if (inUl) { html.push('</ul>'); inUl = false }
-      if (inOl) { html.push('</ol>'); inOl = false }
+      if (listType) { html.push(`</${listType}>`); listType = null }
     }
     const closeTable = () => {
-      if (inTable) { html.push('</tbody></table>'); inTable = false }
+      if (!tableRows.length) return
+      const rows = tableRows.filter(r => !/^[\s|:-]+$/.test(r))
+      if (rows.length) {
+        html.push('<table>')
+        rows.forEach((r, idx) => {
+          const cells = r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
+          const tag = idx === 0 ? 'th' : 'td'
+          html.push((idx === 0 ? '<thead>' : idx === 1 ? '<tbody>' : '') + '<tr>' + cells.map(c => `<${tag}>${renderInline(c)}</${tag}>`).join('') + '</tr>' + (idx === 0 ? '</thead>' : ''))
+        })
+        if (rows.length > 1) html.push('</tbody>')
+        html.push('</table>')
+      }
+      tableRows = []
     }
 
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      if (/^\u0000BLOCK(\d+)\u0000$/.test(line.trim())) {
+    for (const line of lines) {
+      if (line.trim().startsWith('```')) {
         closeLists(); closeTable()
-        html.push(blocks[Number(line.trim().match(/\d+/)[0])])
+        if (!inCode) { inCode = true; codeBuf = [] }
+        else { html.push(`<pre><code>${esc(codeBuf.join('\n'))}</code></pre>`); inCode = false }
         continue
       }
-      if (/^\|.+\|$/.test(line.trim()) && lines[i + 1] && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())) {
-        closeLists()
-        const headCells = line.trim().slice(1, -1).split('|').map(c => `<th>${inline(c.trim())}</th>`).join('')
-        html.push(`<table><thead><tr>${headCells}</tr></thead><tbody>`)
-        inTable = true
-        i++
+      if (inCode) { codeBuf.push(line); continue }
+      if (/^\s*\|.*\|\s*$/.test(line)) { closeLists(); tableRows.push(line); continue }
+      closeTable()
+      const hm = line.match(/^(#{1,4})\s+(.*)$/)
+      if (hm) { closeLists(); const lvl = Math.max(2, hm[1].length); html.push(`<h${lvl}>${renderInline(hm[2])}</h${lvl}>`); continue }
+      const ulm = line.match(/^\s*[-*•]\s+(.*)$/)
+      if (ulm) {
+        if (listType !== 'ul') { closeLists(); listType = 'ul'; html.push('<ul>') }
+        html.push(`<li>${renderInline(ulm[1])}</li>`)
         continue
       }
-      if (inTable) {
-        if (/^\|.+\|$/.test(line.trim())) {
-          const cells = line.trim().slice(1, -1).split('|').map(c => `<td>${inline(c.trim())}</td>`).join('')
-          html.push(`<tr>${cells}</tr>`)
-          continue
-        } else closeTable()
-      }
-      if (/^###\s+/.test(line)) { closeLists(); html.push(`<h4>${inline(line.replace(/^###\s+/, ''))}</h4>`); continue }
-      if (/^##\s+/.test(line)) { closeLists(); html.push(`<h3>${inline(line.replace(/^##\s+/, ''))}</h3>`); continue }
-      if (/^#\s+/.test(line)) { closeLists(); html.push(`<h2>${inline(line.replace(/^#\s+/, ''))}</h2>`); continue }
-      if (/^\s*[-*]\s+/.test(line)) {
-        if (!inUl) { closeLists(); html.push('<ul>'); inUl = true }
-        html.push(`<li>${inline(line.replace(/^\s*[-*]\s+/, ''))}</li>`)
+      const olm = line.match(/^\s*\d+[.)]\s+(.*)$/)
+      if (olm) {
+        if (listType !== 'ol') { closeLists(); listType = 'ol'; html.push('<ol>') }
+        html.push(`<li>${renderInline(olm[1])}</li>`)
         continue
       }
-      if (/^\s*\d+\.\s+/.test(line)) {
-        if (!inOl) { closeLists(); html.push('<ol>'); inOl = true }
-        html.push(`<li>${inline(line.replace(/^\s*\d+\.\s+/, ''))}</li>`)
-        continue
-      }
-      if (!line.trim()) { closeLists(); continue }
       closeLists()
-      html.push(`<p>${inline(line)}</p>`)
+      if (!line.trim()) continue
+      html.push(`<p>${renderInline(line)}</p>`)
     }
     closeLists(); closeTable()
     return html.join('\n')
@@ -525,13 +610,13 @@
 
   function renderRing(pct) {
     const p = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)))
-    const r = 22
+    const r = 28
     const c = 2 * Math.PI * r
     const offset = c * (1 - p / 100)
     return `<div class="gp-ai-ring" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100">
-      <svg viewBox="0 0 54 54" aria-hidden="true">
-        <circle class="gp-ai-ring-track" cx="27" cy="27" r="${r}"/>
-        <circle class="gp-ai-ring-fill" cx="27" cy="27" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
+      <svg viewBox="0 0 68 68" aria-hidden="true">
+        <circle class="gp-ai-ring-track" cx="34" cy="34" r="${r}"/>
+        <circle class="gp-ai-ring-fill" cx="34" cy="34" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>
       </svg>
       <span class="gp-ai-ring-val">${p}%</span>
     </div>`
@@ -594,10 +679,8 @@
     }
 
     const state = {
+      activeView: 'chat', // 'chat' | 'overview'
       sidebarOpen: window.innerWidth > 1080,
-      acadOpen: true,
-      acadTrack: 'US',
-      acadDetailsOpen: false,
       consentLoaded: false,
       consentValid: false,
       requiresReconsent: false,
@@ -608,24 +691,31 @@
       allowVisionRawImage: true,
       tier: 'free',
       models: [],
+      defaultChatSlug: '',
       selectedModel: '',
       effort: 'off',
       online: false,
       sessions: [],
-      showDeleted: false,
-      historyQuery: '',
       currentSessionId: null,
       messages: [],
       openSteps: new Set(),
       openSources: new Set(),
       drafts: new Map(),
       attachments: [],
+      shortcuts: [],
+      shortcutLimit: 0,
+      shortcutModalOpen: false,
+      editingShortcut: null,
+      shortcutError: '',
       risks: [],
       busy: false,
       abortCtrl: null,
       meter: null,
       plusOpen: false,
-      modelPopOpen: false
+      modelPopOpen: false,
+      modelView: 'slider', // 'slider' | 'list'
+      quotaPopOpen: false,
+      quotaAnchor: null
     }
 
     const root = document.createElement('div')
@@ -633,6 +723,224 @@
     root.setAttribute('data-i18n-skip', '')
     root.studyOwner = owner
     host.replaceChildren(root)
+
+    // Persistent floating quota popover positioned via fixed coords (never clipped!)
+    let quotaPopEl = null
+    function removeQuotaPop() {
+      if (quotaPopEl) { quotaPopEl.remove(); quotaPopEl = null }
+      state.quotaPopOpen = false
+      state.quotaAnchor = null
+      root.querySelectorAll('[data-quota-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'))
+    }
+
+    // In-place popover closers (NEVER re-render full DOM on outside click!)
+    function closePlusMenu() {
+      state.plusOpen = false
+      const menu = root.querySelector('.gp-ai-plus-menu')
+      const btn = root.querySelector('[data-plus-toggle]')
+      if (menu) menu.hidden = true
+      if (btn) btn.setAttribute('aria-expanded', 'false')
+    }
+
+    function closeModelPop() {
+      state.modelPopOpen = false
+      state.modelView = 'slider'
+      const pop = root.querySelector('.gp-ai-model-pop')
+      const btn = root.querySelector('[data-model-toggle]')
+      if (pop) pop.hidden = true
+      if (btn) btn.setAttribute('aria-expanded', 'false')
+      syncModelPopView()
+    }
+
+    function closeAllPopovers() {
+      closePlusMenu()
+      closeModelPop()
+      removeQuotaPop()
+    }
+
+    function syncModelPopView() {
+      const mainView = root.querySelector('.gp-ai-model-main')
+      const listView = root.querySelector('.gp-ai-model-versions')
+      if (!mainView || !listView) return
+      const showList = state.modelView === 'list'
+      mainView.hidden = showList
+      listView.hidden = !showList
+    }
+
+    function currentModel() {
+      return state.models.find(m => m.slug === state.selectedModel) || state.models[0] || null
+    }
+
+    function syncComposerControlsInPlace() {
+      const t = tr(isEn())
+      const sel = currentModel()
+      const levels = Array.isArray(sel?.capabilities?.reasoning_levels) && sel.capabilities.reasoning_levels.length
+        ? sel.capabilities.reasoning_levels
+        : ['off']
+      if (!levels.includes(state.effort)) state.effort = levels[0]
+      const effortIdx = Math.max(0, levels.indexOf(state.effort))
+      const effortLabel = t.effort[state.effort] || t.effort.off
+
+      const triggerLabel = root.querySelector('[data-model-toggle] span')
+      if (triggerLabel) triggerLabel.textContent = `${sel?.display_name || t.chooseModel} · ${effortLabel}`
+
+      const verLabel = root.querySelector('[data-model-versions-open] span')
+      if (verLabel) verLabel.textContent = sel?.display_name || t.chooseModel
+
+      const levelStrong = root.querySelector('.gp-ai-level-head strong')
+      if (levelStrong) levelStrong.textContent = effortLabel
+
+      const track = root.querySelector('.gp-ai-track')
+      const slider = root.querySelector('[data-effort-slider]')
+      const ticks = root.querySelector('.gp-ai-track-ticks')
+      const na = root.querySelector('.gp-ai-effort-na')
+      if (track && slider && na) {
+        if (levels.length > 1) {
+          track.hidden = false
+          na.hidden = true
+          track.style.setProperty('--level', String(effortIdx))
+          track.style.setProperty('--steps', String(levels.length - 1))
+          slider.max = String(levels.length - 1)
+          slider.value = String(effortIdx)
+          slider.setAttribute('aria-valuetext', effortLabel)
+          if (ticks) ticks.innerHTML = levels.map(() => '<i></i>').join('')
+        } else {
+          track.hidden = true
+          na.hidden = false
+        }
+      }
+
+      root.querySelectorAll('[data-pick-model]').forEach(opt => {
+        const active = opt.dataset.pickModel === sel?.slug
+        opt.setAttribute('aria-pressed', String(active))
+        const checkSlot = opt.querySelector('.gp-ai-opt-check')
+        if (checkSlot) checkSlot.innerHTML = active ? ICONS.check : ''
+      })
+
+      const ta = root.querySelector('[data-composer-input]')
+      const sendBtn = root.querySelector('[data-send-or-stop]')
+      if (sendBtn && !state.busy) {
+        const hasText = Boolean(ta?.value.trim())
+        const hasAtt = state.attachments.some(a => a.id)
+        sendBtn.disabled = !hasText && !hasAtt
+      }
+    }
+
+    function openQuotaPop(anchorEl) {
+      if (state.quotaPopOpen && state.quotaAnchor === anchorEl) {
+        removeQuotaPop()
+        return
+      }
+      removeQuotaPop()
+      const en = isEn()
+      const t = tr(en)
+      const m = state.meter || {}
+      const dPct = Number.isFinite(m.remainingPercent) ? m.remainingPercent : null
+      const moPct = Number.isFinite(m.monthlyPercent) ? m.monthlyPercent : null
+      const exhaustedDaily = dPct === 0
+      const exhaustedMonthly = moPct === 0
+      const exhausted = exhaustedDaily || exhaustedMonthly
+      const resetIso = exhaustedMonthly ? m.monthlyRestoreAt : m.dailyRestoreAt
+      const resetDateStr = formatResetDate(resetIso, en)
+      const tierLabel = tierDisplay(m.tier || state.tier)
+
+      const headText = exhausted && resetDateStr
+        ? t.quotaTitleExhausted(resetDateStr)
+        : t.quotaTitlePlan(tierLabel)
+      const subText = exhausted
+        ? t.quotaSubExhausted
+        : t.quotaSubActive(m.tier || state.tier)
+
+      const pop = document.createElement('div')
+      pop.className = 'gp-ai-quota-pop'
+      pop.setAttribute('role', 'dialog')
+      pop.setAttribute('data-i18n-skip', '')
+      pop.innerHTML = `
+        <h3 class="gp-ai-quota-head">${esc(headText)}</h3>
+        <p class="gp-ai-quota-sub">${esc(subText)}</p>
+        <button type="button" class="gp-ai-quota-cta" data-quota-upgrade>${esc(t.upgradePlan(m.tier || state.tier))}</button>
+        <div class="gp-ai-quota-div"></div>
+        <div class="gp-ai-quota-rows">
+          <div class="gp-ai-quota-row">
+            <div class="gp-ai-quota-row-top">
+              <span>${esc(t.dailyLimit)}</span>
+              <strong class="${dPct !== null && dPct <= 15 ? 'is-low' : ''}">${esc(dPct !== null ? t.leftPct(dPct) : '—')}</strong>
+            </div>
+            <small>${esc(formatCountdown(m.dailyRestoreAt, 24, en))}</small>
+          </div>
+          <div class="gp-ai-quota-row">
+            <div class="gp-ai-quota-row-top">
+              <span>${esc(t.monthlyLimit)}</span>
+              <strong class="${moPct !== null && moPct <= 15 ? 'is-low' : ''}">${esc(moPct !== null ? t.leftPct(moPct) : '—')}</strong>
+            </div>
+            <small>${esc(formatCountdown(m.monthlyRestoreAt, 720, en))}</small>
+          </div>
+          <div class="gp-ai-quota-row">
+            <div class="gp-ai-quota-row-top">
+              <span>${esc(t.currentPlan)}</span>
+              <strong>${esc(tierLabel)}</strong>
+            </div>
+          </div>
+        </div>
+        <div class="gp-ai-quota-div"></div>
+        <button type="button" class="gp-ai-quota-manage" data-quota-manage>${esc(t.manageUsage)}</button>
+      `
+      // Position inside #analysis-page so CSS scoped rules apply cleanly
+      const mountParent = document.getElementById('analysis-page') || document.body
+      mountParent.appendChild(pop)
+
+      const rect = anchorEl.getBoundingClientRect()
+      const pw = Math.min(304, window.innerWidth - 24)
+      const ph = pop.offsetHeight || 280
+      let left = rect.left
+      if (left + pw > window.innerWidth - 12) left = window.innerWidth - pw - 12
+      if (left < 12) left = 12
+      let top = rect.top - ph - 10
+      if (top < 12) top = rect.bottom + 10
+      if (top + ph > window.innerHeight - 12) top = Math.max(12, window.innerHeight - ph - 12)
+      pop.style.left = `${Math.round(left)}px`
+      pop.style.top = `${Math.round(top)}px`
+
+      pop.querySelector('[data-quota-upgrade]')?.addEventListener('click', () => {
+        removeQuotaPop()
+        bridge.openSubscription?.()
+      })
+      pop.querySelector('[data-quota-manage]')?.addEventListener('click', () => {
+        removeQuotaPop()
+        bridge.openSubscription?.()
+      })
+
+      quotaPopEl = pop
+      state.quotaPopOpen = true
+      state.quotaAnchor = anchorEl
+      anchorEl.setAttribute('aria-expanded', 'true')
+    }
+
+    // Bind global outside-click & Escape dismissal ONCE per mounted root
+    const onDocPointerDown = e => {
+      if (!root.isConnected) {
+        document.removeEventListener('pointerdown', onDocPointerDown, true)
+        document.removeEventListener('keydown', onDocKeyDown)
+        removeQuotaPop()
+        return
+      }
+      const target = e.target
+      if (state.plusOpen && !target.closest('.gp-ai-add-wrap')) closePlusMenu()
+      if (state.modelPopOpen && !target.closest('.gp-ai-model-wrap')) closeModelPop()
+      if (state.quotaPopOpen && !target.closest('.gp-ai-quota-pop') && !target.closest('[data-quota-toggle]')) {
+        removeQuotaPop()
+      }
+    }
+    const onDocKeyDown = e => {
+      if (!root.isConnected) return
+      if (e.key === 'Escape') {
+        if (state.shortcutModalOpen) { state.shortcutModalOpen = false; state.editingShortcut = null; state.shortcutError = ''; renderShortcutModal() }
+        else if (state.modelPopOpen && state.modelView === 'list') { state.modelView = 'slider'; syncModelPopView() }
+        else closeAllPopovers()
+      }
+    }
+    document.addEventListener('pointerdown', onDocPointerDown, true)
+    document.addEventListener('keydown', onDocKeyDown)
 
     function renderTrackDetails(trackData, isUS, t, en) {
       if (isUS) {
@@ -672,90 +980,136 @@
         ${trackData.unmatched ? `<div class="gp-ai-kv-hint" style="margin-top:4px;">${esc(t.unmatchedRules(trackData.unmatched))}</div>` : ''}`
     }
 
-    function renderAcademicSidebar(t, en) {
+    function renderOverviewView(t, en) {
       const ov = getOverviewData(bridge)
-      const isUS = state.acadTrack !== 'China'
-      const cur = isUS ? ov.us : ov.china
-      const topRisk = state.risks[0]
-
-      if (!state.acadOpen) {
-        return `<section class="gp-ai-acad" aria-label="${esc(t.overview)}">
-          <button type="button" class="gp-ai-acad-toggle" data-acad-toggle aria-expanded="false">
-            <span>${esc(t.overview)}</span>
-            <span class="gp-ai-acad-caret">${esc(t.expand)}</span>
-          </button>
-          <div class="gp-ai-acad-compact">
-            <span>${esc(t.usShort)} <strong>${ov.us.percent}%</strong> · ${ov.us.completed}/${ov.us.total}</span>
-            <span>${esc(t.cnShort)} <strong>${ov.china.percent}%</strong></span>
+      const renderCardOv = (trackData, isUS) => `
+        <section class="gp-ai-ov-card">
+          <div class="gp-ai-ov-card-top">
+            <h2>${esc(isUS ? t.usTrack : t.cnTrack)}</h2>
+            <span class="gp-ai-card-tag">${trackData.percent}%</span>
+          </div>
+          <div class="gp-ai-ov-hero">
+            <div class="gp-ai-ov-kpis">
+              <div class="gp-ai-ov-kpi">
+                <small>${esc(t.cumGpa)}</small>
+                <strong>${esc(trackData.gpaText || '—')}</strong>
+              </div>
+              <div class="gp-ai-ov-kpi">
+                <small>${esc(t.earnedCredits)}</small>
+                <strong>${trackData.completed} <span>/ ${trackData.total}</span></strong>
+              </div>
+            </div>
+            ${renderRing(trackData.percent)}
+          </div>
+          <div class="gp-ai-ov-details">${renderTrackDetails(trackData, isUS, t, en)}</div>
+          <div class="gp-ai-ov-actions">
+            <button type="button" class="gp-ai-btn gp-ai-btn-secondary" data-open-courses="${isUS ? 'US' : 'China'}">${esc(t.manageCourses)}</button>
+            <button type="button" class="gp-ai-btn gp-ai-btn-primary" data-analyze-overview="${isUS ? 'US' : 'China'}">${esc(t.deepAnalyze)}</button>
           </div>
         </section>`
-      }
 
-      return `<section class="gp-ai-acad" aria-label="${esc(t.overview)}">
-        <button type="button" class="gp-ai-acad-toggle" data-acad-toggle aria-expanded="true">
-          <span>${esc(t.overview)}</span>
-          <span class="gp-ai-acad-caret">${esc(t.collapse)}</span>
-        </button>
-        <div class="gp-ai-track-seg" role="group" aria-label="${esc(t.overview)}">
-          <button type="button" class="gp-ai-track-btn" data-acad-track="US" aria-pressed="${isUS}">${esc(t.usShort)} · ${ov.us.percent}%</button>
-          <button type="button" class="gp-ai-track-btn" data-acad-track="China" aria-pressed="${!isUS}">${esc(t.cnShort)} · ${ov.china.percent}%</button>
-        </div>
-        <div class="gp-ai-acad-hero">
-          <div class="gp-ai-acad-metrics">
-            <div class="gp-ai-acad-metric">
-              <small>${esc(t.cumGpa)}</small>
-              <strong>${esc(cur.gpaText || '—')}</strong>
+      const risksHtml = state.risks.length
+        ? `<div class="gp-ai-ov-risks">
+            ${state.risks.map(r => `<div class="gp-ai-ov-risk ${r.severity === 'high' ? 'is-high' : ''}">
+              <span>${esc(r.title)}</span>
+              ${r.actionPrompt ? `<button type="button" data-risk-prompt="${esc(r.actionPrompt)}">${esc(t.analyzeRisk)}</button>` : ''}
+            </div>`).join('')}
+          </div>`
+        : ''
+
+      return `<div class="gp-ai-overview-view">
+        <div class="gp-ai-ov-inner">
+          <div class="gp-ai-ov-head">
+            <div>
+              <h1>${esc(t.overview)}</h1>
+              <p>${esc(ov.majorName ? `${ov.majorName} · ${t.overviewSub}` : t.overviewSub)}</p>
             </div>
-            <div class="gp-ai-acad-metric">
-              <small>${esc(t.earnedCredits)}</small>
-              <strong>${cur.completed} <span>/ ${cur.total}</span></strong>
-            </div>
+            <button type="button" class="gp-ai-btn gp-ai-btn-secondary" data-nav-chat-keep>${esc(t.backToChat)}</button>
           </div>
-          ${renderRing(cur.percent)}
+          ${risksHtml}
+          <div class="gp-ai-ov-grid">
+            ${renderCardOv(ov.us, true)}
+            ${renderCardOv(ov.china, false)}
+          </div>
         </div>
-        <button type="button" class="gp-ai-acad-detail-btn" data-acad-details aria-expanded="${state.acadDetailsOpen}">
-          <span>${esc(t.details)}</span>
-          <span>${esc(state.acadDetailsOpen ? t.collapse : t.expand)}</span>
-        </button>
-        ${state.acadDetailsOpen ? `<div class="gp-ai-acad-details">${renderTrackDetails(cur, isUS, t, en)}</div>` : ''}
-        ${topRisk ? `<button type="button" class="gp-ai-risk-pill ${topRisk.severity === 'high' ? 'is-high' : ''}" data-risk-prompt="${esc(topRisk.actionPrompt || '')}">${esc(topRisk.title)}</button>` : ''}
-        <div class="gp-ai-acad-actions">
-          <button type="button" class="gp-ai-acad-link" data-open-courses="${isUS ? 'US' : 'China'}">${esc(t.manageCourses)}</button>
-          <button type="button" class="gp-ai-acad-link is-primary" data-analyze-overview="${isUS ? 'US' : 'China'}">${esc(t.askAiShort)}</button>
-        </div>
-      </section>`
+      </div>`
     }
 
-    function renderSidebar(t, en) {
+    function renderSidebar(t) {
+      const ov = getOverviewData(bridge)
+      const hasHighRisk = state.risks.some(r => r.severity === 'high')
+      const hasAnyRisk = state.risks.length > 0
       const groups = groupSessionsByTime(state.sessions, t)
       const listHtml = groups.length
         ? groups.map(g => `
             <div class="gp-ai-hist-group">${esc(g.label)}</div>
             ${g.items.map(s => `
-              <div class="gp-ai-hist-item ${s.id === state.currentSessionId ? 'is-active' : ''}">
+              <div class="gp-ai-hist-item ${state.activeView === 'chat' && s.id === state.currentSessionId ? 'is-active' : ''}">
                 <button type="button" class="gp-ai-hist-title" data-open-session="${esc(s.id)}" title="${esc(s.title)}">${esc(s.title || t.newChatTitle)}</button>
-                ${state.showDeleted
-                  ? `<button type="button" class="gp-ai-hist-act" data-restore-session="${esc(s.id)}" title="${esc(t.restore)}" aria-label="${esc(t.restore)}">${ICONS.restore}</button>`
-                  : `<button type="button" class="gp-ai-hist-act" data-rename-session="${esc(s.id)}" title="${esc(t.rename)}" aria-label="${esc(t.rename)}">${ICONS.edit}</button>
-                     <button type="button" class="gp-ai-hist-act" data-delete-session="${esc(s.id)}" title="${esc(t.del)}" aria-label="${esc(t.del)}">${ICONS.close}</button>`
-                }
+                <button type="button" class="gp-ai-hist-act" data-rename-session="${esc(s.id)}" title="${esc(t.rename)}" aria-label="${esc(t.rename)}">${ICONS.edit}</button>
+                <button type="button" class="gp-ai-hist-act" data-delete-session="${esc(s.id)}" title="${esc(t.del)}" aria-label="${esc(t.del)}">${ICONS.close}</button>
               </div>`).join('')}
           `).join('')
-        : `<div class="gp-ai-hist-empty">${esc(state.showDeleted ? t.emptyTrash : t.noHistory)}</div>`
+        : `<div class="gp-ai-hist-empty">${esc(t.noHistory)}</div>`
 
-      const retLabel = state.tier === 'pro' ? t.retPro : state.tier === 'plus' ? t.retPlus : t.retFree
+      const userLabel = String(bridge.getUserLabel?.() || '').trim() || t.userFallback
+      const avatarChar = userLabel.slice(0, 1).toUpperCase()
+      const tierLabel = tierDisplay(state.meter?.tier || state.tier)
+      const dPct = state.meter?.remainingPercent
+      const moPct = state.meter?.monthlyPercent
+
       return `<aside class="gp-ai-sidebar" aria-label="${esc(t.sidebarAria)}">
         <div class="gp-ai-sidebar-inner">
-          ${renderAcademicSidebar(t, en)}
-          <input type="search" class="gp-ai-hist-search" placeholder="${esc(t.histSearch)}" value="${esc(state.historyQuery)}" data-hist-search>
-          <div class="gp-ai-hist-toolbar">
-            <span>${esc(t.histLabel(retLabel))}</span>
-            <button type="button" data-toggle-deleted>${esc(state.showDeleted ? t.backList : t.trash)}</button>
+          <div class="gp-ai-side-nav">
+            <button type="button" class="gp-ai-nav-item ${state.activeView === 'chat' && !state.currentSessionId && !state.messages.length ? 'is-active' : ''}" data-nav-chat>
+              ${ICONS.newChat}
+              <span class="gp-ai-nav-label">${esc(t.newChat)}</span>
+            </button>
+            <button type="button" class="gp-ai-nav-item ${state.activeView === 'overview' ? 'is-active' : ''}" data-nav-overview>
+              ${ICONS.overview}
+              <span class="gp-ai-nav-label">${esc(t.overview)}</span>
+              <span class="gp-ai-nav-meta">
+                ${hasAnyRisk ? `<span class="gp-ai-risk-dot ${hasHighRisk ? 'is-high' : ''}"></span>` : ''}
+                <span>${ov.us.percent}%</span>
+              </span>
+            </button>
           </div>
+          <div class="gp-ai-hist-head"><span>${esc(t.recent)}</span></div>
           <div class="gp-ai-hist-list">${listHtml}</div>
+          <div class="gp-ai-sidebar-foot">
+            <button type="button" class="gp-ai-user-chip" data-quota-toggle aria-expanded="${state.quotaPopOpen}">
+              <span class="gp-ai-user-avatar" aria-hidden="true">${esc(avatarChar)}</span>
+              <span class="gp-ai-user-copy">
+                <strong>${esc(userLabel)}</strong>
+                <small>${esc(tierLabel)}</small>
+              </span>
+            </button>
+            <button type="button" class="gp-ai-quota-trigger" data-quota-toggle aria-expanded="${state.quotaPopOpen}" aria-label="${esc(t.quotaBtnAria)}" title="${esc(t.quotaBtnAria)}">
+              ${ICONS.quotaRing(dPct, moPct)}
+            </button>
+          </div>
         </div>
       </aside>
       ${state.sidebarOpen && window.innerWidth <= 960 ? '<div class="gp-ai-sidebar-backdrop" data-close-sidebar></div>' : ''}`
+    }
+
+    function updateHistoryListInPlace() {
+      const list = root.querySelector('.gp-ai-hist-list')
+      if (!list) return
+      const t = tr(isEn())
+      const groups = groupSessionsByTime(state.sessions, t)
+      list.innerHTML = groups.length
+        ? groups.map(g => `
+            <div class="gp-ai-hist-group">${esc(g.label)}</div>
+            ${g.items.map(s => `
+              <div class="gp-ai-hist-item ${state.activeView === 'chat' && s.id === state.currentSessionId ? 'is-active' : ''}">
+                <button type="button" class="gp-ai-hist-title" data-open-session="${esc(s.id)}" title="${esc(s.title)}">${esc(s.title || t.newChatTitle)}</button>
+                <button type="button" class="gp-ai-hist-act" data-rename-session="${esc(s.id)}" title="${esc(t.rename)}" aria-label="${esc(t.rename)}">${ICONS.edit}</button>
+                <button type="button" class="gp-ai-hist-act" data-delete-session="${esc(s.id)}" title="${esc(t.del)}" aria-label="${esc(t.del)}">${ICONS.close}</button>
+              </div>`).join('')}
+          `).join('')
+        : `<div class="gp-ai-hist-empty">${esc(t.noHistory)}</div>`
+      bindHistoryItemEvents(t)
     }
 
     function renderOnboarding(t) {
@@ -871,9 +1225,7 @@
             <div class="gp-ai-kv"><small>${esc(t.metCourses)}</small><b>${card.metCount ?? 0}</b></div>
             <div class="gp-ai-kv"><small>${esc(t.inProgCourses)}</small><b>${card.inProgressCount ?? 0}</b></div>
             <div class="gp-ai-kv"><small>${esc(t.unmetCourses)}</small><b>${card.unmetCount ?? 0}</b></div>
-            <div class="gp-ai-kv"><small>${esc(t.pendingReview)}</small><b>${card.unverifiedCount ?? 0}</b></div>
           </div>
-          ${card.unmet?.length ? `<div style="font-size:12.5px;color:var(--ink-secondary);">${esc(t.unmetSample)}${card.unmet.slice(0, 8).map(c => esc(c.code)).join('、')}</div>` : ''}
           <div style="font-size:11.5px;color:var(--ink-secondary);">${esc(card.disclaimer || '')}</div>
         </div>`
       }
@@ -933,42 +1285,53 @@
             ${esc(m.content)}
           </div>`
         }
+
+        // Consolidate BOTH Steps ("思考过程") AND References ("参考资料") strictly ABOVE the AI answer text!
+        const hasSteps = Boolean(m.steps?.length)
+        const hasSources = Boolean(m.sources?.length)
         const stepsOpen = m.streaming || state.openSteps.has(idx)
-        const stepsHtml = m.steps?.length
-          ? `<div class="gp-ai-steps">
-              <button type="button" class="gp-ai-steps-toggle" data-toggle-steps="${idx}" aria-expanded="${stepsOpen}">
-                ${m.streaming ? '<span class="gp-ai-dot-run"></span>' : '<span class="gp-ai-dot-done"></span>'}
-                <span>${m.streaming ? esc(m.steps[m.steps.length - 1].label) : esc(t.stepsDone(m.steps.length))}</span>
-              </button>
-              ${stepsOpen ? `<ul class="gp-ai-steps-list">${m.steps.map(s => `<li><span class="${s.status === 'running' ? 'gp-ai-dot-run' : 'gp-ai-dot-done'}"></span><span>${esc(s.label)}</span></li>`).join('')}</ul>` : ''}
-            </div>` : ''
-        const cardsHtml = (m.cards || []).map((c, ci) => renderCard(c, idx, ci, t)).join('')
         const sourcesOpen = state.openSources.has(idx)
-        const sourcesHtml = m.sources?.length
-          ? `<div class="gp-ai-sources">
-              <button type="button" class="gp-ai-sources-toggle" data-toggle-sources="${idx}" aria-expanded="${sourcesOpen}">${esc(t.sourcesLabel(m.sources.length))} · ${m.sources.length}</button>
-              ${sourcesOpen ? `<div class="gp-ai-sources-list">${m.sources.map(s => {
-                const href = safeUrl(s.url)
-                const label = `${s.official ? t.officialTag : ''}${s.title}${s.year ? ' · ' + s.year : ''}${s.page ? ' ' + s.page : ''}`
-                return href
-                  ? `<a class="gp-ai-source-chip" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
-                  : `<span class="gp-ai-source-chip">${esc(label)}</span>`
-              }).join('')}</div>` : ''}
-            </div>` : ''
+        const metaBarHtml = (hasSteps || hasSources)
+          ? `<div class="gp-ai-msg-meta-bar">
+              <div class="gp-ai-meta-pills">
+                ${hasSteps ? `<button type="button" class="gp-ai-meta-toggle" data-toggle-steps="${idx}" aria-expanded="${stepsOpen}">
+                  ${m.streaming ? '<span class="gp-ai-dot-run"></span>' : '<span class="gp-ai-dot-done"></span>'}
+                  <span>${esc(m.streaming ? m.steps[m.steps.length - 1].label : t.stepsLabel(m.steps.length))}</span>
+                  ${ICONS.chevDown}
+                </button>` : ''}
+                ${hasSources ? `<button type="button" class="gp-ai-meta-toggle" data-toggle-sources="${idx}" aria-expanded="${sourcesOpen}">
+                  ${ICONS.book}
+                  <span>${esc(t.sourcesLabel(m.sources.length))}</span>
+                  ${ICONS.chevDown}
+                </button>` : ''}
+              </div>
+              ${hasSteps ? `<div class="gp-ai-meta-panel" data-steps-panel="${idx}" ${stepsOpen ? '' : 'hidden'}>
+                <ul class="gp-ai-steps-list">${m.steps.map(s => `<li><span class="${s.status === 'running' ? 'gp-ai-dot-run' : 'gp-ai-dot-done'}"></span><span>${esc(s.label)}</span></li>`).join('')}</ul>
+              </div>` : ''}
+              ${hasSources ? `<div class="gp-ai-meta-panel" data-sources-panel="${idx}" ${sourcesOpen ? '' : 'hidden'}>
+                <div class="gp-ai-sources-list">${m.sources.map(s => {
+                  const href = safeUrl(s.url)
+                  const label = `${s.official ? t.officialTag : ''}${s.title}${s.year ? ' · ' + s.year : ''}${s.page ? ' ' + s.page : ''}`
+                  return href
+                    ? `<a class="gp-ai-source-chip" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
+                    : `<span class="gp-ai-source-chip">${esc(label)}</span>`
+                }).join('')}</div>
+              </div>` : ''}
+            </div>`
+          : ''
+
         const fallbackHtml = m.fallbackInfo?.message
           ? `<div class="gp-ai-fallback-note">${esc(m.fallbackInfo.message)}</div>` : ''
-        const metaHtml = m.modelLabel || m.model
-          ? `<div class="gp-ai-model-meta"><span>${esc(m.modelLabel || m.model)}</span>${m.provider ? `<span class="gp-ai-card-tag">${esc(m.provider.toUpperCase())}</span>` : ''}</div>` : ''
+        const cardsHtml = (m.cards || []).map((c, ci) => renderCard(c, idx, ci, t)).join('')
         const bodyHtml = m.isError
           ? `<div class="gp-ai-fallback-note" style="display:flex;align-items:center;gap:6px;"><span class="gp-ai-inline-icon">${ICONS.alert}</span><span>${esc(m.content)}</span></div>`
           : `<div class="gp-ai-prose">${renderMarkdown(m.content || (m.streaming ? t.analyzing : ''))}</div>`
+
         return `<div class="gp-ai-msg-assistant">
-          ${metaHtml}
           ${fallbackHtml}
-          ${stepsHtml}
+          ${metaBarHtml}
           ${bodyHtml}
           ${cardsHtml}
-          ${sourcesHtml}
           ${!m.streaming ? `<div class="gp-ai-actions">
             <button type="button" class="gp-ai-act-btn" data-copy-msg="${idx}" title="${esc(t.copy)}" aria-label="${esc(t.copy)}">${ICONS.copy}</button>
             <button type="button" class="gp-ai-act-btn" data-vote-msg="${idx}:1" aria-pressed="${m.vote === 1}" title="${esc(t.like)}" aria-label="${esc(t.like)}">${ICONS.up}</button>
@@ -981,16 +1344,39 @@
 
     function currentDraftKey() { return state.currentSessionId || '__new__' }
 
+    function renderQuickPrompts(t) {
+      const customHtml = state.shortcuts.map(sc =>
+        `<button type="button" class="gp-ai-quick-btn" data-quick="${esc(sc.prompt)}" title="${esc(sc.prompt)}">${esc(sc.title)}</button>`
+      ).join('')
+      const builtInHtml = t.quickPrompts.map(q =>
+        `<button type="button" class="gp-ai-quick-btn" data-quick="${esc(q)}">${esc(q)}</button>`
+      ).join('')
+      const tier = state.meter?.tier || state.tier
+      const isFree = tier === 'free'
+      const countText = !isFree && state.shortcutLimit !== null
+        ? ` · ${state.shortcuts.length}/${state.shortcutLimit}`
+        : ''
+      const manageBtn = `<button type="button" class="gp-ai-quick-btn is-custom-manage" data-open-shortcuts>
+        ${isFree ? ICONS.lock : ICONS.sliders}
+        <span>${esc(t.customize + countText)}</span>
+      </button>`
+      return `<div class="gp-ai-quick-prompts">${customHtml}${builtInHtml}${manageBtn}</div>`
+    }
+
     function renderComposer(t) {
-      const selected = state.models.find(m => m.slug === state.selectedModel) || state.models[0]
+      const selected = currentModel()
       const draft = state.drafts.get(currentDraftKey()) || ''
-      const supportedEfforts = Array.isArray(selected?.capabilities?.reasoning_levels) ? selected.capabilities.reasoning_levels : ['off']
+      const supportedEfforts = Array.isArray(selected?.capabilities?.reasoning_levels) && selected.capabilities.reasoning_levels.length
+        ? selected.capabilities.reasoning_levels
+        : ['off']
+      if (!supportedEfforts.includes(state.effort)) state.effort = supportedEfforts[0]
       const effortIdx = Math.max(0, supportedEfforts.indexOf(state.effort))
       const canImage = ['plus', 'pro'].includes(state.tier)
       const canFile = state.tier === 'pro'
       const hasImageAttached = state.attachments.some(a => a.kind === 'image')
       const visionWarning = hasImageAttached && selected && !selected.capabilities?.vision
         ? `<div class="gp-ai-fallback-note">${esc(t.visionWarn(selected.display_name))}</div>` : ''
+      const sendDisabled = !state.busy && !draft.trim() && !state.attachments.some(a => a.id)
 
       return `<div class="gp-ai-composer-wrap">
         <div class="gp-ai-composer">
@@ -1006,48 +1392,182 @@
             <div class="gp-ai-add-wrap">
               <input type="file" id="gp-ai-img-input" accept="image/png,image/jpeg,image/webp" hidden>
               <input type="file" id="gp-ai-file-input" accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.json" hidden>
-              <button type="button" class="gp-ai-tool-pill" data-plus-toggle aria-label="${esc(t.addAttachment)}" title="${esc(t.addAttachment)}" style="width:32px;padding:0;justify-content:center;">${ICONS.plus}</button>
-              ${state.plusOpen ? `<div class="gp-ai-plus-menu">
+              <button type="button" class="gp-ai-tool-pill" data-plus-toggle aria-expanded="${state.plusOpen}" aria-label="${esc(t.addAttachment)}" title="${esc(t.addAttachment)}">${ICONS.plus}</button>
+              <div class="gp-ai-plus-menu" ${state.plusOpen ? '' : 'hidden'}>
                 <button type="button" data-upload-image class="${canImage ? '' : 'is-locked'}" title="${esc(canImage ? t.imgTitleOn : t.imgTitleOff)}">
-                  <span>${esc(t.uploadImage)}</span>
-                  ${canImage ? '' : `<span>${ICONS.lock} <span class="gp-ai-tier-badge">${esc(t.plusOnly)}</span></span>`}
+                  <span class="gp-ai-menu-left">${ICONS.image}<span>${esc(t.uploadImage)}</span></span>
+                  ${canImage ? '' : `<span class="gp-ai-menu-right">${ICONS.lock}<span class="gp-ai-tier-badge">${esc(t.plusOnly)}</span></span>`}
                 </button>
                 <button type="button" data-upload-file class="${canFile ? '' : 'is-locked'}" title="${esc(canFile ? t.fileTitleOn : t.fileTitleOff)}">
-                  <span>${esc(t.uploadFile)}</span>
-                  ${canFile ? '' : `<span>${ICONS.lock} <span class="gp-ai-tier-badge">${esc(t.proOnly)}</span></span>`}
+                  <span class="gp-ai-menu-left">${ICONS.file}<span>${esc(t.uploadFile)}</span></span>
+                  ${canFile ? '' : `<span class="gp-ai-menu-right">${ICONS.lock}<span class="gp-ai-tier-badge">${esc(t.proOnly)}</span></span>`}
                 </button>
-              </div>` : ''}
+              </div>
             </div>
             <button type="button" class="gp-ai-tool-pill" data-web-toggle aria-pressed="${state.online}" title="${esc(t.webTitle)}">${ICONS.globe}<span>${esc(t.web)}</span></button>
             <span class="gp-ai-spacer"></span>
             <div class="gp-ai-model-wrap">
-              <button type="button" class="gp-ai-tool-pill" data-model-toggle>${esc(selected?.display_name || t.chooseModel)} · ${esc(t.effort[state.effort] || t.effort.off)}</button>
-              ${state.modelPopOpen ? `<div class="gp-ai-model-pop">
-                <div class="gp-ai-model-list">
-                  ${state.models.map(m => {
-                    const caps = m.capabilities || {}
-                    const tags = [
-                      m.provider?.toUpperCase(),
-                      caps.context_window ? Math.round(caps.context_window / 1000) + 'K' : '',
-                      caps.vision ? 'Vision' : '',
-                      caps.tools ? 'Tools' : ''
-                    ].filter(Boolean).join(' · ')
-                    return `<button type="button" class="gp-ai-model-opt" data-pick-model="${esc(m.slug)}" aria-pressed="${m.slug === selected?.slug}">
-                      <strong>${esc(m.display_name)}</strong>
-                      <small>${esc(tags)}</small>
-                    </button>`
-                  }).join('') || `<div style="font-size:12px;color:var(--ink-secondary);padding:8px;">${esc(t.noModels)}</div>`}
+              <button type="button" class="gp-ai-tool-pill gp-ai-model-trigger" data-model-toggle aria-expanded="${state.modelPopOpen}">
+                <span>${esc(selected?.display_name || t.chooseModel)} · ${esc(t.effort[state.effort] || t.effort.off)}</span>
+                ${ICONS.chevDown}
+              </button>
+              <div class="gp-ai-model-pop" ${state.modelPopOpen ? '' : 'hidden'}>
+                <div class="gp-ai-model-main" ${state.modelView === 'list' ? 'hidden' : ''}>
+                  <div class="gp-ai-level-head">
+                    <strong>${esc(t.effort[state.effort] || t.effort.off)}</strong>
+                    <button type="button" class="gp-ai-level-reset" data-effort-reset aria-label="${esc(t.resetDefault)}" title="${esc(t.resetDefault)}">${ICONS.reset}</button>
+                  </div>
+                  <button type="button" class="gp-ai-version-btn" data-model-versions-open>
+                    <span>${esc(selected?.display_name || t.chooseModel)}</span>
+                    ${ICONS.chevRight}
+                  </button>
+                  <div class="gp-ai-track" style="--level:${effortIdx};--steps:${Math.max(1, supportedEfforts.length - 1)}" ${supportedEfforts.length > 1 ? '' : 'hidden'}>
+                    <div class="gp-ai-track-ticks" aria-hidden="true">${supportedEfforts.map(() => '<i></i>').join('')}</div>
+                    <span class="gp-ai-thumb-knob" aria-hidden="true"></span>
+                    <input type="range" min="0" max="${Math.max(0, supportedEfforts.length - 1)}" step="1" value="${effortIdx}" data-effort-slider aria-valuetext="${esc(t.effort[state.effort] || t.effort.off)}">
+                  </div>
+                  <div class="gp-ai-effort-na" ${supportedEfforts.length > 1 ? 'hidden' : ''}>${esc(t.effortNa)}</div>
                 </div>
-                ${supportedEfforts.length > 1 ? `<div class="gp-ai-effort-row">
-                  <div style="display:flex;justify-content:space-between;"><span>${esc(t.reasoning)}</span><strong>${esc(t.effort[supportedEfforts[effortIdx]] || t.effort.off)}</strong></div>
-                  <input type="range" min="0" max="${supportedEfforts.length - 1}" step="1" value="${effortIdx}" data-effort-slider>
-                </div>` : ''}
-              </div>` : ''}
+                <div class="gp-ai-model-versions" ${state.modelView === 'list' ? '' : 'hidden'}>
+                  <button type="button" class="gp-ai-versions-back" data-model-versions-back>${ICONS.chevLeft}<span>${esc(t.chooseModel)}</span></button>
+                  <div class="gp-ai-model-list">
+                    ${state.models.map(m => {
+                      const active = m.slug === selected?.slug
+                      return `<button type="button" class="gp-ai-model-opt" data-pick-model="${esc(m.slug)}" aria-pressed="${active}">
+                        <span>${esc(m.display_name)}</span>
+                        <span class="gp-ai-opt-check" aria-hidden="true" style="flex:none;display:inline-flex;">${active ? ICONS.check : ''}</span>
+                      </button>`
+                    }).join('') || `<div style="font-size:12.5px;color:#6b7686;padding:10px;text-align:center;">${esc(t.noModels)}</div>`}
+                  </div>
+                </div>
+              </div>
             </div>
-            <button type="button" class="gp-ai-send-btn ${state.busy ? 'is-stop' : ''}" data-send-or-stop aria-label="${esc(state.busy ? t.stop : t.send)}">${state.busy ? ICONS.stop : ICONS.send}</button>
+            <button type="button" class="gp-ai-send-btn ${state.busy ? 'is-stop' : ''}" data-send-or-stop aria-label="${esc(state.busy ? t.stop : t.send)}" ${sendDisabled ? 'disabled' : ''}>${state.busy ? ICONS.stop : ICONS.send}</button>
           </div>
         </div>
       </div>`
+    }
+
+    // Shortcut Manager Modal (separate overlay mounted in #analysis-page)
+    let shortcutModalEl = null
+    function renderShortcutModal() {
+      if (shortcutModalEl) { shortcutModalEl.remove(); shortcutModalEl = null }
+      if (!state.shortcutModalOpen) return
+      const t = tr(isEn())
+      const tier = state.meter?.tier || state.tier
+      const isFree = tier === 'free'
+      const editing = state.editingShortcut
+      const atLimit = state.shortcutLimit !== null && state.shortcuts.length >= state.shortcutLimit && !editing
+
+      const backdrop = document.createElement('div')
+      backdrop.className = 'gp-ai-shortcut-backdrop'
+      backdrop.setAttribute('data-i18n-skip', '')
+      backdrop.innerHTML = `<div class="gp-ai-shortcut-modal" role="dialog" aria-label="${esc(t.scTitle)}">
+        <div class="gp-ai-sc-head">
+          <h2>${esc(t.scTitle)}${!isFree && state.shortcutLimit !== null ? `<small>${state.shortcuts.length}/${state.shortcutLimit}</small>` : ''}</h2>
+          <button type="button" class="gp-ai-act-btn" data-sc-close aria-label="${esc(t.scCancel)}">${ICONS.close}</button>
+        </div>
+        <div class="gp-ai-sc-body">
+          ${isFree ? `<div class="gp-ai-sc-upgrade">
+            <p style="margin:0;">${esc(t.scFreeMsg)}</p>
+            <button type="button" class="gp-ai-btn gp-ai-btn-primary" data-sc-upgrade>${esc(t.upgradePlan('free'))}</button>
+          </div>` : `
+            ${state.shortcuts.length
+              ? state.shortcuts.map(sc => `<div class="gp-ai-sc-item">
+                  <div class="gp-ai-sc-item-copy">
+                    <strong>${esc(sc.title)}</strong>
+                    <span>${esc(sc.prompt)}</span>
+                  </div>
+                  <div class="gp-ai-sc-item-acts">
+                    <button type="button" class="gp-ai-act-btn" data-sc-edit="${esc(sc.id)}" title="${esc(t.rename)}" aria-label="${esc(t.rename)}">${ICONS.edit}</button>
+                    <button type="button" class="gp-ai-act-btn" data-sc-del="${esc(sc.id)}" title="${esc(t.del)}" aria-label="${esc(t.del)}">${ICONS.close}</button>
+                  </div>
+                </div>`).join('')
+              : `<div style="font-size:13px;color:var(--ink-secondary);text-align:center;padding:6px 0;">${esc(t.scEmpty)}</div>`}
+            <form class="gp-ai-sc-form" data-sc-form>
+              <strong style="font-size:13px;color:var(--ink-strong);">${esc(editing ? t.scEditTitle : t.scAddTitle)}</strong>
+              <input type="text" maxlength="40" placeholder="${esc(t.scLabelPh)}" name="title" value="${esc(editing?.title || '')}" ${atLimit ? 'disabled' : ''}>
+              <textarea maxlength="500" placeholder="${esc(t.scPromptPh)}" name="prompt" ${atLimit ? 'disabled' : ''}>${esc(editing?.prompt || '')}</textarea>
+              ${atLimit ? `<p class="gp-ai-sc-err">${esc(t.scLimitHit(state.shortcutLimit))}</p>` : ''}
+              ${state.shortcutError ? `<p class="gp-ai-sc-err">${esc(state.shortcutError)}</p>` : ''}
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                ${editing ? `<button type="button" class="gp-ai-btn gp-ai-btn-secondary" data-sc-cancel-edit>${esc(t.scCancel)}</button>` : ''}
+                ${atLimit
+                  ? `<button type="button" class="gp-ai-btn gp-ai-btn-primary" data-sc-upgrade>${esc(t.upgradePlan(tier))}</button>`
+                  : `<button type="submit" class="gp-ai-btn gp-ai-btn-primary">${esc(t.scSave)}</button>`}
+              </div>
+            </form>
+          `}
+        </div>
+      </div>`
+
+      const mountParent = document.getElementById('analysis-page') || document.body
+      mountParent.appendChild(backdrop)
+      shortcutModalEl = backdrop
+
+      backdrop.addEventListener('click', e => {
+        if (e.target === backdrop) { state.shortcutModalOpen = false; state.editingShortcut = null; state.shortcutError = ''; renderShortcutModal() }
+      })
+      backdrop.querySelector('[data-sc-close]')?.addEventListener('click', () => {
+        state.shortcutModalOpen = false; state.editingShortcut = null; state.shortcutError = ''; renderShortcutModal()
+      })
+      backdrop.querySelector('[data-sc-upgrade]')?.addEventListener('click', () => {
+        state.shortcutModalOpen = false; renderShortcutModal(); bridge.openSubscription?.()
+      })
+      backdrop.querySelector('[data-sc-cancel-edit]')?.addEventListener('click', () => {
+        state.editingShortcut = null; state.shortcutError = ''; renderShortcutModal()
+      })
+      backdrop.querySelectorAll('[data-sc-edit]').forEach(btn => btn.addEventListener('click', () => {
+        state.editingShortcut = state.shortcuts.find(x => x.id === btn.dataset.scEdit) || null
+        state.shortcutError = ''
+        renderShortcutModal()
+      }))
+      backdrop.querySelectorAll('[data-sc-del]').forEach(btn => btn.addEventListener('click', async () => {
+        try {
+          const r = await apiFetch(bridge, 'ai-shortcuts', { method: 'POST', body: { op: 'delete', id: btn.dataset.scDel } })
+          const d = await r.json().catch(() => ({}))
+          if (!r.ok) { state.shortcutError = d.error || t.reqFailed; renderShortcutModal(); return }
+          state.shortcuts = d.shortcuts || []
+          state.shortcutLimit = d.limit === undefined ? state.shortcutLimit : d.limit
+          if (state.editingShortcut?.id === btn.dataset.scDel) state.editingShortcut = null
+          state.shortcutError = ''
+          renderShortcutModal()
+          updateQuickPromptsInPlace()
+        } catch (err) {
+          state.shortcutError = err.message || t.reqFailed
+          renderShortcutModal()
+        }
+      }))
+      backdrop.querySelector('[data-sc-form]')?.addEventListener('submit', async e => {
+        e.preventDefault()
+        const form = e.currentTarget
+        const title = String(form.title?.value || '').trim()
+        const prompt = String(form.prompt?.value || '').trim()
+        const op = editing ? 'update' : 'create'
+        const body = editing ? { op, id: editing.id, title, prompt } : { op, title, prompt }
+        try {
+          const r = await apiFetch(bridge, 'ai-shortcuts', { method: 'POST', body })
+          const d = await r.json().catch(() => ({}))
+          if (!r.ok) { state.shortcutError = d.error || t.reqFailed; renderShortcutModal(); return }
+          state.shortcuts = d.shortcuts || []
+          state.shortcutLimit = d.limit === undefined ? state.shortcutLimit : d.limit
+          state.editingShortcut = null
+          state.shortcutError = ''
+          renderShortcutModal()
+          updateQuickPromptsInPlace()
+        } catch (err) {
+          state.shortcutError = err.message || t.reqFailed
+          renderShortcutModal()
+        }
+      })
+    }
+
+    function updateQuickPromptsInPlace() {
+      const wrap = root.querySelector('.gp-ai-quick-prompts')
+      if (!wrap) return
+      const t = tr(isEn())
+      wrap.outerHTML = renderQuickPrompts(t)
+      bindQuickPromptEvents()
     }
 
     function syncSettingsConsent(t) {
@@ -1070,6 +1590,7 @@
             state.consentValid = false
             state.onboardStep = 1
             state.onboardDir = 0
+            closeAllPopovers()
             syncSettingsConsent(t)
             bridge.toast(t.withdrawOk)
             render()
@@ -1081,8 +1602,8 @@
     function render() {
       const en = isEn()
       const t = tr(en)
+      removeQuotaPop()
 
-      // Strict Onboarding Isolation: NO AI sidebar and NO top-left AI chrome before consent
       if (!state.consentLoaded) {
         root.className = 'gp-ai-shell is-onboarding'
         root.innerHTML = `<div class="gp-ai-main"><div class="gp-ai-onboard-scroll"><div class="gp-ai-onboard-stage"><span class="gp-ai-spinner" aria-label="Loading"></span></div></div></div>`
@@ -1098,58 +1619,121 @@
         return
       }
 
-      // Active Consented Workspace
       const isNew = !state.messages.length
       const enterCls = state.enteringWorkspace ? ' is-entering' : ''
       state.enteringWorkspace = false
       root.className = 'gp-ai-shell' + (state.sidebarOpen ? ' sidebar-open' : '')
 
-      const stageHtml = isNew
-        ? `<div class="gp-ai-stage is-empty${enterCls}">
-            <div class="gp-ai-greeting">
-              <h1>${esc(t.greetTitle)}</h1>
-              <p>${esc(t.greetSub)}</p>
-            </div>
-            ${renderComposer(t)}
-            <div class="gp-ai-quick-prompts">
-              ${t.quickPrompts.map(q => `<button type="button" class="gp-ai-quick-btn" data-quick="${esc(q)}">${esc(q)}</button>`).join('')}
-            </div>
-          </div>`
-        : `<div class="gp-ai-stage${enterCls}">
-            <div class="gp-ai-scroll" role="log">
-              <div class="gp-ai-log">${renderMessages(t)}</div>
-            </div>
-            ${renderComposer(t)}
-          </div>`
+      const mainBodyHtml = state.activeView === 'overview'
+        ? renderOverviewView(t, en)
+        : isNew
+          ? `<div class="gp-ai-stage is-empty${enterCls}">
+              <div class="gp-ai-greeting">
+                <h1>${esc(t.greetTitle)}</h1>
+                <p>${esc(t.greetSub)}</p>
+              </div>
+              ${renderComposer(t)}
+              ${renderQuickPrompts(t)}
+            </div>`
+          : `<div class="gp-ai-stage${enterCls}">
+              <div class="gp-ai-scroll" role="log">
+                <div class="gp-ai-log">${renderMessages(t)}</div>
+              </div>
+              ${renderComposer(t)}
+            </div>`
+
+      const topRightQuota = !state.sidebarOpen
+        ? `<button type="button" class="gp-ai-quota-trigger" data-quota-toggle aria-expanded="false" aria-label="${esc(t.quotaBtnAria)}" title="${esc(t.quotaBtnAria)}">
+            ${ICONS.quotaRing(state.meter?.remainingPercent, state.meter?.monthlyPercent)}
+          </button>`
+        : ''
 
       root.innerHTML = `
-        ${renderSidebar(t, en)}
+        ${renderSidebar(t)}
         <div class="gp-ai-main">
           <div class="gp-ai-topbar">
             <div class="gp-ai-topbar-left">
               <button type="button" class="gp-ai-circle-btn" data-toggle-sidebar aria-label="${esc(t.toggleSidebar)}" title="${esc(t.toggleSidebar)}">${ICONS.sidebar}</button>
               <button type="button" class="gp-ai-circle-btn" data-new-chat aria-label="${esc(t.newChatBtn)}" title="${esc(t.newChatBtn)}">${ICONS.newChat}</button>
             </div>
-            <div class="gp-ai-topbar-right">
-              ${state.meter ? `<span class="gp-ai-tool-pill" style="cursor:default;" title="${esc(t.quotaTitle)}">${esc(t.quotaPill(state.meter.remainingPercent ?? '—', state.meter.monthlyPercent ?? '—'))}</span>` : ''}
-            </div>
+            <div class="gp-ai-topbar-right">${topRightQuota}</div>
           </div>
-          ${stageHtml}
+          ${mainBodyHtml}
         </div>`
 
       bindEvents(t)
       syncSettingsConsent(t)
+      autosizeTextarea()
+    }
+
+    function autosizeTextarea() {
       const ta = root.querySelector('[data-composer-input]')
-      if (ta) {
-        ta.style.height = 'auto'
-        ta.style.height = Math.min(180, ta.scrollHeight) + 'px'
-      }
+      if (!ta) return
+      ta.style.height = 'auto'
+      const nextH = Math.min(180, Math.max(24, ta.scrollHeight))
+      ta.style.height = nextH + 'px'
+      ta.style.overflowY = ta.scrollHeight > 180 ? 'auto' : 'hidden'
+    }
+
+    function bindQuickPromptEvents() {
+      root.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => sendMessage(b.dataset.quick)))
+      root.querySelector('[data-open-shortcuts]')?.addEventListener('click', () => {
+        closeAllPopovers()
+        state.shortcutModalOpen = true
+        state.editingShortcut = null
+        state.shortcutError = ''
+        renderShortcutModal()
+      })
+    }
+
+    function bindHistoryItemEvents(t) {
+      root.querySelectorAll('[data-open-session]').forEach(b => b.addEventListener('click', () => openSession(b.dataset.openSession, t)))
+      root.querySelectorAll('[data-delete-session]').forEach(b => b.addEventListener('click', async e => {
+        e.stopPropagation()
+        const id = b.dataset.deleteSession
+        const removed = state.sessions.find(s => s.id === id)
+        state.sessions = state.sessions.filter(s => s.id !== id)
+        if (state.currentSessionId === id) {
+          state.currentSessionId = null
+          state.messages = []
+          render()
+        } else {
+          updateHistoryListInPlace()
+        }
+        await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'delete', id } }).catch(() => {})
+        bridge.toast(t.deletedToast, async () => {
+          try {
+            const r = await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'restore', id } })
+            if (!r.ok) { bridge.toast(t.restoreFail); return }
+            if (removed) state.sessions.unshift(removed)
+            await loadSessions()
+          } catch { bridge.toast(t.restoreFail) }
+        })
+      }))
+      root.querySelectorAll('[data-rename-session]').forEach(b => b.addEventListener('click', async e => {
+        e.stopPropagation()
+        const id = b.dataset.renameSession
+        const curTitle = state.sessions.find(s => s.id === id)?.title || ''
+        const title = prompt(t.renamePrompt, curTitle)
+        if (!title?.trim()) return
+        await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'rename', id, title: title.trim() } })
+        const item = state.sessions.find(s => s.id === id)
+        if (item) item.title = title.trim()
+        updateHistoryListInPlace()
+      }))
     }
 
     function bindEvents(t) {
-      root.querySelector('[data-toggle-sidebar]')?.addEventListener('click', () => { state.sidebarOpen = !state.sidebarOpen; render() })
-      root.querySelector('[data-close-sidebar]')?.addEventListener('click', () => { state.sidebarOpen = false; render() })
-      root.querySelector('[data-new-chat]')?.addEventListener('click', () => {
+      root.querySelector('[data-toggle-sidebar]')?.addEventListener('click', () => {
+        state.sidebarOpen = !state.sidebarOpen
+        render()
+      })
+      root.querySelector('[data-close-sidebar]')?.addEventListener('click', () => {
+        state.sidebarOpen = false
+        render()
+      })
+      const startNewChat = () => {
+        state.activeView = 'chat'
         state.currentSessionId = null
         state.messages = []
         state.attachments = []
@@ -1157,26 +1741,45 @@
         state.openSources.clear()
         if (window.innerWidth <= 960) state.sidebarOpen = false
         render()
+      }
+      root.querySelector('[data-new-chat]')?.addEventListener('click', startNewChat)
+      root.querySelector('[data-nav-chat]')?.addEventListener('click', startNewChat)
+      root.querySelector('[data-nav-chat-keep]')?.addEventListener('click', () => {
+        state.activeView = 'chat'
+        render()
+      })
+      root.querySelector('[data-nav-overview]')?.addEventListener('click', () => {
+        state.activeView = 'overview'
+        if (window.innerWidth <= 960) state.sidebarOpen = false
+        render()
       })
 
-      // Fused Academic Overview controls
-      root.querySelector('[data-acad-toggle]')?.addEventListener('click', () => { state.acadOpen = !state.acadOpen; render() })
-      root.querySelectorAll('[data-acad-track]').forEach(b => b.addEventListener('click', () => {
-        state.acadTrack = b.dataset.acadTrack === 'China' ? 'China' : 'US'
-        render()
+      // Quota triggers (sidebar footer & collapsed topbar)
+      root.querySelectorAll('[data-quota-toggle]').forEach(btn => btn.addEventListener('click', e => {
+        e.stopPropagation()
+        closePlusMenu()
+        closeModelPop()
+        openQuotaPop(btn)
       }))
-      root.querySelector('[data-acad-details]')?.addEventListener('click', () => { state.acadDetailsOpen = !state.acadDetailsOpen; render() })
+
+      // Academic Overview actions
       root.querySelectorAll('[data-open-courses]').forEach(b => b.addEventListener('click', () => bridge.openCourses?.(b.dataset.openCourses)))
       root.querySelectorAll('[data-open-settings]').forEach(b => b.addEventListener('click', () => bridge.openSettings?.()))
       root.querySelectorAll('[data-analyze-overview]').forEach(b => b.addEventListener('click', () => {
         if (!state.consentValid) return
         const q = t.analyzeOverviewPrompt(b.dataset.analyzeOverview)
+        state.activeView = 'chat'
+        state.currentSessionId = null
+        state.messages = []
         if (window.innerWidth <= 960) state.sidebarOpen = false
         sendMessage(q)
       }))
       root.querySelectorAll('[data-risk-prompt]').forEach(b => b.addEventListener('click', () => {
         const q = b.dataset.riskPrompt
         if (!state.consentValid || !q) return
+        state.activeView = 'chat'
+        state.currentSessionId = null
+        state.messages = []
         if (window.innerWidth <= 960) state.sidebarOpen = false
         sendMessage(q)
       }))
@@ -1219,64 +1822,45 @@
         }
       })
 
-      // History
-      root.querySelector('[data-hist-search]')?.addEventListener('input', e => {
-        state.historyQuery = e.target.value
-        loadSessions()
-      })
-      root.querySelector('[data-toggle-deleted]')?.addEventListener('click', () => {
-        state.showDeleted = !state.showDeleted
-        loadSessions()
-      })
-      root.querySelectorAll('[data-open-session]').forEach(b => b.addEventListener('click', () => openSession(b.dataset.openSession, t)))
-      root.querySelectorAll('[data-delete-session]').forEach(b => b.addEventListener('click', async e => {
-        e.stopPropagation()
-        await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'delete', id: b.dataset.deleteSession } })
-        if (state.currentSessionId === b.dataset.deleteSession) { state.currentSessionId = null; state.messages = [] }
-        loadSessions()
-      }))
-      root.querySelectorAll('[data-restore-session]').forEach(b => b.addEventListener('click', async e => {
-        e.stopPropagation()
-        await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'restore', id: b.dataset.restoreSession } })
-        loadSessions()
-      }))
-      root.querySelectorAll('[data-rename-session]').forEach(b => b.addEventListener('click', async e => {
-        e.stopPropagation()
-        const title = prompt(t.renamePrompt)
-        if (!title?.trim()) return
-        await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'rename', id: b.dataset.renameSession, title: title.trim() } })
-        loadSessions()
-      }))
+      bindHistoryItemEvents(t)
 
-      // Steps & Sources toggles
+      // In-place toggle for Steps & Sources panels ABOVE the answer
       root.querySelectorAll('[data-toggle-steps]').forEach(b => b.addEventListener('click', () => {
         const idx = Number(b.dataset.toggleSteps)
-        if (state.openSteps.has(idx)) state.openSteps.delete(idx)
-        else state.openSteps.add(idx)
-        render()
+        const panel = root.querySelector(`[data-steps-panel="${idx}"]`)
+        const open = !state.openSteps.has(idx)
+        if (open) state.openSteps.add(idx)
+        else state.openSteps.delete(idx)
+        b.setAttribute('aria-expanded', String(open))
+        if (panel) panel.hidden = !open
       }))
       root.querySelectorAll('[data-toggle-sources]').forEach(b => b.addEventListener('click', () => {
         const idx = Number(b.dataset.toggleSources)
-        if (state.openSources.has(idx)) state.openSources.delete(idx)
-        else state.openSources.add(idx)
-        render()
+        const panel = root.querySelector(`[data-sources-panel="${idx}"]`)
+        const open = !state.openSources.has(idx)
+        if (open) state.openSources.add(idx)
+        else state.openSources.delete(idx)
+        b.setAttribute('aria-expanded', String(open))
+        if (panel) panel.hidden = !open
       }))
 
-      // Quick prompts
-      root.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => sendMessage(b.dataset.quick)))
+      bindQuickPromptEvents()
 
-      // Composer
+      // Composer in-place handlers (ZERO full re-renders -> zero jumping headings!)
       const ta = root.querySelector('[data-composer-input]')
       if (ta) {
         ta.addEventListener('input', () => {
           state.drafts.set(currentDraftKey(), ta.value)
-          ta.style.height = 'auto'
-          ta.style.height = Math.min(180, ta.scrollHeight) + 'px'
+          autosizeTextarea()
+          const sendBtn = root.querySelector('[data-send-or-stop]')
+          if (sendBtn && !state.busy) {
+            sendBtn.disabled = !ta.value.trim() && !state.attachments.some(a => a.id)
+          }
         })
         ta.addEventListener('keydown', e => {
           if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
             e.preventDefault()
-            if (!state.busy) sendMessage(ta.value)
+            if (!state.busy && (ta.value.trim() || state.attachments.some(a => a.id))) sendMessage(ta.value)
           }
         })
       }
@@ -1284,33 +1868,72 @@
         if (state.busy) { state.abortCtrl?.abort(); return }
         sendMessage(ta?.value || '')
       })
-      root.querySelector('[data-web-toggle]')?.addEventListener('click', () => { state.online = !state.online; render() })
-      root.querySelector('[data-plus-toggle]')?.addEventListener('click', () => { state.plusOpen = !state.plusOpen; state.modelPopOpen = false; render() })
-      root.querySelector('[data-model-toggle]')?.addEventListener('click', () => { state.modelPopOpen = !state.modelPopOpen; state.plusOpen = false; render() })
+      root.querySelector('[data-web-toggle]')?.addEventListener('click', e => {
+        state.online = !state.online
+        e.currentTarget.setAttribute('aria-pressed', String(state.online))
+      })
+      root.querySelector('[data-plus-toggle]')?.addEventListener('click', e => {
+        e.stopPropagation()
+        closeModelPop()
+        removeQuotaPop()
+        state.plusOpen = !state.plusOpen
+        const menu = root.querySelector('.gp-ai-plus-menu')
+        if (menu) menu.hidden = !state.plusOpen
+        e.currentTarget.setAttribute('aria-expanded', String(state.plusOpen))
+      })
+      root.querySelector('[data-model-toggle]')?.addEventListener('click', e => {
+        e.stopPropagation()
+        closePlusMenu()
+        removeQuotaPop()
+        state.modelPopOpen = !state.modelPopOpen
+        if (!state.modelPopOpen) state.modelView = 'slider'
+        const pop = root.querySelector('.gp-ai-model-pop')
+        if (pop) pop.hidden = !state.modelPopOpen
+        e.currentTarget.setAttribute('aria-expanded', String(state.modelPopOpen))
+        syncModelPopView()
+      })
+      root.querySelector('[data-model-versions-open]')?.addEventListener('click', () => {
+        state.modelView = 'list'
+        syncModelPopView()
+      })
+      root.querySelector('[data-model-versions-back]')?.addEventListener('click', () => {
+        state.modelView = 'slider'
+        syncModelPopView()
+      })
+      root.querySelector('[data-effort-reset]')?.addEventListener('click', () => {
+        if (state.defaultChatSlug && state.models.some(m => m.slug === state.defaultChatSlug)) {
+          state.selectedModel = state.defaultChatSlug
+        }
+        const sel = currentModel()
+        const levels = sel?.capabilities?.reasoning_levels || ['off']
+        state.effort = levels.includes('off') ? 'off' : levels[0]
+        syncComposerControlsInPlace()
+      })
       root.querySelectorAll('[data-pick-model]').forEach(b => b.addEventListener('click', () => {
         state.selectedModel = b.dataset.pickModel
-        const sel = state.models.find(m => m.slug === state.selectedModel)
+        const sel = currentModel()
         const levels = sel?.capabilities?.reasoning_levels || ['off']
         if (!levels.includes(state.effort)) state.effort = levels[0]
-        state.modelPopOpen = false
-        render()
+        state.modelView = 'slider'
+        syncComposerControlsInPlace()
+        syncModelPopView()
       }))
       root.querySelector('[data-effort-slider]')?.addEventListener('input', e => {
-        const sel = state.models.find(m => m.slug === state.selectedModel)
+        const sel = currentModel()
         const levels = sel?.capabilities?.reasoning_levels || ['off']
         state.effort = levels[Number(e.target.value)] || 'off'
-        render()
+        syncComposerControlsInPlace()
       })
 
       // Uploads
       root.querySelector('[data-upload-image]')?.addEventListener('click', () => {
-        state.plusOpen = false
-        if (!['plus', 'pro'].includes(state.tier)) { bridge.toast(t.imgTierToast); render(); return }
+        closePlusMenu()
+        if (!['plus', 'pro'].includes(state.tier)) { bridge.toast(t.imgTierToast); return }
         root.querySelector('#gp-ai-img-input')?.click()
       })
       root.querySelector('[data-upload-file]')?.addEventListener('click', () => {
-        state.plusOpen = false
-        if (state.tier !== 'pro') { bridge.toast(t.fileTierToast); render(); return }
+        closePlusMenu()
+        if (state.tier !== 'pro') { bridge.toast(t.fileTierToast); return }
         root.querySelector('#gp-ai-file-input')?.click()
       })
       root.querySelector('#gp-ai-img-input')?.addEventListener('change', e => handleUpload(e.target.files?.[0], 'image', t))
@@ -1340,7 +1963,9 @@
         if (!msg) return
         const nextVal = msg.vote === Number(valStr) ? 0 : Number(valStr)
         msg.vote = nextVal === 0 ? null : nextVal
-        render()
+        root.querySelectorAll(`[data-vote-msg^="${idxStr}:"]`).forEach(btn => {
+          btn.setAttribute('aria-pressed', String(msg.vote === Number(btn.dataset.voteMsg.split(':')[1])))
+        })
         if (msg.id) {
           await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'vote', id: state.currentSessionId, messageId: msg.id, value: nextVal } }).catch(() => {})
         }
@@ -1419,13 +2044,13 @@
       const t = tr(isEn())
       const text = String(rawText || '').trim()
       if (!text || state.busy || !state.consentValid) return
+      state.activeView = 'chat'
       const sentAtts = state.attachments.filter(a => a.id)
       const prevDraft = state.drafts.get(currentDraftKey()) || ''
       state.drafts.set(currentDraftKey(), '')
       state.attachments = []
       state.busy = true
-      state.plusOpen = false
-      state.modelPopOpen = false
+      closeAllPopovers()
       state.abortCtrl = new AbortController()
 
       state.messages.push({ role: 'user', content: text, attachments: sentAtts })
@@ -1496,14 +2121,14 @@
             else if (evtName === 'fallback') { assistantMsg.fallbackInfo = data; scheduleRender() }
             else if (evtName === 'done') {
               assistantMsg.id = data.messageId
-              assistantMsg.provider = data.provider
-              assistantMsg.model = data.model
-              assistantMsg.modelLabel = data.modelLabel
-              assistantMsg.modelVersion = data.modelVersion
               assistantMsg.fallbackInfo = data.fallbackInfo || assistantMsg.fallbackInfo
               assistantMsg.steps = data.steps || assistantMsg.steps
               assistantMsg.cards = data.cards?.length ? data.cards : assistantMsg.cards
               assistantMsg.sources = data.sources?.length ? data.sources : assistantMsg.sources
+              if (data.sessionTitle && data.sessionId) {
+                const match = state.sessions.find(s => s.id === data.sessionId)
+                if (match) match.title = data.sessionTitle
+              }
               if (data.meter) state.meter = data.meter
             } else if (evtName === 'error') {
               throw new Error(data.error || t.reqFailed)
@@ -1530,14 +2155,12 @@
 
     async function loadSessions() {
       try {
-        const r = await apiFetch(bridge, 'ai-sessions', {
-          query: { op: 'list', q: state.historyQuery || '', includeDeleted: state.showDeleted ? '1' : '0' }
-        })
+        const r = await apiFetch(bridge, 'ai-sessions', { query: { op: 'list' } })
         if (!r.ok) return
         const d = await r.json()
         state.sessions = d.sessions || []
         if (d.tier) state.tier = d.tier
-        if (state.consentValid && !state.busy) render()
+        if (state.consentValid && !state.busy) updateHistoryListInPlace()
       } catch {}
     }
 
@@ -1546,6 +2169,7 @@
         const r = await apiFetch(bridge, 'ai-sessions', { query: { op: 'get', id } })
         if (!r.ok) { bridge.toast(t.sessionErr); return }
         const d = await r.json()
+        state.activeView = 'chat'
         state.currentSessionId = id
         state.messages = d.messages || []
         state.attachments = []
@@ -1557,21 +2181,29 @@
     }
 
     async function loadModelsAndSessions() {
-      const [mRes, aRes] = await Promise.all([
+      const [mRes, aRes, sRes] = await Promise.all([
         apiFetch(bridge, 'ai-models').catch(() => null),
         apiFetch(bridge, 'analysis').catch(() => null),
+        apiFetch(bridge, 'ai-shortcuts').catch(() => null),
         loadSessions()
       ])
       if (mRes?.ok) {
         const md = await mRes.json()
         state.models = md.models || []
         state.tier = md.tier || state.tier
+        state.defaultChatSlug = md.defaults?.chat || state.models[0]?.slug || ''
         if (!state.selectedModel || !state.models.some(m => m.slug === state.selectedModel)) {
-          state.selectedModel = md.defaults?.chat || state.models[0]?.slug || ''
+          state.selectedModel = state.defaultChatSlug
         }
       }
       if (aRes?.ok) {
         state.meter = await aRes.json()
+        if (state.meter?.tier) state.tier = state.meter.tier
+      }
+      if (sRes?.ok) {
+        const sd = await sRes.json()
+        state.shortcuts = sd.shortcuts || []
+        state.shortcutLimit = sd.limit === undefined ? (state.tier === 'pro' ? null : state.tier === 'plus' ? 10 : 0) : sd.limit
       }
     }
 
@@ -1599,21 +2231,12 @@
       render()
     }
 
-    // Re-render smoothly when UI language changes
-    const langObs = new MutationObserver(() => { if (!state.busy) render() })
-    langObs.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] })
-
-    // Non-destructive refresh when returning from Courses or updating records
     root.__refresh = () => {
-      if (state.busy) return
-      render()
-      if (state.consentLoaded && state.consentValid) {
-        apiFetch(bridge, 'ai-risks').then(r => r?.ok ? r.json() : null).then(rd => {
-          if (rd?.risks) { state.risks = rd.risks; if (!state.busy) render() }
-        }).catch(() => {})
-      }
+      if (state.consentValid && !state.busy) loadModelsAndSessions().then(() => render())
+      else render()
     }
 
+    render()
     bootstrap()
   }
 
