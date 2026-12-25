@@ -116,7 +116,7 @@ function buildTemplates() {
       APPEAL_NOTES.en,
       '您的帳號已被暫停',
       '您的 GPAway 帳號因 AI 內容安全攔截被暫停，如有異議可申請人工複核。',
-      pRow('GPAway AI 內容安全檢測機制在複核後觸發了安全攔截，系統已自動暫停您的帳號存取權限。帳號電子郵件：', '0 0 6px 0') +
+      pRow('Lauds 內容安全檢測機制在複核後觸發了安全攔截，系統已自動暫停您的帳號存取權限。帳號電子郵件：', '0 0 6px 0') +
       emailRow('0 0 22px 0') +
       boxRow('暫停時間：{{suspended_at}}<br>觸發原因：{{ai_reason_resolved}}<br>處理方式：AI 內容安全自動攔截') +
       pRow('暫停期間您的雲端課程與成績資料依然安全，不會被自動刪除。若您認為此次攔截存在誤判，請點擊下方按鈕說明提問背景並申請人工複核：', '22px 0 22px 0') +
@@ -646,35 +646,35 @@ function buildTemplates() {
       '若您未向 GPAway 申請協助或對此操作存在疑問，請立即修改登入密碼並傳送郵件至 support@gpaway.cn 說明情況。'
     ),
     ai_consent_granted: mk(
-      'GPAway AI enabled',
-      'You have accepted the terms and enabled GPAway AI.',
-      pRow('You have accepted the Terms of Service and Privacy Policy, and GPAway AI is now enabled. Account email:', '0 0 6px 0') +
+      'Lauds enabled',
+      'You have accepted the terms and enabled Lauds.',
+      pRow('You have accepted the Terms of Service and Privacy Policy, and Lauds is now enabled. Account email:', '0 0 6px 0') +
       emailRow('0 0 22px 0') +
       boxRow('Enabled at: {{consented_at}}') +
-      pRow('GPAway AI reads your authorized courses, grades, and degree plan only when you start a conversation, and keeps your personal records and attachments strictly isolated. You can manage or withdraw consent anytime in Settings or the Privacy Portal:', '22px 0 22px 0') +
+      pRow('Lauds reads your authorized courses, grades, and degree plan only when you start a conversation, and keeps your personal records and attachments strictly isolated. You can manage or withdraw consent anytime in the Privacy Portal:', '22px 0 22px 0') +
       btnRow('{{portal_url}}', 'Manage AI consent'),
-      'If you did not perform this action, withdraw GPAway AI consent in the Privacy Portal and update your password, then contact support@gpaway.cn.',
-      '已啟用 GPAway AI',
-      '您已同意相關條款並啟用 GPAway AI。',
-      pRow('您已同意《服務條款》和《隱私權政策》，GPAway AI 已為您啟用。帳號電子郵件：', '0 0 6px 0') +
+      'If you did not perform this action, withdraw Lauds consent in the Privacy Portal and update your password, then contact support@gpaway.cn.',
+      '已啟用 Lauds',
+      '您已同意相關條款並啟用 Lauds。',
+      pRow('您已同意《服務條款》和《隱私權政策》，Lauds 已為您啟用。帳號電子郵件：', '0 0 6px 0') +
       emailRow('0 0 22px 0') +
       boxRow('啟用時間：{{consented_at}}') +
-      pRow('GPAway AI 僅在您主動發起對話時讀取授權的課程、成績與培養方案，個人記錄與附件均嚴格隔離。您可隨時在設定或隱私入口網站管理或撤回授權：', '22px 0 22px 0') +
+      pRow('Lauds 僅在您主動發起對話時讀取授權的課程、成績與培養方案，個人記錄與附件均嚴格隔離。您可隨時在隱私入口網站管理或撤回授權：', '22px 0 22px 0') +
       btnRow('{{portal_url}}', '管理 AI 授權'),
-      '若這不是您本人的操作，請登入隱私入口網站撤回 GPAway AI 授權並變更密碼，如有疑問請聯絡 support@gpaway.cn。'
+      '若這不是您本人的操作，請登入隱私入口網站撤回 Lauds 授權並變更密碼，如有疑問請聯絡 support@gpaway.cn。'
     ),
     ai_consent_withdrawn: mk(
-      'GPAway AI consent withdrawn',
-      'Your GPAway AI consent has been withdrawn and further AI processing has stopped.',
-      pRow('Your GPAway AI consent has been withdrawn. Further AI data processing has stopped, while course management and GPA calculation remain unaffected. Account email:', '0 0 6px 0') +
+      'Lauds consent withdrawn',
+      'Your Lauds consent has been withdrawn and further AI processing has stopped.',
+      pRow('Your Lauds consent has been withdrawn. Further AI data processing has stopped, while course management and GPA calculation remain unaffected. Account email:', '0 0 6px 0') +
       emailRow('0 0 22px 0') +
       boxRow('Withdrawn at: {{withdrawn_at}}') +
-      pRow('Whenever you want to use GPAway AI again, you can re-enable it inside GPAway:', '22px 0 22px 0') +
+      pRow('Whenever you want to use Lauds again, you can re-enable it inside GPAway:', '22px 0 22px 0') +
       btnRow('https://gpaway.cn/app', 'Open GPAway'),
       'If you did not perform this action, please change your password right away and contact support@gpaway.cn.',
-      '已撤回 GPAway AI 授權',
-      '您已撤回 GPAway AI 授權，後續 AI 資料處理已停止。',
-      pRow('您已撤回 GPAway AI 授權，後續 AI 資料處理已停止，課程管理與績點計算等其他功能不受影響。帳號電子郵件：', '0 0 6px 0') +
+      '已撤回 Lauds 授權',
+      '您已撤回 Lauds 授權，後續 AI 資料處理已停止。',
+      pRow('您已撤回 Lauds 授權，後續 AI 資料處理已停止，課程管理與績點計算等其他功能不受影響。帳號電子郵件：', '0 0 6px 0') +
       emailRow('0 0 22px 0') +
       boxRow('撤回時間：{{withdrawn_at}}') +
       pRow('如需重新啟用，可隨時登入 GPAway 完成授權確認：', '22px 0 22px 0') +
