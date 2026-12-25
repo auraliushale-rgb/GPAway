@@ -47,7 +47,7 @@ function patchLegalDefaults() {
   const pr = docs.portal.blocks['portal-requests']
   const aiPortalBlock = '<h3>GPAway AI 授权与撤回管理</h3><p>您可登录隐私门户进入「AI 授权」（/portal/ai）查看当前 AI 授权版本、授权时间与已披露第三方模型服务商（SCNet / DeepSeek），随时调整图片原图发送偏好，或一键撤回 GPAway AI 授权。撤回授权立即停止后续 AI 数据处理，不影响课程管理、GPA 计算、数据导出及账号注销等非 AI 功能。如需查阅或删除服务端保存的 AI 调用与审计记录，请联系 <a href="mailto:privacy@gpaway.cn">privacy@gpaway.cn</a>。</p>'
   if (!/<h3>智能学业分析相关请求[\s\S]*$/.test(pr)) throw new Error('Missing portal-requests AI section')
-  docs.portal.blocks['portal-requests'] = pr.replace(/<h3>智能学业分析相关请求[\s\S]*$/.test(pr) ? /<h3>智能学业分析相关请求[\s\S]*$/ : '', aiPortalBlock)
+  docs.portal.blocks['portal-requests'] = pr.replace(/<h3>智能学业分析相关请求[\s\S]*$/, aiPortalBlock)
   docs.portal.updated_at = now
   docs.portal.revision = 3
 
@@ -646,11 +646,27 @@ function patchComplianceAuthPatch() {
 }
 
 function patchWelcomeCopy() {
-  // Update public homepage marketing copy to reflect multi-model support (no SCNet mention!)
+  // Update public homepage: unified Noto Serif SC font, multi-model AI copy (no SCNet), Passkey security copy,
+  // remove outdated OCR-only claims, and renumber footnotes strictly 1..9 matching #fn-1..#fn-9.
   const wFile = 'welcome.html'
   if (fs.existsSync(wFile)) {
     let w = fs.readFileSync(wFile, 'utf8').replace(/\r\n/g, '\n')
-    if (w.includes('由 DeepSeek 驱动的 GPAway AI')) {
+    if (!(w.includes('id="fn-9"') && w.includes('fonts.loli.net') && w.includes('通行密钥'))) {
+      // 1. Load full Noto Serif SC (400/600/700) and prioritize it before subsetted fonts
+      if (!w.includes('fonts.loli.net')) {
+        w = replaceOnce(
+          w,
+          '</head>',
+          '<link rel="preconnect" href="https://fonts.loli.net" crossorigin>\n<link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap">\n</head>',
+          'welcome.html Noto Serif SC stylesheet'
+        )
+      }
+      w = w.replace(
+        '--font-serif:"Times New Roman",EnTimes,SourceHanSerif,',
+        '--font-serif:"Times New Roman",EnTimes,"Noto Serif SC",SourceHanSerif,'
+      )
+
+      // 2. Multi-model AI copy (never mention SCNet)
       w = w
         .replace('并使用由 DeepSeek 驱动的 GPAway AI 规划每个学期', '并使用多模型驱动的 GPAway AI 规划每个学期')
         .replace('<span class="gpa-delta">DeepSeek 驱动</span>', '<span class="gpa-delta">多模型驱动</span>')
@@ -658,16 +674,67 @@ function patchWelcomeCopy() {
         .replace('<h2>由 DeepSeek 驱动，<br>懂你课表的学业顾问</h2>', '<h2>汇聚多款前沿模型，<br>懂你课表的学业顾问</h2>')
         .replace(
           '内置由 DeepSeek 驱动的 GPAway AI，支持 DeepSeek V4.1 Flash 与 DeepSeek V4 Pro<sup class="fn"><a href="#fn-5" aria-label="注释 5">5</a></sup>（均提供四档推理强度）及公开联网检索。',
-          '内置 GPAway AI，支持 DeepSeek、Qwen、Kimi、GLM 等多款模型自由切换<sup class="fn"><a href="#fn-5" aria-label="注释 5">5</a></sup>，提供四档推理强度与公开联网检索。'
+          '内置 GPAway AI，支持 DeepSeek、Qwen、Kimi、GLM 等多款模型自由切换<sup class="fn"><a href="#fn-3" aria-label="注释 3">3</a></sup>，提供四档推理强度与公开联网检索。'
         )
         .replace(
-          'GPAway AI 当前默认向登录账号开放 DeepSeek V4.1 Flash（含四档推理强度）；DeepSeek V4 Pro 处于分阶段开放与测试中，实际可用模型、公开联网检索能力及每日请求额度以主站界面实时展示为准，并可能随版本迭代持续优化。',
-          'GPAway AI 支持 DeepSeek、Qwen、Kimi、GLM 等多款模型及四档推理强度，实际可用模型、联网检索能力与额度以主站界面实时展示为准。'
+          '<sup class="fn"><a href="#fn-6" aria-label="注释 6">6</a></sup>。',
+          '<sup class="fn"><a href="#fn-4" aria-label="注释 4">4</a></sup>。'
         )
         .replace(
-          '当你主动同意并发送问题时，平台按最小必要原则将问题关键词、必要学业摘要及站内离线识别后的课号等第提交至 DeepSeek 生成回答；数据处理详情见<a href="/legal/privacy">《隐私政策》</a>与 DeepSeek 开放平台说明。',
-          '当你主动同意并发送问题后，平台仅按最小必要原则传输相关学业摘要与附件内容；详情见<a href="/legal/privacy">《隐私权政策》</a>。'
+          '<small>支持四档推理强度、联网检索与成绩截图离线识别。</small>',
+          '<small>支持四档推理强度、联网检索与图片文档分析。</small>'
         )
+        .replace(
+          '<li><strong>隐私隔离</strong><span>仅分析当前登录账号，拒绝按姓名或学号查询他人记录；课程成绩截图在站内离线识别课号与等第后再分析，原始图片不发给模型。</span></li>',
+          '<li><strong>隐私隔离</strong><span>仅在获得明确授权后按需读取你的学业记录，并可自主控制原图视觉分析权限。</span></li>'
+        )
+
+      // 3. Renumber body citations strictly 1 -> 9 (features: 1,2; ai: 3,4; sync: 5,6; calculator: 7; privacy: 8,9)
+      w = w
+        .replace(
+          '安装通用浏览器插件<sup class="fn"><a href="#fn-3" aria-label="注释 3">3</a></sup>后',
+          '安装通用浏览器插件<sup class="fn"><a href="#fn-5" aria-label="注释 5">5</a></sup>后'
+        )
+        .replace(
+          '通用插件自动识别 · 无需粘贴文本<sup class="fn"><a href="#fn-8" aria-label="注释 8">8</a></sup>',
+          '通用插件自动识别 · 无需粘贴文本<sup class="fn"><a href="#fn-6" aria-label="注释 6">6</a></sup>'
+        )
+        .replace(
+          '主站内置美方与中方「预设成绩」<sup class="fn"><a href="#fn-4" aria-label="注释 4">4</a></sup>',
+          '主站内置美方与中方「预设成绩」<sup class="fn"><a href="#fn-7" aria-label="注释 7">7</a></sup>'
+        )
+        .replace(
+          '登录账号后<sup class="fn"><a href="#fn-8" aria-label="注释 8">8</a></sup>，课表、成绩与学期设置在电脑',
+          '登录账号后<sup class="fn"><a href="#fn-8" aria-label="注释 8">8</a></sup>，课表、成绩与学期设置在电脑'
+        )
+
+      // 4. Passkey security copy & updated AI training boundary card
+      w = w
+        .replace(
+          '<h3>多方式登录与 TOTP 二步验证</h3>\n          <p>支持邮箱、Google 与 Microsoft 账号登录，内置标准 TOTP 动态口令二步验证，全面兼容 Okta Verify、Google Authenticator 与 Microsoft Authenticator。</p>',
+          '<h3>多方式登录、通行密钥与二步验证</h3>\n          <p>支持邮箱、Google、Microsoft 与通行密钥（Passkey）无密码快捷登录，并内置标准 TOTP 动态口令二步验证，兼容 Okta Verify、Google Authenticator 与 Microsoft Authenticator。</p>'
+        )
+        .replace(
+          'GPAway AI 完全可选。除非你主动同意并启用智能分析，否则你的学业记录与对话数据不会被用于训练 AI 模型<sup class="fn"><a href="#fn-7" aria-label="注释 7">7</a></sup>；启用后也仅传输脱敏后的必要关键词与摘要，原始成绩截图仅在站内离线识别。',
+          'GPAway AI 完全可选。除非你主动同意并启用智能分析，否则你的学业记录与对话数据不会被用于训练 AI 模型<sup class="fn"><a href="#fn-9" aria-label="注释 9">9</a></sup>；启用后仅按最小必要原则传输相关学业摘要与授权附件。'
+        )
+
+      // 5. Replace footnotes list strictly #fn-1..#fn-9 matching body citation order
+      const newFnList = `<ol class="footnotes-list">
+      <li id="fn-1"><span class="fn-num">1.</span><span>GPAway 由温州肯恩大学学生独立开发与维护，与温州肯恩大学及美国肯恩大学无隶属、合作或官方背书关系。平台信息与测算结果仅供个人学业规划参考，正式选课、辅修认定、学分核算与毕业审核请以校方官方系统及学院通知为准。</span></li>
+      <li id="fn-2"><span class="fn-num">2.</span><span>专业培养方案、两校辅修要求与 4,553 门美方独立课号、68 门中方课程数据基于平台当前收录版本整理。不同入学年份的适用方案以及各学期实际开课班次、先修条件与名额可能调整，选课前请对照当期官方培养方案与选课系统核实。</span></li>
+      <li id="fn-3"><span class="fn-num">3.</span><span>GPAway AI 支持 DeepSeek、Qwen、Kimi、GLM 等多款模型及四档推理强度，实际可用模型、联网检索能力与额度以主站界面实时展示为准，并可能随版本迭代持续优化。</span></li>
+      <li id="fn-4"><span class="fn-num">4.</span><span>GPAway AI 提供的选课建议、主辅修对照及研究生项目先修条件对应分析功能仍在持续完善中，AI 回复可能存在遗漏或偏差，不构成官方录取或毕业认定依据。目标院校项目的先修门槛、申请截止时间与录取要求请以招生官网当期公告为准。</span></li>
+      <li id="fn-5"><span class="fn-num">5.</span><span>课程同步插件目前处于持续完善阶段，支持桌面端 Chrome、Edge 与 Firefox 浏览器。受学校教务系统页面结构或接口不定期调整影响，如遇识别偏差，请在勾选确认前逐项核对，并建议同步前先导出 JSON 学业备份。</span></li>
+      <li id="fn-6"><span class="fn-num">6.</span><span>本页展示的课程信息、学分构成、插件同步状态、试算绩点与 AI 问答均为功能演示示例，不代表任何真实学生记录。</span></li>
+      <li id="fn-7"><span class="fn-num">7.</span><span>「预设成绩」及首页示例试算仅用于情景模拟，不会覆盖或写入个人正式成绩记录。默认美方 4.0 与中方绩点换算规则支持在主站自定义调整，特殊成绩标记、重修替代及转学分计入规则请以学校正式成绩单为准。</span></li>
+      <li id="fn-8"><span class="fn-num">8.</span><span>云端同步、GPAway AI、通行密钥（Passkey）、TOTP 二步验证及隐私门户功能需登录云账号后使用。</span></li>
+      <li id="fn-9"><span class="fn-num">9.</span><span>GPAway AI 为完全可选功能，不启用时不向任何 AI 服务商发送个人学业记录。当你主动同意并发送问题后，平台仅按最小必要原则传输相关学业摘要与授权附件内容；数据处理详情见<a href="/legal/privacy">《隐私权政策》</a>。</span></li>
+    </ol>`
+      if (!/<ol class="footnotes-list">[\s\S]*?<\/ol>/.test(w)) {
+        throw new Error('Missing footnotes-list in welcome.html')
+      }
+      w = w.replace(/<ol class="footnotes-list">[\s\S]*?<\/ol>/, newFnList)
       fs.writeFileSync(wFile, w)
     }
   }
@@ -675,23 +742,71 @@ function patchWelcomeCopy() {
   const iFile = 'assets/welcome-i18n.js'
   if (fs.existsSync(iFile)) {
     let s = fs.readFileSync(iFile, 'utf8').replace(/\r\n/g, '\n')
-    if (s.includes("setText(qs('#ai .ai-bar .gpa-delta'), 'Powered by DeepSeek');")) {
+    if (!(s.includes('Passkeys') && s.includes('#fn-9'))) {
+      // Multi-model copy (zero em-dashes, zero en-dashes, zero SCNet)
       s = s
         .replace("setText(qs('#ai .ai-bar .gpa-delta'), 'Powered by DeepSeek');", "setText(qs('#ai .ai-bar .gpa-delta'), 'Multi-Model AI');")
         .replace("tags: ['Graduate Prerequisite Mapping', 'Public Web Search', 'DeepSeek V4 Pro']", "tags: ['Graduate Prerequisite Mapping', 'Public Web Search', 'Qwen, Kimi, GLM']")
         .replace("setHtml(qs('#ai .copy-col h2'), 'Powered by DeepSeek,<br>built around your degree');", "setHtml(qs('#ai .copy-col h2'), 'Multiple leading models,<br>built around your degree');")
         .replace(
           'GPAway AI runs on DeepSeek V4.1 Flash and DeepSeek V4 Pro<sup class="fn"><a href="#fn-5" aria-label="Note 5">5</a></sup> (both with four reasoning levels) plus optional public web search.',
-          'GPAway AI lets you switch freely across DeepSeek, Qwen, Kimi, and GLM<sup class="fn"><a href="#fn-5" aria-label="Note 5">5</a></sup> with four reasoning levels and optional public web search.'
+          'GPAway AI lets you switch freely across DeepSeek, Qwen, Kimi, and GLM<sup class="fn"><a href="#fn-3" aria-label="Note 3">3</a></sup> with four reasoning levels and optional public web search.'
         )
         .replace(
-          'GPAway AI currently enables DeepSeek V4.1 Flash (with four reasoning levels) by default for signed-in users. DeepSeek V4 Pro is rolling out gradually in testing; available models, web search, and daily quotas reflect what is shown live in the app.',
-          'GPAway AI supports DeepSeek, Qwen, Kimi, GLM, and other compatible models with four reasoning levels. Available models, web search, and quotas reflect what is shown live in the app.'
+          '<sup class="fn"><a href="#fn-6" aria-label="Note 6">6</a></sup>.',
+          '<sup class="fn"><a href="#fn-4" aria-label="Note 4">4</a></sup>.'
         )
         .replace(
-          'Only after you opt in and submit a question are minimized keywords, necessary academic summaries, and locally recognized course and grade pairs sent to DeepSeek. See our <a href="/legal/privacy">Privacy Policy</a> and DeepSeek platform documentation for details.',
-          'Only after you opt in and submit a question are necessary academic summaries and authorized attachments sent to generate your answer. See our <a href="/legal/privacy">Privacy Policy</a> for details.'
+          "if (smalls[0]) setText(smalls[0], '4 reasoning levels, web search, and offline screenshot recognition.');",
+          "if (smalls[0]) setText(smalls[0], '4 reasoning levels, web search, and image or document analysis.');"
         )
+        .replace(
+          "setText(qs('span', aList[1]), 'Analyzes only the signed-in account and refuses lookups by name or student number. Transcript screenshots are parsed locally through optical character recognition, so raw images are never sent to the model.');",
+          "setText(qs('span', aList[1]), 'Reads your academic records only after explicit consent, with independent control over original image analysis.');"
+        )
+
+      // Renumber EN body citations strictly 1 -> 9
+      s = s
+        .replace(
+          'Settings → Course Sync<sup class="fn"><a href="#fn-3" aria-label="Note 3">3</a></sup>',
+          'Settings → Course Sync<sup class="fn"><a href="#fn-5" aria-label="Note 5">5</a></sup>'
+        )
+        .replace(
+          'Automatic detection · No text pasting<sup class="fn"><a href="#fn-8" aria-label="Note 8">8</a></sup>',
+          'Automatic detection · No text pasting<sup class="fn"><a href="#fn-6" aria-label="Note 6">6</a></sup>'
+        )
+        .replace(
+          'Built-in United States and Chinese-side what-if grades<sup class="fn"><a href="#fn-4" aria-label="Note 4">4</a></sup>',
+          'Built-in United States and Chinese-side what-if grades<sup class="fn"><a href="#fn-7" aria-label="Note 7">7</a></sup>'
+        )
+
+      // Passkeys in EN Security card 2 & updated AI boundary card 3
+      s = s
+        .replace(
+          "setText(qs('h3', tCards[1]), 'Flexible Sign-In and Two-Factor Authentication');\n      setText(qs('p', tCards[1]), 'Sign in with email, Google, or Microsoft. Standard time-based two-factor authentication works seamlessly with Okta Verify, Google Authenticator, and Microsoft Authenticator.');",
+          "setText(qs('h3', tCards[1]), 'Flexible Sign-In, Passkeys, and Two-Factor Authentication');\n      setText(qs('p', tCards[1]), 'Sign in with email, Google, Microsoft, or passwordless Passkeys. Standard time-based two-factor authentication works seamlessly with Okta Verify, Google Authenticator, and Microsoft Authenticator.');"
+        )
+        .replace(
+          'GPAway AI is completely optional. Unless you explicitly consent and enable analysis, your academic records and chat data are never used to train AI models<sup class="fn"><a href="#fn-7" aria-label="Note 7">7</a></sup>. When enabled, only minimized keywords and summaries are sent.',
+          'GPAway AI is completely optional. Unless you explicitly consent and enable analysis, your academic records and chat data are never used to train AI models<sup class="fn"><a href="#fn-9" aria-label="Note 9">9</a></sup>. When enabled, only necessary academic summaries and authorized attachments are sent.'
+        )
+
+      // Replace EN fnTexts with 9 sequential notes (ZERO em/en dashes!)
+      const newEnFnTexts = `const fnTexts = [
+      'GPAway is independently built and maintained by Wenzhou-Kean University students and is not affiliated with, endorsed by, or sponsored by Wenzhou-Kean University or Kean University. Figures and forecasts are for personal planning only; always confirm official registration, minor declarations, credits, and graduation audits with university systems.',
+      'Degree plans, dual-campus minor requirements, 4,553 United States course codes, and 68 Chinese-side courses reflect the currently archived catalog snapshot. Applicable plans by entry year, actual term offerings, prerequisites, and seat availability may change; verify against current official catalogs before registering.',
+      'GPAway AI supports DeepSeek, Qwen, Kimi, GLM, and other compatible models with four reasoning levels. Available models, web search, and quotas reflect what is shown live in the app and may evolve across releases.',
+      'Course recommendations, major and minor checks, and graduate-program prerequisite mapping in GPAway AI are continuously evolving and may contain omissions or inaccuracies. Always verify admission prerequisites, deadlines, and policies on official graduate admissions sites.',
+      'The course sync extension is under continuous refinement and supports desktop Chrome, Edge, and Firefox. Because school portal layouts or endpoints can change periodically, please review each detected item before syncing and keep a JSON backup beforehand.',
+      'All courses, credit breakdowns, extension sync states, sample GPAs, and AI conversations on this page are illustrative examples and do not represent real student records.',
+      'What-if grades and homepage calculator examples are strictly for simulation and never overwrite official grade records. Default United States 4.0 and Chinese-side GPA scales can be customized in the main app; official transcripts govern special marks, retakes, and transfer credits.',
+      'Cloud sync, GPAway AI, Passkeys, two-factor authentication, and the Privacy Portal require a signed-in account.',
+      'GPAway AI is strictly optional; no academic data is sent to any AI provider when disabled. Only after you opt in and submit a question are necessary academic summaries and authorized attachments sent to generate your answer. See our <a href="/legal/privacy">Privacy Policy</a> for details.'
+    ];`
+      if (!/const fnTexts = \[[\s\S]*?\];/.test(s)) {
+        throw new Error('Missing fnTexts in assets/welcome-i18n.js')
+      }
+      s = s.replace(/const fnTexts = \[[\s\S]*?\];/, newEnFnTexts)
       fs.writeFileSync(iFile, s)
     }
   }
@@ -724,15 +839,22 @@ function patchLiquidGlassPerf() {
   const file = 'assets/liquid-glass-auth.js'
   if (!fs.existsSync(file)) return
   let src = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-  if (src.includes('inAiView')) return
-
-  src = replaceOnce(
-    src,
-    '          const adjustments = [];\n          for (const pill of document.querySelectorAll(pillSelector)) {',
-    "          const adjustments = [];\n          const inAiView = Boolean(document.querySelector('#analysis-page:not([hidden])'));\n          for (const pill of inAiView ? [] : document.querySelectorAll(pillSelector)) {",
-    'liquid-glass drawLight skip pills in AI view'
-  )
-
+  if (!src.includes('inAiView')) {
+    src = replaceOnce(
+      src,
+      '          const adjustments = [];\n          for (const pill of document.querySelectorAll(pillSelector)) {',
+      "          const adjustments = [];\n          const inAiView = Boolean(document.querySelector('#analysis-page:not([hidden])'));\n          for (const pill of inAiView ? [] : document.querySelectorAll(pillSelector)) {",
+      'liquid-glass drawLight skip pills in AI view'
+    )
+  }
+  if (!src.includes('skipAiPointerMove')) {
+    src = replaceOnce(
+      src,
+      "        window.addEventListener('pointermove', event => {\n          if (event.pointerType !== 'mouse' || reduceMotion.matches || reduceTransp.matches) return;",
+      "        window.addEventListener('pointermove', event => {\n          if (event.pointerType !== 'mouse' || reduceMotion.matches || reduceTransp.matches) return;\n          const skipAiPointerMove = Boolean(document.querySelector('#analysis-page:not([hidden])') && !event.target?.closest?.('.masthead, dialog[open]'));\n          if (skipAiPointerMove) return;",
+      'liquid-glass pointermove skip inside AI workspace'
+    )
+  }
   fs.writeFileSync(file, src)
 }
 
