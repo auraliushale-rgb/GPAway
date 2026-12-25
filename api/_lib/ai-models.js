@@ -6,13 +6,20 @@ const SCNET_BASE_URL = 'https://api.scnet.cn/api/llm/v1'
 const DEEPSEEK_BASE_URL = 'https://api.deepseek.com'
 const MODELS_CACHE_TTL_MS = 5 * 60_000
 
+const NON_CHAT_MODEL_RE = /(?:^|[-_/])(embed|embedding|bge|gte|rerank|whisper|tts|asr|bark|flux|sdxl|stable-diffusion|dall-e|cogvideo|wan2|cosyvoice)/i
+
 let memoryModelsCache = { at: 0, scnet: null, error: null }
+
+function normalizeApiKey(raw) {
+  return String(raw || '').trim().replace(/^Bearer\s+/i, '').trim()
+}
 
 function inferCapabilitiesFromModel(raw, provider) {
   const id = String(raw?.id || raw?.model || '').trim()
   const lower = id.toLowerCase()
-  const isEmbedding = /embed|bge-|gte-|text-embedding|rerank/i.test(lower)
-  const isRerank = /rerank/i.test(lower)
+  const isRerank = /(?:^|[-_/])rerank/i.test(lower)
+  const isEmbedding = !isRerank && /(?:^|[-_/])(embed|embedding|bge|gte|text-embedding)/i.test(lower)
+  const isNonChat = !isEmbedding && !isRerank && NON_CHAT_MODEL_RE.test(lower)
   const meta = raw?.capabilities || raw?.metadata || {}
 
   // Vision detection from upstream metadata or model id conventions
@@ -25,11 +32,11 @@ function inferCapabilitiesFromModel(raw, provider) {
 
   const tools = Boolean(
     meta.tools !== false &&
-    !isEmbedding && !isRerank &&
+    !isEmbedding && !isRerank && !isNonChat &&
     !/\b(r1|qwq|reasoner|distill-qwen-1\.5b)\b/i.test(lower)
   )
 
-  const streaming = !isEmbedding && !isRerank
+  const streaming = !isEmbedding && !isRerank && !isNonChat
 
   // Reasoning level inference
   let reasoningLevels = ['off']
@@ -37,7 +44,7 @@ function inferCapabilitiesFromModel(raw, provider) {
     reasoningLevels = meta.reasoning_levels
   } else if (/\b(deepseek-r1|deepseek-reasoner|qwq|o1|o3|o4|thinking)\b/i.test(lower)) {
     reasoningLevels = ['low', 'high']
-  } else if (/\b(deepseek-v4|deepseek-flash|deepseek-v3|qwen3|glm-4\.5|glm-5|kimi-k2)\b/i.test(lower)) {
+  } else if (/\b(deepseek-v4|deepseek-flash|deepseek-v3|qwen3|qwen4|glm-4\.5|glm-5|kimi-k2)\b/i.test(lower)) {
     reasoningLevels = ['off', 'low', 'high', 'max']
   } else if (provider === 'deepseek') {
     reasoningLevels = ['off', 'low', 'high', 'max']
@@ -52,8 +59,8 @@ function inferCapabilitiesFromModel(raw, provider) {
   )
 
   return {
-    type: isRerank ? 'rerank' : isEmbedding ? 'embedding' : 'chat',
-    vision: !isEmbedding && !isRerank && vision,
+    type: isRerank ? 'rerank' : isEmbedding ? 'embedding' : isNonChat ? 'non_chat' : 'chat',
+    vision: !isEmbedding && !isRerank && !isNonChat && vision,
     tools,
     streaming,
     context_window: Number.isFinite(contextWindow) && contextWindow > 0 ? contextWindow : 65536,
@@ -70,82 +77,127 @@ function humanizeModelName(id) {
     .slice(0, 64)
 }
 
+function extractRawModelList(payload) {
+  if (Array.isArray(payload?.data)) return payload.data
+  if (Array.isArray(payload?.models)) return payload.models
+  if (Array.isArray(payload?.data?.list)) return payload.data.list
+  if (Array.isArray(payload?.data?.models)) return payload.data.models
+  if (Array.isArray(payload)) return payload
+  return []
+}
+
+async function persistScnetCache(env, { models, error }) {
+  if (!env?.serviceKey) return
+  try {
+    await supabaseRest(env, '/rest/v1/gpaway_ai_models_cache', {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates' },
+      body: {
+        provider: 'scnet',
+        models: Array.isArray(models) ? models : [],
+        fetched_at: new Date().toISOString(),
+        error: error || null
+      }
+    })
+  } catch (err) {
+    console.warn('[scnet-discovery] cache_persist_failed:', String(err?.message || err).slice(0, 120))
+  }
+}
+
 /**
  * Dynamically fetch ALL available compatible models from SCNet (no hardcoded list!).
  */
 async function discoverScnetModels(env, { force = false } = {}) {
-  const apiKey = process.env.SCNET_API_KEY?.trim()
+  const apiKey = normalizeApiKey(process.env.SCNET_API_KEY)
   if (!apiKey) {
-    return { models: [], error: 'SCNET_API_KEY 未配置', source: 'unconfigured' }
+    const errMsg = 'SCNET_API_KEY 未配置'
+    await persistScnetCache(env, { models: memoryModelsCache.scnet || [], error: errMsg })
+    return { models: [], error: errMsg, source: 'unconfigured' }
   }
   if (!force && memoryModelsCache.scnet && Date.now() - memoryModelsCache.at < MODELS_CACHE_TTL_MS) {
     return { models: memoryModelsCache.scnet, error: memoryModelsCache.error, source: 'memory_cache' }
   }
 
-  try {
-    const res = await fetch(SCNET_BASE_URL + '/models', {
-      headers: { Authorization: 'Bearer ' + apiKey },
-      redirect: 'error',
-      signal: AbortSignal.timeout(8000)
-    })
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`)
-    }
-    const payload = await res.json()
-    const rawList = Array.isArray(payload?.data) ? payload.data : (Array.isArray(payload?.models) ? payload.models : [])
-    const models = rawList
-      .map(raw => {
-        const id = String(raw?.id || raw?.model || '').trim()
-        if (!id) return null
-        const caps = inferCapabilitiesFromModel(raw, 'scnet')
-        return {
-          slug: 'scnet:' + id,
-          provider: 'scnet',
-          model_id: id,
-          display_name: String(raw?.name || raw?.display_name || id).slice(0, 80),
-          version_label: String(raw?.version || raw?.owned_by || 'SCNet').slice(0, 64),
-          base_url: SCNET_BASE_URL,
-          enabled: true,
-          capabilities: caps,
-          source: 'discovered',
-          use_case: caps.type === 'embedding' ? 'embedding' : 'chat'
-        }
+  let lastErr = null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(SCNET_BASE_URL + '/models', {
+        headers: {
+          Authorization: 'Bearer ' + apiKey,
+          Accept: 'application/json',
+          'Content-Type': 'application/json'
+        },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(15000)
       })
-      .filter(Boolean)
-
-    memoryModelsCache = { at: Date.now(), scnet: models, error: null }
-    if (env?.serviceKey) {
-      supabaseRest(env, '/rest/v1/gpaway_ai_models_cache', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates' },
-        body: { provider: 'scnet', models, fetched_at: new Date().toISOString(), error: null }
-      }).catch(() => {})
-    }
-    return { models, error: null, source: 'live' }
-  } catch (err) {
-    const errMsg = String(err?.message || 'discovery_failed').slice(0, 120)
-    memoryModelsCache.error = errMsg
-    // Fallback to DB cache
-    if (env?.serviceKey) {
-      try {
-        const r = await supabaseRest(env, '/rest/v1/gpaway_ai_models_cache?provider=eq.scnet&limit=1')
-        if (r.ok) {
-          const [row] = await r.json()
-          if (Array.isArray(row?.models) && row.models.length) {
-            return { models: row.models, error: errMsg, source: 'db_cache' }
+      if (!res.ok) {
+        const bodySnippet = (await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 200)
+        const err = new Error(`HTTP ${res.status}${bodySnippet ? ': ' + bodySnippet : ''}`)
+        err.retryable = res.status >= 500 || res.status === 429 || res.status === 408
+        throw err
+      }
+      const payload = await res.json()
+      const rawList = extractRawModelList(payload)
+      const models = rawList
+        .map(raw => {
+          const id = String(raw?.id || raw?.model || '').trim()
+          if (!id) return null
+          const caps = inferCapabilitiesFromModel(raw, 'scnet')
+          return {
+            slug: 'scnet:' + id,
+            provider: 'scnet',
+            model_id: id,
+            display_name: String(raw?.name || raw?.display_name || id).slice(0, 80),
+            version_label: String(raw?.version || raw?.owned_by || 'SCNet').slice(0, 64),
+            base_url: SCNET_BASE_URL,
+            enabled: true,
+            capabilities: caps,
+            source: 'discovered',
+            use_case: caps.type === 'embedding' ? 'embedding' : 'chat'
           }
-        }
-      } catch {}
+        })
+        .filter(Boolean)
+
+      memoryModelsCache = { at: Date.now(), scnet: models, error: null }
+      await persistScnetCache(env, { models, error: null })
+      return { models, error: null, source: 'live' }
+    } catch (err) {
+      lastErr = err
+      const retryable = err?.retryable || err?.name === 'TimeoutError' || err?.name === 'AbortError' || /fetch|network|econnreset|socket/i.test(String(err?.message || ''))
+      if (attempt === 0 && retryable) continue
+      break
     }
-    return { models: [], error: errMsg, source: 'error' }
   }
+
+  const errMsg = String(lastErr?.message || 'discovery_failed').slice(0, 240)
+  console.warn('[scnet-discovery]', errMsg)
+  memoryModelsCache.error = errMsg
+
+  // Preserve prior DB cached models (never wipe them on transient failure) and record error
+  let cachedModels = Array.isArray(memoryModelsCache.scnet) ? memoryModelsCache.scnet : []
+  if (env?.serviceKey) {
+    try {
+      const r = await supabaseRest(env, '/rest/v1/gpaway_ai_models_cache?provider=eq.scnet&limit=1')
+      if (r.ok) {
+        const [row] = await r.json()
+        if (Array.isArray(row?.models) && row.models.length) {
+          cachedModels = row.models
+        }
+      }
+    } catch {}
+  }
+  await persistScnetCache(env, { models: cachedModels, error: errMsg })
+  if (cachedModels.length) {
+    return { models: cachedModels, error: errMsg, source: 'db_cache' }
+  }
+  return { models: [], error: errMsg, source: 'error' }
 }
 
 /**
  * Built-in DeepSeek official fallback models (used when SCNet hits budget cap or fails).
  */
 function getDeepSeekModels() {
-  if (!process.env.DEEPSEEK_API_KEY?.trim()) return []
+  if (!normalizeApiKey(process.env.DEEPSEEK_API_KEY)) return []
   return [
     {
       slug: 'deepseek:deepseek-flash',
@@ -329,11 +381,11 @@ function resolveCredentials(modelEntry) {
   if (!modelEntry) return null
   let apiKey = null
   if (modelEntry._api_key_enc) {
-    apiKey = decryptApiKey(modelEntry._api_key_enc)
+    apiKey = normalizeApiKey(decryptApiKey(modelEntry._api_key_enc))
   } else if (modelEntry.provider === 'scnet') {
-    apiKey = process.env.SCNET_API_KEY?.trim() || null
+    apiKey = normalizeApiKey(process.env.SCNET_API_KEY) || null
   } else if (modelEntry.provider === 'deepseek') {
-    apiKey = process.env.DEEPSEEK_API_KEY?.trim() || null
+    apiKey = normalizeApiKey(process.env.DEEPSEEK_API_KEY) || null
   }
   const baseUrl = modelEntry.base_url || (modelEntry.provider === 'scnet' ? SCNET_BASE_URL : DEEPSEEK_BASE_URL)
   if (!apiKey) return null
@@ -367,7 +419,7 @@ function findFallbackModel(rawModels, { requireVision = false, requireTools = fa
  */
 async function testModelConfig({ provider, baseUrl, modelId, apiKey, useCase = 'chat' }) {
   const safeBase = provider === 'scnet' ? SCNET_BASE_URL : provider === 'deepseek' ? DEEPSEEK_BASE_URL : await assertSafeOutboundUrl(baseUrl)
-  const key = apiKey || (provider === 'scnet' ? process.env.SCNET_API_KEY?.trim() : provider === 'deepseek' ? process.env.DEEPSEEK_API_KEY?.trim() : '')
+  const key = normalizeApiKey(apiKey) || (provider === 'scnet' ? normalizeApiKey(process.env.SCNET_API_KEY) : provider === 'deepseek' ? normalizeApiKey(process.env.DEEPSEEK_API_KEY) : '')
   if (!key) return { ok: false, error: '未提供 API 密钥' }
   const start = Date.now()
   try {
@@ -407,6 +459,8 @@ async function testModelConfig({ provider, baseUrl, modelId, apiKey, useCase = '
 module.exports = {
   SCNET_BASE_URL,
   DEEPSEEK_BASE_URL,
+  normalizeApiKey,
+  extractRawModelList,
   inferCapabilitiesFromModel,
   humanizeModelName,
   discoverScnetModels,

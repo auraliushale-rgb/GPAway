@@ -106,7 +106,7 @@ module.exports = async function accountStatus(request, response) {
   }
 
   if (request.query?.action === 'analysis') return require('./_lib/analysis').handle(request,response)
-  if (['ai-consent','ai-models','ai-sessions','ai-attachments','ai-plan-apply','ai-risks'].includes(request.query?.action)) {
+  if (['ai-consent','ai-models','ai-sessions','ai-attachments','ai-plan-apply','ai-risks','ai-shortcuts'].includes(request.query?.action)) {
     const portalUser = require('./_lib/portal-user')
     if (!request.headers.authorization?.startsWith('Bearer ')) return response.status(401).json({ error: '请先登录' })
     const auth = await portalUser(request)
@@ -117,6 +117,7 @@ module.exports = async function accountStatus(request, response) {
     if (a === 'ai-sessions') return require('./_lib/ai-sessions').handleSessions(request, response, auth)
     if (a === 'ai-attachments') return require('./_lib/ai-attachments').handleAttachments(request, response, auth)
     if (a === 'ai-plan-apply') return require('./_lib/ai-plan-apply').handlePlanApply(request, response, auth)
+    if (a === 'ai-shortcuts') return require('./_lib/ai-shortcuts').handleShortcuts(request, response, auth)
     if (a === 'ai-risks') {
       try {
         return response.json(await require('./_lib/ai-risks').detectAcademicRisks(auth))
@@ -131,6 +132,7 @@ module.exports = async function accountStatus(request, response) {
       return response.json({
         models: reg.models.filter(m => m.capabilities?.type === 'chat' && m.effective_enabled),
         defaults: reg.defaults,
+        discovery: reg.discovery,
         tier,
         consentValid: consent.consentValid,
         requiresReconsent: consent.requiresReconsent,

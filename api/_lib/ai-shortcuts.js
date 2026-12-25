@@ -1,0 +1,128 @@
+'use strict'
+const { supabaseRest } = require('./supabase')
+const { getUserTier } = require('./ai-sessions')
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function getShortcutLimit(tier) {
+  if (tier === 'pro') return null // unlimited
+  if (tier === 'plus') return 10
+  return 0 // free
+}
+
+async function listUserShortcuts(env, userId) {
+  const r = await supabaseRest(
+    env,
+    `/rest/v1/gpaway_ai_shortcuts?user_id=eq.${encodeURIComponent(userId)}&order=sort_order.asc,created_at.asc&limit=200`
+  )
+  if (!r.ok) throw new Error('shortcuts_unavailable')
+  const rows = await r.json()
+  return Array.isArray(rows) ? rows : []
+}
+
+async function handleShortcuts(req, res, auth) {
+  res.setHeader('Cache-Control', 'private, no-store')
+  const uid = auth.user.id
+  const tier = await getUserTier(auth.env, uid)
+  const limit = getShortcutLimit(tier)
+
+  if (req.method === 'GET') {
+    try {
+      const shortcuts = await listUserShortcuts(auth.env, uid)
+      return res.json({ shortcuts, tier, limit })
+    } catch {
+      return res.status(503).json({ error: '暂时无法读取自定义快捷指令。' })
+    }
+  }
+
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST')
+    return res.status(405).end()
+  }
+
+  const op = String(req.body?.op || '').trim()
+
+  if (op === 'delete') {
+    const id = String(req.body?.id || '').trim()
+    if (!UUID_RE.test(id)) return res.status(400).json({ error: '无效的快捷指令 ID。' })
+    const delRes = await supabaseRest(
+      auth.env,
+      `/rest/v1/gpaway_ai_shortcuts?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(uid)}`,
+      { method: 'DELETE' }
+    )
+    if (!delRes.ok) return res.status(503).json({ error: '删除快捷指令失败。' })
+    const shortcuts = await listUserShortcuts(auth.env, uid)
+    return res.json({ ok: true, shortcuts, tier, limit })
+  }
+
+  if (limit === 0) {
+    return res.status(403).json({
+      error: '升级至 Plus 或 Pro 后即可自定义快捷指令',
+      code: 'upgrade_required',
+      tier,
+      limit
+    })
+  }
+
+  const title = String(req.body?.title || '').trim()
+  const prompt = String(req.body?.prompt || '').trim()
+  if (!title || title.length > 40) {
+    return res.status(400).json({ error: '请输入 1 到 40 字以内的快捷指令名称。' })
+  }
+  if (!prompt || prompt.length > 500) {
+    return res.status(400).json({ error: '请输入 1 到 500 字以内的提问内容。' })
+  }
+
+  if (op === 'create') {
+    const existing = await listUserShortcuts(auth.env, uid)
+    if (limit !== null && existing.length >= limit) {
+      return res.status(403).json({
+        error: `Plus 方案最多可保存 ${limit} 条快捷指令，升级 Pro 不限数量`,
+        code: 'shortcut_limit_reached',
+        tier,
+        limit
+      })
+    }
+    const maxOrder = existing.reduce((m, s) => Math.max(m, Number(s.sort_order) || 0), 0)
+    const createRes = await supabaseRest(auth.env, '/rest/v1/gpaway_ai_shortcuts', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: {
+        user_id: uid,
+        title,
+        prompt,
+        sort_order: maxOrder + 1
+      }
+    })
+    if (!createRes.ok) return res.status(503).json({ error: '保存快捷指令失败。' })
+    const [created] = await createRes.json()
+    const shortcuts = await listUserShortcuts(auth.env, uid)
+    return res.json({ ok: true, shortcut: created, shortcuts, tier, limit })
+  }
+
+  if (op === 'update') {
+    const id = String(req.body?.id || '').trim()
+    if (!UUID_RE.test(id)) return res.status(400).json({ error: '无效的快捷指令 ID。' })
+    const patchRes = await supabaseRest(
+      auth.env,
+      `/rest/v1/gpaway_ai_shortcuts?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(uid)}`,
+      {
+        method: 'PATCH',
+        headers: { Prefer: 'return=representation' },
+        body: { title, prompt, updated_at: new Date().toISOString() }
+      }
+    )
+    if (!patchRes.ok) return res.status(503).json({ error: '更新快捷指令失败。' })
+    const [updated] = await patchRes.json()
+    if (!updated) return res.status(404).json({ error: '未找到该快捷指令。' })
+    const shortcuts = await listUserShortcuts(auth.env, uid)
+    return res.json({ ok: true, shortcut: updated, shortcuts, tier, limit })
+  }
+
+  return res.status(400).json({ error: '不支持的快捷指令操作。' })
+}
+
+module.exports = {
+  getShortcutLimit,
+  handleShortcuts
+}

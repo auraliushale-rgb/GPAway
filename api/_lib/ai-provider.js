@@ -171,7 +171,7 @@ async function invokeChatModel(env, {
     }
   }
 
-  async function attemptCall(modelEntry, attemptRequestId) {
+  async function attemptCall(modelEntry, attemptRequestId, stripOptional = null) {
     const creds = resolveCredentials(modelEntry)
     if (!creds) throw Object.assign(new Error('provider_key_missing'), { status: 503, canFallback: true })
     if (modelEntry.provider === 'custom') {
@@ -193,13 +193,16 @@ async function invokeChatModel(env, {
       }
     }
 
-    const { effort: appliedEffort, params: reasoningParams } = buildReasoningParams(modelEntry, effort)
+    const { effort: appliedEffort, params: reasoningParams } = stripOptional?.has('reasoning')
+      ? { effort: 'off', params: {} }
+      : buildReasoningParams(modelEntry, effort)
+    const allowTools = !stripOptional?.has('tools') && requireTools && modelEntry.capabilities?.tools
     const body = {
       model: modelEntry.model_id,
       messages,
       max_tokens: maxTokens,
       ...reasoningParams,
-      ...(requireTools && modelEntry.capabilities?.tools ? { tools, ...(toolChoice ? { tool_choice: toolChoice } : {}) } : {}),
+      ...(allowTools ? { tools, ...(toolChoice ? { tool_choice: toolChoice } : {}) } : {}),
       ...(stream ? { stream: true, stream_options: { include_usage: true } } : {})
     }
 
@@ -230,6 +233,15 @@ async function invokeChatModel(env, {
       const isRisk = res.status === 400 && /Content Exists Risk/i.test(errText)
       if (isRisk) {
         throw Object.assign(new Error('filtered'), { status: 400, isRisk: true, rawError: errText })
+      }
+      // If SCNet rejects an optional parameter (reasoning_effort, thinking, tools, tool_choice), retry once cleanly
+      if (modelEntry.provider === 'scnet' && res.status === 400 && !stripOptional) {
+        const toStrip = new Set()
+        if (/reasoning_effort|thinking/i.test(errText) && Object.keys(reasoningParams).length) toStrip.add('reasoning')
+        if (/\btools\b|tool_choice|function.?call/i.test(errText) && allowTools) toStrip.add('tools')
+        if (toStrip.size > 0) {
+          return attemptCall(modelEntry, attemptRequestId, toStrip)
+        }
       }
       throw Object.assign(new Error(`HTTP ${res.status}`), {
         status: res.status,

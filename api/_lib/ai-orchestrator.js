@@ -33,6 +33,48 @@ function buildLangInstruction(lang) {
   return '\n请使用简洁自然的简体中文回复。'
 }
 
+function cleanGeneratedTitle(raw) {
+  return String(raw || '')
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/^[\s"'“”‘’《》【】\[\]`·•\-:：]+/, '')
+    .replace(/[\s"'“”‘’《》【】\[\]`。！？!?,，.；;]+$/, '')
+    .trim()
+    .slice(0, 40)
+}
+
+async function generateSessionTitle(env, { question, answer, lang, preferredSlug }) {
+  try {
+    const isEn = lang === 'en'
+    const isHant = lang === 'zh-Hant'
+    const sys = isEn
+      ? 'Generate a concise 3 to 6 word conversation title summarizing the academic topic. Output plain text only, with no quotes, trailing punctuation, or explanation.'
+      : isHant
+        ? '請根據這段學業對話產生一個簡潔標題（6 到 14 個繁體中文字）。只輸出標題本身，不要引號、不要句尾標點、不要任何解釋。'
+        : '请根据这段学业对话生成一个简洁标题（6 到 14 个简体中文字）。只输出标题本身，不要引号、不要句尾标点、不要任何解释。'
+    const userPrompt = `问题：${String(question || '').slice(0, 300)}\n回答摘要：${String(answer || '').slice(0, 400)}`
+    const out = await invokeChatModel(env, {
+      requestedSlug: preferredSlug || undefined,
+      useCase: 'chat',
+      taskType: 'title_extract',
+      messages: [
+        { role: 'system', content: sys },
+        { role: 'user', content: userPrompt }
+      ],
+      tools: null,
+      effort: 'off',
+      maxTokens: 32,
+      stream: false,
+      signal: AbortSignal.timeout(4500),
+      requestId: randomUUID()
+    })
+    const cleaned = cleanGeneratedTitle(out?.content)
+    return cleaned.length >= 2 ? cleaned : null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Full streaming SSE chat handler with real progress events, autonomous tool calling,
  * SCNet-first + DeepSeek fallback, vision images, files, cards & server history.
@@ -98,6 +140,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
   let originalCost = 0
   let fxRate = null
   let sessionId = UUID_RE.test(req.body?.sessionId || '') ? req.body.sessionId : null
+  const isNewSession = !sessionId
 
   const emitStep = step => {
     const idx = steps.findIndex(s => s.stage === step.stage)
@@ -320,6 +363,22 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
       }).catch(() => {})
     }
 
+    let sessionTitle = null
+    if (isNewSession && sessionId && finalAnswer && !abortCtrl.signal.aborted) {
+      sessionTitle = await generateSessionTitle(auth.env, {
+        question,
+        answer: finalAnswer,
+        lang,
+        preferredSlug: requestedModel || (finalProvider && finalModel ? `${finalProvider}:${finalModel}` : '')
+      })
+      if (sessionTitle) {
+        await supabaseRest(auth.env, `/rest/v1/gpaway_ai_sessions?id=eq.${encodeURIComponent(sessionId)}&user_id=eq.${encodeURIComponent(auth.user.id)}`, {
+          method: 'PATCH',
+          body: { title: sessionTitle, updated_at: new Date().toISOString() }
+        }).catch(() => {})
+      }
+    }
+
     await supabaseRest(auth.env, '/rest/v1/gpaway_analysis_logs', {
       method: 'POST',
       body: {
@@ -375,6 +434,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
     sseWrite(res, 'done', {
       requestId,
       sessionId,
+      sessionTitle,
       messageId: assistantMsgId,
       feedbackId,
       provider: finalProvider,
@@ -398,4 +458,4 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
   }
 }
 
-module.exports = { handleStreamChat, SYSTEM_PROMPT }
+module.exports = { handleStreamChat, generateSessionTitle, cleanGeneratedTitle, SYSTEM_PROMPT }
