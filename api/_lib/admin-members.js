@@ -15,11 +15,13 @@ const DURATION_DAYS = {
   '365d': 365
 };
 
+// 转为有效数字。
 function toNum(v) {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 }
 
+// 返回上海当月起点的ISO时间。
 function getShanghaiMonthStartIso(nowMs = Date.now()) {
   const shanghai = new Date(nowMs + 8 * 3600_000);
   const y = shanghai.getUTCFullYear();
@@ -27,11 +29,13 @@ function getShanghaiMonthStartIso(nowMs = Date.now()) {
   return `${y}-${m}-01T00:00:00+08:00`;
 }
 
+// 格式化完整时间。
 function formatFullTime(iso) {
   if (!iso) return null;
   return formatBeijingTime(iso);
 }
 
+// 整理会员列表字段。
 function formatMemberRow(row) {
   const nowMs = Date.now();
   const rawExp = row.expires_at ? Date.parse(row.expires_at) : 0;
@@ -63,6 +67,7 @@ function formatMemberRow(row) {
   };
 }
 
+// 汇总会员统计。
 function computeTotals(members) {
   let freeCount = 0;
   let plusCount = 0;
@@ -85,6 +90,7 @@ function computeTotals(members) {
   };
 }
 
+// 在主查询不可用时加载会员数据。
 async function fetchMembersFallback(env) {
   const monthStart = encodeURIComponent(getShanghaiMonthStartIso());
   const nowIso = encodeURIComponent(new Date().toISOString());
@@ -138,6 +144,7 @@ async function fetchMembersFallback(env) {
   });
 
   rows.sort((a, b) => {
+    // 计算排序权重。
     const rank = r => r.tier === 'pro' ? 0 : (r.tier === 'plus' ? 1 : (r.waitlist_status === 'waiting' ? 2 : 3));
     const diff = rank(a) - rank(b);
     if (diff !== 0) return diff;
@@ -147,6 +154,7 @@ async function fetchMembersFallback(env) {
   return rows;
 }
 
+// 处理会员管理请求。
 async function handleAdminMembers(request, response, env, session, action) {
   if (request.method === 'GET' && action === 'members-overview') {
     let rawRows = null;

@@ -8,6 +8,7 @@ const { reserveScnetBudget, settleScnetBudget, releaseScnetBudget, calculateCall
 /**
  * Resolve the active embedding model (prefers SCNet available embedding models).
  */
+// 选择向量化模型。
 async function resolveEmbeddingModel(env) {
   const registry = await getModelRegistry(env)
   const slug = registry.defaults.embedding
@@ -21,6 +22,7 @@ async function resolveEmbeddingModel(env) {
 /**
  * Generate embeddings in batches with SCNet budget control and zero silent model mixing.
  */
+// 生成文本向量。
 async function generateEmbeddings(env, texts, { admin = null, modelEntry = null } = {}) {
   const clean = (Array.isArray(texts) ? texts : [texts]).map(t => String(t || '').trim().slice(0, 6000)).filter(Boolean)
   if (!clean.length) return { vectors: [], model: null, dim: 0 }

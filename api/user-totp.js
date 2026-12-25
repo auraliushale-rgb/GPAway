@@ -1,3 +1,4 @@
+// 验证当前用户身份。
 const getAuthenticatedUser=(req,...args)=>new URL(req.url,'https://privacy.gpaway.cn').searchParams.get('action')==='privacy-status'||req.query?.action==='privacy-status'?require('./_lib/portal-user')(req,...args):baseAuth(req,...args);
 /**
  * 用户端动态验证器（TOTP 2FA）、通行密钥（Passkey）与恢复码重置接口（GET / POST /api/user-totp）
@@ -59,6 +60,7 @@ const ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_di
 const MAX_AUTHENTICATORS = 10;
 const LOGIN_FALLBACK_BLOCKED_MSG = '登录验证不支持通过邮箱恢复，请使用恢复码验证或发送邮件至 support@gpaway.cn 说明情况。';
 
+// 计算动态验证邮件码摘要。
 function hashUserTotpEmailCode(userId, purpose, code) {
   const secret = require('./_lib/keys')('TOTP_EMAIL');
   if (!secret) throw new Error('Missing HMAC secret');
@@ -67,16 +69,19 @@ function hashUserTotpEmailCode(userId, purpose, code) {
     .digest('hex');
 }
 
+// 生成待绑定设备标签。
 function pendingLabel(auth,purpose) {
   const claims=JSON.parse(Buffer.from(auth.bearer.split('.')[1],'base64url').toString())
   if (!claims.session_id || claims.sub !== auth.user.id) throw Error('Invalid session')
   return purpose+'|'+require('node:crypto').createHash('sha256').update(claims.session_id).digest('hex')
 }
 
+// 比对待绑定记录。
 function pendingMatches(row,label) {
   return Boolean(row?.pending_secret && row.pending_label===label && Date.parse(row.pending_expires_at)>Date.now())
 }
 
+// 保存验证器。
 async function saveAuthenticator(env,id,row,values) {
   const path='/rest/v1/gpaway_user_totp'
   const result=await supabaseRest(env,row ? path+'?user_id=eq.'+encodeURIComponent(id)+'&auth_revision=eq.'+row.auth_revision : path,{
@@ -86,6 +91,7 @@ async function saveAuthenticator(env,id,row,values) {
   if (!result.ok || (await result.json())?.length!==1) throw Error('Authenticator update failed or stale')
 }
 
+// 记录会话验证结果。
 async function proveSession({bearer,env,user}) {
   const claims = JSON.parse(Buffer.from(bearer.split('.')[1],'base64url').toString())
   if (claims.sub !== user.id || !claims.session_id) throw Error('Invalid session')
@@ -96,6 +102,7 @@ async function proveSession({bearer,env,user}) {
   if (!result.ok) throw Error('Cannot confirm session')
 }
 
+// 读取动态验证记录。
 async function getUserTotpRow(env, userId) {
   const res = await supabaseRest(
     env,
@@ -107,6 +114,7 @@ async function getUserTotpRow(env, userId) {
   return rows?.[0] || null;
 }
 
+// 统一验证器条目格式。
 function getNormalizedEntries(row) {
   const list = Array.isArray(row?.totp_secrets) ? row.totp_secrets : [];
   return list
@@ -121,6 +129,7 @@ function getNormalizedEntries(row) {
     }));
 }
 
+// 筛选可公开的验证器字段。
 function toPublicAuthenticators(entries) {
   return entries.map(e => ({
     id: e.id,
@@ -131,6 +140,7 @@ function toPublicAuthenticators(entries) {
   }));
 }
 
+// 匹配已绑定验证器的动态口令。
 function matchBoundTotpCode(entries, rawCode) {
   const cleanCode = String(rawCode || '').replace(/\s+/g, '');
   if (!/^\d{6}$/.test(cleanCode)) return { matchedIndex: -1, matchedStep: null };
@@ -145,6 +155,7 @@ function matchBoundTotpCode(entries, rawCode) {
   return { matchedIndex: -1, matchedStep: null };
 }
 
+// 校验邮箱验证码。
 async function verifyUserEmailCode(env, userId, purpose, rawCode) {
   const cleanCode = String(rawCode || '').replace(/\s+/g, '');
   if (!/^\d{6}$/.test(cleanCode)) {
@@ -173,6 +184,7 @@ async function verifyUserEmailCode(env, userId, purpose, rawCode) {
   return { ok: true };
 }
 
+// 生成设备名称。
 function gpDeviceName(request){
   const name=request.body?.deviceName
   if(typeof name!=='string')return '动态验证器'
@@ -189,6 +201,7 @@ const PUBLIC_POST_ACTIONS = new Set([
   'recovery-reset-passkey-verify'
 ]);
 
+// 分派动态验证请求。
 module.exports = async function userTotpHandler(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();

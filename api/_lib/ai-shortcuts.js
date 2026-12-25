@@ -4,12 +4,14 @@ const { getUserTier } = require('./ai-sessions')
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+// 获取当前等级的快捷指令上限。
 function getShortcutLimit(tier) {
   if (tier === 'pro') return null // unlimited
   if (tier === 'plus') return 10
   return 0 // free
 }
 
+// 查询个人快捷指令。
 async function listUserShortcuts(env, userId) {
   const r = await supabaseRest(
     env,
@@ -20,6 +22,7 @@ async function listUserShortcuts(env, userId) {
   return Array.isArray(rows) ? rows : []
 }
 
+// 处理快捷指令操作。
 async function handleShortcuts(req, res, auth) {
   res.setHeader('Cache-Control', 'private, no-store')
   const uid = auth.user.id

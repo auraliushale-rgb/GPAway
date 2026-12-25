@@ -10,6 +10,7 @@ const IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp'])
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 
+// 核对文件头与声明类型。
 function verifyMagicBytes(buf, mime) {
   if (!buf || buf.length < 4) return false
   if (mime === 'image/png') return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47
@@ -19,6 +20,7 @@ function verifyMagicBytes(buf, mime) {
   return true
 }
 
+// 处理附件操作。
 async function handleAttachments(req, res, auth) {
   res.setHeader('Cache-Control', 'private, no-store')
   const op = String(req.query?.op || req.body?.op || '')
@@ -176,6 +178,7 @@ async function handleAttachments(req, res, auth) {
  * Load student-owned attachments for inclusion in a chat prompt.
  * Enforces ownership, non-deleted, and non-expired checks.
  */
+// 读取对话可使用的附件。
 async function loadAttachmentsForChat(auth, attachmentIds = []) {
   const validIds = (Array.isArray(attachmentIds) ? attachmentIds : []).filter(id => UUID_RE.test(String(id || ''))).slice(0, 6)
   if (!validIds.length) return { images: [], files: [], metadata: [] }

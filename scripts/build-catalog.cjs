@@ -1,7 +1,7 @@
 const fs=require('node:fs'),z=require('node:zlib')
 let minorCatalog
 {
- const data=z.gunzipSync(Buffer.from(fs.readFileSync('scripts/catalog.b64','ascii'),'base64'))
+ const data=z.gunzipSync(Buffer.from(fs.readFileSync('scripts/course-catalog.json.gz.b64','ascii'),'base64'))
  if(JSON.parse(data).length!==4553)throw Error('Incomplete catalog')
  minorCatalog=JSON.parse(data).map(({id,subject,w,u})=>({
    code:id,subject,title:(w||u).cn||(w||u).en,en:(w||u).en,credits:Number.parseFloat((w||u).credit),
@@ -19,35 +19,7 @@ const courseCatalog=Object.fromEntries(refs.map(code=>{
 }))
 const minors=JSON.parse(fs.readFileSync('assets/kean-minors.json','utf8'))
 
-function replaceOnce(src,from,to,label){
- const parts=src.split(from)
- if(parts.length!==2)throw Error('Expected exactly 1 match for '+label+', got '+(parts.length-1))
- return parts[0]+to+parts[1]
-}
-
-let coreApp=fs.readFileSync('assets/core-app.js','utf8').replace(/\r\n/g,'\n')
-coreApp=replaceOnce(
- coreApp,
- `    for(const b of models) b.onclick=()=>{
-      model.value=b.value
-      updatePicker()
-      expandVersions(false)
-    }`,
- `    for(const b of models) b.onclick=()=>{
-      model.value=b.value
-      updatePicker()
-      expandVersions(false)
-      sync()
-    }`,
- 'model picker sync'
-)
-coreApp=replaceOnce(
- coreApp,
- "    find('[data-default]').onclick=()=>{model.value='flash';slider.value='0';updatePicker();expandVersions(false)}",
- "    find('[data-default]').onclick=()=>{model.value='flash';slider.value='0';updatePicker();expandVersions(false);sync()}",
- 'model default reset sync'
-)
-
+const coreApp=fs.readFileSync('assets/core-app.js','utf8')
 const i18nBootstrap = `if(typeof window!=='undefined'&&window.GPAwayI18n){
   if(window.GPAwayI18n.isEn?.()){
     const _campus=minorCatalog.map(m=>m?.campus);

@@ -1,4 +1,5 @@
 // Shared by the browser and API. Identity references never select a student.
+// 生成隐私相关答复。
 function studyPrivacyReply(question){
   const q=String(question||'').normalize('NFKC').replace(/[\s\u200b-\u200f\ufeff]/g,'').toLowerCase()
   // 先识别跨账号请求，再放行明确的本人查询，避免将修饰语误判为人名。

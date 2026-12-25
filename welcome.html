@@ -1,9 +1,13 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+  <script defer src="/assets/i18n-core.js?v=af72b3aedaff"></script>
+  <script defer src="/assets/i18n-zh-hant.js?v=87a0ea2a353f"></script>
+
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <script defer src="/assets/desktop-scale.js?v=837f0ddeddae"></script>
+  <script defer src="/assets/desktop-scale.js?v=acd5bdecb985"></script>
 <script>
 (function(){
   if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) {
@@ -30,12 +34,12 @@
 <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/welcome-400.woff2" as="font" type="font/woff2" crossorigin media="(min-width:781px)">
 <link rel="preload" href="/assets/fonts/welcome-ext.woff2?v=20261220-2" as="font" type="font/woff2" crossorigin media="(min-width:781px)">
-<meta name="description" content="在 GPAway 查阅两校课程与主辅修方案、通过浏览器插件自动同步课表与成绩、试算绩点，并使用由 DeepSeek 驱动的 GPAway AI 规划每个学期，最大限度保护个人隐私。">
+<meta name="description" content="在 GPAway 查阅两校课程与主辅修方案、通过浏览器插件自动同步课表与成绩、试算绩点，并使用多模型驱动的 Lauds 规划每个学期，最大限度保护个人隐私。">
 <link rel="icon" href="/favicon.png">
 <link rel="preload" href="/assets/grade-lettering.svg" as="image">
 <link rel="preload" href="/assets/shell.webp" as="image" fetchpriority="high">
 <link rel="preload" href="/assets/see-beyond-cn.svg" as="image">
-<noscript><style>.shell-scene video,.shell-scene img{opacity:1!important;transform:none!important}</style></noscript>
+<noscript><style>.shell-scene video,.hero-copy > *{opacity:1!important;transform:none!important}</style></noscript>
 <style>
 @font-face{font-family:EnTimes;font-weight:400;src:url(/assets/fonts/tinos-Regular.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
 @font-face{font-family:EnTimes;font-weight:600 700;src:url(/assets/fonts/tinos-Bold.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}
@@ -45,7 +49,7 @@
 @font-face{font-family:SourceHanSerifFallback;font-weight:400;src:url(/assets/fonts/noto-serif-sc-Regular.woff2) format("woff2");font-display:swap}
 
 :root{
-  --font-serif:"Times New Roman",EnTimes,SourceHanSerif,SourceHanSerifPrivacy,SourceHanSerifExt,SourceHanSerifFallback,"Source Han Serif SC","Songti SC",serif;
+  --font-serif:"Times New Roman",EnTimes,"Noto Serif SC",SourceHanSerif,SourceHanSerifPrivacy,SourceHanSerifExt,SourceHanSerifFallback,"Source Han Serif SC","Songti SC",serif;
   --bg:#fafaf8;
   --bg-dark:#050505;
   --ink:#191a1a;
@@ -83,17 +87,137 @@ a:hover,button:hover{opacity:.82}
 
 .wrap{width:min(86%,1120px);margin:auto}
 
-/* ===== Preserved Header & Shell Hero ===== */
+/* ===== Symmetric Grid Header & Full-Viewport Minimal Hero ===== */
 header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:22px}
-header{height:72px;padding:0 6%;background:#000;color:#fff}
+header.site-header{
+  position:absolute;inset:0 0 auto 0;z-index:12;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;
+  height:78px;padding:0 5.5%;
+  background:linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,0) 100%);
+  color:#fff;
+}
 header .logo{filter:brightness(0) invert(1)}
-.logo{width:124px;height:auto;display:block}
+.logo{width:120px;height:auto;display:block}
+.header-brand{justify-self:start;display:inline-flex;align-items:center;flex:none}
 nav{font-size:14px;gap:32px}
-.shell{overflow:hidden;background:#000}
-.shell-scene{position:relative;aspect-ratio:1600/654}
-.shell-scene video,.shell-scene img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.shell-scene img{pointer-events:none}
-@media(max-width:760px),(max-width:780px) and (pointer:coarse){.shell-scene{width:145%;margin-left:-22.5%}}
+.header-nav{
+  justify-self:center;height:40px;padding:0 5px;box-sizing:border-box;
+  display:inline-flex;align-items:center;gap:2px;border-radius:999px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+}
+.header-nav a{
+  height:30px;padding:0 14px;box-sizing:border-box;
+  display:inline-flex;align-items:center;border-radius:999px;
+  font-size:13.5px;line-height:1;
+  color:rgba(255,255,255,.78);white-space:nowrap;
+  transition:background .22s ease,color .22s ease;
+}
+.header-nav a:hover{background:rgba(255,255,255,.12);color:#fff;opacity:1}
+.header-actions{justify-self:end;display:inline-flex;align-items:center;gap:20px;flex:none}
+.header-link{
+  height:40px;display:inline-flex;align-items:center;
+  font-size:13.5px;line-height:1;color:rgba(255,255,255,.76);white-space:nowrap;
+}
+.header-link:hover{color:#fff;opacity:1}
+header.site-header .pill{
+  height:40px;padding:0 22px;box-sizing:border-box;
+  font-size:13.5px;line-height:1;font-weight:500;white-space:nowrap;
+}
+
+.shell{
+  position:relative;
+  min-height:var(--desktop-height,100dvh);
+  display:flex;flex-direction:column;justify-content:flex-end;
+  overflow:hidden;background:#000;color:#fff;
+}
+.hero-sketch{display:none}
+.hero-copy{
+  position:relative;z-index:3;
+  width:min(88%,760px);
+  margin:auto auto clamp(-156px,-10.8vw,-88px);
+  padding:clamp(128px,14.5vh,172px) 0 0;
+  text-align:center;
+}
+.hero-headline{
+  display:flex;flex-direction:column;align-items:center;gap:16px;
+  font-family:var(--font-serif);font-weight:400;
+  margin:0 auto;max-width:none;text-wrap:balance;
+}
+.hero-headline > span:first-child{
+  font-size:clamp(34px,3.6vw,52px);
+  line-height:1.2;color:#fff;letter-spacing:.02em;
+}
+.hero-headline-sub{
+  font-size:clamp(21px,2.1vw,30px);
+  line-height:1.25;color:var(--gold);
+  letter-spacing:.1em;opacity:.92;
+}
+.hero-actions{
+  margin-top:34px;
+  display:inline-flex;align-items:center;justify-content:center;
+  gap:14px;flex-wrap:wrap;
+}
+.hero-cta-primary,
+.hero-cta-secondary{
+  display:inline-flex;align-items:center;justify-content:center;
+  box-sizing:border-box;
+  height:44px;min-width:132px;padding:0 28px;
+  border-radius:999px;font-size:15px;line-height:1;
+  font-family:var(--font-serif);
+  border:1px solid transparent;
+  white-space:nowrap;
+}
+.hero-cta-primary{
+  background:#fff;border-color:#fff;color:#141414;font-weight:600;box-shadow:none;
+}
+.hero-cta-primary:hover{opacity:.9;transform:translateY(-1px)}
+.hero-cta-secondary{
+  background:rgba(255,255,255,.07);
+  border-color:rgba(255,255,255,.24);
+  color:rgba(255,255,255,.92);
+  font-weight:400;
+}
+.hero-cta-secondary:hover{
+  background:rgba(255,255,255,.14);
+  border-color:rgba(255,255,255,.38);
+  opacity:1;
+}
+.hero-note{
+  margin:18px auto 0;max-width:none;
+  font-size:12px;line-height:1.5;
+  color:rgba(255,255,255,.44);letter-spacing:.04em;
+}
+.shell-scene{position:relative;z-index:2;width:100%;max-width:none;margin:0;aspect-ratio:1600/654}
+.shell-scene::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,#000 0%,rgba(0,0,0,0) 18%);
+}
+.shell-scene video,.shell-scene img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center bottom}
+.shell-scene img{pointer-events:none;z-index:2;object-fit:contain;object-position:center bottom}
+section.wrap,section.dark{contain:layout style}
+@media(max-width:1024px){
+  header.site-header{display:flex;justify-content:space-between}
+  .header-nav{display:none}
+}
+@media(max-width:760px),(max-width:780px) and (pointer:coarse){
+  header.site-header{height:64px;padding:0 5.5%}
+  .header-link{display:none}
+  header.site-header .pill{height:36px;padding:0 18px;font-size:13px}
+  .shell{min-height:min(100dvh,720px)}
+  .hero-sketch{display:block;position:relative;flex:1 0 clamp(146px,45vw,210px);margin:18px 0 -8vw;z-index:3;pointer-events:none}
+  .hero-sketch canvas{position:absolute;inset:0;margin:auto;width:min(82%,420px);height:100%;object-fit:contain}
+  .hero-copy{width:100%;margin:0 auto;padding:clamp(90px,14svh,118px) 6% 0}
+  .shell-scene{background:url(/assets/shell.webp) center bottom/cover no-repeat}
+  .hero-headline{gap:12px}
+  .hero-headline > span:first-child{font-size:clamp(20px,6.4vw,34px)}
+  .hero-headline-sub{font-size:clamp(18px,4.8vw,24px)}
+  .hero-actions{margin-top:26px}
+  .hero-cta-primary,.hero-cta-secondary{height:42px;min-width:124px;padding:0 24px;font-size:14.5px}
+  .hero-note{margin-top:16px;font-size:11.5px}
+  .shell-scene{width:145%;margin-left:-22.5%;max-width:none}
+}
 
 h1,h2,h3,p,figure{margin:0;font-weight:inherit}
 .pill,footer{font-family:var(--font-serif)}
@@ -116,22 +240,18 @@ sup.fn a:hover{opacity:1;text-decoration:underline;text-underline-offset:2px}
   position:relative;
   isolation:isolate;
   border-radius:var(--lg-radius,26px);
-  background:linear-gradient(155deg,rgba(255,255,255,.78) 0%,rgba(255,255,255,.52) 55%,rgba(248,246,242,.62) 100%);
-  -webkit-backdrop-filter:blur(18px) saturate(185%) brightness(1.03);
-  backdrop-filter:blur(18px) saturate(185%) brightness(1.03);
+  background:linear-gradient(155deg,rgba(255,255,255,.95) 0%,rgba(250,249,246,.9) 100%);
   box-shadow:
     inset 0 1.5px 0 rgba(255,255,255,.96),
     inset 0 -1px 0 rgba(25,26,26,.05),
-    inset 0 0 20px rgba(255,255,255,.42),
     0 0 0 .5px rgba(25,26,26,.09),
-    0 20px 48px -24px rgba(25,26,26,.14),
-    0 4px 12px -4px rgba(25,26,26,.05);
-  transform:translateZ(0);
+    0 18px 42px -24px rgba(25,26,26,.12),
+    0 4px 12px -4px rgba(25,26,26,.04);
 }
 .lg--clear{
-  background:rgba(255,255,255,.32);
-  -webkit-backdrop-filter:blur(6px) saturate(195%) brightness(1.05);
-  backdrop-filter:blur(6px) saturate(195%) brightness(1.05);
+  background:rgba(255,255,255,.68);
+  -webkit-backdrop-filter:blur(14px) saturate(175%);
+  backdrop-filter:blur(14px) saturate(175%);
   box-shadow:
     inset 0 1.5px 1px rgba(255,255,255,.96),
     inset 0 -1px 1px rgba(25,26,26,.08),
@@ -140,16 +260,12 @@ sup.fn a:hover{opacity:1;text-decoration:underline;text-underline-offset:2px}
     0 4px 12px -4px rgba(25,26,26,.08);
 }
 .lg--dark{
-  background:linear-gradient(155deg,rgba(36,37,40,.66) 0%,rgba(22,23,26,.54) 60%,rgba(28,27,25,.62) 100%);
-  -webkit-backdrop-filter:blur(18px) saturate(180%) brightness(.98);
-  backdrop-filter:blur(18px) saturate(180%) brightness(.98);
+  background:linear-gradient(155deg,rgba(32,33,37,.94) 0%,rgba(22,23,26,.9) 100%);
   box-shadow:
-    inset 0 1.5px 0 rgba(255,255,255,.22),
-    inset 0 -1px 0 rgba(255,255,255,.06),
-    inset 0 0 24px rgba(255,255,255,.035),
+    inset 0 1.5px 0 rgba(255,255,255,.18),
+    inset 0 -1px 0 rgba(255,255,255,.05),
     0 0 0 .5px rgba(255,255,255,.14),
-    0 26px 60px -24px rgba(0,0,0,.78),
-    0 4px 16px -4px rgba(0,0,0,.45);
+    0 24px 52px -24px rgba(0,0,0,.72);
 }
 .lg--dark.lg--clear{
   background:rgba(24,25,28,.44);
@@ -637,7 +753,7 @@ small{display:block;font-size:13px}
 #options [aria-selected=true]:after{content:"✓";color:var(--gold)}
 #options .focused{background:rgba(255,255,255,.15)}
 
-/* 01 GPAway AI Dark Glass Panel */
+/* 01 Lauds Dark Glass Panel */
 .glass-panel--ai{
   padding:clamp(24px,3vw,34px);
 }
@@ -752,7 +868,7 @@ small{display:block;font-size:13px}
   color:#fff;
 }
 .trust-card p{margin-top:12px;font-size:14.5px;line-height:1.82;max-width:none}
-.trust-card a{color:#e4d3bc;text-decoration:underline;text-underline-offset:4px}
+.trust-card a{color:#e4d3bc;text-decoration:none}
 
 /* ===== Preserved Closing Astrolabe CTA & Footer ===== */
 .end{position:relative;overflow:hidden;text-align:center;padding-top:clamp(80px,10vw,160px)}
@@ -857,13 +973,15 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
     opacity:0;
     transition:opacity 1.15s var(--ease-keynote-in);
   }
-  .shell-scene img{
-    opacity:0;
-    transform:translate3d(0,10px,0);
-    transition:opacity .95s var(--ease-keynote-in) .16s,transform 1.05s var(--ease-keynote-in) .16s;
-  }
   .shell-scene.is-ready video{opacity:1}
-  .shell-scene.is-ready img{opacity:1;transform:translate3d(0,0,0)}
+  .hero-copy > *{
+    opacity:0;transform:translate3d(0,14px,0);
+    transition:opacity .82s var(--ease-keynote-in),transform .92s var(--ease-keynote-in);
+  }
+  .shell.is-ready .hero-copy > *{opacity:1;transform:translate3d(0,0,0)}
+  .shell.is-ready .hero-copy > :nth-child(1){transition-delay:.05s}
+  .shell.is-ready .hero-copy > :nth-child(2){transition-delay:.14s}
+  .shell.is-ready .hero-copy > :nth-child(3){transition-delay:.22s}
   #options:not([hidden]),details[open] p,.sync-raw:not([hidden]),.sync-preview:not([hidden]),.ai-panel:not([hidden]){animation:enter .28s var(--ease-keynote-in)}
   @keyframes enter{from{opacity:0;transform:translateY(5px)}}
 
@@ -1093,15 +1211,36 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
  html:root[data-lang="zh-Hant"] body{--font-serif:"Times New Roman",EnTimes,"Songti TC","Noto Serif TC",serif}
 }
 </style>
+<link rel="preconnect" href="https://fonts.loli.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap">
+  <link rel="canonical" href="https://gpaway.cn/">
+  <link rel="stylesheet" href="/assets/i18n-en.css?v=c27e74fe36b7">
 </head>
 <body>
-<header><img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway"><a class="pill" href="/app">开始使用</a></header>
+<header class="site-header">
+  <div class="header-brand">
+    <img class="logo" src="/assets/gpaway-logo.svg" alt="GPAway">
+  </div>
+  <nav class="header-nav" aria-label="主导航">
+    <a href="#ai">Lauds</a>
+    <a href="#courses">课程导览</a>
+    <a href="#minor">辅修方案</a>
+    <a href="#sync">课程同步</a>
+    <a href="#calculator">成绩试算</a>
+    <a href="#privacy">云端隐私</a>
+  </nav>
+  <div class="header-actions">
+    <button type="button" id="lang-toggle" class="lang-toggle" aria-label="Switch language">简体中文</button>
+    <a class="header-link" href="https://privacy.gpaway.cn/">隐私中心</a>
+    <a class="pill" href="/app">开始使用</a>
+  </div>
+</header>
 
 <div class="floating-dock-wrap" id="floating-dock-wrap">
   <nav class="floating-dock lg lg--clear" id="floating-dock" data-lg="pill" data-lg-blur="3" data-lg-dispersion="0.09" aria-label="快速导航">
     <div class="lg-body">
       <span class="dock-thumb" id="dock-thumb" aria-hidden="true"></span>
-      <a href="#ai" aria-label="GPAway AI"><span class="dock-full">GPAway AI</span><span class="dock-short" aria-hidden="true">AI</span></a>
+      <a href="#ai" aria-label="Lauds"><span class="dock-full">Lauds</span><span class="dock-short" aria-hidden="true">Lauds</span></a>
       <a href="#courses" aria-label="课程导览"><span class="dock-full">课程导览</span><span class="dock-short" aria-hidden="true">导览</span></a>
       <a href="#minor" aria-label="辅修方案"><span class="dock-full">辅修方案</span><span class="dock-short" aria-hidden="true">辅修</span></a>
       <a href="#sync" aria-label="课程同步"><span class="dock-full">课程同步</span><span class="dock-short" aria-hidden="true">同步</span></a>
@@ -1113,21 +1252,41 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
 </div>
 
 <main>
-<section class="shell" lang="en">
-<div class="shell-scene">
+<section class="shell" id="top">
+<div class="hero-copy">
+  <h2 class="hero-headline">
+    <span>四年课程、绩点与申研规划</span>
+    <span class="hero-headline-sub">一处清晰掌握</span>
+  </h2>
+  <div class="hero-actions">
+    <a class="pill hero-cta-primary" href="/app">立即开始</a>
+    <a class="hero-cta-secondary" href="#features">查看功能</a>
+  </div>
+  <p class="hero-note">现阶段仅面向温州肯恩大学推出，后续也将与更多院校见面</p>
+</div>
+<div class="hero-sketch" id="auth-scene-sketch" aria-hidden="true" data-src="/assets/auth-sketch.js?v=a7e0f6f26af9">
+  <canvas id="auth-sketch-canvas" width="468" height="210"></canvas>
+</div>
+<div class="shell-scene" lang="en">
 <video muted loop playsinline disablepictureinpicture poster="/assets/shell.webp" aria-hidden="true"></video>
 <img src="/assets/grade-lettering.svg" alt="See beyond the grade">
 </div>
 <script>
 const shellScene=document.querySelector('.shell-scene');
+const shellEl=shellScene.closest('.shell');
 const scene=shellScene.querySelector('video');
 const lettering=shellScene.querySelector('img');
 const still=matchMedia('(prefers-reduced-motion:reduce)');
+// 显示首屏内容。
 function revealHero(){
  if(shellScene.classList.contains('is-ready'))return;
- requestAnimationFrame(()=>requestAnimationFrame(()=>shellScene.classList.add('is-ready')));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  shellEl?.classList.add('is-ready');
+  shellScene.classList.add('is-ready');
+ }));
 }
 if(still.matches){
+ shellEl?.classList.add('is-ready');
  shellScene.classList.add('is-ready');
 }else{
  const waitPoster=new Promise(resolve=>{
@@ -1142,20 +1301,55 @@ if(still.matches){
  scene.addEventListener('loadeddata',revealHero,{once:true});
  setTimeout(revealHero,1200);
 }
+let heroVisible=true;
+const phone=matchMedia('(max-width:760px),(max-width:780px) and (pointer:coarse)');
+const sketch=document.querySelector('.hero-sketch');
+let requested=false, stopSketch;
+// 同步手绘效果。
+function syncSketch(){
+ if(!phone.matches || !heroVisible){
+  stopSketch?.();
+  stopSketch=null;
+  return;
+ }
+ if(window.GPAwayAuthSketch){
+  if(!stopSketch)stopSketch=window.GPAwayAuthSketch.start(shellEl);
+ }else if(!requested){
+  requested=true;
+  const script=document.createElement('script');
+  script.src=sketch.dataset.src;
+  script.onload=syncSketch;
+  document.head.append(script);
+ }
+}
+// 更新背景动画。
 function updateFilm(){
- if(still.matches){scene.removeAttribute('src');scene.load();return}
+ syncSketch();
+ if(phone.matches) shellEl.classList.add('is-ready');
+ if(still.matches || phone.matches || navigator.connection?.saveData){
+  if(scene.hasAttribute('src')){scene.removeAttribute('src');scene.load()}
+  return;
+ }
  scene.muted=true;
- scene.src='/assets/shell-ambient.mp4';
- scene.play().catch(()=>{});
+ if(!scene.getAttribute('src'))scene.src='/assets/shell-ambient.mp4';
+ if(heroVisible)scene.play().catch(()=>{});
+ else scene.pause();
+}
+if('IntersectionObserver' in window&&shellEl){
+ new IntersectionObserver(([entry])=>{
+  heroVisible=entry.isIntersecting;
+  updateFilm();
+ },{rootMargin:'120px'}).observe(shellEl);
 }
 updateFilm();
+phone.addEventListener('change',updateFilm);
 still.addEventListener('change',updateFilm);
 </script>
 </section>
 
 <section class="intro wrap" id="features">
   <h1 class="kn"><img class="intro-calligraphy" src="/assets/see-beyond-cn.svg" width="937" height="196" alt="看见成绩之外"></h1>
-  <p class="kn" style="--kn-delay:calc(var(--step) * 1)">为温州肯恩大学学生打造的四年学业规划与 GPA 管理工具<sup class="fn"><a href="#fn-1" aria-label="注释 1">1</a></sup>。把培养方案、两校课程、辅修要求、插件同步、绩点试算与 GPAway AI 放在一处，从选课到毕业掌握每一学分的去向。</p>
+  <p class="kn" style="--kn-delay:calc(var(--step) * 1)">为温州肯恩大学学生打造的四年学业规划与 GPA 管理工具<sup class="fn"><a href="#fn-1" aria-label="注释 1">1</a></sup>。把培养方案、两校课程、辅修要求、插件同步、绩点试算与 Lauds 放在一处，从选课到毕业掌握每一学分的去向。</p>
   <div class="metrics-bar lg kn" style="--kn-delay:calc(var(--step) * 2)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
     <div class="lg-body metrics-grid">
       <div class="metric"><strong>21</strong><span>本科专业与方向</span><small>内置四年培养方案与原始 PDF<sup class="fn"><a href="#fn-2" aria-label="注释 2">2</a></sup></small></div>
@@ -1167,20 +1361,20 @@ still.addEventListener('change',updateFilm);
 </section>
 
   <section class="wrap split split--reverse" id="ai">
-    <figure class="glass-panel glass-panel--dark glass-panel--ai lg lg--dark kn" style="--kn-delay:calc(var(--step) * 2)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.06" aria-label="GPAway AI 问答示例">
+    <figure class="glass-panel glass-panel--dark glass-panel--ai lg lg--dark kn" style="--kn-delay:calc(var(--step) * 2)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.06" aria-label="Lauds 问答示例">
       <div class="lg-body">
         <div class="ai-bar">
-          <div class="ai-tabs" role="tablist" aria-label="切换 GPAway AI 示例场景">
+          <div class="ai-tabs" role="tablist" aria-label="切换 Lauds 示例场景">
             <span class="ai-thumb" id="ai-thumb" aria-hidden="true"></span>
             <button type="button" class="ai-tab" role="tab" aria-selected="true" data-ai="progress">规划演示</button>
             <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="minor">主辅修对照</button>
             <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="grad">申研先修</button>
           </div>
-          <span class="gpa-delta">DeepSeek 驱动</span>
+          <span class="gpa-delta">多模型驱动</span>
         </div>
         <div class="ai-panel" id="ai-progress">
           <div class="ai-q"><span class="ai-role">提问</span><p>金融主修兼顾数学辅修和申研，下学期怎么选课？</p></div>
-          <div class="ai-a"><span class="ai-role">GPAway AI</span><p>规划示例
+          <div class="ai-a"><span class="ai-role">Lauds</span><p>规划示例
 01　读取学业快照（已修 72 学分）
 02　校验主辅修规则与先修链
 03　联网核对目标硕士项目官网要求
@@ -1189,27 +1383,27 @@ still.addEventListener('change',updateFilm);
         </div>
         <div class="ai-panel" id="ai-minor" hidden>
           <div class="ai-q"><span class="ai-role">提问</span><p>金融学主修想加修温肯数学辅修，还差哪些必修课？</p></div>
-          <div class="ai-a"><span class="ai-role">GPAway AI</span><p>已对照金融学四年方案与温肯数学辅修（20 学分）：微积分 I 已在主修计划中，尚需补修微积分 II 与 12 学分 MATH 2000+ 选修（其中至少 6 学分为 3000 级及以上）。课程是否可重复计入请以院系核定为准。</p></div>
+          <div class="ai-a"><span class="ai-role">Lauds</span><p>已对照金融学四年方案与温肯数学辅修（20 学分）：微积分 I 已在主修计划中，尚需补修微积分 II 与 12 学分 MATH 2000+ 选修（其中至少 6 学分为 3000 级及以上）。课程是否可重复计入请以院系核定为准。</p></div>
           <div class="ai-tags"><span class="ai-tag">温肯数学辅修方案</span><span class="ai-tag">两校课程导览</span><span class="ai-tag">DeepSeek V4.1 Flash</span></div>
         </div>
         <div class="ai-panel" id="ai-grad" hidden>
           <div class="ai-q"><span class="ai-role">提问</span><p>我想申请金融或数据科学硕士，对照目标项目的先修要求，在温肯应该提前补哪些课？</p></div>
-          <div class="ai-a"><span class="ai-role">GPAway AI</span><p>结合你已修与在修记录，建议优先修读微积分、线性代数、概率统计、计量经济学与编程相关课程，以覆盖常见的量化与数理先修方向；具体院校项目的硬性门槛可开启联网检索核对当期官网要求。</p></div>
-          <div class="ai-tags"><span class="ai-tag">申研先修对照</span><span class="ai-tag">公开联网检索</span><span class="ai-tag">DeepSeek V4 Pro</span></div>
+          <div class="ai-a"><span class="ai-role">Lauds</span><p>结合你已修与在修记录，建议优先修读微积分、线性代数、概率统计、计量经济学与编程相关课程，以覆盖常见的量化与数理先修方向；具体院校项目的硬性门槛可开启联网检索核对当期官网要求。</p></div>
+          <div class="ai-tags"><span class="ai-tag">申研先修对照</span><span class="ai-tag">公开联网检索</span><span class="ai-tag">Qwen · Kimi · GLM</span></div>
         </div>
         <div class="calc-foot">
-          <small>支持四档推理强度、联网检索与成绩截图离线识别。</small>
+          <small>支持四档推理强度、联网检索与图片文档分析。</small>
           <span class="ai-meta">仅基于当前账号核算</span>
         </div>
       </div>
     </figure>
     <div class="copy-col kn">
-      <span class="eyebrow">01　GPAway AI</span>
-      <h2>由 DeepSeek 驱动，<br>懂你课表的学业顾问</h2>
-      <p>内置由 DeepSeek 驱动的 GPAway AI，支持 DeepSeek V4.1 Flash 与 DeepSeek V4 Pro<sup class="fn"><a href="#fn-5" aria-label="注释 5">5</a></sup>（均提供四档推理强度）及公开联网检索。结合你的专业培养方案、已修与在修课程、两校课程导览与辅修要求，帮你核对学分缺口、对照主辅修、规划选课，并可将目标研究生项目的先修条件对应到本校课程<sup class="fn"><a href="#fn-6" aria-label="注释 6">6</a></sup>。</p>
+      <span class="eyebrow">01　Lauds</span>
+      <h2>汇聚多款前沿模型，<br>懂你课表的学业顾问</h2>
+      <p>内置 Lauds，支持 DeepSeek、Qwen、Kimi、GLM 等多款模型自由切换<sup class="fn"><a href="#fn-3" aria-label="注释 3">3</a></sup>，提供四档推理强度与公开联网检索。结合你的专业培养方案、已修与在修课程、两校课程导览与辅修要求，帮你核对学分缺口、对照主辅修、规划选课，并可将目标研究生项目的先修条件对应到本校课程<sup class="fn"><a href="#fn-4" aria-label="注释 4">4</a></sup>。</p>
       <ul class="feature-list">
         <li><strong>事实与申研</strong><span>GPA 与学分结论均以服务端个人学业快照和站内目录为依据，严格区分实际成绩与预设模拟；面向申研规划可梳理目标项目先修方向并对应本校课程。</span></li>
-        <li><strong>隐私隔离</strong><span>仅分析当前登录账号，拒绝按姓名或学号查询他人记录；课程成绩截图在站内离线识别课号与等第后再分析，原始图片不发给模型。</span></li>
+        <li><strong>隐私隔离</strong><span>仅在获得明确授权后按需读取你的学业记录，并可自主控制原图视觉分析权限。</span></li>
       </ul>
     </div>
   </section>
@@ -1278,7 +1472,7 @@ still.addEventListener('change',updateFilm);
   <div class="copy-col kn">
     <span class="eyebrow">04　课程同步</span>
     <h2>配套浏览器插件，<br>自动识别并同步课表</h2>
-    <p>不必手动逐门录入，也无需复制粘贴文本。在主站「设置 → 课程同步」安装通用浏览器插件<sup class="fn"><a href="#fn-3" aria-label="注释 3">3</a></sup>后，打开美方 KeanWISE 或温肯中方教务课表页，点击插件图标即可自动识别新增课程、成绩更新与退课变动，勾选确认后直接同步至 GPAway 与云端。</p>
+    <p>不必手动逐门录入，也无需复制粘贴文本。在主站「设置 → 课程同步」安装通用浏览器插件<sup class="fn"><a href="#fn-5" aria-label="注释 5">5</a></sup>后，打开美方 KeanWISE 或温肯中方教务课表页，点击插件图标即可自动识别新增课程、成绩更新与退课变动，勾选确认后直接同步至 GPAway 与云端。</p>
     <ul class="feature-list">
       <li><strong>状态校准</strong><span>结合你在 GPAway 设置的入学级数与当前学期，自动区分在读、已注册未开课、已出成绩与退课记录，仅展示有变更的课程供勾选。</span></li>
       <li><strong>无需密码</strong><span>同一插件同时支持 Chrome、Edge 与 Firefox，仅在你主动点击时读取当前已打开的教务页面，无需向 GPAway 提供学校账号或密码。</span></li>
@@ -1304,7 +1498,7 @@ still.addEventListener('change',updateFilm);
         <div class="sync-row"><span class="sync-row-code">CNCC 2406</span><span class="sync-row-name">形势与政策</span><span class="sync-row-meta">国情课 · 在读</span><span class="sync-tag">新增课程</span></div>
         <div class="sync-row"><span class="sync-row-code">CNCC 2402</span><span class="sync-row-name">我与社会</span><span class="sync-row-meta">国情课 · 已完成</span><span class="sync-tag sync-tag--keep">已是最新</span></div>
       </div>
-      <div class="sync-foot"><span>通用插件自动识别 · 无需粘贴文本<sup class="fn"><a href="#fn-8" aria-label="注释 8">8</a></sup></span><span>勾选确认即同步至云端</span></div>
+      <div class="sync-foot"><span>通用插件自动识别 · 无需粘贴文本<sup class="fn"><a href="#fn-6" aria-label="注释 6">6</a></sup></span><span>勾选确认即同步至云端</span></div>
     </div>
   </figure>
 </section>
@@ -1317,7 +1511,7 @@ still.addEventListener('change',updateFilm);
       <p>试着把基础金融 II 从 B 改成 A，看看这学期的绩点会升多少。</p>
       <ul class="feature-list">
         <li><strong>双轨与规则</strong><span>支持美方 4.0 与中方双轨加权 GPA、重修成绩替代及自定义绩点换算规则，实时汇总各学期与累计绩点。</span></li>
-        <li><strong>预设成绩模拟</strong><span>主站内置美方与中方「预设成绩」<sup class="fn"><a href="#fn-4" aria-label="注释 4">4</a></sup>，可为在修与计划课程设定假设等第预览累计绩点变化，刷新即清空，不写入正式记录。</span></li>
+        <li><strong>预设成绩模拟</strong><span>主站内置美方与中方「预设成绩」<sup class="fn"><a href="#fn-7" aria-label="注释 7">7</a></sup>，可为在修与计划课程设定假设等第预览累计绩点变化，刷新即清空，不写入正式记录。</span></li>
       </ul>
     </div>
     <figure class="glass-panel glass-panel--dark lg lg--dark kn" style="--kn-delay:calc(var(--step) * 2)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.06">
@@ -1364,14 +1558,14 @@ still.addEventListener('change',updateFilm);
       </article>
       <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 3)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
-          <h3>多方式登录与 TOTP 二步验证</h3>
-          <p>支持邮箱、Google 与 Microsoft 账号登录，内置标准 TOTP 动态口令二步验证，全面兼容 Okta Verify、Google Authenticator 与 Microsoft Authenticator。</p>
+          <h3>多方式登录、通行密钥与二步验证</h3>
+          <p>支持邮箱、Google、Microsoft 与通行密钥（Passkey）无密码快捷登录，并内置标准 TOTP 动态口令二步验证，兼容 Okta Verify、Google Authenticator 与 Microsoft Authenticator。</p>
         </div>
       </article>
       <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 4)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
         <div class="lg-body">
           <h3>AI 对话与训练边界</h3>
-          <p>GPAway AI 完全可选。除非你主动同意并启用智能分析，否则你的学业记录与对话数据不会被用于训练 AI 模型<sup class="fn"><a href="#fn-7" aria-label="注释 7">7</a></sup>；启用后也仅传输脱敏后的必要关键词与摘要，原始成绩截图仅在站内离线识别。</p>
+          <p>Lauds 完全可选。除非你主动同意并启用智能分析，否则你的学业记录与对话数据不会被用于训练 AI 模型<sup class="fn"><a href="#fn-9" aria-label="注释 9">9</a></sup>；启用后仅按最小必要原则传输相关学业摘要与授权附件。</p>
         </div>
       </article>
       <article class="trust-card lg lg--dark kn" style="--kn-delay:calc(var(--step) * 4)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
@@ -1393,12 +1587,13 @@ still.addEventListener('change',updateFilm);
     <ol class="footnotes-list">
       <li id="fn-1"><span class="fn-num">1.</span><span>GPAway 由温州肯恩大学学生独立开发与维护，与温州肯恩大学及美国肯恩大学无隶属、合作或官方背书关系。平台信息与测算结果仅供个人学业规划参考，正式选课、辅修认定、学分核算与毕业审核请以校方官方系统及学院通知为准。</span></li>
       <li id="fn-2"><span class="fn-num">2.</span><span>专业培养方案、两校辅修要求与 4,553 门美方独立课号、68 门中方课程数据基于平台当前收录版本整理。不同入学年份的适用方案以及各学期实际开课班次、先修条件与名额可能调整，选课前请对照当期官方培养方案与选课系统核实。</span></li>
-      <li id="fn-3"><span class="fn-num">3.</span><span>课程同步插件目前处于持续完善阶段，支持桌面端 Chrome、Edge 与 Firefox 浏览器。受学校教务系统页面结构或接口不定期调整影响，如遇识别偏差，请在勾选确认前逐项核对，并建议同步前先导出 JSON 学业备份。</span></li>
-      <li id="fn-4"><span class="fn-num">4.</span><span>「预设成绩」及首页示例试算仅用于情景模拟，不会覆盖或写入个人正式成绩记录。默认美方 4.0 与中方绩点换算规则支持在主站自定义调整，特殊成绩标记、重修替代及转学分计入规则请以学校正式成绩单为准。</span></li>
-      <li id="fn-5"><span class="fn-num">5.</span><span>GPAway AI 当前默认向登录账号开放 DeepSeek V4.1 Flash（含四档推理强度）；DeepSeek V4 Pro 处于分阶段开放与测试中，实际可用模型、公开联网检索能力及每日请求额度以主站界面实时展示为准，并可能随版本迭代持续优化。</span></li>
-      <li id="fn-6"><span class="fn-num">6.</span><span>GPAway AI 提供的选课建议、主辅修对照及研究生项目先修条件对应分析功能仍在持续完善中，AI 回复可能存在遗漏或偏差，不构成官方录取或毕业认定依据。目标院校项目的先修门槛、申请截止时间与录取要求请以招生官网当期公告为准。</span></li>
-      <li id="fn-7"><span class="fn-num">7.</span><span>GPAway AI 为完全可选功能，不启用时不向任何 AI 服务商发送个人学业记录。当你主动同意并发送问题时，平台按最小必要原则将问题关键词、必要学业摘要及站内离线识别后的课号等第提交至 DeepSeek 生成回答；数据处理详情见<a href="/legal/privacy">《隐私政策》</a>与 DeepSeek 开放平台说明。</span></li>
-      <li id="fn-8"><span class="fn-num">8.</span><span>本页展示的课程信息、学分构成、插件同步状态、试算绩点与 AI 问答均为功能演示示例，不代表任何真实学生记录。云端同步、GPAway AI、TOTP 二步验证及隐私门户功能需登录云账号后使用。</span></li>
+      <li id="fn-3"><span class="fn-num">3.</span><span>Lauds 支持 DeepSeek、Qwen、Kimi、GLM 等多款模型及四档推理强度，实际可用模型、联网检索能力与额度以主站界面实时展示为准，并可能随版本迭代持续优化。</span></li>
+      <li id="fn-4"><span class="fn-num">4.</span><span>Lauds 提供的选课建议、主辅修对照及研究生项目先修条件对应分析功能仍在持续完善中，AI 回复可能存在遗漏或偏差，不构成官方录取或毕业认定依据。目标院校项目的先修门槛、申请截止时间与录取要求请以招生官网当期公告为准。</span></li>
+      <li id="fn-5"><span class="fn-num">5.</span><span>课程同步插件目前处于持续完善阶段，支持桌面端 Chrome、Edge 与 Firefox 浏览器。受学校教务系统页面结构或接口不定期调整影响，如遇识别偏差，请在勾选确认前逐项核对，并建议同步前先导出 JSON 学业备份。</span></li>
+      <li id="fn-6"><span class="fn-num">6.</span><span>本页展示的课程信息、学分构成、插件同步状态、试算绩点与 AI 问答均为功能演示示例，不代表任何真实学生记录。</span></li>
+      <li id="fn-7"><span class="fn-num">7.</span><span>「预设成绩」及首页示例试算仅用于情景模拟，不会覆盖或写入个人正式成绩记录。默认美方 4.0 与中方绩点换算规则支持在主站自定义调整，特殊成绩标记、重修替代及转学分计入规则请以学校正式成绩单为准。</span></li>
+      <li id="fn-8"><span class="fn-num">8.</span><span>云端同步、Lauds、通行密钥（Passkey）、TOTP 二步验证及隐私门户功能需登录云账号后使用。</span></li>
+      <li id="fn-9"><span class="fn-num">9.</span><span>Lauds 为完全可选功能，不启用时不向任何 AI 服务商发送个人学业记录。当你主动同意并发送问题后，平台仅按最小必要原则传输相关学业摘要与授权附件内容；数据处理详情见<a href="/legal/privacy">《隐私权政策》</a>。</span></li>
     </ol>
   </section>
 </div>
@@ -1416,10 +1611,12 @@ still.addEventListener('change',updateFilm);
  const SAMPLES=128;
  let seq=0;
 
+ // 计算曲面高度。
  function profileHeight(t){
   t=Math.min(1,Math.max(0,t));
   return Math.pow(1-Math.pow(1-t,4),.25);
  }
+ // 计算折射曲线。
  function refractionProfile(bezel,thickness,ior){
   const out=new Float32Array(SAMPLES),eta=1/ior,h=1e-3;
   for(let i=0;i<SAMPLES;i++){
@@ -1433,6 +1630,7 @@ still.addEventListener('change',updateFilm);
   }
   return out;
  }
+ // 计算圆角矩形距离场。
  function rrField(px,py,w,h,r,f){
   const hw=w/2,hh=h/2,dx=px-hw,dy=py-hh;
   const sx=dx<0?-1:1,sy=dy<0?-1:1;
@@ -1443,6 +1641,7 @@ still.addEventListener('change',updateFilm);
   }else if(qx>qy){f.dist=r-qx;f.nx=sx;f.ny=0}
   else{f.dist=r-qy;f.nx=0;f.ny=sy}
  }
+ // 转为PNG图像。
  function toPng(w,h,rgba){
   const c=document.createElement('canvas');
   c.width=w;c.height=h;
@@ -1453,6 +1652,7 @@ still.addEventListener('change',updateFilm);
   ctx.putImageData(img,0,0);
   return c.toDataURL('image/png');
  }
+ // 构建效果贴图。
  function buildMaps(width,height,radius,bezel,thickness){
   const step=(width*height>110000)?.5:1;
   const W=Math.max(16,Math.round(width*step)),H=Math.max(16,Math.round(height*step));
@@ -1491,7 +1691,8 @@ still.addEventListener('change',updateFilm);
   }
   return{dispUrl:disp?toPng(W,H,disp):'',specUrl:toPng(W,H,spec),scale:Math.min(34,Math.max(16,max*1.75))};
  }
- function attach(el){
+ // 绑定页面效果。
+ function attach(el){return;
   const rect=el.getBoundingClientRect();
   const w=Math.round(rect.width),h=Math.round(rect.height);
   if(w<24||h<24)return;
@@ -1557,13 +1758,8 @@ still.addEventListener('change',updateFilm);
  }
  const targets=[...document.querySelectorAll('.lg')];
  if(!targets.length)return;
- targets.forEach(el=>{
-  el.addEventListener('pointermove',e=>{
-   const r=el.getBoundingClientRect();
-   el.style.setProperty('--lg-px',(((e.clientX-r.left)/r.width)*100).toFixed(1)+'%');
-   el.style.setProperty('--lg-py',(((e.clientY-r.top)/r.height)*100).toFixed(1)+'%');
-  },{passive:true});
- });
+ /* pointermove sheen disabled for 60fps */
+ // 刷新全部效果。
  const updateAll=()=>targets.forEach(attach);
  if('ResizeObserver' in window){
   const ro=new ResizeObserver(entries=>{for(const entry of entries)attach(entry.target)});
@@ -1589,6 +1785,7 @@ still.addEventListener('change',updateFilm);
  let lockUntil=0;
  let moveTimer=0;
 
+ // 移动滑块。
  function moveThumb(el,instant=false){
   if(!el||!el.offsetWidth){
    thumb.classList.remove('is-ready');
@@ -1611,6 +1808,7 @@ still.addEventListener('change',updateFilm);
   moveTimer=setTimeout(()=>thumb.classList.remove('is-moving'),420);
  }
 
+ // 设置当前选项。
  function setActive(el,instant=false){
   if(el===activeLink&&!instant)return;
   activeLink=el;
@@ -1625,6 +1823,7 @@ still.addEventListener('change',updateFilm);
   });
  });
 
+ // 同步底栏。
  function syncDock(){
   const shellBottom=shell.getBoundingClientRect().bottom;
   const endTop=endZone.getBoundingClientRect().top;
@@ -1641,7 +1840,7 @@ still.addEventListener('change',updateFilm);
   }
   if(activeMatch)setActive(activeMatch,!activeLink);
  }
- addEventListener('scroll',syncDock,{passive:true});
+ let dockRaf=0;addEventListener('scroll',()=>{if(dockRaf)return;dockRaf=requestAnimationFrame(()=>{dockRaf=0;syncDock()});},{passive:true});
  addEventListener('resize',()=>{
   syncDock();
   if(activeLink&&activeLink.offsetWidth>0)moveThumb(activeLink,true);
@@ -1709,6 +1908,7 @@ still.addEventListener('change',updateFilm);
  const chinaPanel=document.querySelector('#sync-china');
  const status=document.querySelector('#sync-status');
 
+ // 放置滑块。
  function placeThumb(btn,instant=false){
   if(!btn||!thumb)return;
   if(instant){
@@ -1724,6 +1924,7 @@ still.addEventListener('change',updateFilm);
   thumb.style.transform='translate3d('+btn.offsetLeft+'px,0,0)';
  }
  tabs.forEach(btn=>{
+  // 切换课程同步演示。
   btn.onclick=()=>{
    const mode=btn.dataset.sync;
    tabs.forEach(b=>b.setAttribute('aria-selected',String(b===btn)));
@@ -1747,7 +1948,7 @@ still.addEventListener('change',updateFilm);
  }
 })();
 
-/* ===== GPAway AI Interactive Scenario Switcher with Sliding Pill ===== */
+/* ===== Lauds Interactive Scenario Switcher with Sliding Pill ===== */
 ;(()=>{
  const tabs=[...document.querySelectorAll('.ai-tab')];
  const thumb=document.querySelector('#ai-thumb');
@@ -1757,6 +1958,7 @@ still.addEventListener('change',updateFilm);
   grad:document.querySelector('#ai-grad')
  };
 
+ // 放置滑块。
  function placeThumb(btn,instant=false){
   if(!btn||!thumb)return;
   if(instant){
@@ -1772,6 +1974,7 @@ still.addEventListener('change',updateFilm);
   thumb.style.transform='translate3d('+btn.offsetLeft+'px,0,0)';
  }
  tabs.forEach(btn=>{
+  // 切换助手演示。
   btn.onclick=()=>{
    const mode=btn.dataset.ai;
    tabs.forEach(b=>b.setAttribute('aria-selected',String(b===btn)));
@@ -1802,6 +2005,7 @@ still.addEventListener('change',updateFilm);
  const btns=[...document.querySelectorAll('.legend-btn')];
  let pinned=null;
 
+ // 渲染当前视图。
  function render(seg){
   btns.forEach(b=>b.classList.toggle('active',b.dataset.segment===seg));
   if(seg==='core'){
@@ -1838,6 +2042,7 @@ still.addEventListener('change',updateFilm);
  const dial=document.querySelector('.end video');
  const baseline=3.67;
 
+ // 播放表盘动画。
  function playDial(visible){
   if(visible && !dial.poster)dial.poster=dial.dataset.poster;
   if(still.matches || !visible || navigator.connection?.saveData){dial.pause();return}
@@ -1856,6 +2061,7 @@ still.addEventListener('change',updateFilm);
 
  const options=document.querySelector('#options');
  let active=null;
+ // 计算绩点。
  function calculate(){
   const raw=rows.reduce((sum,row)=>sum+scale[row.dataset.grade][1],0)/rows.length;
   const value=raw.toFixed(2);
@@ -1885,6 +2091,7 @@ still.addEventListener('change',updateFilm);
     slot.append(old);
     const timing={duration:560,delay:i*42,fill:'both',easing:'cubic-bezier(.16,1,.3,1)'};
     current.animate([{transform:'translateY('+offset+'%)'},{transform:'translateY(0)'}],timing);
+    // 处理动画结束。
     old.animate([{transform:'translateY(0)'},{transform:'translateY('+(-offset)+'%)'}],timing).onfinish=()=>old.remove();
    }
    return slot;
@@ -1892,6 +2099,7 @@ still.addEventListener('change',updateFilm);
  }
 
  let cursor=0;
+ // 关闭选项列表。
  function closeList(restore=false){
   if(!active)return;
   options.hidden=true;
@@ -1899,6 +2107,7 @@ still.addEventListener('change',updateFilm);
   if(restore)active.focus({preventScroll:true});
   active=null;
  }
+ // 定位列表。
  function positionList(){
   if(!active)return;
   const box=active.getBoundingClientRect();
@@ -1908,6 +2117,7 @@ still.addEventListener('change',updateFilm);
   options.style.left=Math.max(8,box.right-options.offsetWidth)+'px';
   options.style.top=(up?box.top-options.offsetHeight-6:box.bottom+6)+'px';
  }
+ // 高亮选项。
  function highlight(index,scroll=true){
   cursor=index;
   const item=options.children[index];
@@ -1915,6 +2125,7 @@ still.addEventListener('change',updateFilm);
   options.setAttribute('aria-activedescendant',item.id);
   if(scroll)item.scrollIntoView({block:'nearest',behavior:'instant'});
  }
+ // 选择目标内容。
  function choose(index){
   active.dataset.grade=index;
   active.querySelector('b').textContent=scale[index][0];
@@ -1928,11 +2139,14 @@ still.addEventListener('change',updateFilm);
   option.setAttribute('role','option');
   option.id='grade-'+index;
   option.textContent=name;
+  // 响应指针移动。
   option.onpointermove=()=>highlight(index,false);
+  // 选中当前成绩选项。
   option.onclick=()=>choose(index);
   options.append(option);
  });
  rows.forEach(row=>{
+  // 切换展开状态。
   function toggle(){
    if(active===row)return closeList(true);
    closeList();
@@ -1945,8 +2159,10 @@ still.addEventListener('change',updateFilm);
    highlight(Number(row.dataset.grade));
   }
   row.onclick=toggle;
+  // 响应键盘事件。
   row.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();toggle()}};
  });
+ // 重置绩点试算。
  resetBtn.onclick=()=>{
   rows.forEach(row=>{
    const def=Number(row.dataset.default);
@@ -1957,6 +2173,7 @@ still.addEventListener('change',updateFilm);
   });
   calculate();
  };
+ // 响应键盘事件。
  options.onkeydown=e=>{
   if(e.key==='Tab')return closeList(true);
   e.preventDefault();
@@ -1975,5 +2192,6 @@ still.addEventListener('change',updateFilm);
  calculate();
 })();
 </script>
+  <script defer src="/assets/welcome-i18n.js?v=5be2ae30b398"></script>
 </body>
 </html>

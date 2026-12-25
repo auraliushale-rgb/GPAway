@@ -5,8 +5,11 @@ const reasons={
   ai_attachment_risk:'智能学业分析中，你提交的消息和附件在单独复核时仍触发 DeepSeek 输入内容安全拦截。',
   ai_image_risk:'智能学业分析中，你上传的图片被 DeepSeek 图片安全检查拦截。'
 }
+// 判定内容风险。
 const risk=async res=>res.status===400&&/^Content Exists Risk[.!]?$/i.test((await res.json()).error?.message?.trim()||'')
+// 复核内容安全。
 async function review(res,question,part,send=fetch,meta=null){
+  // 判断是否拦截。
   const blocked=()=>{throw Error('filtered')}
   if(!res.ok){
     if(!await risk(res)) throw Object.assign(Error('Provider unavailable'),{status:res.status})
@@ -31,6 +34,7 @@ async function review(res,question,part,send=fetch,meta=null){
   if(choice?.finish_reason==='content_filter'||choice?.message?.refusal) blocked()
   return choice
 }
+// 执行账号暂停措施。
 async function suspend({env,user},reason,id,rest=supabaseRest,notify=sendAutomatedEmail){
   if(!Object.hasOwn(reasons,reason)) throw Error('Invalid reason')
   const path='/rest/v1/gpaway_account_suspensions'

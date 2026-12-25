@@ -26,6 +26,7 @@ test('quality writes only allowlisted metadata; votes never send free text',asyn
  const old=global.fetch
  try{
   let sent
+  // 发起网络请求。
   global.fetch=async(_,opts)=>{sent=JSON.parse(opts.body);return Response.json({})}
   const q=require('../api/_lib/ai-quality')
   const env={url:'https://db.invalid'}
@@ -34,7 +35,7 @@ test('quality writes only allowlisted metadata; votes never send free text',asyn
   assert.equal(sent.tokens,17)
   assert.equal(sent.fallback,true)
   assert.doesNotMatch(JSON.stringify(sent),/FAKE_TEXT|question|answer|user_id/)
-  const res={status(n){this.code=n;return this},json(x){return x}}
+  const res={/* 设置响应状态 */ status(n){this.code=n;return this},/* 返回JSON数据 */ json(x){return x}}
   await q.vote(env,body.feedbackId,res)
   assert.deepEqual(sent,{voted:true})
   await q.vote(env,'not-an-id',res)

@@ -1,4 +1,6 @@
+// 包装带反馈的操作。
 window.gpAction = function gpAction(handler) {
+  // 响应操作事件。
   return async function handleAction(event) {
     const control = event.type === 'submit'
       ? event.submitter || event.currentTarget.querySelector('button[type=submit]')

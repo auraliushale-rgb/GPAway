@@ -37,8 +37,8 @@ html[data-lang="zh"],
 html[data-lang="zh"] body,
 html[data-lang="zh"] body.terms-center-body,
 html[data-lang="zh"] body.gpaway-subpage {
-  --font-editorial: "Times New Roman", "EnTimes", "GPAway Tinos", "GPAway Privacy Chinese", "Noto Serif SC", "GPAway Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
-  --font-serif: "Times New Roman", "EnTimes", "GPAway Tinos", SourceHanSerif, SourceHanSerifPrivacy, SourceHanSerifExt, SourceHanSerifFallback, "Source Han Serif SC", "Songti SC", serif;
+  --font-editorial: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif SC", "GPAway Noto Serif SC", "GPAway Privacy Chinese", "Source Han Serif SC", "Songti SC", serif;
+  --font-serif: "Times New Roman", "EnTimes", "GPAway Tinos", "Noto Serif SC", "GPAway Noto Serif SC", SourceHanSerif, SourceHanSerifPrivacy, SourceHanSerifExt, SourceHanSerifFallback, "Source Han Serif SC", "Songti SC", serif;
 }
 html[data-lang="zh"] :is(.study-compose, .study-compose textarea, .study-tools button) {
   font-family: var(--font-editorial) !important;
@@ -864,3 +864,134 @@ html[data-lang="en"] .badge:is(.complete,.scheduled,.in-progress,.not-started),h
 }
 html[data-lang="en"] .pv-badges { width:90px; }
 #ai-progress .ai-a p { white-space:pre-line; overflow-wrap:anywhere; }
+
+/* gp-polish-v2 */
+/* Floating fallback language switcher always sits in the top-right corner, above boot overlays */
+.gp-lang-switch-fixed,
+html[data-lang="en"] .gp-lang-switch-fixed,
+html[data-lang="zh-Hant"] .gp-lang-switch-fixed {
+  top: 18px !important;
+  right: 24px !important;
+  bottom: auto !important;
+  z-index: 140 !important;
+}
+.gp-lang-wrap .gp-lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  bottom: auto;
+  right: 0;
+  z-index: 150;
+}
+@media (max-width: 760px) {
+  .gp-lang-switch-fixed,
+  html[data-lang="en"] .gp-lang-switch-fixed,
+  html[data-lang="zh-Hant"] .gp-lang-switch-fixed {
+    top: 12px !important;
+    right: 14px !important;
+    bottom: auto !important;
+  }
+}
+
+/* Subpage topbar actions (suspended.html, appeal.html) align language switcher with logout button */
+.subpage-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.subpage-topbar .gp-topbar-lang {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 120;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  flex-shrink: 0;
+}
+.subpage-topbar .gp-topbar-lang .gp-lang-switch {
+  height: 36px;
+  min-height: 0;
+  padding: 0 13px;
+  box-sizing: border-box;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 500;
+}
+.subpage-topbar .gp-topbar-lang .gp-lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 130;
+}
+.subpage-topbar .subpage-btn-outline {
+  height: 36px;
+  min-height: 0;
+  padding: 0 16px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .subpage-topbar .lang-label-full { display: none; }
+  .subpage-topbar .lang-label-short { display: inline; }
+  .subpage-topbar-actions { gap: 8px; }
+  .subpage-topbar .gp-topbar-lang .gp-lang-switch {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .subpage-topbar .subpage-btn-outline {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+}
+
+/* Natural breathing room around inline blue hyperlinks */
+a.gp-inline-link-gap {
+  margin-inline: 0.22em;
+}
+a.gp-inline-link-gap-start {
+  margin-inline-start: 0.22em;
+}
+a.gp-inline-link-gap-end {
+  margin-inline-end: 0.22em;
+}
+
+/* Animated cumulative GPA counter inside login preview card */
+@property --pv-gpa-i {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 3;
+}
+@property --pv-gpa-d {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 68;
+}
+.pv-gpa {
+  --pv-gpa-i: 3;
+  --pv-gpa-d: 86;
+  counter-reset: pvgpa-i var(--pv-gpa-i) pvgpa-d var(--pv-gpa-d);
+  font-variant-numeric: tabular-nums;
+}
+.pv-gpa::after {
+  content: counter(pvgpa-i) "." counter(pvgpa-d, decimal-leading-zero);
+}
+.auth-scene-preview.is-active .pv-gpa {
+  animation: pv-gpa-go 3.4s 0.35s ease-out forwards;
+}
+@keyframes pv-gpa-go {
+  0%   { --pv-gpa-i: 3; --pv-gpa-d: 68; }
+  36%  { --pv-gpa-i: 3; --pv-gpa-d: 74; }
+  68%  { --pv-gpa-i: 3; --pv-gpa-d: 81; }
+  100% { --pv-gpa-i: 3; --pv-gpa-d: 86; }
+}

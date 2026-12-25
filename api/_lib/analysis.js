@@ -3,6 +3,7 @@ const { supabaseRest } = require('./supabase')
 const portalUser = require('./portal-user')
 
 
+// 生成摘要。
 function summary(data) {
   if (!data || !['US','China'].includes(data.system) || Object.keys(data).length!==7) return null
   const out={system:data.system}
@@ -17,13 +18,16 @@ function summary(data) {
   return out
 }
 
+// 整理对话上下文。
 function conversation(body) {
+  // 校验输入有效性。
   const valid=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n
   if(body?.consent!==true||!valid(body.question,500)||!Array.isArray(body.history)||body.history.length>2) return null
   if(body.history.some(t=>!valid(t?.question,500))) return null
   return {question:body.question.trim(),history:body.history.map(t=>({question:t.question}))}
 }
 
+// 执行当前任务。
 async function run(input,quota,ask) {
   const slot=await quota('reserve')
   if(slot.status!=='ok') return slot
@@ -45,6 +49,7 @@ async function run(input,quota,ask) {
   return done.status==='ok'?{...done,answer:answer.trim()}:done
 }
 
+// 判断是否具备专业版权限。
 async function hasPro(auth,read=supabaseRest) {
   const id=auth.user.id
   const response=await read(auth.env,'/rest/v1/gpaway_analysis_pro?select=user_id&user_id=eq.'+encodeURIComponent(id)+'&limit=1')
@@ -60,6 +65,7 @@ async function hasPro(auth,read=supabaseRest) {
   }
 }
 
+// 构造模型选项。
 function modelOptions(model='flash',pro=false,effort) {
   if(effort!==undefined){
     if(!['off','low','high','max'].includes(effort)) return null
@@ -73,6 +79,7 @@ function modelOptions(model='flash',pro=false,effort) {
   return {model:'deepseek-flash',thinking:{type:thinking?'enabled':'disabled'},max_tokens:thinking?2400:650}
 }
 
+// 清理回答文本。
 function cleanAnswer(text,question=''){
   if(typeof text!=='string') return text
   if(!/联系方式|联系开发者|联系客服|客服邮箱|反馈渠道|隐私邮箱|邮箱地址/.test(question))
@@ -82,6 +89,7 @@ function cleanAnswer(text,question=''){
     .replace(/[\w.-]+\.pdf(?:\s*第\s*\d+\s*页)?/gi,'').trim()
 }
 
+// 提交问题。
 async function ask(input,options,online,sources,meta=null) {
   const {prepare}=require('./study-grounding')
   const ctx=input.layer==='general'?{问题:input.safe.limited?require('./study-grounding').keywords(input.question):input.safe.question,最近对话:[],平台资料:{课程导览:[]}}:require('./study').context(input)
@@ -129,6 +137,7 @@ async function ask(input,options,online,sources,meta=null) {
   const cap=general?(pro?2400:1800):planning?(pro?3200:2200):650
   // Keep both attempts inside the 90 s quota lease, leaving time for settlement.
   const deadline=meta.start+70000
+  // 完成本轮处理。
   async function complete(){
     const left=deadline-Date.now()
     if(left<=0) throw Object.assign(Error('AI deadline exceeded'),{name:'TimeoutError'})
@@ -179,6 +188,7 @@ async function ask(input,options,online,sources,meta=null) {
   return web.present(answer,online,ctx,sources)
 }
 
+// 分派请求。
 async function handle(req,res) {
   if(!req.headers.authorization?.startsWith('Bearer ')) return res.status(401).json({error:'请先登录'})
   const auth=await portalUser(req)
@@ -188,6 +198,7 @@ async function handle(req,res) {
   if(req.method==='POST'&&req.body?.feedbackId) return quality.vote(auth.env,req.body.feedbackId,res)
   const startedAt=Date.now()
   const meta={start:startedAt,called:false,usage:null}
+  // 完成收尾并返回结果。
   const finish=async(body,rule,status=200)=>{
     if(meta.layer) Object.assign(body,{layer:meta.layer,privacyMode:!!meta.privacyMode,rewrites:meta.rewrites||0,fallback:meta.fallback||null})
     if(!body.preview&&auth.env?.serviceKey){
@@ -202,6 +213,7 @@ async function handle(req,res) {
     return status===200?res.json(body):res.status(status).json(body)
   }
   const requestId=randomUUID()
+  // 处理使用额度。
   async function quota(action,modelKind='flash',explicitTokens=null) {
     const body={p_user:auth.user.id,p_action:action,p_request:requestId}
     const usage=meta.usage||{}
@@ -302,6 +314,7 @@ async function handle(req,res) {
     if(unknown&&input.layer!=='general') return finish({answer:'站内课程导览无法核实这个课号。站内公开数据未收录，需核对课程大纲/教务确认。',sources:[]},'unknown')
     const sources=[]
     let preview
+    // 使用指定模型提问。
     const askWithModel=async(data,opts)=>{
       if(req.body.scan){
         data.extracted=await require('./study-ocr.cjs').extract(req.body.scan)
@@ -364,6 +377,7 @@ async function handle(req,res) {
 }
 module.exports={cleanAnswer,handle,run,summary,conversation,modelOptions,hasPro}
 
+// 判断是否需要学业数据。
 function needsAcademic(question){
   if(require('./study-intent').mode(question)) return true
   if(/(?:[a-z]{2,8}\s*\d{3,4}|这门课|這門課).*(?:几学分|幾學分|多少学分|多少學分|先修|共修|课程简介|課程簡介)/i.test(question)&&!/能否|能选|能選|满足|滿足|还差|還差|我的|重修/.test(question)) return false

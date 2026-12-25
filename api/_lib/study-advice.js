@@ -3,8 +3,11 @@ const {claims}=require('./study-claims')
 const {injection}=require('./study-grounding')
 const numbers=/\d+(?:\.\d+)?/g
 const codes=/\b[A-Z]{2,10}[ *-]*\d{3,4}[A-Z]?\b/gi
+// 构造查找键。
 const key=s=>s.toUpperCase().replace(/[ *-]/g,'')
+// 转为标准形式。
 const canon=s=>s.normalize('NFKC').replace(/\s/g,'')
+// 检查约束条件。
 function check(answer,ctx){
  const evidence={...ctx}
  // Student requests and prior answers are not evidence for any number.

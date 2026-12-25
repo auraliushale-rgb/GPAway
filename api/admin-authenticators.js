@@ -16,6 +16,7 @@ const {
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const errors = { invalid: [400, '请求参数无效。'], missing: [404, '目标记录已不存在。'], conflict: [409, '记录已变化，请刷新后重试。'] };
 
+// 通知管理员凭据变更。
 async function notifyAdminCredentialAction(env, { target, operation, userId, reason }) {
   try {
     const user = await getAuthUserById(env, userId);

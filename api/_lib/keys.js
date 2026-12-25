@@ -1,5 +1,6 @@
 const {createHmac}=require('node:crypto')
 // Separate deployment variables take priority. Domain separation supports staged rotation.
+// 按用途派生密钥。
 module.exports=function purposeKey(purpose){
   const explicit=process.env['GPAWAY_'+purpose+'_KEY']
   if(explicit) return createHmac('sha256',explicit).update('gpaway/'+purpose).digest()

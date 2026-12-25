@@ -35,14 +35,18 @@ test('Open chat omits records, respects two turns, advice retries at most once p
  const user={...account,id:'fixture'}
  const state=fixture({profile:'A'}).state
  const entry=require.resolve('../api/_lib/portal-user')
- require.cache[entry]={exports:async()=>({user,env:{url:"https://service.invalid"},bearer:'fixture'})}
+ require.cache[entry]={/* 提供模块入口 */ exports:async()=>({user,env:{serviceKey:'fixture',url:"https://service.invalid"},bearer:'fixture'})}
  const {handle}=require('../api/_lib/analysis')
  const events=[],payloads=[],charges=[]
  const original=global.fetch,old=process.env.DEEPSEEK_API_KEY
  process.env.DEEPSEEK_API_KEY='offline'
  let answers=[]
+ // 发起网络请求。
  global.fetch=async(url,opts)=>{
    url=String(url)
+   // 模拟已授权且本月预算用尽的账号，固定使用基础模型。
+   if(url.includes('gpaway_ai_consents'))return Response.json([{status:'granted',consent_version:require('../api/_lib/ai-consent').CURRENT_AI_CONSENT_VERSION}])
+   if(url.includes('gpaway_monthly_usage'))return Response.json({tier:'plus',spent:9e9})
    if(url.includes('gpaway_analysis_quota')){
      const {p_action,p_tokens}=JSON.parse(opts.body)
      events.push(p_action)
@@ -50,13 +54,14 @@ test('Open chat omits records, respects two turns, advice retries at most once p
      return Response.json({status:'ok',limit:5,remaining:4})
    }
    if(url.includes('gpaway_account_state')){events.push('read');return Response.json([{state,revision:1}])}
-   if(url.includes('gpaway_analysis_logs'))return Response.json({})
+   if(url.includes('gpaway_ai_quality')||url.includes('gpaway_analysis_logs'))return Response.json({})
    assert.equal(url,'https://api.deepseek.com/chat/completions')
    payloads.push(JSON.parse(opts.body))
    if(answers[0]==='timeout')throw new DOMException('timeout','TimeoutError')
    return Response.json({usage:{prompt_tokens:12,completion_tokens:6},choices:[{finish_reason:'stop',message:{content:answers.shift()}}]})
  }
- const send=(question,history=[])=>handle({method:'POST',headers:{authorization:'Bearer fixture','x-gpaway-account':'fixture'},body:{consent:true,question,history}}, {status(n){this.code=n;return this},json(x){return x}})
+ // 发送响应。
+ const send=(question,history=[])=>handle({method:'POST',headers:{authorization:'Bearer fixture','x-gpaway-account':'fixture'},body:{consent:true,question,history}}, {/* 设置响应状态 */ status(n){this.code=n;return this},/* 返回JSON数据 */ json(x){return x}})
  try{
    answers=['结果是 42。']
    const result=await send('请帮合成甲计算 25 加 17',[{question:'用中文',answer:'好的'},{question:'算个题',answer:'unit.user+test 可以'}])

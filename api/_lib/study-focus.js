@@ -1,5 +1,6 @@
 'use strict'
 // Resolve short follow-ups from prior intent only. Values always come from this request.
+// 识别后续追问。
 function followUp(question,history){
  const q=question.replace(/[\s，,。?？]/g,'')
  if(!/^(那|再看|改了|刚才|重新|现在|之前|还是|实际|模拟|预设|换成|如果).{0,20}(呢|怎么样|多少|吗|如何|了吗)$/.test(q)) return question
@@ -9,12 +10,16 @@ function followUp(question,history){
  if(/已修|在修/.test(last)&&/再看|还是|之前/.test(q)&&!/已修|在修/.test(q)) return '我的'+(/已修/.test(last)?'已修':'在修')+'课程'
  return question
 }
+// 提取问题焦点。
 function focus(q,ctx){
  if(ctx.图片课程?.length) return ctx.图片课程.map(([code,g])=>'图片识别（待核对，未写入成绩） '+code+' 等级 '+g)
  const rows=[]
  const scope=/美方/.test(q)&&!/中方/.test(q)?'美方':/中方/.test(q)&&!/美方/.test(q)?'中方':''
+ // 匹配候选项。
  const match=side=>!scope||scope===side
+ // 提取提及的对象。
  const mentions=code=>code&&q.toUpperCase().replace(/[\s*-]/g,'').includes(code.toUpperCase().replace(/\s/g,''))
+ // 显示当前内容。
  const show=n=>n==null?'暂无':n.toFixed(2)
  if(/重修|挂科/.test(q)&&ctx.重修核对?.length){
    for(const c of ctx.重修核对){

@@ -439,21 +439,21 @@ body {
 @keyframes gp-totp-dialog-in {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.94);
+    transform: translate3d(0, 10px, 0) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 @keyframes gp-totp-dialog-out {
   from {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
   }
   to {
     opacity: 0;
-    transform: translateY(10px) scale(0.95);
+    transform: translate3d(0, 8px, 0) scale(0.97);
   }
 }
 @keyframes gp-totp-backdrop-in {
@@ -476,19 +476,18 @@ body {
   width: 100%;
   border-radius: 24px;
   padding: 0;
-  will-change: transform, opacity;
 }
 .gp-totp-dialog[open] {
-  animation: gp-totp-dialog-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: gp-totp-dialog-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .gp-totp-dialog[open]::backdrop {
   background: rgba(24, 28, 36, 0.26);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  animation: gp-totp-backdrop-in 0.26s ease forwards;
+  animation: gp-totp-backdrop-in 0.18s ease forwards;
 }
 .gp-totp-dialog.is-closing {
-  animation: gp-totp-dialog-out 0.2s cubic-bezier(0.4, 0, 1, 1) forwards !important;
+  animation: gp-totp-dialog-out 0.16s cubic-bezier(0.4, 0, 1, 1) forwards !important;
 }
 .gp-totp-dialog.is-closing::backdrop {
   opacity: 0;
@@ -670,9 +669,7 @@ body {
     background: rgb(225 228 234 / 24%);
   }
 }
-body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock) {
-  filter: var(--glass-dialog-page-filter);
-}
+/* Full-DOM blur replaced with viewport-sized ::backdrop blur to preserve frosted glass without lag */
 
 /* ==================== 正式登录页与主应用：纯纵向自上而下、零横向、零缩放移位入场动效 ==================== */
 @keyframes gp-auth-top-in {
@@ -1143,6 +1140,8 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
 }
 #agreement-dialog:modal::backdrop {
   background: rgb(30 39 53 / 34%);
+  -webkit-backdrop-filter: var(--glass-dialog-page-filter);
+  backdrop-filter: var(--glass-dialog-page-filter);
 }
 #agreement-dialog .agreement-meta a[href] {
   color: #1756a6;
@@ -1151,4 +1150,88 @@ body:has(#agreement-dialog:modal) #app-shell > :is(.masthead, main, .mobile-dock
 #agreement-dialog .agreement-meta a[href]:hover {
   color: #123d79;
   text-decoration: none;
+}
+
+/* ==================== 通行密钥、验证器说明小字、红色重置按钮与恢复码展示样式 ==================== */
+.gp-totp-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.gp-totp-desc {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-secondary, rgba(46, 48, 54, 0.62));
+}
+.button.gp-sec-reset-btn {
+  color: #b42318 !important;
+  background: rgba(180, 35, 24, 0.08) !important;
+  border: 1px solid rgba(180, 35, 24, 0.24) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .button.gp-sec-reset-btn:hover {
+    background: rgba(180, 35, 24, 0.14) !important;
+    border-color: rgba(180, 35, 24, 0.34) !important;
+  }
+}
+.gp-recovery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.gp-recovery-code-item {
+  display: block;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(46, 48, 54, 0.06);
+  border: 1px solid rgba(46, 48, 54, 0.1);
+  color: var(--ink-strong, #22242A);
+  font-size: 0.86rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+  user-select: all;
+}
+.gp-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.gp-recovery-actions .button {
+  flex: 1 1 auto;
+}
+.gp-reset-choice-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.gp-reset-choice-tabs .button.is-active {
+  background: #17191d !important;
+  color: #fff !important;
+  border-color: #17191d !important;
+}
+.gp-support-note {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  text-align: center;
+  color: var(--ink-secondary, rgba(46, 48, 54, 0.66));
+  overflow-wrap: anywhere;
+}
+.gp-passkey-recovery-hint {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-secondary, rgba(46, 48, 54, 0.78));
+  font-size: 0.84rem;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }

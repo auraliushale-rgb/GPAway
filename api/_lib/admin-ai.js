@@ -24,8 +24,10 @@ const STATUS_LABELS = {
 };
 
 const tiers = ['free','plus','pro','monthly_free','monthly_plus','monthly_pro'];
+// 校验额度范围。
 const validLimit = n => Number.isInteger(n) && n >= 0 && n <= 1000000000;
 const limitsPath = '/rest/v1/gpaway_token_limits?singleton=eq.true&select=free,plus,pro,monthly_free,monthly_plus,monthly_pro';
+// 整理令牌上限。
 async function tokenLimits(env, options) {
   const res = await supabaseRest(env, limitsPath, options);
   if (!res.ok) throw Error('Token limits unavailable');
@@ -34,17 +36,20 @@ async function tokenLimits(env, options) {
   return limits;
 }
 
+// 转为有效数字。
 function toNum(v) {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 }
 
+// 按上海时区生成日期键。
 function getShanghaiDayKey(value = new Date()) {
   const ms = value instanceof Date ? value.getTime() : Date.parse(value);
   if (!Number.isFinite(ms)) return '';
   return new Date(ms + 8 * 3600_000).toISOString().slice(0, 10);
 }
 
+// 格式化账号行。
 function formatAccountRow(row, limits, costNanoCny = 0) {
   const tier = ['pro', 'plus'].includes(row.subscription_tier) ? row.subscription_tier : 'free';
   const tierDefault = limits[tier];
@@ -97,6 +102,7 @@ function formatAccountRow(row, limits, costNanoCny = 0) {
   };
 }
 
+// 格式化日志行。
 function formatLogRow(row) {
   const model = String(row.model || '');
   const effort = String(row.effort || 'off');
@@ -138,6 +144,7 @@ function formatLogRow(row) {
   };
 }
 
+// 查询用户摘要。
 async function fetchUserSummaryFast(env, userId) {
   const fastRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_admin_ai_user_summary', {
     method: 'POST',
@@ -153,6 +160,7 @@ async function fetchUserSummaryFast(env, userId) {
   return Array.isArray(rawAccounts) ? rawAccounts.find(r => r.user_id === userId) || null : null;
 }
 
+// 按用户汇总费用。
 async function fetchUserCostMap(env, userId = null) {
   const filter = userId ? `&user_id=eq.${encodeURIComponent(userId)}` : '';
   const res = await supabaseRest(env, `/rest/v1/gpaway_analysis_logs?select=user_id,cost_nano_cny${filter}&limit=5000`);
@@ -167,6 +175,7 @@ async function fetchUserCostMap(env, userId = null) {
   return map;
 }
 
+// 处理Lauds管理请求。
 async function handleAdminAi(request, response, env, session, action) {
   // === Dynamic Multi-Model & Provider Configuration ===
   if (request.method === 'GET' && (action === 'ai-models-list' || action === 'ai-models-refresh')) {

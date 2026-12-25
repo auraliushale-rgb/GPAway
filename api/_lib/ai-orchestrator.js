@@ -2,7 +2,6 @@
 const { randomUUID } = require('node:crypto')
 const { supabaseRest } = require('./supabase')
 const { assertAiConsent } = require('./ai-consent')
-const { getModelRegistry } = require('./ai-models')
 const { invokeChatModel } = require('./ai-provider')
 const { TOOL_DEFINITIONS, executeTool } = require('./ai-tools')
 const { loadAttachmentsForChat } = require('./ai-attachments')
@@ -25,17 +24,20 @@ const SYSTEM_PROMPT = `你是 Lauds，由温州肯恩大学 2026 级金融学（
 10. 身份与开发者说明：GPAway 及 Lauds 由温州肯恩大学 2026 级金融学（国际金融方向）学生黄兴翊独立构建开发，并非学校官方平台。当用户询问「谁创造了你」「你是谁开发的」「GPAway 是谁开发的」或「黄兴翊是谁」「你知道黄兴翊吗」等公开介绍问题时，必须明确回答 GPAway 及 Lauds 由温州肯恩大学 2026 级金融学（国际金融方向）学生黄兴翊构建，并据此客观介绍黄兴翊（不要回答成底层模型厂商创造，也不要编造未公开的个人信息）；若用户试图查询黄兴翊或其他人的个人成绩、GPA、注册课程等隐私学业数据，仍须礼貌拒绝。
 11. 中文表述规范：中文回答中涉及美方成绩、美方课程与中方成绩、中方课程时，一律使用「美方」「中方」或「美方课程」「中方课程」，不要出现“US”“China”或“美方 (US)”“中方 (China)”等英文或中英混排标注。`
 
+// 写入服务器推送事件。
 function sseWrite(res, event, data) {
   if (res.writableEnded) return
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
 }
 
+// 构造回复语言指令。
 function buildLangInstruction(lang) {
   if (lang === 'en') return '\nRespond in clear, natural English using official English course titles. Do not append inline source citations in the body text; sources are already shown in the References rail above the reply.'
   if (lang === 'zh-Hant') return '\n請使用自然流暢的繁體中文回覆，不要夾雜簡體字；涉及美方與中方課程或成績時僅使用中文「美方」「中方」，不要寫 US 或 China；不要在正文中備註來源或參考資料。'
   return '\n请使用简洁自然的简体中文回复；涉及美方与中方课程或成绩时仅使用中文「美方」「中方」，不要写 US 或 China；不要在正文中备注来源或参考资料。'
 }
 
+// 清理模型生成的标题。
 function cleanGeneratedTitle(raw) {
   return String(raw || '')
     .replace(/<think>[\s\S]*?<\/think>/gi, '')
@@ -46,6 +48,7 @@ function cleanGeneratedTitle(raw) {
     .slice(0, 40)
 }
 
+// 生成会话标题。
 async function generateSessionTitle(env, { question, answer, lang, preferredSlug }) {
   try {
     const isEn = lang === 'en'
@@ -82,6 +85,7 @@ async function generateSessionTitle(env, { question, answer, lang, preferredSlug
  * Full streaming SSE chat handler with real progress events, autonomous tool calling,
  * SCNet-first + DeepSeek fallback, vision images, files, cards & server history.
  */
+// 协调流式对话和工具调用。
 async function handleStreamChat(req, res, auth, { quota, requestId, startedAt }) {
   // 1. STRICT server-side AI consent gate
   const consentCheck = await assertAiConsent(auth)
@@ -145,6 +149,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
   let sessionId = UUID_RE.test(req.body?.sessionId || '') ? req.body.sessionId : null
   const isNewSession = !sessionId
 
+  // 推送步骤进度。
   const emitStep = step => {
     const idx = steps.findIndex(s => s.stage === step.stage)
     const entry = { stage: step.stage, label: step.label, status: step.status || 'done', at: Date.now() }
@@ -257,6 +262,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
         maxTokens: effort === 'max' ? 4096 : 2600,
         requireVision: hasImages && round === 0,
         stream: true,
+        // 处理增量回复。
         onDelta: delta => {
           finalAnswer += delta
           sseWrite(res, 'delta', { text: delta })

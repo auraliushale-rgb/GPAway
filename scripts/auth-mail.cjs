@@ -22,11 +22,14 @@ const translations = {
 const config = {};
 const {layout} = require('../api/_lib/mail-copy');
 // Select fixed strings only. Never interpolate user metadata or redirect URLs into HTML.
+// 匹配候选项。
 const match = lang => 'eq .RedirectTo '+['/app','/app/','/'].map(path=>JSON.stringify('https://gpaway.cn'+path+'?lang='+lang)).join(' ');
 const prefix = '{{ $l := "zh" }}{{ if '+match('en')+' }}{{ $l = "en" }}{{ else if '+match('zh-Hant')+' }}{{ $l = "zh-Hant" }}{{ else if not ('+match('zh')+') }}{{ if eq (printf "%v" .Data.gpaway_lang) "en" }}{{ $l = "en" }}{{ else if eq (printf "%v" .Data.gpaway_lang) "zh-Hant" }}{{ $l = "zh-Hant" }}{{ end }}{{ end }}';
+// 选择目标内容。
 const choose = (zh,en,tc) => zh===en && zh===tc ? zh : '{{ if eq $l "en" }}'+en+'{{ else if eq $l "zh-Hant" }}'+tc+'{{ else }}'+zh+'{{ end }}';
 for (const [key, [title, intro]] of Object.entries(definitions)) {
   const [english,englishIntro,traditional,traditionalIntro] = translations[key];
+  // 构造请求正文。
   const body = (text,label) => '<p style="margin:0 0 26px">' + text + '</p>' +
     '<div style="font-size:12px;color:#8f7d5a;letter-spacing:4px">'+label+'</div>' +
     '<div style="font-family:Georgia,serif;font-size:36px;line-height:54px;color:#7a2a25;letter-spacing:5px">{{ .Token }}</div>';
@@ -39,6 +42,7 @@ for (const [key, [title, intro]] of Object.entries(definitions)) {
   if (variants.some(v=>v.length!==variants[0].length)) throw Error('Auth layout mismatch');
   config['mailer_templates_' + key + '_content'] = prefix+variants[0].map((_,i)=>choose(...variants.map(v=>v[i]))).join('');
 }
+// 执行主流程。
 async function main() {
   if (process.argv.includes('--generate')) {
     for (const key of Object.keys(definitions)) {
@@ -49,6 +53,7 @@ async function main() {
   }
   const token = process.env.SUPABASE_ACCESS_TOKEN;
   if (!token) throw Error('Missing SUPABASE_ACCESS_TOKEN');
+  // 发送请求。
   async function request(body) {
     const response = await fetch(endpoint, {
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -61,6 +66,7 @@ async function main() {
   const current = await request();
   const smtp = { smtp_host: 'smtpdm.aliyun.com', smtp_port: '465', smtp_user: address,
     smtp_admin_email: address, smtp_sender_name: 'GPAway' };
+  // 比较内容是否一致。
   const same = (obj, settings) => Object.entries(settings).every(([k,v]) => String(obj[k]) === String(v));
   console.log({ smtpMatches: same(current,smtp), hookEnabled: current.hook_send_email_enabled,
     otpLength: current.mailer_otp_length, templatesMatch: same(current, config) });

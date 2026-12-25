@@ -3,6 +3,7 @@ const { parseCookies, supabaseRest } = require('./supabase');
 
 const cookieName = '__Host-gpaway-privacy';
 
+// 计算验证签名。
 function signature(auth, expires) {
   const token = auth.bearer.slice(7);
   const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
@@ -11,6 +12,7 @@ function signature(auth, expires) {
     .digest('hex');
 }
 
+// 检查隐私门户凭证。
 function hasPrivacyProof(request, auth) {
   const value = parseCookies(request.headers.cookie)[cookieName] || '';
   if (!/^\d+\.[a-f0-9]{64}$/.test(value)) return false;
@@ -20,11 +22,13 @@ function hasPrivacyProof(request, auth) {
   catch { return false; }
 }
 
+// 写入隐私验证凭证。
 function setPrivacyProof(request, response, auth) {
   const expires = String(Date.now() + 12 * 3600_000);
   response.setHeader('Set-Cookie', `${cookieName}=${expires}.${signature(auth, expires)}; Path=/; HttpOnly; Secure; SameSite=Strict`);
 }
 
+// 判断是否需要额外验证。
 async function privacyVerificationRequired(request, auth) {
   if (hasPrivacyProof(request, auth)) return false;
   const result = await supabaseRest(auth.env,

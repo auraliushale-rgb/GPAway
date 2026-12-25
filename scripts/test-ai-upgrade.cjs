@@ -84,12 +84,14 @@ test('AI Consent: Server-side gate enforces valid current consent version', asyn
   const savedFetch = global.fetch
   const env = { url: 'https://db.invalid', serviceKey: 'svc' }
   try {
+    // 发起网络请求。
     global.fetch = async () => Response.json([])
     const denied = await consent.assertAiConsent({ env, user: { id: 'u-none' } })
     assert.equal(denied.ok, false)
     assert.equal(denied.status, 403)
     assert.equal(denied.body.consentRequired, true)
 
+    // 发起网络请求。
     global.fetch = async () => Response.json([{
       user_id: 'u-old', consent_version: 'ai-v0.1', status: 'granted', allow_vision_raw_image: true
     }])
@@ -97,6 +99,7 @@ test('AI Consent: Server-side gate enforces valid current consent version', asyn
     assert.equal(reconsent.ok, false)
     assert.equal(reconsent.body.requiresReconsent, true)
 
+    // 发起网络请求。
     global.fetch = async () => Response.json([{
       user_id: 'u-withdrawn', consent_version: consent.CURRENT_AI_CONSENT_VERSION, status: 'withdrawn'
     }])
@@ -104,6 +107,7 @@ test('AI Consent: Server-side gate enforces valid current consent version', asyn
     assert.equal(withdrawn.ok, false)
     assert.equal(withdrawn.status, 403)
 
+    // 发起网络请求。
     global.fetch = async () => Response.json([{
       user_id: 'u-ok', consent_version: consent.CURRENT_AI_CONSENT_VERSION, status: 'granted', allow_vision_raw_image: true
     }])
@@ -154,14 +158,17 @@ test('Plan Apply rejects unconfirmed writes to user academic records', async () 
   const savedPlan = require.cache[planPath]
   const saved = require.cache[consentMod]
   try {
-    require.cache[consentMod] = { exports: { assertAiConsent: async () => ({ ok: true, consent: {} }) } }
+    require.cache[consentMod] = { exports: { /* 确认授权有效后才允许处理 */ assertAiConsent: async () => ({ ok: true, consent: {} }) } }
     delete require.cache[planPath]
     const { handlePlanApply } = require(planPath)
     let statusCode = 200
     let payload = null
     const res = {
+      // 设置响应头。
       setHeader() {},
+      // 设置响应状态。
       status(n) { statusCode = n; return this },
+      // 返回JSON数据。
       json(d) { payload = d; return d }
     }
     await handlePlanApply({ method: 'POST', body: { op: 'apply', confirmed: false, terms: [] } }, res, { user: { id: 'u1' }, env: {} })
@@ -397,7 +404,7 @@ test('Session title cleaner strips think tags, quotes, and trailing punctuation'
 })
 
 test('Custom shortcuts enforce Free (0), Plus (10), and Pro (unlimited) limits', async () => {
-  const { getShortcutLimit, handleShortcuts } = require('../api/_lib/ai-shortcuts')
+  const { getShortcutLimit } = require('../api/_lib/ai-shortcuts')
   assert.equal(getShortcutLimit('free'), 0)
   assert.equal(getShortcutLimit('plus'), 10)
   assert.equal(getShortcutLimit('pro'), null)
@@ -406,19 +413,24 @@ test('Custom shortcuts enforce Free (0), Plus (10), and Pro (unlimited) limits',
   const supaMod = require.resolve('../api/_lib/supabase')
   const savedSessions = require.cache[sessionsMod]
   const savedSupa = require.cache[supaMod]
+  // 创建模拟响应。
   const makeRes = () => {
     const out = { statusCode: 200, body: null }
     return {
       out,
+      // 设置响应头。
       setHeader() {},
+      // 设置响应状态。
       status(n) { out.statusCode = n; return this },
+      // 返回JSON数据。
       json(d) { out.body = d; return d },
+      // 结束响应。
       end() {}
     }
   }
   try {
     // Free tier rejected
-    require.cache[sessionsMod] = { exports: { getUserTier: async () => 'free' } }
+    require.cache[sessionsMod] = { exports: { /* 查询会员等级 */ getUserTier: async () => 'free' } }
     delete require.cache[require.resolve('../api/_lib/ai-shortcuts')]
     let mod = require('../api/_lib/ai-shortcuts')
     let r = makeRes()
@@ -427,11 +439,13 @@ test('Custom shortcuts enforce Free (0), Plus (10), and Pro (unlimited) limits',
     assert.equal(r.out.body.code, 'upgrade_required')
 
     // Plus tier at 10 rejected on 11th create
-    require.cache[sessionsMod] = { exports: { getUserTier: async () => 'plus' } }
+    require.cache[sessionsMod] = { exports: { /* 查询会员等级 */ getUserTier: async () => 'plus' } }
     require.cache[supaMod] = {
       exports: {
+        // 模拟数据库请求。
         supabaseRest: async () => ({
           ok: true,
+          // 返回JSON数据。
           json: async () => Array.from({ length: 10 }, (_, i) => ({ id: `s${i}`, title: `T${i}`, prompt: `P${i}` }))
         })
       }
@@ -480,21 +494,29 @@ test('Round 7: Lauds rename, cross-subdomain SSO, Privacy Portal link, disclaime
   const supaMod = require.resolve('../api/_lib/supabase')
   const savedSupa = require.cache[supaMod]
   const consentPath = require.resolve('../api/_lib/ai-consent')
+  // 创建模拟响应。
   const makeRes = () => {
     const out = { statusCode: 200, body: null }
     return {
       out,
+      // 设置响应头。
       setHeader() {},
+      // 设置响应状态。
       status(n) { out.statusCode = n; return this },
+      // 返回JSON数据。
       json(d) { out.body = d; return d },
+      // 结束响应。
       end() {}
     }
   }
   try {
     require.cache[supaMod] = {
       exports: {
-        supabaseRest: async () => ({ ok: true, json: async () => [] }),
+        // 模拟数据库请求。
+        supabaseRest: async () => ({ ok: true, /* 返回JSON数据 */ json: async () => [] }),
+        // 获取客户端地址。
         getClientIp: () => '127.0.0.1',
+        // 格式化北京时间。
         formatBeijingTime: v => String(v || '')
       }
     }
@@ -517,16 +539,16 @@ test('Round 7: Lauds rename, cross-subdomain SSO, Privacy Portal link, disclaime
     delete require.cache[consentPath]
   }
 
-  // 4. Zero remaining "GPAway AI" in user-facing source & built artifacts
-  const checkFiles = [
-    'welcome.html', 'index.html', 'privacy.html', 'admin.html',
-    'assets/welcome-i18n.js', 'assets/ai-workspace.js', 'assets/i18n-dict-en.js', 'assets/i18n-legal-en.js',
-    'api/_lib/legal-defaults.json', 'api/_lib/mail-copy.js', 'api/_lib/email.js',
-    'api/_lib/ai-consent.js', 'api/_lib/ai-orchestrator.js', 'api/_lib/ai-plan-apply.js', 'api/_lib/study-prompt.js'
-  ]
+  // 同时检查入口页面、插件、语言包、邮件模板和构建后的脚本。
+  const checkFiles = fs.readdirSync('.').filter(name => name.endsWith('.html'))
+  for (const dir of ['assets', 'api']) {
+    for (const path of fs.readdirSync(dir, { recursive: true })) {
+      if (/\.(?:html|jsx?|cjs|json|css)$/i.test(path)) checkFiles.push(dir + '/' + path)
+    }
+  }
   for (const f of checkFiles) {
     const content = fs.readFileSync(f, 'utf8')
-    assert.equal(content.includes('GPAway AI'), false, `${f} still contains "GPAway AI"`)
+    assert.doesNotMatch(content, /GPAway(?:\s|&nbsp;)*AI\b/i, `${f} 仍包含旧助手名称`)
   }
 
   // 5. Fonts, homepage link underline removal, privacy portal single-column serif layout

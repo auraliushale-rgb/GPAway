@@ -17,35 +17,42 @@ const SHARED_DOMAIN_ORIGINS = new Set([
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// 计算SHA256摘要。
 function sha256(buf) {
   return createHash('sha256').update(buf).digest();
 }
 
+// 编码为Base64URL。
 function toB64u(buf) {
   return Buffer.from(buf).toString('base64url');
 }
 
+// 解码Base64URL。
 function fromB64u(str) {
   if (typeof str !== 'string' || !str) throw new Error('Invalid base64url');
   return Buffer.from(str, 'base64url');
 }
 
+// 等长时以恒定时间比较字符串。
 function safeEqualStr(a, b) {
   const ab = Buffer.from(String(a || ''), 'utf8');
   const bb = Buffer.from(String(b || ''), 'utf8');
   return ab.length === bb.length && ab.length > 0 && timingSafeEqual(ab, bb);
 }
 
+// 等长时以恒定时间比较字节。
 function safeEqualBuf(a, b) {
   return Buffer.isBuffer(a) && Buffer.isBuffer(b) && a.length === b.length && timingSafeEqual(a, b);
 }
 
+// 筛选允许的传输方式。
 function sanitizeTransports(raw) {
   if (!Array.isArray(raw)) return [];
   const allowed = new Set(['usb', 'nfc', 'ble', 'internal', 'hybrid', 'smart-card']);
   return [...new Set(raw.filter(v => typeof v === 'string' && allowed.has(v)))].slice(0, 6);
 }
 
+// 获取用户认证上下文。
 function getUserWebAuthnContext(request) {
   const origin = request.headers?.origin || (request.headers?.host ? `https://${request.headers.host}` : '');
   if (!isAllowedOrigin(origin)) {
@@ -66,6 +73,7 @@ function getUserWebAuthnContext(request) {
   };
 }
 
+// 校验用户端认证数据。
 function verifyUserClientData(clientDataJSONB64, expectedType, expectedChallengeB64, allowedOrigins) {
   const clientDataBuf = fromB64u(clientDataJSONB64);
   let data;
@@ -81,6 +89,7 @@ function verifyUserClientData(clientDataJSONB64, expectedType, expectedChallenge
   return { clientDataBuf, clientData: data };
 }
 
+// 验证用户注册响应。
 function verifyUserRegistrationResponse({ credential, expectedChallenge, rpId, allowedOrigins }) {
   if (!credential || typeof credential !== 'object' || !credential.response) {
     throw new Error('Missing registration credential');
@@ -115,6 +124,7 @@ function verifyUserRegistrationResponse({ credential, expectedChallenge, rpId, a
   };
 }
 
+// 验证用户登录响应。
 function verifyUserAuthenticationResponse({ credential, expectedChallenge, storedKey, rpId, allowedOrigins }) {
   if (!credential || typeof credential !== 'object' || !credential.response || !storedKey) {
     throw new Error('Missing authentication credential');
@@ -156,6 +166,7 @@ function verifyUserAuthenticationResponse({ credential, expectedChallenge, store
   return { signCount: authData.signCount };
 }
 
+// 计算用户恢复码摘要。
 function hashUserRecoveryCode(userId, rawCode) {
   const normalized = normalizeRecoveryCode(rawCode);
   if (normalized.length !== 16) return '';
@@ -163,6 +174,7 @@ function hashUserRecoveryCode(userId, rawCode) {
   return createHmac('sha256', key).update(`${userId}:${normalized}`).digest('hex');
 }
 
+// 签发用户恢复码。
 async function issueUserRecoveryCodes(env, userId, source = 'totp') {
   const delRes = await supabaseRest(
     env,
@@ -186,6 +198,7 @@ async function issueUserRecoveryCodes(env, userId, source = 'totp') {
   return codes;
 }
 
+// 统计可用恢复码。
 async function countUnusedRecoveryCodes(env, userId) {
   const res = await supabaseRest(
     env,
@@ -196,6 +209,7 @@ async function countUnusedRecoveryCodes(env, userId) {
   return Array.isArray(rows) ? rows.length : 0;
 }
 
+// 查询通行密钥状态。
 async function getUserPasskeyStatus(env, userId) {
   const res = await supabaseRest(
     env,
@@ -211,11 +225,13 @@ async function getUserPasskeyStatus(env, userId) {
   };
 }
 
+// 统计有效密钥。
 async function countActiveUserPasskeys(env, userId) {
   const st = await getUserPasskeyStatus(env, userId);
   return st.passkeyCount;
 }
 
+// 消费一次性恢复码。
 async function consumeUserRecoveryCode(env, userId, rawCode) {
   const codeHash = hashUserRecoveryCode(userId, rawCode);
   if (!codeHash) return { ok: false, remaining: 0 };
@@ -237,6 +253,7 @@ async function consumeUserRecoveryCode(env, userId, rawCode) {
   return { ok: true, remaining };
 }
 
+// 创建挑战记录。
 async function createChallengeRow(env, { userId = null, purpose, challenge, ip = '', ttlMs = 5 * 60_000 }) {
   const expiresAt = new Date(Date.now() + ttlMs).toISOString();
   const res = await supabaseRest(env, '/rest/v1/gpaway_user_passkey_challenges', {
@@ -256,6 +273,7 @@ async function createChallengeRow(env, { userId = null, purpose, challenge, ip =
   return rows[0];
 }
 
+// 消费挑战记录。
 async function consumeChallengeRow(env, { challengeId, purpose, userId = null }) {
   if (!UUID_RE.test(String(challengeId || ''))) return null;
   const userFilter = userId ? `&user_id=eq.${encodeURIComponent(userId)}` : '';
@@ -275,6 +293,7 @@ async function consumeChallengeRow(env, { challengeId, purpose, userId = null })
   return row;
 }
 
+// 创建恢复会话。
 async function createRecoveryResetSession(env, userId, ip = '') {
   const secret = randomBytes(24).toString('base64url');
   const hash = sha256Hex(secret);
@@ -288,6 +307,7 @@ async function createRecoveryResetSession(env, userId, ip = '') {
   return `${row.id}.${secret}`;
 }
 
+// 解析恢复令牌。
 function parseRecoveryResetToken(rawToken) {
   if (typeof rawToken !== 'string') return null;
   const dot = rawToken.indexOf('.');
@@ -298,6 +318,7 @@ function parseRecoveryResetToken(rawToken) {
   return { id, secret, hash: sha256Hex(secret) };
 }
 
+// 检查恢复会话但不消费。
 async function peekRecoveryResetSession(env, rawToken) {
   const parsed = parseRecoveryResetToken(rawToken);
   if (!parsed) return null;
@@ -312,6 +333,7 @@ async function peekRecoveryResetSession(env, rawToken) {
   return { id: row.id, userId: row.user_id, challenge: row.challenge };
 }
 
+// 消费恢复会话。
 async function consumeRecoveryResetSession(env, rawToken) {
   const parsed = parseRecoveryResetToken(rawToken);
   if (!parsed) return null;
@@ -330,6 +352,7 @@ async function consumeRecoveryResetSession(env, rawToken) {
   return { id: row.id, userId: row.user_id };
 }
 
+// 签发认证证明。
 function issueAuthProofToken(userId) {
   const expires = String(Date.now() + 90_000);
   const nonce = randomBytes(12).toString('base64url');
@@ -339,6 +362,7 @@ function issueAuthProofToken(userId) {
   return `${payload}.${sig}`;
 }
 
+// 校验认证证明。
 function verifyAuthProofToken(token, expectedUserId) {
   if (typeof token !== 'string') return false;
   const parts = token.split('.');
@@ -354,6 +378,7 @@ function verifyAuthProofToken(token, expectedUserId) {
   return safeEqualBuf(Buffer.from(sig, 'hex'), Buffer.from(expectedSig, 'hex'));
 }
 
+// 按编号读取认证用户。
 async function getAuthUserById(env, userId) {
   const res = await fetch(new URL(`/auth/v1/admin/users/${encodeURIComponent(userId)}`, env.url), {
     headers: {
@@ -367,6 +392,7 @@ async function getAuthUserById(env, userId) {
   return user?.id && user?.email ? user : null;
 }
 
+// 生成登录链接令牌摘要。
 async function generateMagicLinkTokenHash(env, email) {
   const res = await fetch(new URL('/auth/v1/admin/generate_link', env.url), {
     method: 'POST',

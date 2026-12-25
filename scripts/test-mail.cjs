@@ -72,6 +72,7 @@ test('explicit rejection can be retried, duplicate and ambiguous delivery cannot
     state = JSON.parse(opts.body).status;
     return Response.json([{}]);
   });
+  // 发送响应。
   const send = () => mail.sendAutomatedEmail(env, message);
   await send();
   assert.equal(state, 'failed');

@@ -2257,23 +2257,21 @@ dialog:where(:not(.lg-dialog)) {
 
 dialog:modal:where(:not(.lg-dialog))::backdrop {
   background: rgb(225 228 234 / 24%);
+  -webkit-backdrop-filter: var(--glass-dialog-page-filter);
+  backdrop-filter: var(--glass-dialog-page-filter);
   opacity: 1;
   transition: opacity var(--dialog-enter-duration) var(--ease-out);
 }
-/* Apply the frost to the page so it also renders when WebKit skips backdrop filters on the top layer. */
-body:has(#auth-page:not([hidden])) dialog:modal:where(:not(.lg-dialog))::backdrop {
-  -webkit-backdrop-filter: var(--glass-dialog-page-filter);
-  backdrop-filter: var(--glass-dialog-page-filter);
-}
-
-#app-shell:has(dialog:modal:not(.lg-dialog)) > :is(.masthead, main, .mobile-dock) {
-  filter: var(--glass-dialog-page-filter);
+#plan-dialog:modal::backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 dialog[data-closing]::backdrop { opacity: 0; transition: opacity var(--dialog-exit-duration) var(--ease-in); }
 dialog[data-closing] { pointer-events: none; }
 @starting-style { dialog:modal:where(:not(.lg-dialog))::backdrop { opacity: 0; } }
 
 dialog[open]:where(:not(.lg-dialog)), dialog form { display: flex; flex-direction: column; }
+.dialog-body { contain: layout style; }
 dialog form { min-height: 0; max-height: var(--dialog-height); }
 .dialog-head, .dialog-actions { flex-shrink: 0; }
 
@@ -5198,6 +5196,12 @@ dialog form { min-height: 0; max-height: var(--dialog-height); }
     linear-gradient(#7fba00 0 0) top right / 8px 8px no-repeat,
     linear-gradient(#00a4ef 0 0) bottom left / 8px 8px no-repeat,
     linear-gradient(#ffb900 0 0) bottom right / 8px 8px no-repeat;
+}
+.auth-passkey-sketch {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  display: block;
 }
 button[data-login-spinner] {
   position: relative;

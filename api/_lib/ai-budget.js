@@ -6,6 +6,7 @@ const DEFAULT_FX_CNY_PER_USD = 7.25
 const FX_CACHE_TTL_MS = 6 * 3600_000
 let fxCache = { at: 0, rate: DEFAULT_FX_CNY_PER_USD, source: 'conservative_fallback' }
 
+// 读取算力预算配置。
 function getScnetBudgetEnv() {
   const rawLimit = Number(process.env.SCNET_BUDGET_LIMIT)
   const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 100
@@ -16,6 +17,7 @@ function getScnetBudgetEnv() {
 /**
  * Fetch verifiable USD/CNY exchange rate with conservative fallback (never 0).
  */
+// 获取美元兑人民币汇率。
 async function getFxRateCnyPerUsd(env) {
   if (Date.now() - fxCache.at < FX_CACHE_TTL_MS && fxCache.source !== 'conservative_fallback') {
     return fxCache
@@ -61,6 +63,7 @@ async function getFxRateCnyPerUsd(env) {
 }
 
 // Conservative fallback pricing per 1M tokens when upstream does not publish pricing (never zero!)
+// 确定模型单价。
 function resolveModelPricing(provider, modelId, capabilities = {}) {
   const custom = capabilities?.pricing
   if (custom && Number(custom.input_per_1m) >= 0 && Number(custom.output_per_1m) >= 0 &&
@@ -98,6 +101,7 @@ function resolveModelPricing(provider, modelId, capabilities = {}) {
  * Calculate token cost in original currency, CNY nano-units, and USD micro-units.
  * Never returns 0 when tokens > 0!
  */
+// 根据用量计算调用费。
 function calculateCallCost({ provider, modelId, capabilities, promptTokens = 0, cacheHitTokens = 0, completionTokens = 0, fxRate = DEFAULT_FX_CNY_PER_USD, fxSource = 'conservative_estimate' }) {
   const p = resolveModelPricing(provider, modelId, capabilities)
   const inTok = Math.max(0, Number(promptTokens) || 0)
@@ -130,6 +134,7 @@ function calculateCallCost({ provider, modelId, capabilities, promptTokens = 0, 
   }
 }
 
+// 以微美元估计预留金额。
 function estimateReserveUsdMicros(taskType = 'student_chat', maxTokens = 2000) {
   if (taskType === 'kb_embedding') return 5_000 // $0.005
   if (taskType === 'admin_test') return 5_000
@@ -137,6 +142,7 @@ function estimateReserveUsdMicros(taskType = 'student_chat', maxTokens = 2000) {
   return Math.max(10_000, Math.min(250_000, Math.round((Number(maxTokens) || 2000) * 12)))
 }
 
+// 读取服务商状态。
 async function getProviderState(env, provider = 'scnet') {
   if (!env?.serviceKey) return null
   const r = await supabaseRest(env, `/rest/v1/gpaway_ai_provider_state?provider=eq.${encodeURIComponent(provider)}&limit=1`)
@@ -145,6 +151,7 @@ async function getProviderState(env, provider = 'scnet') {
   return rows?.[0] || null
 }
 
+// 预留本次请求预算。
 async function reserveScnetBudget(env, { requestId = randomUUID(), taskType = 'student_chat', model = '', maxTokens = 2000, userId = null, admin = null }) {
   const budgetEnv = getScnetBudgetEnv()
   const fx = await getFxRateCnyPerUsd(env)
@@ -176,6 +183,7 @@ async function reserveScnetBudget(env, { requestId = randomUUID(), taskType = 's
   return { ...data, requestId, fx, limitUsd }
 }
 
+// 按实际用量结算。
 async function settleScnetBudget(env, requestId, costInfo, usage = {}) {
   if (!env?.serviceKey || !requestId) return { ok: false }
   const prompt = Math.max(0, Math.trunc(Number(usage.prompt_tokens) || 0))
@@ -205,6 +213,7 @@ async function settleScnetBudget(env, requestId, costInfo, usage = {}) {
   return res.json().catch(() => ({ ok: false }))
 }
 
+// 释放未使用的预留预算。
 async function releaseScnetBudget(env, requestId) {
   if (!env?.serviceKey || !requestId) return { ok: false }
   const res = await supabaseRest(env, '/rest/v1/rpc/gpaway_scnet_budget_release', {
@@ -219,6 +228,7 @@ async function releaseScnetBudget(env, requestId) {
  * Check SCNet official balance only when an officially documented endpoint responds.
  * Never fabricates official balance or voucher status.
  */
+// 查询算力平台状态。
 async function fetchScnetOfficialStatus() {
   const apiKey = process.env.SCNET_API_KEY?.trim()
   if (!apiKey) {

@@ -11,6 +11,7 @@ const { generateEmbeddings, resolveEmbeddingModel } = require('./kb-embedding')
  * Strictly enforces: published = true, current_version, deleted_at IS NULL,
  * and NEVER reads student private attachments or academic records.
  */
+// 检索共享知识库。
 async function searchSharedKnowledge(env, { query, docTypes = null, institution = null, courseCodes = [], limit = 8 } = {}) {
   const q = String(query || '').trim()
   const result = {

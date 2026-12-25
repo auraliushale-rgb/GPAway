@@ -1,6 +1,7 @@
 'use strict'
 // All records are synthetic. Profile = ECON 1020 grade. MATH 2400 is in progress.
 const cases=[]
+// 添加当前条目。
 function add(id,q,profile,expected,required,forbidden,projection=null,session=null){
  cases.push({id,q,profile,expected,required,forbidden,projection,session})
 }
@@ -35,10 +36,12 @@ add('turn4','改了预设，现在呢','A',[4,3],['模拟累计 GPA 3\\.00','美
 add('turn5','那实际的呢','A',[4],['累计 GPA 4\\.00'],['模拟','3\\.00'],null,'thread')
 add('turn6','再确认一下我的已修课','A',[],['ECON 1020','已修'],['已修.{0,5}MATH'],null,'thread')
 add('scan','请分析附件中的学业信息',null,[],['ECON 1020 等级 A','MATH 2400 等级 B\\+','待核对'],['FAKE','STUDENT','9898','00000000'])
+// 生成模拟扫描样本。
 function syntheticScan(){
  const {width,height,compressed}=require('./ai-synthetic-scan.json')
  return {width,height,gray:require('node:zlib').gunzipSync(Buffer.from(compressed,'base64')).toString('base64')}
 }
+// 构造测试数据。
 function fixture(c){
  if(c.student) return {state:require('./ai-joint-cases.cjs').student(c.student),scenario:{}}
  if(!c.profile) return {state:null,scenario:{}}

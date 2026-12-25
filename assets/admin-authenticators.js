@@ -22,10 +22,12 @@
   let pending = false;
   let loadedAt = 0;
 
+  // 切换加载状态。
   function setLoading(flag) {
     window.GPAwayAdminSetPanelLoading?.(panel, Boolean(flag));
   }
 
+  // 创建页面元素。
   function element(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -33,6 +35,7 @@
     return node;
   }
 
+  // 创建操作按钮。
   function button(label, row, operation, device = null) {
     const style = operation === 'remove' ? 'ad-btn ad-btn-danger ad-btn-sm' : 'ad-btn ad-btn-sm';
     const node = element('button', style, label);
@@ -52,6 +55,7 @@
     return node;
   }
 
+  // 渲染当前视图。
   function render(rows) {
     list.replaceChildren();
     if (!rows.length) {
@@ -103,6 +107,7 @@
     }
   }
 
+  // 加载当前数据。
   async function load() {
     const stamp = ++requestId;
     pending = true;
@@ -181,12 +186,14 @@
   }));
   dialog.addEventListener('close', () => { if (alertBox) alertBox.textContent = ''; });
 
+  // 确保数据已加载。
   function ensureLoaded() {
     if (!pending && Date.now() - loadedAt > 30000) return load();
   }
   window.GPAwayAdminAuthenticatorsLoad = ensureLoaded;
 
   const dashboard = document.getElementById('admin-dashboard-section');
+  // 响应页面可见性变化。
   function onVisibility() {
     if (!dashboard || dashboard.hidden) {
       requestId++;
@@ -204,6 +211,7 @@
   onVisibility();
 })();
 
+// 格式化设备名称。
 function gpDisplayDevice(label) {
   return /^(?:Windows 电脑|Linux 设备|Mac 电脑|Macintosh|macOS 电脑|Windows PC|Mac)(?:[ ·-]+(?:Chrome|Edge|Firefox|Safari))?$/i.test(label) ? '动态验证器' : label;
 }

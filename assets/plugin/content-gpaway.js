@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  // 通知页面插件已就绪。
   function announceReady() {
     window.postMessage({ type: 'GPAWAY_EXTENSION_READY', version: '2.3.0' }, location.origin);
   }
@@ -9,6 +10,7 @@
     if (e.origin === location.origin && e.source === window && e.data?.type === 'GPAWAY_EXTENSION_PING') announceReady();
   });
 
+  // 向页面发送请求。
   function requestPage(reqType, resType, extra = {}, timeoutMs = 15000) {
     return new Promise((resolve) => {
       const reqId = 'gp_' + Math.random().toString(36).slice(2) + '_' + Date.now();
@@ -19,6 +21,7 @@
         window.removeEventListener('message', onMsg);
         resolve({ ok: false, error: 'timeout' });
       }, timeoutMs);
+      // 处理插件消息。
       function onMsg(e) {
         if (e.origin !== location.origin || e.source !== window || !e.data || e.data.type !== resType || e.data.reqId !== reqId) return;
         if (done) return;

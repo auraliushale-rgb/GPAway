@@ -1,7 +1,9 @@
+// 显示设置提示。
 (function settingsNotice(){
   const toast=document.getElementById('toast')
   if(!toast) return
   const home=toast.parentNode
+  // 更新当前视图。
   function update(){
     const modal=document.querySelector('dialog:modal')
     if(!toast.showPopover){

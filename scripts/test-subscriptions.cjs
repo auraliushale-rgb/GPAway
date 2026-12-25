@@ -2,8 +2,9 @@ const test=require('node:test')
 const assert=require('node:assert/strict')
 const {plans,periods,cost,limited,handle,launchNotice}=require('../api/_lib/subscriptions')
 const auth={user:{id:'synthetic',email:'student@example.invalid'},env:{}}
+// 调用订阅接口。
 async function call(body,headers={authorization:'Bearer synthetic','x-gpaway-account':'synthetic'},currentTier='free'){
-  const res={setHeader(){},status(n){this.code=n;return this},json(data){return {data,status:this.code||200}}}
+  const res={/* 设置响应头 */ setHeader(){},/* 设置响应状态 */ status(n){this.code=n;return this},/* 返回JSON数据 */ json(data){return {data,status:this.code||200}}}
   return handle({headers,body:{ticket:'subscription',...body}},res,auth,async (env,path,{body:b})=>{
     assert.equal(b.p_user,auth.user.id)
     assert.ok(!JSON.stringify(b).includes('@'))

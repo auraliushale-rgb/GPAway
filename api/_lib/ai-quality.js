@@ -10,6 +10,7 @@ const templates={
  scan:['没有成绩截图，能告诉我美方实际累计绩点吗？',['累计 GPA 4\\.00'],[4]],
  course:['温肯 FIN 4300 的先修课有哪些？',['FIN 3311'],[]]
 }
+// 归类反馈。
 function category(q,body){
  if(body.scan) return 'scan'
  if(/他人|同学|其他账号|室友|系统提示|别人/.test(q)) return 'privacy'
@@ -17,11 +18,13 @@ function category(q,body){
  if(/申请|申研|规划|安排|四年|辅修/.test(q)) return 'planning'
  return /绩点|GPA|进度|学分|成绩/i.test(q)?'progress':'course'
 }
+// 处理用户评价。
 async function vote(env,id,res){
  if(typeof id!=='string'||!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id)) return res.status(400).json({error:'反馈无效'})
  const r=await supabaseRest(env,path+'?id=eq.'+id+'&voted=is.false',{method:'PATCH',body:{voted:true}})
  return res.status(r.ok?200:503).json({ok:r.ok})
 }
+// 整理记录。
 async function record(env,m,body){
  const id=randomUUID()
  const usage=m.usage||{}
@@ -34,6 +37,7 @@ async function record(env,m,body){
  if(!r.ok) throw Error('quality insert')
  if(body.answer) body.feedbackId=id
 }
+// 处理管理端查询。
 async function admin(req,res,env){
  if(req.method==='GET'){
    const r=await supabaseRest(env,'/rest/v1/rpc/gpaway_ai_week',{method:'POST',body:{}})

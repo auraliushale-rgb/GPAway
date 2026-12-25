@@ -1,12 +1,15 @@
 (() => {
+  // 查询页面元素。
   const $ = id => document.getElementById(id)
   const modal = $('plan-dialog'), page = $('settings-page')
   const TIER_RANK = { free: 0, plus: 1, pro: 2 }
+  // 渲染政策说明。
   function renderPolicyNote(el){
     const [lead,terms,join,privacy,end]=({
       en:['Read the ','Terms of Service',' and ','Privacy Policy',' to learn how we handle your data.'],
       'zh-Hant':['查看','《服務條款》','與','《隱私權政策》','，了解我們會如何處理你的資料。']
     })[document.documentElement.dataset.lang]||['查看','《服务条款》','与','《隐私权政策》','，了解我们会如何处理你的数据。']
+    // 生成链接。
     function link(path,label){
       const a=document.createElement('a')
       a.href='/legal/'+path
@@ -15,6 +18,7 @@
       a.textContent=label
       return a
     }
+    // 生成附加内容。
     const extra=text=>{
       const span=document.createElement('span')
       span.className='notice-full'
@@ -75,15 +79,20 @@
     retry:['操作失败，请重试','操作失敗，請重試','Something went wrong. Retry'],
     close:['关闭','關閉','Close']
   }
+  // 获取界面语言。
   const language = () => document.documentElement.dataset.lang || 'zh'
+  // 查找索引。
   const index = () => Math.max(0,['zh','zh-Hant','en'].indexOf(language()))
+  // 选择翻译文本。
   const t = (key,arg) => arg===undefined ? words[key][index()] : words[key][index()].replace('#',()=>arg)
+  // 创建节点。
   const node = (tag,cls,text) => {
     const el=document.createElement(tag)
     el.className=cls
     if(text!==undefined) el.textContent=text
     return el
   }
+  // 创建操作按钮。
   function button(text,action,cls='button secondary'){
     const el=node('button',cls,text)
     el.type='button'
@@ -91,7 +100,9 @@
     return el
   }
   let state, busy='', error=false, periods={}, generation=0
+  // 切换等待状态。
   const waiting = () => state?.waitlist?.status==='waiting' ? state.waitlist.tier : null
+  // 发送请求。
   async function request(operation='status',tier){
     if(busy)return
     const owner=window.__gpawayActiveAccount?.keyId
@@ -118,6 +129,7 @@
       if(seq===generation){busy='';refreshActions(changed)}
     }
   }
+  // 生成权益说明。
   function feature(key,p){
     if(key==='shortcuts')return p.shortcutLimit===null?t('unlimitedShortcuts'):t(key,p.shortcutLimit)
     return t(key)
@@ -145,6 +157,7 @@
   icons.beta=icons.early
   icons.alerts='M5 11a7 7 0 0 1 14 0v3l2 3H3l2-3ZM10 20q2 3 4 0'
 
+  // 更新价格。
   function updatePrices(){
     $('plan-cards').querySelectorAll('.plan-card').forEach((el,j)=>{
       const p=state.plans[j], period=periods[p.id]??2
@@ -169,6 +182,7 @@
         const leading=node('span','plan-digit',oldDigits.slice(0,-digits.length))
         value.append(leading)
         const width=leading.getBoundingClientRect().width
+        // 处理动画结束。
         leading.animate([
           {width:width+'px',opacity:1,transform:'translateY(0)'},
           {width:'0px',opacity:0,transform:'translateY(.85em)'}
@@ -190,10 +204,12 @@
         const end='translateY(-'+count+'em)'
         const frames=[{transform:'translateY(0)'},{transform:end}]
         const motion=strip.animate(direction>0?frames:frames.reverse(),{duration:360+45*i,easing:'cubic-bezier(.2,.65,.24,1)'})
+        // 处理动画结束。
         motion.onfinish=()=>{digit.textContent=char}
       }
     })
   }
+  // 生成套餐控件。
   function planControls(p){
     const current=p.id===state.current, joined=p.id===waiting()
     const included=!current&&(p.id==='free'||(TIER_RANK[p.id]??0)<(TIER_RANK[state.current]??0))
@@ -210,6 +226,7 @@
     if(error===p.id)controls.append(node('small','muted',t('retry')))
     return controls
   }
+  // 刷新操作按钮。
   function refreshActions(id){
     if(!state||!id)return render()
     const cards=$('plan-cards').children
@@ -222,6 +239,7 @@
       el.querySelector('.plan-controls').replaceWith(planControls(p))
     })
   }
+  // 构建卡片。
   function card(p){
     const joined=p.id===waiting()
     const el=node('section','card plan-card'+(p.featured?' featured':'')+(joined?' joined':''))
@@ -256,6 +274,7 @@
     return el
   }
   let animateCards=false
+  // 显示套餐卡片。
   function revealCards(){
     if(!animateCards||!modal.open||!state)return
     animateCards=false
@@ -265,6 +284,7 @@
       {opacity:1,transform:'none'}
     ],{duration:340,delay:65*i,easing:'cubic-bezier(.2,.75,.25,1)',fill:'backwards'}))
   }
+  // 渲染当前视图。
   function render(){
     $('plan-heading').textContent=t('heading')
     $('plan-open').textContent=$('plan-title').textContent=t('title')
@@ -280,6 +300,7 @@
     if(error===true)feedback.append(button(t('retry'),()=>request(),'button secondary'))
     if(!state&&!error)feedback.textContent=t('loading')
   }
+  // 打开套餐详情。
   $('plan-open').onclick=()=>{
     periods={}
     animateCards=true
@@ -294,6 +315,7 @@
     const box=modal.getBoundingClientRect()
     if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)window.__gpawayCloseDialog(modal)
   })
+  // 同步当前状态。
   function sync(){
     if(page.hidden){
       generation++
@@ -309,6 +331,7 @@
   if(!page.hidden)request()
   if(location.hash==='#subscription'){
     const shell=$('app-shell')
+    // 从通知打开订阅页。
     const openFromNotice=()=>{
       if(shell.hidden||!window.__gpawayActiveAccount||!window.__gpawayOpenDialog)return
       observer.disconnect()

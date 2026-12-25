@@ -9,6 +9,7 @@ const plans=[
 const budgets={plus:9,pro:24}
 // Peak CNY per million tokens, cache hit / miss / output.
 const rates={'deepseek-flash':[.04,2,8],'deepseek-v4-pro':[.30,9,27]}
+// 计算费用。
 function cost(model,input,hits,output,now=Date.now()){
   const time=new Date(now+8*3600000)
   const h=time.getUTCHours()
@@ -18,12 +19,14 @@ function cost(model,input,hits,output,now=Date.now()){
   const used=Math.min(input,hits)
   return Math.round((used*cached+(input-used)*normal+output*out)*(peak?1000:500))
 }
+// 判断是否受限。
 async function limited(auth,read=supabaseRest){
   const r=await read(auth.env,'/rest/v1/rpc/gpaway_monthly_usage',{method:'POST',body:{p_user:auth.user.id}})
   if(!r.ok)throw Error('Budget unavailable')
   const usage=await r.json()
   return !!usage&&Number(usage.spent)>=budgets[usage.tier]*1e9
 }
+// 分派请求。
 async function handle(req,res,{env,user},read=supabaseRest){
   res.setHeader('Cache-Control','private, no-store')
   const {operation,tier,language}=req.body
@@ -54,6 +57,7 @@ async function handle(req,res,{env,user},read=supabaseRest){
   }catch{return res.status(503).json({error:'retry'})}
 }
 // Render only after checking the current row at notification time. No sender in preview.
+// 处理上线通知。
 function launchNotice(row){
   if(row?.status!=='waiting'||!['plus','pro'].includes(row.tier))return null
   const lang=row.language, name=plans.find(p=>p.id===row.tier).name[0]

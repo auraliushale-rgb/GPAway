@@ -2,7 +2,9 @@
 const {supabaseRest}=require('./supabase')
 const dashboard=require('./dashboard.cjs')
 const grade=/^(?:[A-F][+-]?|NP|W|P|I|100|\d{1,2}(?:\.\d{1,2})?)$/
+// 转换数值并处理无效输入。
 const number=n=>Number.isFinite(n)?Number(n.toFixed(2)):null
+// 整理学业状态。
 function academicState(state,question,scenario={}){
  const empty={summaries:[],academic:{}}
  if(!state) return empty
@@ -87,6 +89,7 @@ function academicState(state,question,scenario={}){
  }
  return {academic,summaries}
 }
+// 从存储加载学业记录。
 async function loadAcademic(auth,question,scenario,revision,read=supabaseRest){
  const result=await read(auth.env,'/rest/v1/gpaway_account_state?select=state,revision&user_id=eq.'+encodeURIComponent(auth.user.id)+'&limit=1',
    {headers:{apikey:auth.env.publicKey,Authorization:auth.bearer}})

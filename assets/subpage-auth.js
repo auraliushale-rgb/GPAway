@@ -3,6 +3,7 @@
   let cachedConfig = null;
   let stopSketch = null;
 
+  // 将Base64URL解码为字节。
   function b64uToBytes(str) {
     const pad = '='.repeat((4 - (str.length % 4)) % 4);
     const raw = atob((String(str || '').replace(/-/g, '+').replace(/_/g, '/')) + pad);
@@ -11,6 +12,7 @@
     return out;
   }
 
+  // 将字节编码为Base64URL。
   function bytesToB64u(buf) {
     const bytes = new Uint8Array(buf);
     let bin = '';
@@ -18,10 +20,12 @@
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
   }
 
+  // 判断是否为站点域名。
   function isGpawayHost() {
     return location.hostname === 'gpaway.cn' || location.hostname.endsWith('.gpaway.cn');
   }
 
+  // 获取云端配置。
   async function getCloudConfig() {
     if (cachedConfig) return cachedConfig;
     const res = await fetch('/api/cloud-config', { signal: AbortSignal.timeout(15000), credentials: 'include' });
@@ -33,6 +37,7 @@
   }
 
   let ticketQueue = Promise.resolve();
+  // 更新登录票据。
   function updateTicket(ticket, accessToken) {
     ticketQueue = ticketQueue.catch(() => {}).then(async () => {
       const headers = { 'Content-Type': 'application/json' };
@@ -48,10 +53,12 @@
     });
     return ticketQueue;
   }
+  // 设置会话Cookie。
   function setSessionCookie(accessToken) {
     return updateTicket('issue', accessToken);
   }
 
+  // 清除会话Cookie。
   async function clearSessionCookies() {
     await updateTicket('clear');
     const secure = location.protocol === 'https:' ? '; Secure' : '';
@@ -62,6 +69,7 @@
     try { sessionStorage.removeItem('gpaway_tab_alive'); } catch {}
   }
 
+  // 退出登录。
   async function logout(redirectUrl) {
     try { await clearSessionCookies(); }
     catch { window.alert('退出未完成，请检查网络后重试。'); return; }
@@ -77,6 +85,7 @@
     else location.reload();
   }
 
+  // 挂载界面。
   function mount(containerId, {
     title,
     subtitle = '温州肯恩大学个人学业系统',
@@ -210,11 +219,13 @@
     let oauthInFlightBtn = null;
     let oauthSavedHtml = '';
 
+    // 显示错误。
     function showErr(msg) {
       errEl.textContent = msg || '';
       errEl.classList.toggle('is-visible', Boolean(msg));
     }
 
+    // 切换按钮加载动画。
     function setBtnSpinner(btn, loading, restoreHtml) {
       btn.disabled = loading;
       btn.innerHTML = loading
@@ -233,6 +244,7 @@
     if (window.__gpawaySubpagePageshow) {
       window.removeEventListener('pageshow', window.__gpawaySubpagePageshow);
     }
+    // 响应子页重新显示。
     window.__gpawaySubpagePageshow = (e) => {
       if (oauthInFlightBtn && e.persisted) {
         const btn = oauthInFlightBtn;
@@ -245,6 +257,7 @@
     };
     window.addEventListener('pageshow', window.__gpawaySubpagePageshow);
 
+    // 显示密码步骤。
     function revealPasswordStep() {
       const email = emailInput.value.trim();
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {

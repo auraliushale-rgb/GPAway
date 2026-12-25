@@ -1,13 +1,18 @@
 (() => {
+  // 获取当前语言。
   const getLang = () => window.GPAwayI18n?.getLang?.() || 'zh';
+  // 判断是否使用英文。
   const isEn = () => getLang() === 'en';
+  // 判断是否为繁体中文。
   const isZhHant = () => getLang() === 'zh-Hant';
+  // 转换为繁体。
   const toTC = text => (window.GPAwayI18n?.toTraditional ? window.GPAwayI18n.toTraditional(text) : text);
 
   const formatDateZh = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZone: 'Asia/Shanghai' });
   const formatDateTc = new Intl.DateTimeFormat('zh-Hant', { dateStyle: 'long', timeZone: 'Asia/Shanghai' });
   const formatDateEn = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'Asia/Shanghai' });
 
+  // 格式化更新时间。
   function formatUpdatedLabel(updatedAt) {
     const dt = new Date(updatedAt);
     if (!Number.isFinite(dt.getTime())) return '';
@@ -16,6 +21,7 @@
     return '最后更新：' + formatDateZh.format(dt);
   }
 
+  // 将HTML内容转换为繁体。
   function convertHtmlToTraditional(html) {
     const tpl = window.document.createElement('template');
     tpl.innerHTML = html;
@@ -63,6 +69,12 @@
               el.removeAttribute(attr.name);
             }
           }
+          // 历史协议可能沿用旧品牌。仅更新展示文字，保留链接、章节标识和发布记录。
+          const textNodes = window.document.createTreeWalker(fragment.content, NodeFilter.SHOW_TEXT);
+          while (textNodes.nextNode()) {
+            const text = textNodes.currentNode;
+            text.data = text.data.replace(/GPAway\s+AI\b/gi, 'Lauds');
+          }
           node.replaceChildren(fragment.content);
           if (!enMode) {
             for (const link of node.querySelectorAll('a[href]')) {
@@ -86,6 +98,7 @@
     }
   }
 
+  // 应用英文协议。
   function applyEnglishLegal() {
     const enDocs = window.GPAwayI18n?.LEGAL_EN;
     if (!enDocs) return;
@@ -117,6 +130,7 @@
     }
   }
 
+  // 应用繁体协议。
   function applyTraditionalLegal() {
     if (!window.GPAwayI18n?.toTraditional) return;
     const roots = ['panel-terms', 'panel-privacy', 'privacy-policy-article', 'agreement-dialog']

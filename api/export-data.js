@@ -1,6 +1,6 @@
 const getAuthenticatedUser=require('./_lib/portal-user');
 const { privacyVerificationRequired } = require('./_lib/privacy-verification');
-const { applyCors, getSupabaseEnv, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { applyCors, getSupabaseEnv, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { sendAutomatedEmail } = require('./_lib/email');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -257,7 +257,7 @@ module.exports = async function exportDataHandler(request, response) {
     const exportRow = createdRows?.[0];
 
     try {
-      const result = await generateExportArchive(env, exportRow, user);
+      await generateExportArchive(env, exportRow, user);
       return response.status(201).json({
         ok: true,
         export: {

@@ -1,5 +1,6 @@
 'use strict'
 const {guide}=require('./study-joint')
+// 归一化输入。
 const norm=s=>s.normalize('NFKC').toUpperCase().replace(/[\s《》*]/g,'')
 const aliases=new Map()
 for(const [id,row] of guide){
@@ -11,11 +12,13 @@ for(const [id,row] of guide){
  }
 }
 const names=[...aliases.keys()].sort((a,b)=>b.length-a.length)
+// 识别陈述对象。
 function identify(s){
  const n=norm(s)
  const match=names.find(k=>n.includes(k))
  if(match&&aliases.get(match).size===1) return [...aliases.get(match)][0]
 }
+// 提取待核实的陈述。
 function claims(text,graph,student){
  const edges=new Map(graph?.先修关系||[])
  const bad=[]

@@ -12,6 +12,7 @@ const {
   hashRecoveryCode
 } = require('../api/_lib/admin-passkey')
 
+// 编码CBOR头部。
 function cborHeader(major, len) {
   const m = major << 5
   if (len < 24) return Buffer.from([m | len])
@@ -28,6 +29,7 @@ function cborHeader(major, len) {
   return b
 }
 
+// 编码CBOR测试数据。
 function encodeCbor(val) {
   if (Buffer.isBuffer(val)) return Buffer.concat([cborHeader(2, val.length), val])
   if (typeof val === 'string') {
@@ -47,6 +49,7 @@ function encodeCbor(val) {
   throw new Error('Unsupported test CBOR type: ' + typeof val)
 }
 
+// 构造认证器数据。
 function buildAuthData({ rpId = RP_ID, flags = 0x45, signCount = 0, credId, coseMap }) {
   const rpIdHash = createHash('sha256').update(rpId).digest()
   const flagByte = Buffer.from([flags])
@@ -59,6 +62,7 @@ function buildAuthData({ rpId = RP_ID, flags = 0x45, signCount = 0, credId, cose
   return Buffer.concat([rpIdHash, flagByte, countBuf, aaguid, credLen, credId, encodeCbor(coseMap)])
 }
 
+// 构造客户端验证数据。
 function buildClientData(type, challenge, origin = ORIGIN) {
   return Buffer.from(JSON.stringify({ type, challenge, origin, crossOrigin: false }), 'utf8')
 }

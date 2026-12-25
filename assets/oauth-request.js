@@ -1,4 +1,6 @@
+// 构造授权请求。
 window.gpawayOAuthRequest=async function(cfg,google,prefix){
+  // 生成随机十六进制串。
   function randomHex() {
     return Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
   }

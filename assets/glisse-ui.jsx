@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Glass, Button, Progress, SegmentedControl, TabBar } from 'glisse';
 
+// 将原按钮图标转换为组件。
 function readIcon(button) {
   const svg = button.querySelector('svg');
   return svg && <svg aria-hidden="true" viewBox={svg.getAttribute('viewBox')}
@@ -13,7 +14,9 @@ function readIcon(button) {
   </svg>;
 }
 
+// 保持增强控件与原按钮同步。
 function SyncedControl({ target, buttons, Component, items, selection, label }) {
+  // 获取选中值。
   const activeValue = () => buttons.find(button =>
     button.getAttribute(selection) === (selection === 'aria-current' ? 'page' : 'true')
   )?.dataset.glisseValue ?? items[0].value;
@@ -34,6 +37,7 @@ function SyncedControl({ target, buttons, Component, items, selection, label }) 
   }} />;
 }
 
+// 增强指定控件。
 function enhance(selector, attribute, selection, label, Component = SegmentedControl) {
   const target = document.querySelector(selector);
   if (!target) return;
@@ -65,6 +69,7 @@ enhance('#mobile-dock', 'm-tab', 'aria-current', '底部导航', TabBar);
 const overview = document.getElementById('overview');
 const progressRoots = new Map();
 
+// 增强进度条。
 function enhanceProgress() {
   for (const [progress, root] of progressRoots) {
     if (!progress.isConnected) {
@@ -88,7 +93,9 @@ enhanceProgress();
 
 const toast = document.getElementById('toast');
 const toastRoot = createRoot(toast);
+// 渲染全局提示。
 window.__gpawayRenderToast = (message, undo) => {
+  // 确保撤销操作只执行一次。
   const undoOnce = () => {
     const action = undo;
     undo = undefined;

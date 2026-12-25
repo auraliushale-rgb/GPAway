@@ -9,8 +9,10 @@
   let gpawayTabId = null;
   let targetAccount,scanAccount,scanTab;
 
+  // 等待指定时长。
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+  // 等待标签页加载完成。
   function waitForTabComplete(tabId, timeoutMs = 8000) {
     return new Promise((resolve) => {
       let done = false;
@@ -20,6 +22,7 @@
         chrome.tabs.onUpdated.removeListener(onUpd);
         resolve();
       }, timeoutMs);
+      // 响应标签页更新。
       function onUpd(id, info) {
         if (id === tabId && info.status === 'complete') {
           if (done) return;
@@ -41,6 +44,7 @@
     });
   }
 
+  // 必要时注入脚本并发送消息。
   async function sendWithInject(tabId, file, message) {
     try {
       const res = await chrome.tabs.sendMessage(tabId, message);
@@ -55,6 +59,7 @@
     }
   }
 
+  // 响应操作事件。
   async function handleAction(action, payload) {
     if (action === 'CLOSE_POPUP') {
       window.close();
@@ -103,6 +108,7 @@
         const site = new URL(url)
         if (site.protocol === 'https:') host = site.hostname
       } catch {}
+      // 判断页面归属。
       const belongs = suffix => host === suffix || host?.endsWith('.' + suffix)
       const isUS = belongs('kean.edu') || belongs('elluciancloud.com')
       const isCN = belongs('wku.edu.cn')

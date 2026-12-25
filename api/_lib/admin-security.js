@@ -33,22 +33,27 @@ const RECOVERY_TTL_SECONDS = 600;
 const CHALLENGE_TTL_MS = 3 * 60 * 1000;
 const MAX_STAGE_FAILURES = 3;
 
+// 拼接Cookie及其属性。
 function buildCookie(name, value, maxAge) {
   return `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 }
 
+// 写入多个Cookie。
 function setCookies(response, list) {
   response.setHeader('Set-Cookie', list.length === 1 ? list[0] : list);
 }
 
+// 清除分阶段认证凭据。
 function clearStageCookieHeader() {
   return buildCookie(STAGE_COOKIE, '', 0);
 }
 
+// 清除恢复会话凭据。
 function clearRecoveryCookieHeader() {
   return buildCookie(RECOVERY_COOKIE, '', 0);
 }
 
+// 查询有效通行密钥。
 async function listActivePasskeys(env, adminId) {
   const res = await supabaseRest(
     env,
@@ -59,6 +64,7 @@ async function listActivePasskeys(env, adminId) {
   return Array.isArray(rows) ? rows : [];
 }
 
+// 签发限时挑战。
 async function issueChallenge(env, adminId, kind, ttlMs, payload = {}) {
   const raw = randomBytes(32).toString('base64url');
   const res = await supabaseRest(env, '/rest/v1/gpaway_admin_auth_challenges', {
@@ -75,6 +81,7 @@ async function issueChallenge(env, adminId, kind, ttlMs, payload = {}) {
   return raw;
 }
 
+// 读取挑战而不消费。
 async function peekChallenge(env, rawToken, kind) {
   if (typeof rawToken !== 'string' || rawToken.length < 20) return null;
   const nowIso = encodeURIComponent(new Date().toISOString());
@@ -87,6 +94,7 @@ async function peekChallenge(env, rawToken, kind) {
   return rows?.[0] || null;
 }
 
+// 校验并消费一次性挑战。
 async function consumeChallenge(env, rawToken, kind, adminId = null) {
   if (typeof rawToken !== 'string' || rawToken.length < 20) return null;
   const nowIso = new Date().toISOString();
@@ -105,6 +113,7 @@ async function consumeChallenge(env, rawToken, kind, adminId = null) {
   return rows?.[0] || null;
 }
 
+// 更新挑战关联数据。
 async function updateChallengePayload(env, id, payload) {
   const res = await supabaseRest(
     env,
@@ -118,6 +127,7 @@ async function updateChallengePayload(env, id, payload) {
   return res.ok;
 }
 
+// 构造通行密钥注册选项。
 function buildCreationOptions(admin, challenge, excludeKeys = []) {
   return {
     challenge,
@@ -146,6 +156,7 @@ function buildCreationOptions(admin, challenge, excludeKeys = []) {
   };
 }
 
+// 暂存待确认的动态口令密钥。
 async function stageNewTotp(env, admin) {
   const secret = generateTotpSecret();
   const encryptedSecret = encryptTotpSecret(secret);
@@ -178,6 +189,7 @@ async function stageNewTotp(env, admin) {
   return { qrSvg, secret };
 }
 
+// 替换动态验证器并颁发恢复码。
 async function replaceTotpAndIssueRecovery(env, admin, encryptedSecret, verifiedStep, { revokeOldPasskeys, newPasskey }) {
   const nowIso = new Date().toISOString();
 
@@ -259,6 +271,7 @@ async function replaceTotpAndIssueRecovery(env, admin, encryptedSecret, verified
   return recoveryCodes;
 }
 
+// 分派管理员安全操作。
 async function handleAdminSecurity(request, response, env, { action, clientIp, getPrimaryAdmin, getAdminTotpEntries }) {
   const cookies = parseCookies(request.headers.cookie);
 

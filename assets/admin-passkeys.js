@@ -30,10 +30,12 @@
   let reqSeq = 0;
   let activeChoice = null;
 
+  // 切换加载状态。
   function setLoading(flag) {
     window.GPAwayAdminSetPanelLoading?.(panel, Boolean(flag));
   }
 
+  // 转义HTML特殊字符。
   function esc(str) {
     return String(str ?? '')
       .replaceAll('&', '&amp;')
@@ -43,17 +45,20 @@
       .replaceAll("'", '&#39;');
   }
 
+  // 格式化日期。
   function fmtDate(val) {
     if (!val || !Number.isFinite(Date.parse(val))) return '时间未记录';
     return dateFmt.format(new Date(val));
   }
 
+  // 生成状态徽章。
   function statusPillHtml(enabled) {
     return enabled
       ? '<span class="ad-pill-box ad-pill-green"><span class="ad-dot ad-dot-green"></span>已开启</span>'
       : '<span class="ad-pill-box ad-pill-amber"><span class="ad-dot ad-dot-amber"></span>已关闭</span>';
   }
 
+  // 打开操作确认框。
   function openActionDialog({ label, row, operation, passkey }) {
     activeChoice = { row, operation, passkey: passkey || null };
     actionTitle.textContent = label;
@@ -67,6 +72,7 @@
     actionDialog.showModal();
   }
 
+  // 打开详情对话框。
   function openDetailDialog(row) {
     detailTitle.textContent = row.email || '通行密钥详情';
     if (detailStatus) detailStatus.innerHTML = statusPillHtml(row.enabled);
@@ -123,6 +129,7 @@
     detailDialog.showModal();
   }
 
+  // 渲染当前视图。
   function render(rows) {
     listEl.replaceChildren();
     if (!rows.length) {
@@ -149,6 +156,7 @@
     }
   }
 
+  // 加载当前数据。
   async function load(force = false) {
     if (pending && !force) return;
     const seq = ++reqSeq;
@@ -239,6 +247,7 @@
     }
   });
 
+  // 确保数据已加载。
   function ensureLoaded() {
     if (!pending && Date.now() - loadedAt > 30000) return load(false);
   }
@@ -246,6 +255,7 @@
   window.GPAwayAdminPasskeysLoad = ensureLoaded;
 
   const dashboard = document.getElementById('admin-dashboard-section');
+  // 响应页面可见性变化。
   function onVisibility() {
     if (!dashboard || dashboard.hidden) {
       reqSeq++;

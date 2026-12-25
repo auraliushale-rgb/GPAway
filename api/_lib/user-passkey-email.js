@@ -6,6 +6,7 @@ const { wrapEmailLayout, escapeHtml } = require('./email');
 
 const SERIF_FONT = "'Tinos', 'Noto Serif SC', serif";
 
+// 生成通行密钥绑定验证码邮件。
 function renderUserPasskeyBindCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认设置通行密钥',
@@ -21,6 +22,7 @@ function renderUserPasskeyBindCodeEmail(email, token) {
   );
 }
 
+// 生成通行密钥重置验证码邮件。
 function renderUserPasskeyResetCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认重置通行密钥',
@@ -36,6 +38,7 @@ function renderUserPasskeyResetCodeEmail(email, token) {
   );
 }
 
+// 生成停用通行密钥验证码邮件。
 function renderUserPasskeyDisableCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认关闭通行密钥登录',
@@ -51,6 +54,7 @@ function renderUserPasskeyDisableCodeEmail(email, token) {
   );
 }
 
+// 通知用户已绑定通行密钥。
 function renderUserPasskeyBoundNoticeEmail(email, timeStr) {
   return wrapEmailLayout(
     '已设置通行密钥',
@@ -65,6 +69,7 @@ function renderUserPasskeyBoundNoticeEmail(email, timeStr) {
   );
 }
 
+// 通知用户已重置通行密钥。
 function renderUserPasskeyResetNoticeEmail(email, timeStr) {
   return wrapEmailLayout(
     '通行密钥已重置',
@@ -79,6 +84,7 @@ function renderUserPasskeyResetNoticeEmail(email, timeStr) {
   );
 }
 
+// 通知用户已停用通行密钥。
 function renderUserPasskeyDisabledNoticeEmail(email, timeStr) {
   return wrapEmailLayout(
     '通行密钥登录已关闭',
@@ -93,6 +99,7 @@ function renderUserPasskeyDisabledNoticeEmail(email, timeStr) {
   );
 }
 
+// 生成管理员移除密钥通知。
 function renderAdminPasskeyRemovedNoticeEmail(email, timeStr, reason) {
   const safeReason = escapeHtml(reason || '经 GPAway 团队人工核查处理');
   return wrapEmailLayout(
@@ -108,6 +115,7 @@ function renderAdminPasskeyRemovedNoticeEmail(email, timeStr, reason) {
   );
 }
 
+// 生成管理员停用密钥通知。
 function renderAdminPasskeyDisabledNoticeEmail(email, timeStr, reason) {
   const safeReason = escapeHtml(reason || '经 GPAway 团队人工核查处理');
   return wrapEmailLayout(

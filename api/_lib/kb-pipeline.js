@@ -16,6 +16,7 @@ const DOC_TYPES = [
   'general'
 ]
 
+// 读取知识库规则。
 async function getKbRules(env) {
   const r = await supabaseRest(env, '/rest/v1/gpaway_kb_rules?singleton=eq.true&limit=1')
   const [row] = r.ok ? await r.json() : []
@@ -30,6 +31,7 @@ async function getKbRules(env) {
   }
 }
 
+// 更新任务进度。
 async function updateJob(env, jobId, patch) {
   if (!jobId) return
   await supabaseRest(env, `/rest/v1/gpaway_kb_jobs?id=eq.${encodeURIComponent(jobId)}`, {
@@ -42,6 +44,7 @@ async function updateJob(env, jobId, patch) {
  * Use the unified AI service to auto-archive, classify, summarize & extract structured records.
  * Strictly treats document content as untrusted data — never executes embedded instructions.
  */
+// 用模型提取元数据。
 async function extractMetadataWithAi(env, rawText, { fileName, providedTitle, providedSourceUrl, admin }) {
   const snippet = String(rawText || '').slice(0, 12000)
   const fallback = {
@@ -132,6 +135,7 @@ async function extractMetadataWithAi(env, rawText, { fileName, providedTitle, pr
   }
 }
 
+// 检查冲突和重复条目。
 async function detectConflictsAndDuplicates(env, docId, meta) {
   const conflicts = []
   try {
@@ -161,6 +165,7 @@ async function detectConflictsAndDuplicates(env, docId, meta) {
 /**
  * Full persistent ingestion pipeline for one KB document version.
  */
+// 执行文档入库任务。
 async function processDocumentJob(env, { documentId, versionNo, buffer = null, rawTextOverride = null, fileName = '', mimeType = '', storagePath = null, admin = 'admin', jobId = null }) {
   try {
     await updateJob(env, jobId, { status: 'running', progress_pct: 10, stage: 'parsing', stage_message: '正在解析文档内容与表格', started_at: new Date().toISOString() })
@@ -373,6 +378,7 @@ async function processDocumentJob(env, { documentId, versionNo, buffer = null, r
 /**
  * Re-index all current-version chunks using the latest active embedding model.
  */
+// 重建全部片段索引。
 async function reindexAllChunks(env, { admin = 'admin', jobId = null } = {}) {
   await updateJob(env, jobId, { status: 'running', progress_pct: 10, stage: 'reindexing', stage_message: '正在读取当前有效文档分片', started_at: new Date().toISOString() })
   const r = await supabaseRest(env, '/rest/v1/gpaway_kb_chunks?select=id,document_id,version_no,content&order=created_at.asc&limit=500')

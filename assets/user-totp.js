@@ -8,6 +8,7 @@
 (function () {
   const CACHE_KEY = 'gpaway.totp-cache.v1';
 
+  // 将Base64URL解码为字节。
   function b64uToBytes(str) {
     const pad = '='.repeat((4 - (str.length % 4)) % 4);
     const raw = atob((String(str || '').replace(/-/g, '+').replace(/_/g, '/')) + pad);
@@ -16,6 +17,7 @@
     return out;
   }
 
+  // 将字节编码为Base64URL。
   function bytesToB64u(buf) {
     const bytes = new Uint8Array(buf);
     let bin = '';
@@ -23,6 +25,7 @@
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
   }
 
+  // 调用动态验证接口。
   async function totpApi(method, payload, explicitToken) {
     const hasExplicit = explicitToken !== undefined;
     const token = hasExplicit ? explicitToken : (await window.__gpawayGetAccessToken?.());
@@ -42,6 +45,7 @@
     return data;
   }
 
+  // 创建通行密钥凭据。
   async function createPasskeyCredential(options) {
     if (!window.PublicKeyCredential || !navigator.credentials?.create) {
       throw new Error('当前浏览器或设备不支持通行密钥。');
@@ -81,6 +85,7 @@
     };
   }
 
+  // 设置按钮忙碌状态。
   function setBtnBusy(btn, busy, label) {
     if (!btn) return;
     btn.disabled = busy;
@@ -91,6 +96,7 @@
     }
   }
 
+  // 启动冷却倒计时。
   function startCooldown(btn, defaultText) {
     let sec = 60;
     btn.disabled = true;
@@ -108,6 +114,7 @@
     return () => clearInterval(timer);
   }
 
+  // 转义HTML特殊字符。
   function esc(str) {
     return String(str ?? '')
       .replaceAll('&', '&amp;')
@@ -116,12 +123,14 @@
       .replaceAll('"', '&quot;');
   }
 
+  // 生成恢复码列表。
   function renderRecoveryCodesHtml(codes) {
     return (Array.isArray(codes) ? codes : [])
       .map(c => `<code class="gp-recovery-code-item">${esc(c)}</code>`)
       .join('');
   }
 
+  // 下载恢复码。
   function downloadRecoveryCodes(codes) {
     if (!Array.isArray(codes) || !codes.length) return;
     const file = new Blob([codes.join('\r\n') + '\r\n'], {type: 'text/plain;charset=utf-8'});
@@ -134,6 +143,7 @@
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
   }
 
+  // 播放关闭动画后收起对话框。
   function closeDialogAnimated(dlg) {
     if (!dlg || !dlg.open || dlg.classList.contains('is-closing')) return;
     dlg.classList.add('is-closing');
@@ -143,6 +153,7 @@
     }, 160);
   }
 
+  // 读取验证状态缓存。
   function readCachedTotpState() {
     try {
       const raw = sessionStorage.getItem(CACHE_KEY);
@@ -161,6 +172,7 @@
     return null;
   }
 
+  // 写入验证状态缓存。
   function writeCachedTotpState(state) {
     try {
       sessionStorage.setItem(CACHE_KEY, JSON.stringify({
@@ -180,6 +192,7 @@
 
   let pendingCleanupFn = null;
 
+  // 完成验证面板操作。
   window.__gpawayFinishTotpPanel = function finishTotpPanel() {
     if (typeof pendingCleanupFn === 'function') {
       const fn = pendingCleanupFn;
@@ -188,6 +201,7 @@
     }
   };
 
+  // 请求动态口令验证。
   window.__gpawayPromptTotpChallenge = function promptTotpChallenge(email, accessToken) {
     return new Promise((resolve) => {
       const panel = document.createElement('dialog');
@@ -298,16 +312,19 @@
       let totpQrLoaded = false;
       let freshCodes = [];
 
+      // 清理待处理验证。
       pendingCleanupFn = () => {
         panel.close();
         panel.remove();
       };
 
+      // 显示当前模式的错误。
       function showModeError(el, msg) {
         el.textContent = msg || '';
         el.classList.toggle('is-visible', Boolean(msg));
       }
 
+      // 显示新恢复码。
       function showFreshCodes(codes) {
         freshCodes = Array.isArray(codes) ? codes : [];
         codesGrid.innerHTML = renderRecoveryCodesHtml(freshCodes);
@@ -317,6 +334,7 @@
         subtitleEl.textContent = '验证方式已重置，请保存以下新的恢复码。';
       }
 
+      // 加载重置二维码。
       async function loadResetTotpQr() {
         if (totpQrLoaded) return;
         showModeError(rebindErr, '');
@@ -332,6 +350,7 @@
         }
       }
 
+      // 切换重置页签。
       function selectResetTab(kind) {
         const isTotp = kind === 'totp';
         tabTotp.classList.toggle('is-active', isTotp);
@@ -343,6 +362,7 @@
         if (isTotp) void loadResetTotpQr();
       }
 
+      // 提交动态口令。
       async function submitTotp() {
         const code = totpInput.value.replace(/\s+/g, '');
         if (!/^\d{6}$/.test(code)) {
@@ -362,6 +382,7 @@
         }
       }
 
+      // 提交恢复码。
       async function submitRecoveryCode() {
         const recoveryCode = recInput.value.trim();
         if (!recoveryCode) {
@@ -386,6 +407,7 @@
         }
       }
 
+      // 提交验证器重置。
       async function submitResetTotp() {
         const totpCode = rebindInput.value.replace(/\s+/g, '');
         if (!/^\d{6}$/.test(totpCode)) {
@@ -409,6 +431,7 @@
         }
       }
 
+      // 提交通行密钥重置。
       async function submitResetPasskey() {
         showModeError(pkResetErr, '');
         setBtnBusy(pkResetBtn, true);
@@ -480,6 +503,7 @@
      二、独立恢复码登录 + 强制重置弹窗（通行密钥无法继续时使用）
      ============================================================================ */
 
+  // 打开恢复登录弹窗。
   window.__gpawayOpenRecoveryLoginDialog = function openRecoveryLoginDialog(prefillEmail) {
     let dlg = document.getElementById('gp-recovery-login-dialog');
     if (dlg) dlg.remove();
@@ -579,11 +603,13 @@
     let freshCodes = [];
     let qrLoaded = false;
 
+    // 显示错误。
     function showErr(el, msg) {
       el.textContent = msg || '';
       el.classList.toggle('is-visible', Boolean(msg));
     }
 
+    // 显示第三步。
     function showStep3(data) {
       tokenHash = data.tokenHash || '';
       proofToken = data.proofToken || '';
@@ -594,6 +620,7 @@
       titleEl.textContent = '保存新的恢复码';
     }
 
+    // 加载二维码。
     async function loadQr() {
       if (qrLoaded) return;
       showErr(totpErr, '');
@@ -609,6 +636,7 @@
       }
     }
 
+    // 切换页签。
     function selectTab(kind) {
       const isPk = kind === 'passkey';
       tabPk.classList.toggle('is-active', isPk);
@@ -723,6 +751,7 @@
     passkeyCount: 0
   };
 
+  // 应用验证状态。
   function applyTotpState(data, silent = false) {
     const prev = totpState;
     totpState = {
@@ -738,16 +767,19 @@
     renderTotpCard(silent);
   }
 
+  // 初始化用户验证状态。
   window.__gpawayHydrateUserTotp = function hydrateUserTotp(data) {
     ensureSettingsTotpUi();
     applyTotpState(data, true);
   };
 
+  // 清除用户验证缓存。
   window.__gpawayClearUserTotpCache = function clearUserTotpCache() {
     try { sessionStorage.removeItem(CACHE_KEY); } catch {}
     totpState = { enabled: false, count: 0, hasPasskey: false, passkeyEnabled: false, passkeyCount: 0 };
   };
 
+  // 准备设置页验证控件。
   function ensureSettingsTotpUi() {
     const rootView = document.getElementById('settings-root-view');
     const logoutBtn = document.getElementById('lock-system');
@@ -939,6 +971,7 @@
     });
   }
 
+  // 渲染验证器卡片。
   function renderTotpCard(silent = false) {
     const card = document.getElementById('settings-totp-card');
     const pkCard = document.getElementById('settings-passkey-card');
@@ -978,6 +1011,7 @@
     }
   }
 
+  // 刷新验证状态。
   async function refreshTotpStatus() {
     try {
       const data = await totpApi('GET');
@@ -986,6 +1020,7 @@
   }
 
   let settingsWired = false;
+  // 绑定设置卡片事件。
   function wireSettingsCardEvents() {
     if (settingsWired) return;
     const toggle = document.getElementById('gp-totp-toggle');
@@ -1055,6 +1090,7 @@
   let lastIssuedCodes = [];
   let pendingPasskeyReg = null;
 
+  // 打开验证器对话框。
   function openTotpDialog(mode, recoveryCodes) {
     const dlg = document.getElementById('gp-totp-dialog');
     if (!dlg) return;
@@ -1143,6 +1179,7 @@
     }
   }
 
+  // 绑定弹窗事件。
   function wireDialogEvents(dlg) {
     dlg.querySelector('#gp-totp-dlg-close').addEventListener('click', () => closeDialogAnimated(dlg));
     dlg.addEventListener('cancel', (e) => {
@@ -1433,6 +1470,7 @@
     });
   }
 
+  // 初始化设置页观察器。
   function initSettingsObserver() {
     ensureSettingsTotpUi();
     const settingsPage = document.getElementById('settings-page');
@@ -1462,5 +1500,3 @@
     initSettingsObserver();
   }
 })();
-
-function gpDisplayDevice(label){return /^(?:Windows 电脑|Linux 设备|Mac 电脑|Macintosh|macOS 电脑|Windows PC|Mac)(?:[ ·-]+(?:Chrome|Edge|Firefox|Safari))?$/i.test(label)?'动态验证器':label}

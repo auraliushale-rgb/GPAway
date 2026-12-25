@@ -5,6 +5,7 @@ const { createHmac, randomInt } = require('node:crypto');
 const { applyCors, getAuthenticatedUser, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { signAppealToken, sendAutomatedEmail, sendRawTransactionalEmail, renderMajorChangeCodeEmail } = require('./_lib/email');
 
+// 处理主修专业变更。
 module.exports = async function majorChange(request, response) {
   applyCors(request, response, 'POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();

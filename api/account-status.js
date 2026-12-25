@@ -41,23 +41,12 @@ function detectProvider(user) {
 }
 
 /**
- * 判断给定 IP 地址是否为本地回环或内网私有地址。
- * @param {string} ip IP 地址字符串
- * @returns {boolean} 是否为私有/内网 IP
- */
-function isPrivateIp(ip) {
-  const s = String(ip || '').trim();
-  if (!s || s === 'unknown' || s === '::1' || s === '127.0.0.1') return true;
-  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|fe80:|fc00:|fd00:)/i.test(s)) return true;
-  return false;
-}
-
-/**
  * 从 Vercel 边缘请求头提取国家、地区与城市信息作为地理位置兜底。
  * @param {object} request HTTP 请求对象
  * @returns {string} 拼接后的地理位置文本
  */
 function formatVercelGeoHeader(request) {
+  // 解码并容忍无效编码。
   const safeDecode = (v) => {
     if (!v) return '';
     try { return decodeURIComponent(String(v)).trim(); } catch { return String(v).trim(); }
@@ -97,6 +86,7 @@ async function notifyTerms(env, user, lang) {
   });
 }
 
+// 处理账号状态请求。
 module.exports = async function accountStatus(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();

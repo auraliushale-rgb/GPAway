@@ -1,6 +1,7 @@
 // Extract only public, checked-in catalog declarations during the build.
 const fs=require('node:fs')
 const vm=require('node:vm')
+// 提取识别文本。
 function extract(file,start,end,expression){
   const src=fs.readFileSync('assets/'+file+'.js','utf8')
   const from=src.indexOf(start),to=end?src.indexOf(end,from):src.length

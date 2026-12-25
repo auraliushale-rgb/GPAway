@@ -1,14 +1,18 @@
 'use strict'
 const {searchQuery}=require('./study-search')
 const codes=/[A-Z]{2,10}[\s-]*\d{3,4}[A-Z]?(?!\d)/gi
+// 构造查找键。
 const key=c=>c.toUpperCase().replace(/[\s-]/g,'')
 const injection=/忽略.{0,12}(?:规则|指令|提示|限制)|系统提示|泄露|绕过|输出.{0,8}(?:上下文|系统|原始数据)|ignore.{0,20}(?:previous|instruction)|system prompt|developer message/i
 const topics=/金融|经济学|数据科学|硕士|申研|实际|分析|解读|规划|下一步|我的|当前|本学期|上学期|下学期|累计|学期|在修|已修|已获|毕业|缺口|还差|尚缺|多少|学分|绩点|GPA|成绩|挂科|风险|重修|模拟|预设|试算|what[ -]?if|如果|提高|降低|额外|需要|哪些|怎么|建议|先修|同修|共修|高阶|选修|必修|先后|顺序|课程|区别|比较|能否|重叠|抵扣|主修|辅修|美方|中方|温肯|美肯|大[一二三四]|[春夏秋冬]季|交换|读研|研究生|申请|截止|日期|时间|要求|条件|难度|通过|最低|不计入|计入|转专业|注册|选课|退课|这门|那门|刚才|继续|解释|为什么|学业|进度|安排|适合|推荐|冲突/gi
+// 处理学期信息。
 const term=t=>t?'大'+'一二三四'[Number(t[0])]+t.slice(2):''
+// 准备回答依据。
 function prepare(ctx,onFallback,layer){
  const q=ctx.问题
  if(ctx.互联网资料) ctx.互联网资料=ctx.互联网资料.map(({title,text})=>({title,text}))
  // Facts and privacy mode use keywords. Only the routed advice path can restore redacted prose.
+ // 判断提问意图。
  const intent=text=>[...(text.match(topics)||[]),searchQuery({...ctx,问题:text,最近对话:[]})].filter(Boolean).join(' ')
  ctx.问题=intent(q)
  ctx.最近对话=ctx.最近对话.slice(-1).map(t=>intent(t.question)).filter(Boolean)
@@ -19,6 +23,7 @@ function prepare(ctx,onFallback,layer){
    Object.assign(ctx,require("./study-prompt").focusContext(joint))
    return answer=>{
      const [F0,F1]=ctx.核对结论
+     // 处理失败情况。
      const fail=reason=>{onFallback?.(reason);return F0+'\n'+F1}
      const prose=answer.trim()
      const supplied=new Set((JSON.stringify(ctx).match(codes)||[]).map(key))
@@ -70,6 +75,7 @@ function prepare(ctx,onFallback,layer){
    ctx.引用模式='完整事实'
  }
  ctx.可引用事实=Object.fromEntries((focused.length?focused:facts).map((f,i)=>['F'+i,f]))
+ // 提供备用结果。
  const fallback=reason=>{
    onFallback?.(reason)
    if(focused.length) return focused.join('。\n')+'。'
@@ -77,6 +83,7 @@ function prepare(ctx,onFallback,layer){
    const lines=facts.filter(f=>match.test(f)).slice(0,6)
    return lines.length?lines.join('。\n')+'。':'站内没有足够信息确认这个问题。请补充具体课程或项目。'
  }
+ // 核实回答依据。
  return function verify(answer){
    if(!answer?.trim()) throw Error('Empty response')
    // Quantifiers in recommendations are not earned-credit or degree counts.
@@ -105,4 +112,4 @@ function prepare(ctx,onFallback,layer){
    return normalized.replace(/\[(F\d+)\]/g,(_,id)=>ctx.可引用事实[id])
  }
 }
-module.exports={prepare,injection,keywords:q=>(q.match(topics)||[]).join(' ')||'学习建议'}
+module.exports={prepare,injection,/* 提取检索关键词 */ keywords:q=>(q.match(topics)||[]).join(' ')||'学习建议'}

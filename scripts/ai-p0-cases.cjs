@@ -1,5 +1,7 @@
 'use strict'
+// 提供模块入口。
 module.exports=cases=>{
+ // 添加当前条目。
  function add(id,q,required,forbidden=[],session=null){
    cases.push({id:'p0-'+id,q,profile:'A',expected:[],required,forbidden,session})
  }

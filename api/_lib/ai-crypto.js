@@ -8,6 +8,7 @@ const purposeKey = require('./keys')
  * Encrypt an upstream API key with AES-256-GCM using a domain-separated key.
  * Format: ak1$<iv_b64url>$<tag_b64url>$<cipher_b64url>
  */
+// 加密保存接口密钥。
 function encryptApiKey(plain) {
   const s = String(plain || '').trim()
   if (!s) return null
@@ -19,6 +20,7 @@ function encryptApiKey(plain) {
   return `ak1$${iv.toString('base64url')}$${tag.toString('base64url')}$${enc.toString('base64url')}`
 }
 
+// 解密调用所需的密钥。
 function decryptApiKey(stored) {
   if (typeof stored !== 'string' || !stored.startsWith('ak1$')) return null
   const parts = stored.split('$')
@@ -36,6 +38,7 @@ function decryptApiKey(stored) {
   }
 }
 
+// 隐藏密钥敏感部分。
 function maskApiKey(stored) {
   if (!stored) return null
   const plain = decryptApiKey(stored)
@@ -44,6 +47,7 @@ function maskApiKey(stored) {
   return plain.slice(0, 4) + '••••' + plain.slice(-4)
 }
 
+// 判断是否属于内网或保留地址。
 function isPrivateOrReservedIp(ip) {
   const addr = String(ip || '').trim().toLowerCase()
   if (!addr) return true
@@ -78,6 +82,7 @@ const BLOCKED_HOSTS = new Set([
 /**
  * Validate custom upstream API base URL to prevent SSRF / insecure transport.
  */
+// 校验自定义服务地址。
 function validateCustomBaseUrl(rawUrl) {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
     return { ok: false, error: '请输入有效的 HTTPS API 地址。' }
@@ -111,6 +116,7 @@ function validateCustomBaseUrl(rawUrl) {
 /**
  * Runtime DNS check immediately prior to outbound fetch to prevent DNS rebinding SSRF.
  */
+// 检查出站请求目标。
 async function assertSafeOutboundUrl(rawUrl) {
   const checked = validateCustomBaseUrl(rawUrl)
   if (!checked.ok) throw Object.assign(new Error(checked.error), { status: 400 })

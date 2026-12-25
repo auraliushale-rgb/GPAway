@@ -3,8 +3,10 @@ const db=require('./study-public.json')
 const {comparePrograms}=require('./study')
 const guide=new Map(require('../../assets/course-data.json').map(c=>[c.id,c.w]))
 const code=/^[A-Z]{2,8} \d{4}[A-Z]?$/
+// 整理固定项。
 const fixed=m=>Object.values(m.terms).flat().filter(([id,,units,group])=>code.test(id)&&units>0&&!group).map(r=>r[0])
 const unknown='站内公开数据未收录，需核对课程大纲/教务确认'
+// 检查约束条件。
 function check(id,passed){
  const row=guide.get(id)
  const pre=row?.pre?.trim()||''
@@ -15,6 +17,7 @@ function check(id,passed){
  const missing=required.filter(c=>!passed.has(c))
  return {id,prerequisite_status:missing.length?'locked':'unlocked',required,missing}
 }
+// 计算重合程度。
 function overlap(q,main,records){
  if(/转专业|换方向/.test(q)){
    const target=Object.values(db.majors).filter(m=>m!==main&&q.includes(m.name.split('（')[0].replace(/学$/,''))).sort((a,b)=>b.name.length-a.name.length)[0]
@@ -25,6 +28,7 @@ function overlap(q,main,records){
  if(!/辅修/.test(q)) return
  const after=q.split('辅修')[1]||''
  const minors=/美肯|美国肯恩/.test(q)?require('../../assets/kean-minors.json'):db.minors
+ // 查找匹配项。
  const find=t=>minors.filter(m=>t.includes(m.name.split('（')[0].replace(/(?<=..)学$/,''))||m.name==='计算机科学'&&/计算机|\bCS\b/i.test(t)).sort((a,b)=>b.name.length-a.name.length)[0]
  const minor=find(after.split(/同时|申请|和申研|，|,/)[0])||find(q.split('辅修')[0].split(/[，,]/).pop())
  if(!minor) return
@@ -33,6 +37,7 @@ function overlap(q,main,records){
    额外必修:result.必修对照.filter(r=>!r.主修计划学期).map(r=>r.课号),
    候选:[...new Set(result.选修及其他条件.flatMap(g=>g.主修同号候选))]}
 }
+// 生成描述。
 function describe(r){
  if(r.prerequisite_status==='unverified'){
    const row=guide.get(r.id)
@@ -42,6 +47,7 @@ function describe(r){
  return r.prerequisite_status==='locked'?r.id+' 尚未解锁，缺 '+r.missing.join('、'):
    r.id+' 已满足先修（'+r.required.join('、')+'），可优先核对开课'
 }
+// 构造结果。
 function build(ctx,q,mode){
  const main=Object.values(db.majors).find(m=>m.name===ctx.当前专业)
  if(!main||!ctx.学业进度?.length) return
@@ -57,6 +63,7 @@ function build(ctx,q,mode){
  const checked=ids.map(id=>check(id,passed))
  const remaining=plan.filter(id=>!done.has(id)&&!active.includes(id))
  const future=checked.filter(r=>remaining.includes(r.id))
+ // 评估相关性。
  const relevance=r=>{
    const prereqs=r.required||[]
    return (cross?.同号.includes(r.id)||cross?.候选.includes(r.id)?12:0)+

@@ -1,6 +1,7 @@
 'use strict'
 const db=require('./study-public.json')
 const kean=require('../../assets/kean-minors.json')
+// 归一化输入。
 const norm=s=>String(s||'').toUpperCase().replace(/[\s*-]/g,'')
 const china=db.china.slice()
 for(const [,group] of db.chinaPlan){
@@ -13,6 +14,7 @@ const catalog=[...require('../../assets/course-data.json'),...china]
 const byCode=new Map(catalog.filter(row=>row.id).map(row=>[norm(row.id),row]))
 // Plans and minor requirements can list courses that have no standalone guide row.
 const publicNames=new Map()
+// 保存当前选择。
 function remember(code,name){
   if(code&&name&&!publicNames.has(norm(code))) publicNames.set(norm(code),name)
 }
@@ -26,13 +28,16 @@ const index=catalog.map(row=>({
   row,code:norm(row.id),
   titles:[row.w?.cn,row.u?.cn,row.w?.en,row.u?.en,db.options[row.id],publicNames.get(norm(row.id)),...[row.w,row.u].flatMap(c=>c?.variants?.flatMap(v=>v.slice(0,2))||[])].filter(Boolean).map(norm)
 }))
+// 获取课程信息。
 function course(row){
+  // 整理详细信息。
   function details(c){
     if(c) return {名称:c.cn,英文:c.en,学分:c.credit,先修:c.pre,共修:c.co,先修核对:c.review,排课学期:c.terms,排课记录:c.evidence,学分依据:c.basis,其他名称:c.variants?.slice(0,8)}
   }
   return china.includes(row)?{课号:row.id,中方:details(row.w)}:
     {课号:row.id,温肯:details(row.w),美肯:details(row.u)}
 }
+// 匹配专业方案。
 function programMatches(q,items){
   const ranked=items.map(item=>{
     const [base,direction]=item.name.split(/[（）]/)
@@ -46,6 +51,7 @@ function programMatches(q,items){
   }).filter(m=>m.score).sort((a,b)=>b.score-a.score)
   return ranked.map(m=>m.item)
 }
+// 匹配指南条目。
 function guideMatches(lookup){
   const exact=[]
   for(const match of lookup.matchAll(/[A-Z]{1,12}\d{3,6}[A-Z]*|\d{6}/g)){
@@ -56,12 +62,14 @@ function guideMatches(lookup){
   return index.map(x=>({...x,score:Math.max(0,...x.titles.filter(t=>t.length>=2&&lookup.includes(t)).map(t=>t.length))}))
     .filter(x=>x.score).sort((a,b)=>b.score-a.score)
 }
+// 比较专业方案。
 function comparePrograms(major,minor,records,priority){
   const plan=new Map()
   for(const [term,courses] of Object.entries(major.terms))
     for(const [code,name] of courses) plan.set(norm(code),{code,name,term})
   const required=[],choices=[]
   const fixed=new Set()
+  // 汇总修读记录。
   const attempts=code=>records.filter(r=>r[0]==='美方'&&r[2]&&norm(r[2])===norm(code))
     .map(r=>({状态:r[1],学期:r[8],成绩:r[4]}))
   for(const g of minor.groups){
@@ -101,6 +109,7 @@ function comparePrograms(major,minor,records,priority){
     主修未列出且个人未安排的必修:required.filter(c=>!c.主修计划学期&&!c.个人记录.length).map(c=>c.课号),
     选修及其他条件:choices,说明:'按课号对照，计划不代表已修。重复计入、成绩门槛及选修认可须另核实。'}
 }
+// 构造学业上下文。
 function context({question,history,summaries,academic={}}){
   const q=norm(question)
   const refs={}
@@ -166,6 +175,7 @@ function context({question,history,summaries,academic={}}){
     if(!refs.培养方案.length||/哪些专业|所有专业|专业列表|专业目录|全部专业/.test(q)) refs.专业目录=Object.values(db.majors).map(m=>m.name)
     const year=q.match(/大([一二三四])/)
     const season=q.match(/([春夏秋冬])季?学期/)
+    // 确定处理优先级。
     const priority=term=>(year&&term.startsWith(String('一二三四'.indexOf(year[1])))?4:0)+
       (season&&term.includes(season[1])?2:0)+(term===out.当前学期?1:0)
     for(const m of refs.培养方案) for(const [,courses] of Object.entries(m.terms).sort(([a],[b])=>priority(b)-priority(a)))
@@ -193,4 +203,4 @@ function context({question,history,summaries,academic={}}){
   refs.课程导览=[...new Set([...priorityCourses,...hits.slice(0,10).map(x=>x.row),...ids])].slice(0,18).map(course)
   return out
 }
-module.exports={context,guideMatches,comparePrograms,knownCourse:code=>byCode.has(norm(code))||publicNames.has(norm(code))}
+module.exports={context,guideMatches,comparePrograms,/* 判断课程是否已收录 */ knownCourse:code=>byCode.has(norm(code))||publicNames.has(norm(code))}

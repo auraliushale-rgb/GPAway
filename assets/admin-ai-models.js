@@ -5,6 +5,7 @@
 
   const toastEl = document.getElementById('ad-toast')
   let toastTimer = null
+  // 显示临时提示。
   const showToast = (msg, isErr = false) => {
     if (!toastEl || !msg) return
     toastEl.textContent = msg
@@ -13,11 +14,13 @@
     clearTimeout(toastTimer)
     toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 3000)
   }
+  // 转义HTML特殊字符。
   const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 
   let data = { models: [], defaults: {}, providerStates: {}, scnetBudgetEnv: { limit: 100, currency: 'USD' }, scnetStatus: {}, fx: {} }
   let editing = null
 
+  // 请求服务端接口。
   async function api(action, opts = {}) {
     const res = await fetch(`/api/admin?action=${encodeURIComponent(action)}`, {
       method: opts.method || 'GET',
@@ -31,6 +34,7 @@
     return json
   }
 
+  // 等待弹窗确认。
   function confirmDialog(title, message, confirmText = '确认', danger = true) {
     if (typeof window.GPAwayAdminConfirm === 'function') {
       return window.GPAwayAdminConfirm({ title, message, confirmText, danger })
@@ -38,12 +42,14 @@
     return Promise.resolve(confirm(message))
   }
 
+  // 获取服务商显示名。
   function providerLabel(p) {
     if (p === 'scnet') return 'SCNet'
     if (p === 'deepseek') return 'DeepSeek'
     return '自定义'
   }
 
+  // 加载当前数据。
   async function load(refresh = false) {
     try {
       data = await api(refresh ? 'ai-models-refresh' : 'ai-models-list')
@@ -53,6 +59,7 @@
     }
   }
 
+  // 打开模型配置。
   function openModelDialog(model) {
     editing = model || null
     let dlg = document.getElementById('aim-model-dialog')
@@ -111,6 +118,7 @@
       </div>
     `
     document.body.appendChild(dlg)
+    // 关闭当前界面。
     const close = () => { dlg.close(); dlg.remove() }
     dlg.addEventListener('click', e => { if (e.target === dlg) close() })
     dlg.addEventListener('cancel', e => { e.preventDefault(); close() })
@@ -150,6 +158,7 @@
     dlg.showModal()
   }
 
+  // 渲染当前视图。
   function render() {
     const scnet = data.providerStates?.scnet || {}
     const spentNum = Number(scnet.spent_usd_micros || 0) / 1e6
@@ -283,5 +292,6 @@
     }))
   }
 
+  // 加载管理端模型列表。
   window.GPAwayAdminAiModelsLoad = () => load(false)
 })()

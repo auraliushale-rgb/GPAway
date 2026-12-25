@@ -13,6 +13,7 @@ const {
 /**
  * Strip any internal <think>...</think> reasoning blocks so they are never shown to students.
  */
+// 移除推理标记。
 function stripThinkingTags(text) {
   return String(text || '').replace(/<think>[\s\S]*?<\/think>/gi, '').trim()
 }
@@ -20,6 +21,7 @@ function stripThinkingTags(text) {
 /**
  * Map GPAway reasoning effort slider to provider-compatible parameters without exposing hidden CoT.
  */
+// 构造推理参数。
 function buildReasoningParams(modelEntry, requestedEffort) {
   const supported = Array.isArray(modelEntry?.capabilities?.reasoning_levels)
     ? modelEntry.capabilities.reasoning_levels
@@ -34,10 +36,12 @@ function buildReasoningParams(modelEntry, requestedEffort) {
   return { effort, params: { reasoning_effort: effort } }
 }
 
+// 判断响应状态是否允许切换备用模型。
 function shouldFallbackStatus(status) {
   return status === 401 || status === 402 || status === 403 || status === 404 || status === 408 || status === 429 || status >= 500
 }
 
+// 提取令牌用量。
 function extractUsage(u) {
   if (!u || typeof u !== 'object') return null
   const prompt_tokens = Math.max(0, Math.trunc(Number(u.prompt_tokens) || 0))
@@ -48,6 +52,7 @@ function extractUsage(u) {
   return { prompt_tokens, completion_tokens, reasoning_tokens, prompt_cache_hit_tokens, total_tokens }
 }
 
+// 解析流式回复事件。
 async function parseSseCompletionStream(res, { onDelta, signal }) {
   const reader = res.body.getReader()
   const decoder = new TextDecoder()
@@ -121,6 +126,7 @@ async function parseSseCompletionStream(res, { onDelta, signal }) {
  * Unified model invocation with SCNet-first priority, budget enforcement,
  * real streaming, capability checking, and DeepSeek official fallback.
  */
+// 调用对话模型。
 async function invokeChatModel(env, {
   requestedSlug,
   useCase = 'chat',
@@ -171,6 +177,7 @@ async function invokeChatModel(env, {
     }
   }
 
+  // 尝试单次模型请求。
   async function attemptCall(modelEntry, attemptRequestId, stripOptional = null) {
     const creds = resolveCredentials(modelEntry)
     if (!creds) throw Object.assign(new Error('provider_key_missing'), { status: 503, canFallback: true })

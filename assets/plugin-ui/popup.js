@@ -17,6 +17,7 @@
     '请打开 KeanWISE（美方课表/成绩）或温肯中方教务系统（My Class Schedule）后再点开插件。':'Open KeanWISE or My Class Schedule in PeopleSoft, then reopen this extension.',
     '插件需要更新。请重新下载 GPAway 课程同步插件，并在浏览器扩展管理中重新加载。':'Download the latest GPAway extension and reload it in your browser.'
   }
+  // 选择本地化文本。
   function tr(text){
     if(lang==='zh')return text
     if(lang==='zh-Hant')return window.GPAwayI18n.toTraditional(text).replaceAll('级','級')
@@ -68,6 +69,7 @@
     'CNCC 2407': '国家安全教育'
   };
 
+  // 匹配中方课程编号。
   function resolveChinaId(code, title, cnMap) {
     const normCode = String(code || '').toUpperCase().replace(/\s+/g, ' ').trim();
     const t = (normCode + ' ' + String(title || '')).trim();
@@ -94,12 +96,14 @@
     return null;
   }
 
+  // 确定课程目标状态。
   function targetStatusForItem(item) {
     if (item.grade || item.state === 'COMPLETED') return 2;
     if (item.state === 'REGISTERED_NOT_STARTED' || item.state === 'PLANNED') return 0;
     return 1;
   }
 
+  // 计算同步差异。
   function computeSyncDiff(courses, mode, existing) {
     if (!Array.isArray(courses) || !courses.length) return [];
     const usMap = existing?.us || {};
@@ -141,6 +145,7 @@
     return result;
   }
 
+  // 计算学期顺序。
   function termOrder(termStr) {
     const m = String(termStr || '').match(/\b(20\d{2})\s*(Winter|Spring|Summer|Fall)\b/i);
     if (!m) return 0;
@@ -149,6 +154,7 @@
   }
 
   // Calibrate active term directly from user's GPAway (enrollmentYear + currentTerm)
+  // 换算校准后的学期。
   function computeCalibratedTerm(cohortYear, termKey) {
     const yr = Number(cohortYear);
     if (!yr || yr < 2018 || yr > 2035 || !termKey) return null;
@@ -172,6 +178,7 @@
     };
   }
 
+  // 应用学期校准。
   function applyCalibration(courses, cal) {
     if (!cal || !cal.ord || !Array.isArray(courses)) return courses;
     return courses.map((item) => {
@@ -183,6 +190,7 @@
     });
   }
 
+  // 获取课程显示标签。
   function displayLabelForCourse(item, mode) {
     if (lang==='en'||mode !== 'CHINA') return item.code;
     const normCode = String(item.code || '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -195,6 +203,7 @@
     return normCode;
   }
 
+  // 通知宿主高度变化。
   function notifyHeight() {
     requestAnimationFrame(() => {
       const h = Math.max(240, Math.min(560, Math.ceil(shellEl.offsetHeight)));
@@ -202,12 +211,14 @@
     });
   }
 
+  // 更新滚动渐隐效果。
   function updateScrollFade() {
     if (!scrollBox || !checklistEl) return;
     const atBottom = checklistEl.scrollHeight - checklistEl.scrollTop - checklistEl.clientHeight <= 6;
     scrollBox.classList.toggle('at-bottom', atBottom);
   }
 
+  // 调用插件端方法。
   function rpc(action, payload = {}, timeoutMs = 18000) {
     return new Promise((resolve) => {
       const reqId = 'rpc_' + Math.random().toString(36).slice(2) + '_' + Date.now();
@@ -218,6 +229,7 @@
         window.removeEventListener('message', onMsg);
         resolve({ ok: false, error: 'timeout' });
       }, timeoutMs);
+      // 处理插件消息。
       function onMsg(e) {
         if (e.source !== parent || e.origin !== extensionOrigin || !e.data || e.data.type !== 'GP_BRIDGE_RES' || e.data.reqId !== reqId) return;
         if (done) return;
@@ -231,6 +243,7 @@
     });
   }
 
+  // 显示未登录提示。
   function showUnauth(text) {
     viewMain.hidden = true;
     viewUnauth.hidden = false;
@@ -238,12 +251,14 @@
     notifyHeight();
   }
 
+  // 显示同步主界面。
   function showMain() {
     viewUnauth.hidden = true;
     viewMain.hidden = false;
     notifyHeight();
   }
 
+  // 更新状态提示。
   function setStatus(msg, state = '') {
     statusEl.hidden = !msg;
     statusEl.textContent = tr(msg || '');
@@ -252,6 +267,7 @@
     notifyHeight();
   }
 
+  // 展示操作结果。
   function showResult(text, isWarn = false) {
     resultBanner.textContent = tr(text);
     resultBanner.classList.toggle('warn', Boolean(isWarn));
@@ -259,6 +275,7 @@
     notifyHeight();
   }
 
+  // 获取状态说明。
   function stateMeta(item) {
     if (item.state === 'dropped') return {text:'退课 · 移除同步记录',cls:'planned'}
     const prefix = item.isUpdate ? '更新 · ' : '';
@@ -268,6 +285,7 @@
     return { text: `${prefix}在读`, cls: 'in-progress' };
   }
 
+  // 更新选择界面。
   function updateSelectionUI() {
     const boxes = Array.from(checklistEl.querySelectorAll('input[type="checkbox"]'));
     const checked = boxes.filter((b) => b.checked);
@@ -282,6 +300,7 @@
     }
   }
 
+  // 渲染待同步清单。
   function renderChecklist(data) {
     extractedData = data;
     const rawCourses = Array.isArray(data?.courses) ? [...data.courses] : [];
@@ -352,6 +371,7 @@
     });
   }
 
+  // 扫描当前教务页面。
   async function scanCurrentPage() {
     setStatus('正在识别新增与状态变更的课程…');
     listWrap.hidden = true;
@@ -389,6 +409,7 @@
     renderChecklist(data);
   }
 
+  // 确认导入选中项。
   async function confirmImport() {
     if (importing) return;
     const selected = Array.from(checklistEl.querySelectorAll('input[type="checkbox"]:checked'))

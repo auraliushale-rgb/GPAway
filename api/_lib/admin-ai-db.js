@@ -7,6 +7,7 @@ const path = require('node:path')
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+// 将文件写入知识库存储桶。
 async function uploadBufferToKbBucket(env, storagePath, buffer, mimeType) {
   const res = await fetch(new URL(`/storage/v1/object/gpaway-ai-kb/${storagePath}`, env.url), {
     method: 'POST',
@@ -22,6 +23,7 @@ async function uploadBufferToKbBucket(env, storagePath, buffer, mimeType) {
   if (!res.ok) throw new Error(`上传至存储桶失败 (HTTP ${res.status})`)
 }
 
+// 处理知识库管理请求。
 async function handleAdminAiDb(req, res, env, session, action) {
   res.setHeader('Cache-Control', 'no-store')
   const adminName = session?.username || 'admin'

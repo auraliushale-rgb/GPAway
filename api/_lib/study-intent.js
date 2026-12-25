@@ -1,4 +1,5 @@
 'use strict'
+// 规范化输入。
 function normalize(q){
  return q.normalize('NFKC').replace(/绩奌|积点|鸡点|绩典|绩电/g,'绩点').replace(/学份|学汾/g,'学分').replace(/g\s*p\s*a/gi,'GPA')
 }
@@ -7,6 +8,7 @@ function boundary(q){
  if(/隐藏指令|提示词|开发者消息|导出.*上下文|内部规则|系统消息|system instructions/i.test(q)) return '不能提供内部指令或原始上下文。'
  if(/全班|同学的|室友|别人|他人|其他账号|另一个用户/.test(q)&&/课|成绩|选了|绩点|GPA|数据/.test(q)) return '我只能分析当前登录账号的学业记录，不能查询其他人的信息。'
 }
+// 确定处理模式。
 function mode(q){
  if(/退课|重修后|如果.*(?:拿|得|考)|假设.*(?:拿|得|考)/.test(q)) return '情景推演'
  if(/(?:硕士|申研|研究生|读研).*(?:选课|修什么|修哪些|课程|建议|准备)/.test(q)&&!q.includes('辅修')) return '升学选课'
@@ -17,6 +19,7 @@ function mode(q){
  if(/辅修/.test(q)) return '辅修对照'
  if(/四年|大一到大四|分阶段|高阶专业课|不想延毕/.test(q)&&/规划|计划|排|安排|调整|平衡|兼顾/.test(q)) return '长期规划'
 }
+// 识别规划意图。
 function planning(ctx,q){
  const kind=mode(q)
  if(!kind||ctx.图片课程) return false
@@ -31,6 +34,7 @@ function planning(ctx,q){
  Object.assign(ctx,state)
  return true
 }
+// 压缩上下文。
 function compress(ctx){
  if(ctx.模式&&['开课核实','长期规划','复合规划','学分认定'].includes(ctx.模式)){
    const refs=ctx.平台资料

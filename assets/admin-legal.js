@@ -69,6 +69,7 @@
     }
   }
 
+  // 保存当前选择。
   function remember() {
     if (!documents) return;
     for (const section of editor.children) {
@@ -85,6 +86,7 @@
   menu.hidden = true;
   panel.append(menu);
 
+  // 查找协议区块。
   function blockFor(node) {
     const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
     return element?.closest('[data-editor-block]');
@@ -163,6 +165,7 @@
     label.after(wrapper);
     wrapper.append(label, details);
     label.removeAttribute('for');
+    // 关闭当前界面。
     function close() {
       details.open = false;
       summary.focus({ preventScroll: true });
@@ -183,6 +186,7 @@
     details.addEventListener('focusout', event => {
       if (event.relatedTarget && !details.contains(event.relatedTarget)) details.open = false;
     });
+    // 刷新当前数据。
     function refresh() {
       summary.textContent = select.selectedOptions[0]?.text || '';
       summary.setAttribute('aria-label', title + ' ' + summary.textContent);
@@ -191,6 +195,7 @@
         button.type = 'button';
         button.textContent = option.text;
         button.setAttribute('aria-pressed', String(option.selected));
+        // 选中协议并通知原生下拉框。
         button.onclick = () => {
           if (select.disabled) return;
           close();
@@ -215,11 +220,13 @@
   notice.className = 'legal-notice';
   publish.prepend(notice);
   const [notify, effective, summary] = notice.querySelectorAll('input');
+  // 响应选择变化。
   notify.onchange = () => {
     notice.lastElementChild.hidden = !notify.checked;
     effective.required = summary.required = notify.checked;
   };
 
+  // 选择待编辑文档。
   function selectDocument() {
     key = docSelect.value;
     notice.hidden = key !== 'terms';
@@ -242,6 +249,7 @@
     updated.textContent = '最后更新 ' + dateFormat.format(new Date(data.updated_at)) + ' (UTC+8)';
   }
 
+  // 加载当前数据。
   async function load() {
     if (documents || loading) return;
     loading = true;

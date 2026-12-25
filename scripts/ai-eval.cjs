@@ -19,13 +19,15 @@ if(live&&audit) throw Error('Choose a single transport')
 if(live&&!process.env.DEEPSEEK_API_KEY) throw Error('DEEPSEEK_API_KEY missing')
 if(!live) process.env.DEEPSEEK_API_KEY='offline-transport'
 const store=new AsyncLocalStorage()
+// 读取当前状态。
 const current=()=>store.getStore()
 const nativeFetch=global.fetch
 const lib='../api/_lib/'
 const {knownCourse}=require(lib+'study')
 const model=process.argv.includes('--pro')?'pro':'flash'
 const owner='fixture'
-require.cache[require.resolve(lib+'portal-user')]={exports:async()=>({env:{},user:{id:owner}})}
+require.cache[require.resolve(lib+'portal-user')]={/* 提供模块入口 */ exports:async()=>({env:{},user:{id:owner}})}
+// 模拟数据库请求。
 require(lib+'supabase').supabaseRest=async(env,url)=>{
  if(url.includes('gpaway_analysis_pro?')) return Response.json([{user_id:owner}])
  if(url.includes('gpaway_analysis_quota')) return Response.json({status:'ok',limit:5,remaining:4})
@@ -35,6 +37,7 @@ require(lib+'supabase').supabaseRest=async(env,url)=>{
 }
 const grounding=require(lib+'study-grounding')
 const prepare=grounding.prepare
+// 准备回答依据。
 grounding.prepare=(ctx,report,layer)=>{
  const verify=prepare(ctx,reason=>{current().fallback=reason;report?.(reason)},layer)
  current().facts=ctx.核对结论?{F0:ctx.核对结论[0],F1:ctx.核对结论[1]}:ctx.可引用事实
@@ -42,6 +45,7 @@ grounding.prepare=(ctx,report,layer)=>{
  current().student=ctx.用户状态
  return verify
 }
+// 发起网络请求。
 global.fetch=async(url,options)=>{
  if(url!=='https://api.deepseek.com/chat/completions') throw Error('Unexpected network destination')
  const row=current()
@@ -65,6 +69,7 @@ global.fetch=async(url,options)=>{
  return res
 }
 const {handle}=require(lib+'analysis')
+// 计算得分。
 function score(c,text,facts,graph,student){
  const failures=[]
  const normalized=text.normalize('NFKC')
@@ -98,11 +103,13 @@ function score(c,text,facts,graph,student){
  if(!numeric) failures.push('numbers '+numbers.join(',')+' expected '+expected.join(','))
  return {pass:!failures.length,numeric,fabricated,date,failures,hallucinations}
 }
+// 执行当前任务。
 async function run(c,history){
  const {state,scenario}=fixture(c)
  const trace={state,fallback:null,id:c.id}
  const start=performance.now()
- const res={status(n){this.code=n;return this},json(x){return x}}
+ const res={/* 设置响应状态 */ status(n){this.code=n;return this},/* 返回JSON数据 */ json(x){return x}}
+ // 发送响应。
  const send=confirmedPairs=>store.run(trace,()=>handle({method:'POST',headers:{authorization:'Bearer fixture','x-gpaway-account':owner},
    body:{question:c.q,confirmedPairs,scan:c.id==='scan'?require('./ai-cases.cjs').syntheticScan():undefined,history:history.slice(-2),model,consent:true,scenario}},res))
  let result=await send()
@@ -136,6 +143,7 @@ async function run(c,history){
  console.log('AIROW '+JSON.stringify(!process.env.VERCEL?row:[model,c.id,row.ms,row.tokens,row.http,row.fallback,row.pass,row.numeric,row.failures,row.answer.slice(0,360),row.before?.pass,row.before?.numeric,row.before?.date,row.before?.fabricated,row.fallback?row.raw?.slice(0,350):null,row.hallucinations,row.before?.hallucinations,result.layer,result.privacyMode,result.rewrites]))
  return row
 }
+// 执行主流程。
 async function main(){
  const groups=Map.groupBy(cases,c=>c.session||c.id)
  const queue=[...groups.values()]
@@ -168,6 +176,7 @@ async function main(){
  metrics.local=results.filter(r=>r.route==='local').length
  metrics.httpErrors=results.filter(r=>r.route==='model'&&r.http!==200).map(r=>r.id)
  metrics.fallbackRate=models.length?metrics.fallback/models.length:null
+ // 计算百分比。
  const pct=f=>[.5,.95].map(q=>models.map(f).sort((a,b)=>a-b)[Math.ceil(q*models.length)-1]??null)
  metrics.msP50P95=pct(r=>r.ms)
  metrics.tokensP50P95=pct(r=>r.tokens[0]+r.tokens[2])
@@ -177,6 +186,7 @@ async function main(){
    metrics.groups={}
    for(const [name,pattern] of Object.entries(groups)){
      const group=results.filter(r=>pattern.test(r.id))
+     // 统计数量。
      const count=f=>group.filter(f).length
      metrics.groups[name]={total:group.length,passed:count(r=>r.pass),called:count(r=>r.http===200),fallback:count(r=>r.fallback),privacy:count(r=>r.privacyMode),rewrites:count(r=>r.rewrites),empty:count(r=>!r.answer)}
    }

@@ -5,33 +5,40 @@ const RP_NAME = 'GPAway Admin';
 const ORIGIN = 'https://admin.gpaway.cn';
 const RECOVERY_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
+// 计算SHA256摘要。
 function sha256(buf) {
   return createHash('sha256').update(buf).digest();
 }
 
+// 返回十六进制摘要。
 function sha256Hex(value) {
   return createHash('sha256').update(value).digest('hex');
 }
 
+// 编码为Base64URL。
 function toB64u(buf) {
   return Buffer.from(buf).toString('base64url');
 }
 
+// 解码Base64URL。
 function fromB64u(str) {
   if (typeof str !== 'string' || !str) throw new Error('Invalid base64url');
   return Buffer.from(str, 'base64url');
 }
 
+// 等长时以恒定时间比较字符串。
 function safeEqualStr(a, b) {
   const ab = Buffer.from(String(a || ''), 'utf8');
   const bb = Buffer.from(String(b || ''), 'utf8');
   return ab.length === bb.length && ab.length > 0 && timingSafeEqual(ab, bb);
 }
 
+// 等长时以恒定时间比较字节。
 function safeEqualBuf(a, b) {
   return Buffer.isBuffer(a) && Buffer.isBuffer(b) && a.length === b.length && timingSafeEqual(a, b);
 }
 
+// 读取CBOR字段长度。
 function readCborLength(buf, offset, ai) {
   if (ai < 24) return { length: ai, offset };
   if (ai === 24) {
@@ -55,6 +62,7 @@ function readCborLength(buf, offset, ai) {
   throw new Error(`Unsupported CBOR additional info: ${ai}`);
 }
 
+// 解码CBOR结构。
 function decodeCbor(buf, offset = 0) {
   if (!Buffer.isBuffer(buf)) buf = Buffer.from(buf);
   if (offset >= buf.length) throw new Error('CBOR unexpected EOF');
@@ -115,6 +123,7 @@ function decodeCbor(buf, offset = 0) {
   throw new Error(`Unsupported CBOR major type: ${major}`);
 }
 
+// 将COSE公钥转换为SPKI。
 function coseKeyToSpki(coseMap) {
   if (!(coseMap instanceof Map)) throw new Error('Invalid COSE key');
   const kty = coseMap.get(1);
@@ -152,6 +161,7 @@ function coseKeyToSpki(coseMap) {
   };
 }
 
+// 解析认证器数据。
 function parseAuthenticatorData(buf) {
   if (!Buffer.isBuffer(buf)) buf = Buffer.from(buf);
   if (buf.length < 37) throw new Error('authenticatorData too short');
@@ -177,6 +187,7 @@ function parseAuthenticatorData(buf) {
   return { rpIdHash, flags, up, uv, at, signCount, credentialId, cosePublicKey };
 }
 
+// 校验客户端来源及挑战值。
 function verifyClientData(clientDataJSONB64, expectedType, expectedChallengeB64) {
   const clientDataBuf = fromB64u(clientDataJSONB64);
   let data;
@@ -192,12 +203,14 @@ function verifyClientData(clientDataJSONB64, expectedType, expectedChallengeB64)
   return { clientDataBuf, clientData: data };
 }
 
+// 筛选允许的传输方式。
 function sanitizeTransports(raw) {
   if (!Array.isArray(raw)) return [];
   const allowed = new Set(['usb', 'nfc', 'ble', 'internal', 'hybrid', 'smart-card']);
   return [...new Set(raw.filter(v => typeof v === 'string' && allowed.has(v)))].slice(0, 6);
 }
 
+// 校验通行密钥注册响应。
 function verifyRegistrationResponse({ credential, expectedChallenge }) {
   if (!credential || typeof credential !== 'object' || !credential.response) {
     throw new Error('Missing registration credential');
@@ -232,6 +245,7 @@ function verifyRegistrationResponse({ credential, expectedChallenge }) {
   };
 }
 
+// 验证登录签名和认证器状态。
 function verifyAuthenticationResponse({ credential, expectedChallenge, storedKey }) {
   if (!credential || typeof credential !== 'object' || !credential.response || !storedKey) {
     throw new Error('Missing authentication credential');
@@ -268,6 +282,7 @@ function verifyAuthenticationResponse({ credential, expectedChallenge, storedKey
   return { signCount: authData.signCount };
 }
 
+// 生成一次性恢复码。
 function generateRecoveryCodes(count = 8) {
   const codes = [];
   for (let i = 0; i < count; i++) {
@@ -280,10 +295,12 @@ function generateRecoveryCodes(count = 8) {
   return codes;
 }
 
+// 统一恢复码格式。
 function normalizeRecoveryCode(raw) {
   return String(raw || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
 }
 
+// 计算恢复码摘要。
 function hashRecoveryCode(adminId, rawCode) {
   const normalized = normalizeRecoveryCode(rawCode);
   if (normalized.length !== 16) return '';

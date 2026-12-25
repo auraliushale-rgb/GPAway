@@ -1,46 +1,29 @@
 const { randomUUID } = require('node:crypto');
-const QRCode = require('qrcode');
 const { applyCors, getSupabaseEnv, supabaseRest, formatBeijingTime, getClientIp } = require('./_lib/supabase');
 const {
   FROM_SUPPORT,
   FROM_PRIVACY,
   wrapEmailLayout,
   sendAutomatedEmail,
-  sendRawTransactionalEmail,
-  renderAdminAuthorizeCodeEmail,
   signAppealToken
 } = require('./_lib/email');
 const {
-  ADMIN_APPROVER_EMAIL,
-  hmacSetupCode,
-  generateNumericCode,
-  setAdminSessionCookie,
-  clearAdminSessionCookie,
-  createAdminSession,
   getAdminSession,
   checkBruteForce,
-  recordFailedLogin,
-  clearFailedLogin
 } = require('./_lib/admin-auth');
-const {
-  generateTotpSecret,
-  encryptTotpSecret,
-  decryptTotpSecret,
-  verifyTotpCode,
-  buildOtpAuthUri
-} = require('./_lib/totp');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const INBOX_MAILBOXES = ['support@gpaway.cn', 'privacy@gpaway.cn'];
 const SERIF_FONT = "'Tinos', 'Noto Serif SC', serif";
-const ipGeoCache = new Map();
 const INBOX_CACHE_TTL_MS = 30_000;
 let resendInboxCache = { at: 0, items: null };
 
+// 使收件箱缓存失效。
 function invalidateResendInboxCache() {
   resendInboxCache = { at: 0, items: null };
 }
 
+// 获取管理员动态验证器列表。
 function getAdminTotpEntries(admin) {
   const rawList = Array.isArray(admin?.totp_secrets) ? admin.totp_secrets : [];
   const entries = rawList
@@ -62,13 +45,7 @@ function getAdminTotpEntries(admin) {
   return entries;
 }
 
-function isPrivateIp(ip) {
-  const s = String(ip || '').trim();
-  if (!s || s === 'unknown' || s === '::1' || s === '127.0.0.1') return true;
-  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|fe80:|fc00:|fd00:)/i.test(s)) return true;
-  return false;
-}
-
+// 识别设备和浏览器。
 function parseUserAgent(rawUa) {
   const ua = String(rawUa || '').trim();
   if (!ua) return { device: '未记录', browser: '未记录' };
@@ -105,6 +82,7 @@ function parseUserAgent(rawUa) {
   }
 
   let browser = '未知浏览器';
+  // 提取版本号。
   const verOf = (re) => {
     const m = ua.match(re);
     return m ? m[1].split('.')[0] : '';
@@ -141,10 +119,12 @@ function parseUserAgent(rawUa) {
   return { device, browser };
 }
 
+// 获取收件接口凭据。
 function getResendInboxKey() {
   return process.env.GPAWAY_RESEND_INBOX_API_KEY || process.env.GPAWAY_RESEND_API_KEY || '';
 }
 
+// 转义HTML文本。
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -154,12 +134,14 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
+// 提取邮件地址。
 function extractEmailAddress(raw) {
   const s = String(raw || '').trim();
   const m = s.match(/<([^>]+)>/);
   return (m ? m[1] : s).trim().toLowerCase();
 }
 
+// 判断目标邮箱。
 function detectTargetMailbox(emailObj) {
   const recipients = [
     ...(Array.isArray(emailObj?.to) ? emailObj.to : (emailObj?.to ? [emailObj.to] : [])),
@@ -171,6 +153,7 @@ function detectTargetMailbox(emailObj) {
   return null;
 }
 
+// 生成回复邮件正文。
 function renderInboxReplyHtml(title, replyText, mailbox) {
   const paragraphs = String(replyText || '')
     .replace(/\r\n/g, '\n')
@@ -196,6 +179,7 @@ function renderInboxReplyHtml(title, replyText, mailbox) {
   );
 }
 
+// 获取收件列表。
 async function fetchResendReceivedList(force = false) {
   if (!force && resendInboxCache.items && Date.now() - resendInboxCache.at < INBOX_CACHE_TTL_MS) {
     return resendInboxCache.items;
@@ -230,6 +214,7 @@ async function fetchResendReceivedList(force = false) {
   return parsed;
 }
 
+// 补全收件箱展示信息。
 async function loadDecoratedInbox(env, page, force = false) {
   const [inboxList, repliesRes, hiddenInboxRes] = await Promise.all([
     fetchResendReceivedList(force).catch(() => []),
@@ -258,6 +243,7 @@ async function loadDecoratedInbox(env, page, force = false) {
   };
 }
 
+// 格式化服务商名称。
 function formatProviderLabel(user) {
   const providers = Array.isArray(user.app_metadata?.providers) ? user.app_metadata.providers : [];
   const primary = user.app_metadata?.provider || '';
@@ -269,6 +255,7 @@ function formatProviderLabel(user) {
   return '邮箱注册';
 }
 
+// 格式化日志中的登录方式。
 function formatLogProvider(p) {
   if (p === 'google') return 'Google 登录';
   if (p === 'apple') return 'Apple 登录';
@@ -277,6 +264,7 @@ function formatLogProvider(p) {
   return '邮箱登录';
 }
 
+// 格式化暂停原因。
 function formatSuspensionReasonLabel(raw) {
   const s = String(raw || '');
   if (s === 'ai_input_risk') return '学业助手消息单独复核仍触发内容安全拦截';
@@ -291,6 +279,7 @@ function formatSuspensionReasonLabel(raw) {
   return s || '违规暂停';
 }
 
+// 分页查询认证用户。
 async function listAuthPage(env, page) {
   const res = await fetch(new URL('/auth/v1/admin/users?page=' + (page + 1) + '&per_page=25', env.url), {
     headers: { apikey: env.serviceKey, Authorization: 'Bearer ' + env.serviceKey },
@@ -302,36 +291,7 @@ async function listAuthPage(env, page) {
   return { more: rows.length === 25, users: rows.filter(u => u?.id && !u.deleted_at && (u.email_confirmed_at || u.last_sign_in_at)) };
 }
 
-async function verifyAdminEmailCode(env, code, bfKey, bfRow) {
-  const cleanCode = typeof code === 'string' ? code.trim() : '';
-  if (!/^\d{6}$/.test(cleanCode)) {
-    return { error: '请输入 6 位邮箱验证码。', status: 400 };
-  }
-  const codeRes = await supabaseRest(
-    env,
-    `/rest/v1/gpaway_admin_setup_codes?approver_email=eq.${encodeURIComponent(ADMIN_APPROVER_EMAIL)}&consumed=eq.false&order=issued_at.desc&limit=1`
-  );
-  const latest = codeRes.ok ? (await codeRes.json())?.[0] : null;
-  if (!latest || latest.attempts >= 5 || Date.now() - new Date(latest.issued_at).getTime() > 5 * 60_000) {
-    await recordFailedLogin(env, bfKey, bfRow);
-    return { error: '验证码无效或已过期，请重新获取。', status: 400 };
-  }
-  const expectedDigest = hmacSetupCode(cleanCode);
-  if (expectedDigest !== latest.digest) {
-    const checked = await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}&consumed=eq.false&attempts=eq.${latest.attempts}&issued_at=eq.${encodeURIComponent(latest.issued_at)}`, {
-      method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { attempts: latest.attempts + 1 }
-    });
-    if (!checked.ok || !(await checked.json()).length) throw Error('Code already used or changed');
-    await recordFailedLogin(env, bfKey, bfRow);
-    return { error: '验证码不正确。', status: 400 };
-  }
-  const checked = await supabaseRest(env, `/rest/v1/gpaway_admin_setup_codes?id=eq.${encodeURIComponent(latest.id)}&consumed=eq.false&attempts=eq.${latest.attempts}&issued_at=eq.${encodeURIComponent(latest.issued_at)}`, {
-    method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { consumed: true }
-  });
-  if (!checked.ok || !(await checked.json()).length) throw Error('Code already used or changed');
-  return { ok: true };
-}
-
+// 查询首个管理员。
 async function getPrimaryAdmin(env) {
   const res = await supabaseRest(env, '/rest/v1/gpaway_admins?order=created_at.asc&limit=1');
   if (!res.ok) throw Error('Administrator lookup failed');
@@ -340,6 +300,7 @@ async function getPrimaryAdmin(env) {
   return rows[0] || null;
 }
 
+// 分派后台管理请求。
 module.exports = async function adminHandler(request, response) {
   if (request.headers.host !== 'admin.gpaway.cn' ||
       ((request.method !== 'GET' || request.headers.origin) && request.headers.origin !== 'https://admin.gpaway.cn')) {

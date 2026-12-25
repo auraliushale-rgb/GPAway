@@ -6,7 +6,7 @@ const getAuthenticatedUser=require('./_lib/portal-user');
  */
 const { privacyVerificationRequired } = require('./_lib/privacy-verification');
 const { createHmac, randomInt } = require('node:crypto');
-const { applyCors, parseCookies, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { applyCors, parseCookies, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { sendAutomatedEmail, sendRawTransactionalEmail, renderDeleteAccountCodeEmail } = require('./_lib/email');
 
 const BUCKET = 'gpaway-exports';
@@ -32,6 +32,7 @@ function hashDeleteCode(secret, userId, email, code) {
  * @returns {Promise<{status: string, detail: string}>} 撤销结果与说明
  */
 const grant = require('./_lib/google-grant');
+// 尝试撤销Google授权。
 async function attemptGoogleRevocation(googleLinked, cookies, host, subject) {
   if (!googleLinked) {
     return { status: 'not_applicable', detail: '账号未绑定 Google 登录。' };

@@ -11,6 +11,7 @@ const INJECTION_PATTERNS = [
   /developer\s*message\s*[:：]/gi
 ]
 
+// 结合文件名和媒体类型识别格式。
 function detectFileType(fileName = '', mimeType = '') {
   const ext = path.extname(String(fileName || '')).toLowerCase()
   const mime = String(mimeType || '').toLowerCase()
@@ -25,6 +26,7 @@ function detectFileType(fileName = '', mimeType = '') {
   return { kind: 'unknown', ext, mime }
 }
 
+// 清理不可信文本并标记异常内容。
 function sanitizeUntrustedText(text) {
   let out = String(text || '').replace(/\u0000/g, '').replace(/\r\n/g, '\n')
   const injectionFlags = []
@@ -35,6 +37,7 @@ function sanitizeUntrustedText(text) {
   return { text: out.trim().slice(0, MAX_EXTRACT_CHARS), injectionDetected: injectionFlags.length > 0 }
 }
 
+// 提取正文、页码、表格和识别提示。
 async function parseDocumentBuffer(buffer, { fileName = '', mimeType = '' } = {}) {
   const info = detectFileType(fileName, mimeType)
   let rawText = ''
@@ -48,6 +51,7 @@ async function parseDocumentBuffer(buffer, { fileName = '', mimeType = '' } = {}
     const pdfParse = require('pdf-parse/lib/pdf-parse.js')
     const pageTexts = []
     const parsed = await pdfParse(buffer, {
+      // 逐页提取PDF文本。
       pagerender: async pageData => {
         const tc = await pageData.getTextContent()
         const t = tc.items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim()
@@ -71,7 +75,7 @@ async function parseDocumentBuffer(buffer, { fileName = '', mimeType = '' } = {}
   } else if (info.kind === 'excel' || info.kind === 'csv') {
     const XLSX = require('xlsx')
     const wb = info.kind === 'csv'
-      ? XLSX.read(buffer.toString('utf8'), { type: 'string' })
+      ? XLSX.read(buffer.toString('utf8').replace(/^\uFEFF/, ''), { type: 'string' })
       : XLSX.read(buffer, { type: 'buffer' })
     const sheetParts = []
     for (const sheetName of wb.SheetNames.slice(0, 12)) {
@@ -122,6 +126,7 @@ async function parseDocumentBuffer(buffer, { fileName = '', mimeType = '' } = {}
   }
 }
 
+// 将长文本切分为检索片段。
 function chunkText(pagesOrText, { maxChars = 1100, overlapChars = 160 } = {}) {
   const chunks = []
   const items = Array.isArray(pagesOrText)
@@ -157,6 +162,7 @@ function chunkText(pagesOrText, { maxChars = 1100, overlapChars = 160 } = {}) {
   return chunks.slice(0, 300)
 }
 
+// 检测隐私信息特征。
 function detectPrivacySignals(text) {
   const s = String(text || '')
   const signals = []

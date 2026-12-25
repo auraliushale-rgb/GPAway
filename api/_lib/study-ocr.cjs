@@ -1,6 +1,7 @@
 'use strict'
 // Only fixed-size grayscale pixels. No file decoder, metadata, URLs, or remote language downloads.
 const {Worker,isMainThread,parentPort,workerData}=require('node:worker_threads')
+// 组织配对数据。
 function pairs(text){
  const rows=new Map()
  for(const line of text.split(/\r?\n/)){
@@ -13,8 +14,9 @@ function pairs(text){
  }
  return rows.size>24?[]:[...rows]
 }
+// 识别图片文字。
 async function recognize({width,height,gray}){
- const core=await require('tesseract.js-core/tesseract-core-lstm.wasm.js')({print:()=>{},printErr:()=>{}})
+ const core=await require('tesseract.js-core/tesseract-core-lstm.wasm.js')({/* 输出识别日志 */ print:()=>{},/* 输出错误信息 */ printErr:()=>{}})
  const file=require.resolve('@tesseract.js-data/eng/4.0.0/eng.traineddata.gz')
  const trained=require('node:zlib').gunzipSync(require('node:fs').readFileSync(file))
  core.FS.writeFile('/eng.traineddata',trained)
@@ -37,6 +39,7 @@ async function recognize({width,height,gray}){
    extra.toUpperCase()===g&&verified.get(id)===g?id+' '+g:line)
  return pairs(checked)
 }
+// 提取识别文本。
 function extract(scan){
  const {width,height,gray}=scan||{}
  if(![width,height].every(n=>Number.isInteger(n)&&n>=16&&n<=2000)||width*height>1500000||
@@ -45,6 +48,7 @@ function extract(scan){
  return new Promise(resolve=>{
    const worker=new Worker(__filename,{env:{},workerData:{width,height,gray}})
    const timer=setTimeout(()=>finish([]),8000)
+   // 完成收尾并返回结果。
    function finish(result){
      clearTimeout(timer)
      resolve(result)

@@ -8,6 +8,7 @@ const { supabaseRest } = require('./supabase');
 const CACHE_TTL_MS = 60_000;
 let metricsCache = { at: 0, data: null };
 
+// 返回上海本月起点毫秒数。
 function getShanghaiMonthStartMs(nowMs = Date.now()) {
   const sh = new Date(nowMs + 8 * 3600_000);
   const y = sh.getUTCFullYear();
@@ -15,12 +16,14 @@ function getShanghaiMonthStartMs(nowMs = Date.now()) {
   return Date.parse(`${y}-${m}-01T00:00:00+08:00`);
 }
 
+// 返回上海今日起点毫秒数。
 function getShanghaiTodayStartMs(nowMs = Date.now()) {
   const sh = new Date(nowMs + 8 * 3600_000);
   const day = sh.toISOString().slice(0, 10);
   return Date.parse(`${day}T00:00:00+08:00`);
 }
 
+// 解析指标数值。
 function parseNumericMetric(val) {
   if (val === null || val === undefined) return NaN;
   if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
@@ -37,6 +40,7 @@ function parseNumericMetric(val) {
   return NaN;
 }
 
+// 汇总监控指标。
 function extractObservabilityTotals(payload) {
   let fdt = NaN;
   let inv = NaN;
@@ -72,6 +76,7 @@ function extractObservabilityTotals(payload) {
   return { fdt, inv };
 }
 
+// 统一换算为字节。
 function unitToBytes(quantity, unit) {
   const q = Number(quantity);
   if (!Number.isFinite(q) || q < 0) return 0;
@@ -82,6 +87,7 @@ function unitToBytes(quantity, unit) {
   return q;
 }
 
+// 逐行解析账单。
 function parseBillingJsonl(text) {
   let fdt = 0;
   let fdtSeen = false;
@@ -114,6 +120,7 @@ function parseBillingJsonl(text) {
   };
 }
 
+// 查询DeepSeek余额。
 async function fetchDeepSeekBalance() {
   const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
   if (!apiKey) return { configured: false, available: false, balances: [] };
@@ -140,6 +147,7 @@ async function fetchDeepSeekBalance() {
   }
 }
 
+// 获取Vercel使用指标。
 async function fetchVercelMetrics() {
   const token = (process.env.GPAWAY_VERCEL_API_TOKEN || process.env.VERCEL_API_TOKEN || '').trim();
   const teamId = (process.env.GPAWAY_VERCEL_TEAM_ID || 'team_Hq0vbQQ40wruhhHQCeptSxRV').trim();
@@ -271,6 +279,7 @@ async function fetchVercelMetrics() {
   };
 }
 
+// 统计Resend本月收信量。
 async function fetchResendReceivedMonthCount() {
   const mailKey = (process.env.GPAWAY_RESEND_INBOX_API_KEY || process.env.GPAWAY_RESEND_API_KEY || '').trim();
   if (!mailKey) return null;
@@ -292,6 +301,7 @@ async function fetchResendReceivedMonthCount() {
   }
 }
 
+// 汇总管理端成本数据。
 async function getAdminCostDashboard(env, { force = false } = {}) {
   if (!force && metricsCache.data && Date.now() - metricsCache.at < CACHE_TTL_MS) {
     return { ...metricsCache.data, cached: true };

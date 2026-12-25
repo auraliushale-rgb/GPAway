@@ -68,6 +68,7 @@ function renderEmailButton(href, label) {
   return `<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;"><tr><td align="center" bgcolor="#7a2a25" style="background-color:#7a2a25; border-radius:4px;"><a class="gp-cta-btn" href="${safeHref}" target="_blank" style="display:inline-block; padding:12px 26px; font-family:${SERIF_FONT}; font-size:15px; line-height:22px; color:#fcf9f2; text-decoration:none; border-bottom:0; letter-spacing:1px;"><span style="color:#fcf9f2; text-decoration:none; border-bottom:0;">${safeLabel}</span></a></td></tr></table>`;
 }
 
+// 按阿里云规则编码参数。
 function aliyunPercentEncode(value) {
   return encodeURIComponent(String(value ?? ''))
     .replace(/!/g, '%21')
@@ -77,6 +78,7 @@ function aliyunPercentEncode(value) {
     .replace(/\*/g, '%2A');
 }
 
+// 解析发件人字段。
 function parseFromHeader(fromHeader) {
   const raw = String(fromHeader || FROM_NO_REPLY).trim();
   const match = raw.match(/^(.*?)\s*<([^>]+)>$/);
@@ -89,17 +91,20 @@ function parseFromHeader(fromHeader) {
   return { alias: 'GPAway', address: raw.toLowerCase() };
 }
 
+// 检查邮件服务配置。
 function mailConfigured() {
   return Boolean(process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_ID?.trim() &&
     process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_SECRET?.trim());
 }
 
+// 判断是否为免回复地址。
 function isNoReplyAddress(fromHeader) {
   const { address } = parseFromHeader(fromHeader);
   const configured = String(process.env.GPAWAY_ALIYUN_DM_FROM_ADDRESS || 'no-reply@gpaway.cn').trim().toLowerCase();
   return address === 'no-reply@gpaway.cn' || address === configured;
 }
 
+// 提交邮件发送请求。
 async function submitMail({ to, from = FROM_NO_REPLY, replyTo, subject, html, text }) {
   const accessKeyId = process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_ID?.trim() || '';
   const accessKeySecret = process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_SECRET?.trim() || '';
@@ -164,6 +169,7 @@ async function submitMail({ to, from = FROM_NO_REPLY, replyTo, subject, html, te
   };
 }
 
+// 套用统一邮件版式。
 function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
   const en = options.lang === 'en', tc = options.lang === 'zh-Hant';
   const preheader = options.preheader || title;
@@ -270,11 +276,13 @@ function wrapEmailLayout(title, bodyRowsHtml, options = {}) {
 </html>`;
 }
 
+// 构造验证码内容行。
 function codeRows(token, label = '验证码') {
   return `<tr><td align="left" style="padding:0 0 4px 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#8f7d5a; letter-spacing:4px;">${escapeHtml(label)}</td></tr>
     <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:38px; line-height:54px; color:#7a2a25; letter-spacing:6px;">${escapeHtml(token)}</td></tr>`;
 }
 
+// 生成转专业验证码邮件。
 function renderMajorChangeCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认更换专业',
@@ -289,6 +297,7 @@ function renderMajorChangeCodeEmail(email, token) {
   );
 }
 
+// 生成注销验证码邮件。
 function renderDeleteAccountCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认删除账号',
@@ -303,6 +312,7 @@ function renderDeleteAccountCodeEmail(email, token) {
   );
 }
 
+// 生成管理员授权邮件。
 function renderAdminAuthorizeCodeEmail(email, token) {
   return wrapEmailLayout(
     '管理员操作确认',
@@ -590,6 +600,7 @@ const DEFAULT_TEMPLATES = {
   }
 };
 
+// 填充模板变量。
 function renderTemplateString(template, variables = {}) {
   return String(template || '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key) => {
     if (!Object.hasOwn(variables, key)) return '';
@@ -597,6 +608,7 @@ function renderTemplateString(template, variables = {}) {
   });
 }
 
+// 选择邮件模板。
 async function resolveTemplate(env, eventType) {
   const fallback = DEFAULT_TEMPLATES[eventType];
   if (!fallback) throw new Error('Unknown email event type: ' + eventType);
@@ -629,6 +641,7 @@ async function resolveTemplate(env, eventType) {
             },
             allowedStyles: { '*': { ...Object.fromEntries(styleKeys.map(k => [k, [/^[\w\s#.,%'"!-]+$/]])) } },
             transformTags: {
+              // 仅保留站内安全链接和已登记的邮件链接占位符。
               a: (tagName, attribs) => ({
                 tagName,
                 attribs: {
@@ -650,10 +663,12 @@ async function resolveTemplate(env, eventType) {
   return fallback;
 }
 
+// 整理邮件错误。
 function mailError(error) {
   return /^[a-zA-Z0-9_.-]{1,80}$/.test(error?.code || '') ? error.code : 'unconfirmed';
 }
 
+// 通过阿里云直邮发送。
 async function sendViaAliyunDirectMail(message) {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -668,6 +683,7 @@ async function sendViaAliyunDirectMail(message) {
   }
 }
 
+// 发送自动通知。
 async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}, replyTo, lang }) {
   if (!mailConfigured() || !to) {
     console.error('aliyun-dm configuration missing', eventType);
@@ -677,6 +693,7 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
   const table = '/rest/v1/gpaway_email_events';
   const row = table + '?event_key=eq.' + encodeURIComponent(eventKey) + '&recipient_hash=eq.' + recipientHash;
   const tracked = env && eventKey;
+  // 完成收尾并返回结果。
   async function finish(body) {
     if (!tracked) return;
     try {
@@ -739,6 +756,7 @@ async function sendAutomatedEmail(env, { eventKey, eventType, to, variables = {}
   }
 }
 
+// 发送事务邮件。
 async function sendRawTransactionalEmail({ to, from = FROM_NO_REPLY, replyTo, subject, html, text }) {
   if (isNoReplyAddress(from)) {
     return sendViaAliyunDirectMail({ to, from, replyTo, subject, html, text });

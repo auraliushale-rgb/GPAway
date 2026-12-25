@@ -20,11 +20,13 @@ const AI_CONSENT_POLICY = {
   }
 }
 
+// 生成IP摘要。
 function hashIp(ip) {
   if (!ip || ip === 'unknown') return null
   return createHash('sha256').update('gpaway-consent-ip:' + ip).digest('hex').slice(0, 24)
 }
 
+// 查询授权状态。
 async function getConsentStatus(env, userId) {
   if (!env?.serviceKey || !userId) {
     return {
@@ -78,6 +80,7 @@ async function getConsentStatus(env, userId) {
  * Server-side gate: MUST be called by every student AI endpoint before any model call,
  * attachment upload, or automated academic analysis.
  */
+// 确认授权有效后才允许处理。
 async function assertAiConsent(auth) {
   const state = await getConsentStatus(auth.env, auth.user.id)
   if (!state.consentValid) {
@@ -98,6 +101,7 @@ async function assertAiConsent(auth) {
   return { ok: true, consent: state.record }
 }
 
+// 处理授权和撤回。
 async function handleConsent(req, res, auth) {
   res.setHeader('Cache-Control', 'private, no-store')
   if (req.method === 'GET') {

@@ -46,10 +46,12 @@
   let modalMode = 'default';
   let modalTarget = null;
 
+  // 切换加载状态。
   function setLoading(flag) {
     window.GPAwayAdminSetPanelLoading?.(panel, Boolean(flag));
   }
 
+  // 显示临时提示。
   function showToast(msg, isError = false) {
     if (!msg || !toastEl) return;
     toastEl.textContent = msg;
@@ -59,6 +61,7 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2800);
   }
 
+  // 转义HTML特殊字符。
   function esc(str) {
     return String(str ?? '')
       .replaceAll('&', '&amp;')
@@ -68,6 +71,7 @@
       .replaceAll("'", '&#39;');
   }
 
+  // 格式化用户标识。
   function fmtUid(id) {
     if (typeof window.GPAwayFormatUserId === 'function') return window.GPAwayFormatUserId(id);
     const hex = String(id || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
@@ -75,6 +79,7 @@
     return `UID-${hex.slice(0, 4)}-${hex.slice(-4)}`;
   }
 
+  // 复制用户标识。
   function copyUid(uid) {
     const label = fmtUid(uid);
     if (typeof window.GPAwayCopyText === 'function') {
@@ -84,12 +89,14 @@
     navigator.clipboard?.writeText(label).then(() => showToast(`已复制 ${label}`)).catch(() => {});
   }
 
+  // 格式化整数。
   function fmtInt(n) {
     const num = Number(n);
     if (!Number.isFinite(num)) return '0';
     return Math.trunc(num).toLocaleString('zh-CN');
   }
 
+  // 格式化响应延迟。
   function fmtLatency(ms) {
     const num = Number(ms);
     if (!Number.isFinite(num) || ms === null || ms === undefined) return '—';
@@ -97,18 +104,21 @@
     return Math.round(num) + ' ms';
   }
 
+  // 格式化费用。
   function fmtCost(cny) {
     const num = Number(cny);
     if (!Number.isFinite(num) || num <= 0) return '¥0.0000';
     return '¥' + num.toFixed(4);
   }
 
+  // 同步地址栏路径。
   function syncPath(path, push = true) {
     if (location.pathname === path && !location.hash) return;
     if (push) history.pushState(null, '', path);
     else history.replaceState(null, '', path);
   }
 
+  // 生成等级标签。
   function tierTagHtml(acc) {
     if (acc.subscriptionTier === 'pro') return '<span class="ad-pill-box ad-tier-pro">Pro</span>';
     if (acc.subscriptionTier === 'plus') return '<span class="ad-pill-box ad-tier-plus">Plus</span>';
@@ -116,10 +126,12 @@
     return '<span class="ad-pill-box ad-pill-neutral">Free</span>';
   }
 
+  // 显示默认额度。
   function defaultLimitLabel(acc) {
     return acc.tierDefaultLimit;
   }
 
+  // 生成额度状态。
   function quotaStatusHtml(acc) {
     if (acc.unlimited) {
       return '<span class="ad-pill-box ad-pill-green"><span class="ad-dot ad-dot-green"></span>无限</span>';
@@ -136,6 +148,7 @@
     return `<span class="ad-pill-box ad-pill-neutral">默认</span>`;
   }
 
+  // 生成日志状态。
   function logStatusHtml(status, label) {
     if (status === 'ok') {
       return `<span class="ad-status ad-status-green"><span class="ad-dot ad-dot-green"></span>${esc(label || '成功')}</span>`;
@@ -146,6 +159,7 @@
     return `<span class="ad-status ad-status-amber"><span class="ad-dot ad-dot-amber"></span>${esc(label || status)}</span>`;
   }
 
+  // 更新模式按钮。
   function setModeButtons(mode, btns, wrapEl, inputEl) {
     btns.forEach(btn => {
       const val = btn.dataset.aiModalMode;
@@ -157,6 +171,7 @@
     if (mode === 'custom' && inputEl && !inputEl.value.trim()) inputEl.value = '30';
   }
 
+  // 生成日志表格。
   function buildLogsTableHtml(logs, showEmail) {
     if (!logs || !logs.length) {
       return '<div class="ad-empty">暂无模型调用记录</div>';
@@ -212,6 +227,7 @@
       </div>`;
   }
 
+  // 加载近期日志。
   async function loadRecentLogs(force = false) {
     if (logsLoading) return;
     if (logsLoaded && !force) return;
@@ -235,6 +251,7 @@
     }
   }
 
+  // 渲染列表。
   function renderList() {
     const showRecent = activeFilter === 'recent';
     listEl.hidden = showRecent;
@@ -307,6 +324,7 @@
     });
   }
 
+  // 打开额度设置。
   function openQuotaModal(acc) {
     modalTarget = acc;
     const def = defaultLimitLabel(acc);
@@ -319,6 +337,7 @@
     modal.showModal();
   }
 
+  // 渲染详情摘要。
   function renderDetailSummary(acc) {
     detailHeading.textContent = acc.email;
     detailBadges.innerHTML = `${quotaStatusHtml(acc)} ${tierTagHtml(acc)}`;
@@ -362,11 +381,13 @@
     if (copyBtn) copyBtn.addEventListener('click', () => copyUid(acc.userId));
   }
 
+  // 展示详情。
   function renderDetail(acc, logs) {
     renderDetailSummary(acc);
     detailLogsEl.innerHTML = buildLogsTableHtml(logs, false);
   }
 
+  // 保存额度。
   async function saveQuota({ userId, mode, dailyLimit, resetToday, note }) {
     const body = { userId, mode, resetToday: Boolean(resetToday), note: String(note || '').trim() };
     if (mode === 'custom') {
@@ -394,6 +415,7 @@
   const limitKeys=['free','plus','pro','monthly_free','monthly_plus','monthly_pro'];
   let editingLimits=false;
   const resetAll=limitsForm.querySelector('[data-reset-all]');
+  // 二次确认后重置全员额度。
   resetAll.onclick=async()=>{
     if(resetAll.disabled)return;
     resetAll.disabled=true;
@@ -410,7 +432,9 @@
     }catch{feedback.textContent='未能确认重置结果，请刷新核对'}
     finally{resetAll.disabled=false}
   };
+  // 响应输入变化。
   limitsForm.oninput=()=>{editingLimits=true;feedback.textContent=''};
+  // 处理表单提交。
   limitsForm.onsubmit=async event=>{
     event.preventDefault();
     if(saveLimits.disabled)return;
@@ -431,6 +455,7 @@
     finally{saveLimits.disabled=false}
   };
 
+  // 加载概览。
   async function loadOverview(force = false) {
     if (pending && !force) return;
     const seq = ++listSeq;
@@ -472,6 +497,7 @@
     }
   }
 
+  // 打开用户详情。
   async function openUserDetail(userId, push = true) {
     const seq = ++detailSeq;
     currentUserId = userId;
@@ -586,12 +612,14 @@
     }
   });
 
+  // 确保数据已加载。
   function ensureLoaded() {
     if (!pending && (dirtyOverview || Date.now() - loadedAt > 60000)) return loadOverview(false);
   }
 
   window.GPAwayAdminAiLoad = ensureLoaded;
   window.GPAwayAdminAiOpenUser = openUserDetail;
+  // 清除管理页缓存。
   window.GPAwayAdminAiInvalidate = () => {
     loadedAt = 0;
     dirtyOverview = true;
@@ -599,6 +627,7 @@
   };
 
   const dashboard = document.getElementById('admin-dashboard-section');
+  // 响应页面可见性变化。
   function onVisibility() {
     if (!dashboard || dashboard.hidden) {
       listSeq++;

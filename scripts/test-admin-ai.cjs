@@ -7,6 +7,7 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
   const meta = {}
   const mockProviderRes = {
     ok: true,
+    // 返回JSON数据。
     json: async () => ({
       choices: [{ finish_reason: 'stop', message: { content: 'ok' } }],
       usage: { prompt_tokens: 120, completion_tokens: 45, total_tokens: 165 }
@@ -27,12 +28,14 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
     require.cache[supabasePath] = {
       exports: {
         ...realSupabase,
+        // 模拟数据库请求。
         supabaseRest: async (env, path, opts) => {
           if(path.includes('gpaway_token_limits'))return Response.json([{free:150000,plus:500000,pro:1500000,monthly_free:1500000,monthly_plus:4500000,monthly_pro:12000000}])
           calls.push({ path, body: opts?.body })
           if (path === '/rest/v1/rpc/gpaway_admin_ai_summary') {
             return {
               ok: true,
+              // 返回JSON数据。
               json: async () => ([
                 { user_id: '00000000-0000-4000-8000-000000000001', email: 'free@example.com', subscription_tier: 'free', has_pro: false, unlimited: false, daily_limit: null, today_used: 4, today_pro_used: 1, today_pro_remaining: 2 },
                 { user_id: '00000000-0000-4000-8000-000000000002', email: 'plus@example.com', subscription_tier: 'plus', has_pro: true, unlimited: false, daily_limit: null, today_used: 10, today_pro_used: 3, today_pro_remaining: 12 },
@@ -43,6 +46,7 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
           if (path.startsWith('/rest/v1/gpaway_analysis_logs?')) {
             return {
               ok: true,
+              // 返回JSON数据。
               json: async () => ([
                 { user_id: '00000000-0000-4000-8000-000000000001', cost_nano_cny: 12_340_000 }
               ])
@@ -50,6 +54,7 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
           }
           return {
             ok: true,
+            // 返回JSON数据。
             json: async () => ({
               user_id: opts.body.p_user_id,
               mode: opts.body.p_mode,
@@ -64,10 +69,13 @@ test('Admin AI quota validation, RPC forwarding, and safety usage capture', asyn
     delete require.cache[adminAiPath]
     const { handleAdminAi } = require(adminAiPath)
 
+    // 创建模拟响应。
     const makeRes = () => ({
       code: 200,
       body: null,
+      // 设置响应状态。
       status(n) { this.code = n; return this },
+      // 返回JSON数据。
       json(d) { this.body = d; return d }
     })
     const uid = '00000000-0000-4000-8000-000000000001'
@@ -155,10 +163,13 @@ test('Admin members overview fallback, RPC, and plan update validation', async (
   const uid2 = '00000000-0000-4000-8000-000000000002'
   const futureIso = new Date(Date.now() + 30 * 86400_000).toISOString()
 
+  // 创建模拟响应。
   const makeRes = () => ({
     code: 200,
     body: null,
+    // 设置响应状态。
     status(n) { this.code = n; return this },
+    // 返回JSON数据。
     json(d) { this.body = d; return d }
   })
 
@@ -166,10 +177,12 @@ test('Admin members overview fallback, RPC, and plan update validation', async (
     let rpcMissing = true
     const calls = []
 
+    // 发起网络请求。
     global.fetch = async (url) => {
       if (String(url).includes('/auth/v1/admin/users')) {
         return {
           ok: true,
+          // 返回JSON数据。
           json: async () => ({
             users: [
               { id: uid1, email: 'pro@example.com', created_at: '2026-10-01T00:00:00Z', email_confirmed_at: '2026-10-01T00:00:00Z', last_sign_in_at: '2026-12-20T00:00:00Z' },
@@ -184,12 +197,14 @@ test('Admin members overview fallback, RPC, and plan update validation', async (
     require.cache[supabasePath] = {
       exports: {
         ...realSupabase,
+        // 模拟数据库请求。
         supabaseRest: async (_env, path, opts) => {
           calls.push({ path, body: opts?.body })
           if (path === '/rest/v1/rpc/gpaway_admin_members_summary') {
-            if (rpcMissing) return { ok: false, status: 404, text: async () => 'PGRST202' }
+            if (rpcMissing) return { ok: false, status: 404, /* 返回文本内容 */ text: async () => 'PGRST202' }
             return {
               ok: true,
+              // 返回JSON数据。
               json: async () => [
                 {
                   user_id: uid1,
@@ -205,18 +220,19 @@ test('Admin members overview fallback, RPC, and plan update validation', async (
             }
           }
           if (path.startsWith('/rest/v1/gpaway_subscriptions?')) {
-            return { ok: true, json: async () => [{ user_id: uid1, tier: 'pro', expires_at: futureIso }] }
+            return { ok: true, /* 返回JSON数据 */ json: async () => [{ user_id: uid1, tier: 'pro', expires_at: futureIso }] }
           }
           if (path.startsWith('/rest/v1/gpaway_subscription_waitlist?')) {
-            return { ok: true, json: async () => [{ user_id: uid2, tier: 'plus', status: 'waiting', joined_at: '2026-12-10T00:00:00Z' }] }
+            return { ok: true, /* 返回JSON数据 */ json: async () => [{ user_id: uid2, tier: 'plus', status: 'waiting', joined_at: '2026-12-10T00:00:00Z' }] }
           }
           if (path.startsWith('/rest/v1/gpaway_analysis_logs?')) {
-            return { ok: true, json: async () => [{ user_id: uid1, cost_nano_cny: 2_340_000_000 }] }
+            return { ok: true, /* 返回JSON数据 */ json: async () => [{ user_id: uid1, cost_nano_cny: 2_340_000_000 }] }
           }
           if (path === '/rest/v1/rpc/gpaway_admin_set_membership') {
-            if (rpcMissing) return { ok: false, status: 404, text: async () => 'Could not find the function public.gpaway_admin_set_membership (PGRST202)' }
+            if (rpcMissing) return { ok: false, status: 404, /* 返回文本内容 */ text: async () => 'Could not find the function public.gpaway_admin_set_membership (PGRST202)' }
             return {
               ok: true,
+              // 返回JSON数据。
               json: async () => ({
                 user_id: opts.body.p_user_id,
                 tier: opts.body.p_tier,
@@ -226,7 +242,7 @@ test('Admin members overview fallback, RPC, and plan update validation', async (
               })
             }
           }
-          return { ok: false, status: 404, text: async () => 'not mocked' }
+          return { ok: false, status: 404, /* 返回文本内容 */ text: async () => 'not mocked' }
         }
       }
     }

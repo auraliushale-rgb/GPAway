@@ -17,13 +17,15 @@ test('passkey login reaches the normal authenticator gate without issuing recove
     const events = [];
     const env = {
       atob, btoa, AbortSignal, pending2faKey:'pending', sessionStorage:new Map(),
-      clearSharedCookie(){}, window:{PublicKeyCredential:true, __gpawayPromptTotpChallenge:async()=>{events.push('challenge');return true}},
-      navigator:{credentials:{get:async()=>({response:{}})}},
-      client:{auth:{verifyOtp:async()=>({data:{user:{id:'test'},session:{access_token:'test'}}})}},
+      // 清除共享凭据。
+      clearSharedCookie(){}, window:{PublicKeyCredential:true, /* 模拟动态验证挑战 */ __gpawayPromptTotpChallenge:async()=>{events.push('challenge');return true}},
+      navigator:{credentials:{/* 获取对应属性 */ get:async()=>({response:{}})}},
+      client:{auth:{/* 模拟一次性口令校验 */ verifyOtp:async()=>({data:{user:{id:'test'},session:{access_token:'test'}}})}},
+      // 发起网络请求。
       fetch:async(url,opts)=>{
         const action = opts.body ? JSON.parse(opts.body).action : 'status';
         events.push(action);
-        return {ok:true,json:async()=>({ok:true,options:{challenge:'YQ'},tokenHash:'test',enabled,verified:!enabled})};
+        return {ok:true,/* 返回JSON数据 */ json:async()=>({ok:true,options:{challenge:'YQ'},tokenHash:'test',enabled,verified:!enabled})};
       }
     };
     env.sessionStorage.setItem = env.sessionStorage.set;
@@ -50,6 +52,7 @@ const passkeyEmails = require('../api/_lib/user-passkey-email');
 const totpEmails = require('../api/_lib/user-totp-email');
 const mailCopy = require('../api/_lib/mail-copy');
 
+// 编码CBOR数据。
 function cborEncode(val) {
   if (val instanceof Map) {
     const parts = [Buffer.from([0xa0 + val.size])];

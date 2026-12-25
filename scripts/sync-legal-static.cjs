@@ -7,6 +7,7 @@ if (require('node:crypto').createHash('sha256').update(JSON.stringify(legalDefau
  throw Error('Review changes and update the consent release and database allowlist before publishing')
 const formatLegalDate = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'long', timeZone: 'Asia/Shanghai' });
 
+// 将已核准的协议内容同步到静态页面。
 function applyLegalBlocks(html, docKey, articleId) {
   const doc = legalDefaults[docKey];
   if (!doc || !doc.blocks) throw new Error('Missing legal defaults for ' + docKey);

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const vm = require('node:vm')
 
+// 提取待测函数。
 function loadFunction(file, name, context) {
   const src = readFileSync(file, 'utf8')
   const start = src.indexOf('function ' + name + '(')
@@ -18,14 +19,19 @@ test('slow saves drain new edits, stop on conflict and never follow an account s
     let raw = '1'
     const writes = []
     const account = { id:'owner', revision: null }
-    const ctx = { active: account, saveInFlight: null, table: 'mock', notify() {},
-      localStorage: {getItem: () => raw, setItem() {}},
-      client: {from: () => query} }
+    const ctx = { active: account, saveInFlight: null, table: 'mock', /* 记录通知 */ notify() {},
+      localStorage: {/* 模拟读取存储 */ getItem: () => raw, /* 模拟写入存储 */ setItem() {}},
+      client: {/* 选择数据表 */ from: () => query} }
     const query = {
+      // 模拟插入。
       insert({state}) { writes.push(state); return query },
+      // 更新当前视图。
       update({state}) { writes.push(state); return query },
+      // 添加等值条件。
       eq(key, value) { assert.equal(value, key==='user_id'?'owner':1); return query },
+      // 选择当前项。
       select() { return query },
+      // 返回至多一条记录。
       async maybeSingle() {
         assert.ok(writes.length <= 2)
         await Promise.resolve()
@@ -49,10 +55,13 @@ test('completed extra registrations count once for US GPA and leave degree plan 
   const extra = {status:2, grade:'F', credits:3, id:'extra'}
   const courses = [{id:'plan', point:4, credits:3}]
   const ctx = {data:{US:{}, registrations:{a:['plan','extra','excluded','pending'], b:['extra']}},
+    // 解析注册课程。
     registrationCourse: id => ({...extra,id,status:id === 'pending'?1:2}),
-    courseFlags:c=>({countsCredits:c.id!=='excluded'}), normalizeCode: x => x,
-    courseIdentity: c => ({code:c.id}), parseRules: () => [],
-    Core: {courseResult: () => ({point:0})}}
+    // 计算课程标记。
+    courseFlags:c=>({countsCredits:c.id!=='excluded'}), /* 统一课程编号 */ normalizeCode: x => x,
+    // 整理课程标识。
+    courseIdentity: c => ({code:c.id}), /* 解析成绩规则 */ parseRules: () => [],
+    Core: {/* 计算课程结果 */ courseResult: () => ({point:0})}}
   const include = loadFunction('assets/core-app.js','withRegisteredGrades',ctx)
   const graded = include('US',courses)
   assert.equal(graded.length,2)
@@ -73,7 +82,7 @@ test('login log errors never masquerade as duplicates', async t => {
   for (const [rpc,code,duplicate] of [[Response.json(true),200,false],[Response.json(false),200,true],
     [new Response('',{status:500}),503],[new Response('invalid'),503],[Response.json(null),503]]) {
     result = rpc
-    const res = { code:200, status(n){this.code=n;return this}, json(obj){this.body=obj} }
+    const res = { code:200, /* 设置响应状态 */ status(n){this.code=n;return this}, /* 返回JSON数据 */ json(obj){this.body=obj} }
     await handler({method:'POST',headers:{}},res)
     assert.equal(res.code,code)
     assert.equal(res.body.deduped,duplicate)
@@ -81,6 +90,7 @@ test('login log errors never masquerade as duplicates', async t => {
   }
 })
 
+// 创建重修测试模型。
 function retakeModel() {
   const source = readFileSync('assets/core-app.js','utf8')
   return vm.runInNewContext(source.slice(source.indexOf('const Retakes ='),source.indexOf('const Core =')) + 'Retakes')
@@ -88,7 +98,9 @@ function retakeModel() {
 
 test('retake eligibility excludes higher letters, incomplete and non-graded results', () => {
   const model = retakeModel()
+  // 匹配候选项。
   const match = (_, key) => ({point: key === 'C+' || +key < 80 ? 2.3 : 2.7})
+  // 判断是否允许。
   const allowed = (grade,status=2) => model.eligible({grade,status},[],match)
   for (const value of ['C+','C','C-','D+','D','F','79.9']) assert.ok(allowed(value))
   for (const value of ['A','B-','P','W','I','','80']) assert.ok(!allowed(value))
@@ -99,6 +111,7 @@ test('retake registration preserves the original, rejects duplicates and uses th
   const model = retakeModel()
   const record = {grade:'C+',status:2,score:'78'}
   const data = {US:{records:{c:record}},registrations:{'0-秋季':['c']}}
+  // 安排后续操作。
   const schedule = (from,to) => model.schedule(data,'c',from,to)
   assert.throws(()=>schedule('0-秋季','0-秋季'))
   schedule('0-秋季','1-春季')
@@ -144,7 +157,9 @@ test('China retakes keep a separate term and never register in US', () => {
   assert.deepEqual(data.registrations,{})
 })
 
+// 读取源码。
 const source = p => readFileSync(p,'utf8')
+// 读取迁移脚本。
 const migrations = () => require('node:fs').readdirSync('supabase/migrations').map(f=>source('supabase/migrations/'+f)).join('\n').toLowerCase()
 test('S2 service-only seed table precedes administrator functions',()=>{
  const sql=migrations()
@@ -152,7 +167,7 @@ test('S2 service-only seed table precedes administrator functions',()=>{
 })
 test('S3 unavailable authenticator lookup fails closed', async()=>{
  const s=source('api/user-totp.js')
- const query=vm.runInNewContext('('+s.slice(s.indexOf('async function getUserTotpRow'),s.indexOf('\n}',s.indexOf('async function getUserTotpRow'))+2)+')',{supabaseRest:async()=>({ok:false})})
+ const query=vm.runInNewContext('('+s.slice(s.indexOf('async function getUserTotpRow'),s.indexOf('\n}',s.indexOf('async function getUserTotpRow'))+2)+')',{/* 模拟数据库请求 */ supabaseRest:async()=>({ok:false})})
  await assert.rejects(query({},'fixture'))
 })
 test('S1 protected session at API, RLS and email/password/restore boundaries',()=>{
@@ -165,7 +180,7 @@ test('S1 protected session at API, RLS and email/password/restore boundaries',()
 })
 test('G1 G2 grades separate earned credit from requirements',()=>{
  const s=source('assets/core-app.js')
- const result=vm.runInNewContext('('+s.slice(s.indexOf('function courseResult('),s.indexOf('\n}',s.indexOf('function courseResult('))+2)+')',{courseFlags:coreFunction('courseFlags'),matchGrade:(rules,g)=>rules.find(r=>r.key===g),Retakes:retakeModel()})
+ const result=vm.runInNewContext('('+s.slice(s.indexOf('function courseResult('),s.indexOf('\n}',s.indexOf('function courseResult('))+2)+')',{courseFlags:coreFunction('courseFlags'),/* 匹配成绩区间 */ matchGrade:(rules,g)=>rules.find(r=>r.key===g),Retakes:retakeModel()})
  const rules=['A','B-','C+','C','D','F','W'].map((key,i)=>({key,point:[4,2.7,2.3,2,1,0,null][i],earnsCredit:i<5}))
  for(const grade of ['F','W','NP','X','','D','C','C+','B-','A','D+','C-','D-']){
   const r=result({grade,status:2,credit:1},rules,{automaticCredit:true,requirement:'≥C'})
@@ -214,7 +229,7 @@ test('offline ownership check for read write delete and denied proof',async()=>{
  const src=source('api/_lib/supabase.js')
  const fn=src.slice(src.indexOf('async function getAuthenticatedUser')).split('\n}')[0]+'\n}'
  let verified=true
- const check=vm.runInNewContext('('+fn+')',{URL,AbortSignal,isAllowedOrigin:()=>true,getSupabaseEnv:()=>({url:'https://example.invalid'}),fetch:async()=>({ok:true,json:async()=>({id:'self',email:'mock'})}),supabaseRest:async(_,path)=>({ok:true,json:async()=>path.includes('rpc/')?verified:[]})})
+ const check=vm.runInNewContext('('+fn+')',{URL,AbortSignal,/* 校验来源 */ isAllowedOrigin:()=>true,/* 获取数据库配置 */ getSupabaseEnv:()=>({url:'https://example.invalid'}),/* 发起网络请求 */ fetch:async()=>({ok:true,/* 返回JSON数据 */ json:async()=>({id:'self',email:'mock'})}),/* 模拟数据库请求 */ supabaseRest:async(_,path)=>({ok:true,/* 返回JSON数据 */ json:async()=>path.includes('rpc/')?verified:[]})})
  for(const method of ['GET','PATCH','DELETE']){
   const req={method,headers:{authorization:'Bearer '},query:{id:'other'},body:{user_id:'other'}}
   assert.equal((await check(req)).user.id,'self')
@@ -224,11 +239,13 @@ test('offline ownership check for read write delete and denied proof',async()=>{
  }
 })
 
+// 提取核心计算函数。
 function coreFunction(name,ctx={}){
  const s=source('assets/core-app.js'),i=s.indexOf('function '+name+'(')
  return vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')',ctx)
 }
 test('G3 decimal gaps and point bounds',()=>{
+ // 规范化输入。
  const normalize=x=>x.trim().toUpperCase()
  const parse=coreFunction('parseRules',{normalize}),match=coreFunction('matchGrade',{normalize})
  assert.equal(match(parse('90-92.9 | 3.7 | 是\n93-100 | 4 | 是'),'92.95')?.point,3.7)
@@ -245,7 +262,7 @@ test('G3 conservative repeat and universal course flags',()=>{
  const model=retakeModel()
  for(const grade of ['P','W','NP']) assert.equal(model.view({grade:'F',retakes:[{grade,term:'later'}]}).grade,'F')
  for(const code of ['ENG 1300','ESL 0305','MATH 2400']){
- const result=coreFunction('courseResult',{Retakes:model,matchGrade:()=>({point:4}),courseFlags:coreFunction('courseFlags')})
+ const result=coreFunction('courseResult',{Retakes:model,/* 匹配成绩区间 */ matchGrade:()=>({point:4}),courseFlags:coreFunction('courseFlags')})
  for(const course of [{code},{courseCode:code},{id:code}]){
  const r=result({grade:'A',status:2},[],course)
  assert.equal(r.point,code.startsWith('MATH')?4:null)
@@ -312,7 +329,7 @@ test('stale local writes and changed sync account are rejected',()=>{
 test('compiled core: all majors, state recovery, stale snapshot, policy and repeat',()=>{
  const read=source
 const str=['major-plans','minor-plans','core-bundle'].map(x=>read('assets/'+x+'.js')).join(';\n')
-const mem=new Map(),ctx={window:{},GPAwayGE:{find:()=>null},localStorage:{getItem:k=>mem.get(k)??null,setItem:(k,v)=>mem.set(k,v)}}
+const mem=new Map(),ctx={window:{},GPAwayGE:{/* 查找匹配项 */ find:()=>null},localStorage:{/* 模拟读取存储 */ getItem:k=>mem.get(k)??null,/* 模拟写入存储 */ setItem:(k,v)=>mem.set(k,v)}}
 const m=vm.runInNewContext(str.slice(0,str.indexOf('\n(() => {',str.indexOf('const Core =')))+'\nCore',ctx)
   const d=m.load();
  for(const major of vm.runInNewContext('Object.keys(GPAwayMajors)',ctx)){
@@ -344,7 +361,7 @@ const m=vm.runInNewContext(str.slice(0,str.indexOf('\n(() => {',str.indexOf('con
  assert.notEqual(m.courseViews(d,'China').find(c=>c.id==='policy').status,2)
 })
 test('P2 pass requirement and non-GPA exclusions cannot be overridden by custom rules',()=>{
- const result=coreFunction('courseResult',{Retakes:retakeModel(),courseFlags:coreFunction('courseFlags'),matchGrade:()=>({point:4,earnsCredit:true})})
+ const result=coreFunction('courseResult',{Retakes:retakeModel(),courseFlags:coreFunction('courseFlags'),/* 匹配成绩区间 */ matchGrade:()=>({point:4,earnsCredit:true})})
  assert.equal(result({status:2,grade:'B'},[],{requirement:'P'}).requirementMet,false)
  assert.equal(result({status:2,grade:'P'},[],{}).point,null)
 })
@@ -416,9 +433,10 @@ test('TOTP challenge opens on restore, denied proof blocks attach, verified sess
  const i=s.indexOf('async function enforceTotpIfEnabled')
  let opened=0,verified=false
  const guard=vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')',{
-   fetch:async()=>Response.json({enabled:true,ok:true,verified}),AbortSignal,sessionStorage:{removeItem(){}},
-   pending2faKey:'pending',clearSharedCookie(){},client:{auth:{signOut:async()=>{}}},
-   window:{__gpawayRevealAuthPage(){opened++},__gpawayPromptTotpChallenge:async()=>false}
+   // 发起网络请求。
+   fetch:async()=>Response.json({enabled:true,ok:true,verified}),AbortSignal,sessionStorage:{/* 删除存储项 */ removeItem(){}},
+   pending2faKey:'pending',/* 清除共享凭据 */ clearSharedCookie(){},client:{auth:{/* 模拟退出 */ signOut:async()=>{}}},
+   window:{/* 显示认证页 */ __gpawayRevealAuthPage(){opened++},/* 模拟动态验证挑战 */ __gpawayPromptTotpChallenge:async()=>false}
  })
  assert.equal(await guard({}, {access_token:true}),false)
  assert.equal(opened,1)
@@ -431,7 +449,7 @@ test('TOTP challenge opens on restore, denied proof blocks attach, verified sess
 test('Admin setup fails on unavailable credentials and dashboard limits database results',async()=>{
  const s=source('api/admin.js')
  const i=s.indexOf('async function getPrimaryAdmin')
- const get=vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')',{supabaseRest:async()=>({ok:false})})
+ const get=vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')',{/* 模拟数据库请求 */ supabaseRest:async()=>({ok:false})})
  await assert.rejects(get({}))
  assert.ok(s.includes('per_page=25') && s.includes('limit=26&offset='))
 })
@@ -456,7 +474,7 @@ test('Private exports cannot sign paths outside the matching account and request
 test('Privacy requests stop if a different account replaced the session',async()=>{
  const src=source('api/_lib/supabase.js')
  const fn=src.slice(src.indexOf('async function getAuthenticatedUser')).split('\n}')[0]+'\n}'
- const check=vm.runInNewContext('('+fn+')',{URL,AbortSignal,isAllowedOrigin:()=>true,getSupabaseEnv:()=>({url:'https://example.invalid'}),fetch:async()=>Response.json({id:'new',email:'mock'}),supabaseRest:async(_,path)=>Response.json(path.includes('rpc/')?true:[])})
+ const check=vm.runInNewContext('('+fn+')',{URL,AbortSignal,/* 校验来源 */ isAllowedOrigin:()=>true,/* 获取数据库配置 */ getSupabaseEnv:()=>({url:'https://example.invalid'}),/* 发起网络请求 */ fetch:async()=>Response.json({id:'new',email:'mock'}),/* 模拟数据库请求 */ supabaseRest:async(_,path)=>Response.json(path.includes('rpc/')?true:[])})
  const req={method:'POST',headers:{authorization:'Bearer ','x-gpaway-account':'previous'}}
  assert.equal((await check(req)).status,409)
  req.headers['x-gpaway-account']='new'
@@ -464,7 +482,7 @@ test('Privacy requests stop if a different account replaced the session',async()
 })
 test('Logout waits for pending portal ticket writes and clears corrupt snapshots only for the owner',async()=>{
  const s=source('assets/cloud-account-entry.js')
- const store={'gpaway.v1:cloud-a.corrupt.1':'broken','gpaway.v1:cloud-b.corrupt.1':'other',removeItem(k){delete this[k]}}
+ const store={'gpaway.v1:cloud-a.corrupt.1':'broken','gpaway.v1:cloud-b.corrupt.1':'other',/* 删除存储项 */ removeItem(k){delete this[k]}}
  vm.runInNewContext(s.slice(s.indexOf('function clearLocalAccount'),s.indexOf('function resolveConflict'))+';clearLocalAccount({id:"a"})',{localStorage:store,sessionStorage:store})
  assert.equal(store['gpaway.v1:cloud-a.corrupt.1'],undefined)
  assert.equal(store['gpaway.v1:cloud-b.corrupt.1'],'other')
@@ -472,6 +490,7 @@ test('Logout waits for pending portal ticket writes and clears corrupt snapshots
 })
 
 test('Grade matching excludes rule labels and non-GPA markers even with custom points',()=>{
+ // 规范化输入。
  const normalize=x=>x.trim().toUpperCase()
  const parse=coreFunction('parseRules',{normalize}),match=coreFunction('matchGrade',{normalize})
  const rules=parse('P | 4 | 是\nW | 3 | 是\n<60 | 0 | 否\n60-100 | 4 | 是')
@@ -509,7 +528,7 @@ test('Authenticator updates reject database failures and lost updates',async()=>
  const s=source('api/user-totp.js')
  const i=s.indexOf('async function saveAuthenticator')
  for(const response of [new Response(null,{status:503}),Response.json([]),Response.json([{}])]){
-  const save=vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')',{supabaseRest:async(_,path)=>{assert.ok(path.includes('auth_revision=eq.2'));return response}})
+  const save=vm.runInNewContext('('+s.slice(i,s.indexOf('\n}',i)+2)+')',{/* 模拟数据库请求 */ supabaseRest:async(_,path)=>{assert.ok(path.includes('auth_revision=eq.2'));return response}})
   const success=response.ok && (await response.clone().json()).length
   const result=save({},'self',{auth_revision:2},{enabled:false})
   if(success) await result
@@ -522,8 +541,8 @@ test('Cloud writes and reads explicitly pin the account even during authenticati
  assert.ok(!s.includes('config = cached'))
  assert.ok(s.includes("select('state,revision').eq('user_id',userId)"))
  const writes=[]
- const q={insert(row){writes.push(row.user_id);return this},select(){return this},maybeSingle:async()=>({data:{revision:1}})}
- const save=loadFunction('assets/cloud-account-entry.js','flushSave',{active:{id:'owner',revision:null},table:'mock',saveInFlight:null,client:{from:()=>q},localStorage:{getItem:()=>'{}',setItem(){}},notify(){}})
+ const q={/* 模拟插入 */ insert(row){writes.push(row.user_id);return this},/* 选择当前项 */ select(){return this},/* 返回至多一条记录 */ maybeSingle:async()=>({data:{revision:1}})}
+ const save=loadFunction('assets/cloud-account-entry.js','flushSave',{active:{id:'owner',revision:null},table:'mock',saveInFlight:null,client:{/* 选择数据表 */ from:()=>q},localStorage:{/* 模拟读取存储 */ getItem:()=>'{}',/* 模拟写入存储 */ setItem(){}},/* 记录通知 */ notify(){}})
  await save()
  assert.deepEqual(writes,['owner'])
 })
@@ -545,6 +564,7 @@ test('Daily analysis limit is server-only, per account and uses Shanghai midnigh
 test('Analysis counts five successes, skips provider on sixth and releases on failure', async()=>{
  const {run}=require('../api/_lib/analysis')
  let used=0,pending=false,calls=0
+ // 处理使用额度。
  async function quota(action){
   if(action==='reserve'){
    if(used===5) return {status:'limit'}
@@ -557,6 +577,7 @@ test('Analysis counts five successes, skips provider on sixth and releases on fa
   return {status:'ok',remaining:5-used}
  }
  assert.equal((await run({},quota,async()=>{throw Error()})).remaining,5)
+ // 提交问题。
  const ask=async()=>{calls++;return '分析完成'}
  const pair=await Promise.all([run({},quota,ask),run({},quota,ask)])
  assert.equal(pair.filter(x=>x.status==='busy').length,1)
@@ -589,7 +610,7 @@ test('Pro is independent of quota and requires a matching server grant',async()=
  for(const id of ['verified','another',null]){
    const enabled=await hasPro(auth,async(_,path)=>{
      assert.match(path,/user_id=eq.verified&limit=1/)
-     return {ok:true,json:async()=>id?[{user_id:id}]:[]}
+     return {ok:true,/* 返回JSON数据 */ json:async()=>id?[{user_id:id}]:[]}
    })
    assert.equal(modelOptions('pro',enabled)?.model,id==='verified'?'deepseek-v4-pro':undefined)
  }
@@ -611,6 +632,7 @@ test('Study assistant answers current courses locally and keeps greetings privat
 test('Public catalog resolves course, prerequisite, program and minor',()=>{
  if(!require('fs').existsSync('assets/course-data.json')) require('./build-catalog.cjs')
  require('./build-study.cjs')
+ // 执行查询。
  const query=question=>require('../api/_lib/study').context({question,history:[],summaries:[],academic:{major:'finance',courses:[['美方',1,'MATH 2400'],['美方',1,'private name']]}})
  assert.equal(query('MATH2400先修').平台资料.课程导览[0].温肯.先修,'MATH 1044')
  assert.equal(query('篮球').平台资料.课程导览[0].中方.名称,'篮球')
@@ -635,23 +657,26 @@ test('Study sources keep private grades and user text out of search queries',asy
  assert.doesNotMatch(searchQuery(ctx),/example|78|MATH/)
  const original=global.fetch
  try{
-   global.fetch=async()=>({ok:true,json:async()=>({results:[{url:'https://www.wku.edu.cn/a',title:'校历',summary:'学校'},{url:'https://example.org/article'},{url:'javascript:alert(1)'}]})})
+   // 发起网络请求。
+   global.fetch=async()=>({ok:true,/* 返回JSON数据 */ json:async()=>({results:[{url:'https://www.wku.edu.cn/a',title:'校历',summary:'学校'},{url:'https://example.org/article'},{url:'javascript:alert(1)'}]})})
    assert.equal((await search(ctx)).length,2)
    assert.doesNotMatch(searchQuery(ctx),/site:/)
    assert.equal(documents(queryProgress()).length,0)
+   // 查询进度。
    function queryProgress(){return context({question:'分析学分进度',history:[],summaries:[]})}
  }finally{global.fetch=original}
 })
 
 test('AI replies render bold text safely without stray emphasis markers',()=>{
- const render=loadFunction('assets/core-app.js','appendStudyText',{document:{createElement:tag=>({tag})}})
+ const render=loadFunction('assets/core-app.js','appendStudyText',{document:{/* 创建模拟元素 */ createElement:tag=>({tag})}})
  const output=[]
- render({append:v=>{if(v)output.push(v)}},'建议：**先修****数学**，\\*\\*GPA\\*\\*。****重点**** <img> `**code**` ****')
+ render({/* 追加内容 */ append:v=>{if(v)output.push(v)}},'建议：**先修****数学**，\\*\\*GPA\\*\\*。****重点**** <img> `**code**` ****')
  assert.deepEqual(output,['建议：',...['先修','数学'].map(textContent=>({tag:'strong',textContent})),'，',
    {tag:'strong',textContent:'GPA'},'。',{tag:'strong',textContent:'重点'},' <img> ','`**code**`',' '])
 })
 
 test('Chat renders known course rows without swallowing advice or exposing PDF labels',()=>{
+ // 生成课程索引键。
  const courseKey=s=>String(s).toUpperCase().replace(/\s/g,'')
  const guide=require('../assets/course-data.json')
  const studyCatalog=new Map(guide.map(({id,w,u})=>[courseKey(id),[(w||u).cn||(w||u).en,parseFloat((w||u).credit)]]))
@@ -678,6 +703,7 @@ test('Developer identity replies are scoped to public introduction questions',()
 test('Lauds gives distinct local identity, support and privacy answers',()=>{
  const answer=loadFunction('assets/core-app.js','studyLocalAnswer',{})
  for(const online of [true,false]){
+   // 返回模拟响应。
    const reply=q=>answer(q,[],online)
    assert.match(reply('你好！'),/Lauds/)
    assert.match(reply('请问你是谁？'),/我是 Lauds/)
@@ -703,6 +729,7 @@ test('Web toggle extracts public topics without a second input or manual keyword
 test('AI resolves every published catalog and compares program requirements',()=>{
  const {context,comparePrograms,guideMatches}=require('../api/_lib/study')
  const d=require('../api/_lib/study-public.json'),us=require('../assets/kean-minors.json')
+ // 执行查询。
  const query=(question,courses=[])=>context({question,history:[],summaries:[],academic:{major:'finance',courses}})
  for(const [k,items,task] of [['培养方案',Object.values(d.majors),'四年计划'],['温肯辅修',d.minors,'辅修'],['美肯辅修',us,'辅修']])
    for(const a of items) assert.ok(query(a.name+task).平台资料[k]?.some(x=>x.name===a.name),a.name)
@@ -731,8 +758,11 @@ test('Admissions clarification, follow-up and unsolicited email suppression',()=
 })
 test('Only isolated provider input blocks trigger suspension, never ordinary refusal or generated text',async()=>{
  const {review,suspend}=require('../api/_lib/analysis-safety')
+ // 判定内容风险。
  const risk=()=>Response.json({error:{message:'Content Exists Risk'}},{status:400})
+ // 构造成功响应。
  const ok=choice=>Response.json({choices:[choice]})
+ // 筛选测试数据。
  const filtered=e=>e.message==='filtered'&&!e.reason
  await assert.rejects(review(ok({finish_reason:'content_filter'}),'q'),filtered)
  await assert.rejects(review(risk(),'q',null,async()=>ok({})),filtered)
@@ -787,13 +817,13 @@ test('Analysis API refuses mismatched account and private lookups without any re
  const consentMod=require.resolve('../api/_lib/ai-consent')
  const saved=require.cache[entry],auth=require.cache[portal],savedConsent=require.cache[consentMod],key=process.env.DEEPSEEK_API_KEY
  try{
-   require.cache[portal]={exports:async()=>({user:{id:'session-owner'}})}
-   require.cache[consentMod]={exports:{assertAiConsent:async()=>({ok:true,consent:{allowVisionRawImage:true}}),getConsentStatus:async()=>({consentValid:true})}}
+   require.cache[portal]={/* 提供模块入口 */ exports:async()=>({user:{id:'session-owner'}})}
+   require.cache[consentMod]={exports:{/* 确认授权有效后才允许处理 */ assertAiConsent:async()=>({ok:true,consent:{allowVisionRawImage:true}}),/* 查询授权状态 */ getConsentStatus:async()=>({consentValid:true})}}
    delete require.cache[entry]
    process.env.DEEPSEEK_API_KEY='test'
    const {handle}=require(entry)
    const summary={system:'US',gpa:null,minimum:null,completed:0,remaining:10,inProgress:3,unmatched:0}
-   const res={status(n){this.code=n;return this},json(x){return x}}
+   const res={/* 设置响应状态 */ status(n){this.code=n;return this},/* 返回JSON数据 */ json(x){return x}}
    const req={headers:{authorization:'Bearer test','x-gpaway-account':'different'},method:'POST',body:{question:'请问黄兴翊的注册的课程有哪些',online:true,consent:true,history:[],summaries:[summary,{...summary,system:'China'}]}}
    await handle(req,res)
    assert.equal(res.code,409)
@@ -816,12 +846,16 @@ test('Admin authenticator actions accept older valid sessions and reject expired
   const mod = { exports: {} }
   vm.runInNewContext(readFileSync('api/admin-authenticators.js', 'utf8'), {
     module: mod,
+    // 加载测试依赖。
     require: () => ({
+      // 获取数据库配置。
       getSupabaseEnv: () => ({}),
+      // 获取管理员会话。
       getAdminSession: async () => admin,
+      // 模拟数据库请求。
       supabaseRest: async () => {
         writes++
-        return { ok: true, json: async () => 'ok' }
+        return { ok: true, /* 返回JSON数据 */ json: async () => 'ok' }
       }
     })
   })
@@ -831,7 +865,7 @@ test('Admin authenticator actions accept older valid sessions and reject expired
     headers: { host: 'admin.gpaway.cn', origin: 'https://admin.gpaway.cn', cookie: 'gpaway_admin_session=test' },
     body: { userId: id, operation: 'remove', id, expectedAt: new Date().toISOString(), reason: 'mock test' }
   }
-  const res = { setHeader() {}, status(n) { this.code = n; return this }, json(x) { return x } }
+  const res = { /* 设置响应头 */ setHeader() {}, /* 设置响应状态 */ status(n) { this.code = n; return this }, /* 返回JSON数据 */ json(x) { return x } }
   assert.equal((await mod.exports(req, res)).ok, true)
   admin = null
   await mod.exports(req, res)
@@ -853,6 +887,7 @@ test('All accounts share a locked five-success limit and timeouts release reserv
  assert.deepEqual(actions,['reserve','cancel'])
 })
 
+// 构造学业样本。
 function studentFixture(){
  const rules=require('../api/_lib/study-public.json').grades
  const state={major:'finance',version:1,currentTerm:'0-秋季',registrations:{'0-秋季':['MATH 2400','ECON 1020']},US:{rules:rules.US,records:{}},China:{rules:rules.China,records:{}}}
@@ -863,6 +898,7 @@ function studentFixture(){
 test('US forecast lists only registered ungraded courses and retains completed GPA',()=>{
  const dashboard=require('../api/_lib/dashboard.cjs')
  const {state,scenario}=studentFixture()
+ // 执行成绩预测。
  const forecast=()=>dashboard(state).estimate('US',new Map(scenario.US))
  assert.deepEqual(forecast().rows.map(r=>[r.code,r.status]),[['MATH 2400',1]])
  state.registrations={'0-秋季':['ECON 1020'],'0-春季':['MATH 2400']}
@@ -887,10 +923,11 @@ test('Dashboard snapshot, term, minor and in-memory forecasts remain separate',a
  assert.doesNotMatch(JSON.stringify(academic),/private/)
  assert.deepEqual(academicState(null,'学分').summaries,[])
  const auth={user:{id:'owner'},env:{publicKey:'public'},bearer:'Bearer session'}
+ // 读取当前值。
  const read=async(env,url,{headers})=>{
    assert.match(url,/user_id=eq.owner&/)
    assert.deepEqual(headers,{apikey:'public',Authorization:'Bearer session'})
-   return {ok:true,json:async()=>[{state,revision:2}]}
+   return {ok:true,/* 返回JSON数据 */ json:async()=>[{state,revision:2}]}
  }
  await assert.rejects(loadAcademic(auth,'GPA',{},1,read))
  assert.equal((await loadAcademic(auth,'GPA',{},2,read)).summaries[0].gpa,4)
@@ -911,9 +948,10 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
  let active=false,used=0,held=null,mode='ok',calls=0,context
  try{
    process.env.DEEPSEEK_API_KEY='fake-key'
-   require.cache[portal]={exports:async()=>auth}
+   require.cache[portal]={/* 提供模块入口 */ exports:async()=>auth}
    delete require.cache[entry]
    const {handle}=require(entry)
+   // 发起网络请求。
    global.fetch=async(url,options)=>{
      const path=new URL(url).pathname
      if(path.endsWith('/gpaway_ai_consents')) return Response.json([{user_id:'owner',consent_version:'ai-v1.0',status:'granted',allow_vision_raw_image:true,authorized_providers:['scnet','deepseek']}])
@@ -946,8 +984,9 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
      const tags=Object.entries(context.可引用事实).filter(([,line])=>/^美方(?:累计|大一秋季|模拟累计) GPA/.test(line)).map(([tag])=>'['+tag+']。').join('')
      return Response.json({usage:{total_tokens:123},choices:[{finish_reason:'stop',message:{content:mode==='ok'?tags:'伪造 GPA 3.97，推荐 FAKE 9898，截止 12 月 31 日'}}]})
    }
+   // 发送响应。
    const send=async(question,extra={})=>{
-     const res={code:200,status(n){this.code=n;return this},json(data){return {...data,code:this.code}}}
+     const res={code:200,/* 设置响应状态 */ status(n){this.code=n;return this},/* 返回JSON数据 */ json(data){return {...data,code:this.code}}}
      return handle({method:'POST',headers:{authorization:auth.bearer,'x-gpaway-account':'owner'},body:{
        question,history:[{question:'上文机密 张某',answer:'原始成绩单'}],consent:true,scenario,
        summaries:[{gpa:3.97}],academic:{major:'伪造'},...extra}},res)

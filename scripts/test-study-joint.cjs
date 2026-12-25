@@ -7,6 +7,7 @@ const {prepare}=require('../api/_lib/study-grounding')
 const {context}=require('../api/_lib/study')
 const {claims}=require('../api/_lib/study-claims')
 const {messages}=require('../api/_lib/study-prompt')
+// 构造联合测试样本。
 function make(question,state=student()){
  const ctx=context({question,history:[],...academicState(state,question)})
  const reasons=[]

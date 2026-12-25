@@ -8,19 +8,23 @@
   const submitBtn = document.getElementById('auth-submit');
 
   // 1. 账号暂停跳转（跳转至主域 /account/suspended）
+  // 展示账号暂停说明。
   window.__gpawayShowSuspension = () => {
     location.assign('/account/suspended');
   };
 
   // 2. 启动核验遮罩与登录错误提示工具
+  // 切换认证启动状态。
   window.__gpawaySetAuthBootLoading = (visible, label = '正在核验登录状态…') => {
     if (authBootLabel && label) authBootLabel.textContent = label;
     if (authBootOverlay) authBootOverlay.hidden = !visible;
   };
+  // 显示认证页。
   window.__gpawayRevealAuthPage = () => {
     if (authBootOverlay) authBootOverlay.hidden = true;
     if (authPage && !window.__gpawayActiveAccount) authPage.hidden = false;
   };
+  // 展示认证错误。
   window.__gpawayShowAuthError = (msg) => {
     if (!msg) return;
     if (authError) {
@@ -31,6 +35,7 @@
   };
 
   // 3. 第三方 OAuth 登录用户隐藏设置页中的“修改邮箱”入口
+  // 同步第三方邮箱控件。
   window.__gpawaySyncThirdPartyEmailUI = (isThirdParty) => {
     window.__gpawayIsThirdPartyUser = Boolean(isThirdParty);
     const editBtn = document.getElementById('profile-edit-email-btn');
@@ -57,6 +62,7 @@
   // 4b. 始终保持底部服务条款/隐私政策提示在登录与注册页签下均可点击
   const footnoteReveal = document.querySelector('.auth-footnote-reveal');
   if (footnoteReveal) {
+    // 保持脚注可交互。
     const keepFootnoteInteractive = () => {
       if (footnoteReveal.classList.contains('is-collapsed')) footnoteReveal.classList.remove('is-collapsed');
       if (footnoteReveal.hasAttribute('inert')) footnoteReveal.removeAttribute('inert');
@@ -72,6 +78,7 @@
   const appShell = document.getElementById('app-shell');
   if (appShell) {
     let syncingFromPath = false;
+    // 判断是否为授权地址。
     const isOAuthUrl = () => /[?&](code|state|error)=|access_token=/.test(location.search + location.hash);
 
     /** 同步更新浏览器地址栏友好路由路径（不刷新页面）。 */
@@ -127,7 +134,7 @@
           document.querySelector(`[data-settings-open="${sub}"]`)?.click();
         } else {
           canonical = '/app';
-          document.querySelector('[data-page="home"]')?.click();
+          document.querySelector('[data-page="analysis"]')?.click();
         }
       } finally {
         syncingFromPath = false;
@@ -139,7 +146,7 @@
       if (syncingFromPath || appShell.hidden) return;
       const t = e.target.closest('button, a');
       if (!t) return;
-      if (t.matches('[data-page="home"]')) setAppPath('/app');
+      if (t.matches('[data-page="home"], [data-page="analysis"], [data-m-tab="analysis"]')) setAppPath('/app');
       else if (t.matches('[data-page="settings"]')) setAppPath('/app/settings');
       else if (t.matches('[data-usview="registered"], [data-m-view="registered"]')) setAppPath('/app/courses/us/registered');
       else if (t.matches('[data-usview="planned"], [data-m-view="planned"]')) setAppPath('/app/courses/us/planned');

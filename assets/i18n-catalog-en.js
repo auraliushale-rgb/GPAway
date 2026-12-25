@@ -464,12 +464,15 @@
     '须申报；入读及维持GPA≥2.0。GERO 4290实习要求已申报、本辅修完成6学分、GPA≥2.0及导师同意。': 'Formal declaration required; admission and continuation GPA at least 2.0. GERO 4290 internship requires declaration, 6 completed minor credits, 2.0 GPA, and advisor approval.'
   };
 
+  // 生成课程索引键。
   const courseKey = code => String(code || '').toUpperCase().replace(/[\s*\-]+/g, '');
+  // 清理英文文本。
   const cleanEn = raw => {
     const fn = (typeof window !== 'undefined' && window.GPAwayI18n?.cleanEnTitle) || (s => String(s || '').trim());
     return fn(raw);
   };
 
+  // 翻译课程元信息。
   function translateMetaText(text) {
     if (!text) return text;
     const raw = String(text).trim();
@@ -490,14 +493,17 @@
       .replace(/([0-9])级/g, '$1-level');
   }
 
+  // 翻译分组标题。
   function translateGroupTitle(title) {
     return translateMetaText(title);
   }
 
+  // 翻译成绩要求。
   function translateGradeReq(grade) {
     return translateMetaText(grade);
   }
 
+  // 翻译学分标签。
   function translateCreditsLabel(text) {
     if (!text) return text;
     return String(text)
@@ -507,6 +513,7 @@
 
   let enByCode = new Map();
 
+  // 建立英文课程索引。
   function buildEnMap(courseCatalog, minorCatalog) {
     const map = new Map();
     if (Array.isArray(minorCatalog)) {
@@ -530,6 +537,7 @@
     return map;
   }
 
+  // 查找英文课程资料。
   function resolveEnCourse(code, currentTitle) {
     if (code) {
       const hit = enByCode.get(courseKey(code));
@@ -543,6 +551,7 @@
     return currentTitle;
   }
 
+  // 应用英文目录。
   function applyEnglishCatalog(courseCatalog, minorCatalog, keanMinors) {
     buildEnMap(courseCatalog, minorCatalog);
 
@@ -588,6 +597,7 @@
     }
   }
 
+  // 应用英文培养方案。
   function applyEnglishAppPlans() {
     if (typeof GPAwayMajors !== 'undefined' && GPAwayMajors && typeof GPAwayMajors === 'object') {
       for (const [key, major] of Object.entries(GPAwayMajors)) {

@@ -36,6 +36,7 @@ function readCookie(name) {
 
 /** 清除主域与子域共享的指定 Cookie。 */
 let ticketQueue = Promise.resolve();
+// 将票据加入队列。
 function queueTicket(ticket, accessToken) {
   ticketQueue = ticketQueue.then(async () => {
     const headers = {'Content-Type':'application/json'};
@@ -45,6 +46,7 @@ function queueTicket(ticket, accessToken) {
   }).catch(()=>false);
   return ticketQueue;
 }
+// 清除共享凭据。
 function clearSharedCookie(name) {
   const cleared = name==='gpaway_at' ? queueTicket('clear') : undefined;
   const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
@@ -53,6 +55,7 @@ function clearSharedCookie(name) {
   return cleared;
 }
 
+// 同步会话凭据。
 function syncSessionCookie(session) {
   if (!session?.access_token) return clearSharedCookie('gpaway_at');
   return queueTicket('issue',session.access_token);
@@ -116,6 +119,7 @@ async function notifyPasswordChange(target) {
   const response=await fetch('/api/account-status',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({ticket:'password-changed'})}).catch(()=>null)
   if(!response?.ok) notify('密码已更改，安全提醒邮件暂未确认送达')
 }
+// 清除本地账号数据。
 function clearLocalAccount(account) {
   for (const storage of [localStorage,sessionStorage]) {
     for (const key of Object.keys(storage)) {
@@ -124,6 +128,7 @@ function clearLocalAccount(account) {
     }
   }
 }
+// 处理同步冲突。
 function resolveConflict(account) {
   account.conflict=true;
   if (!confirm('云端已有更新。下载本机备份并重新载入云端版本？取消将保留本机数据并暂停同步。')) return;
@@ -139,6 +144,7 @@ function resolveConflict(account) {
   localStorage.removeItem(account.syncKey);
   location.reload();
 }
+// 提交待保存数据。
 async function flushSave() {
   const account = active;
   if (!account || account.conflict) return;
@@ -452,6 +458,8 @@ async function finishGoogleLogin(callback) {
   }
 }
 
+let _resolveCloudReady;
+window.__gpawayCloudReady = new Promise(resolve => { _resolveCloudReady = resolve; });
 /** 初始化主站云端账号模块、恢复会话并绑定登录/注册/登出与数据同步钩子。 */
 async function initialize() {
   if (!window.__gpawayEnterCloud) return;
@@ -479,6 +487,7 @@ async function initialize() {
       detectSessionInUrl: true
     },
     global: {
+      // 发起网络请求。
       fetch(input, options) {
         const url = new URL(input instanceof Request ? input.url : input);
         if (url.origin !== authOrigin || !url.pathname.startsWith('/auth/v1/') || !AbortSignal.any) {
@@ -491,14 +500,18 @@ async function initialize() {
     }
   });
 
+  // 获取访问令牌。
   window.__gpawayGetAccessToken = async () => {
     const { data } = await client.auth.getSession();
     return data?.session?.access_token || '';
   };
 
+  // 确定邮件语言。
   const mailLanguage = () => window.GPAwayI18n?.getLang?.() || 'zh';
+  // 构造邮件跳转地址。
   const mailRedirect = () => redirect + '?lang=' + mailLanguage();
   let localeQueue = Promise.resolve();
+  // 同步邮件语言。
   function syncMailLanguage(session) {
     if (!session?.access_token || sessionStorage.getItem(pending2faKey) === '1') return;
     const language = mailLanguage();
@@ -547,16 +560,19 @@ async function initialize() {
 
   const redirect = location.origin + location.pathname;
   window.__gpawayCloud = {
+    // 发送邮箱验证码。
     async sendEmailCode(email) {
       const { error } = await client.auth.signInWithOtp({
         email, options: { shouldCreateUser: false, emailRedirectTo: mailRedirect() }
       });
       if (error && (error.status===429 || !error.status || error.status>=500)) throw error;
     },
+    // 重发注册验证码。
     async resendRegistrationCode(email) {
       const { error } = await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: mailRedirect() } });
       if (error) throw error;
     },
+    // 发送注册验证码。
     async sendRegistrationCode(email, password) {
       const settings = await fetch(new URL('/auth/v1/settings', config.url), {
         headers: { apikey: config.key }, signal: AbortSignal.timeout(10000)
@@ -569,10 +585,12 @@ async function initialize() {
       });
       if (error && !['user_already_exists', 'email_exists'].includes(error.code)) throw error;
     },
+    // 发送恢复验证码。
     async sendRecoveryCode(email) {
       const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: mailRedirect() });
       if (error) throw error;
     },
+    // 验证邮箱验证码。
     async verifyEmailCode(email, token, type = 'email') {
       sessionStorage.setItem(pendingKey, 'true');
       recoveryClient = type==='recovery' ? createClient(config.url,config.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'reset-only'}}) : undefined;
@@ -585,6 +603,7 @@ async function initialize() {
       pendingUser = data.user;
       if (!recoveryClient) syncSessionCookie(data.session);
     },
+    // 完成邮箱登录。
     async finishEmailLogin(consentBeforeRegistration = false) {
       if (recoveryClient) throw Error('请先设置密码');
       const user = pendingUser;
@@ -593,6 +612,7 @@ async function initialize() {
       pendingUser = undefined;
       sessionStorage.removeItem(pendingKey);
     },
+    // 清除待处理状态。
     async discardPending() {
       if (recoveryClient) { await recoveryClient.auth.signOut({scope:'local'}); recoveryClient=undefined; }
       pendingUser = undefined;
@@ -601,6 +621,7 @@ async function initialize() {
       if (error) throw error;
       sessionStorage.removeItem(pendingKey);
     },
+    // 验证后设置密码。
     async setVerifiedPassword(password) {
       if (!pendingUser) throw new Error('Missing verified user');
       const target = recoveryClient || client;
@@ -617,6 +638,7 @@ async function initialize() {
       }
       pendingUser = data.user;
     },
+    // 使用密码登录。
     async passwordLogin(email, password) {
       sessionStorage.setItem(pending2faKey, '1');
       const { data, error } = await client.auth.signInWithPassword({ email, password });
@@ -632,6 +654,7 @@ async function initialize() {
         window.__gpawayFinishTotpPanel?.();
       }
     },
+    // 保存个人资料。
     saveProfile(profile) {
       const account = active;
       profileWrites = profileWrites.then(async () => {
@@ -645,6 +668,7 @@ async function initialize() {
         if (error) throw error;
       }).catch(() => notify('资料尚未同步到云端，请重试保存。'));
     },
+    // 修改密码。
     async changePassword(currentPassword, password) {
       const account = active;
       const email = await this.currentEmail();
@@ -658,6 +682,7 @@ async function initialize() {
       if (revoked.error) throw revoked.error;
       await notifyPasswordChange(client);
     },
+    // 申请变更邮箱。
     async requestEmailChange(email) {
       if (active?.isThirdParty) {
         throw new Error('第三方登录账号不支持直接修改邮箱。');
@@ -666,6 +691,7 @@ async function initialize() {
       if (error) throw error;
       return Date.parse(data.user?.email_change_sent_at) || Date.now();
     },
+    // 读取待变更邮箱。
     async pendingEmailChange() {
       const { data, error } = await client.auth.getUser();
       if (error || !active || data.user?.id !== active.id) throw error || new Error('Missing active account');
@@ -674,23 +700,33 @@ async function initialize() {
       return user.new_email && Number.isFinite(sentAt)
         ? { original: user.email, requested: user.new_email, sentAt } : null;
     },
+    // 确认邮箱变更。
     async verifyEmailChange(email, token) {
       const { error } = await client.auth.verifyOtp({ email, token, type: 'email_change' });
       if (error) throw error;
     },
+    // 获取当前邮箱。
     async currentEmail() {
       const { data, error } = await client.auth.getUser();
       if (error) throw error;
       return data.user?.email;
     },
+    // 生成Google登录地址。
     async googleLoginUrl(returnTo = '') {
       if (!config.googleClientId || !config.googleRedirectUri || !window.crypto?.subtle) {
         throw new Error('Google sign-in unavailable');
       }
       const {url,verifier,state,nonce}=await window.gpawayOAuthRequest(config,true,googleStatePrefix);
-      sessionStorage.setItem(googleRequestKey, JSON.stringify({ verifier, nonce, state, returnTo, startedAt: Date.now() }));
+      const reqPayload = JSON.stringify({ verifier, nonce, state, returnTo, startedAt: Date.now() });
+      try { sessionStorage.setItem(googleRequestKey, reqPayload); } catch {}
+      try {
+        const domainAttr = isGpawayDomain() ? '; Domain=.gpaway.cn' : '';
+        const secureAttr = location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = `gpaway_oauth_req=${encodeURIComponent(reqPayload)}; Path=/${domainAttr}${secureAttr}; SameSite=Lax; Max-Age=600`;
+      } catch {}
       return url.href;
     },
+    // 生成第三方登录地址。
     async socialLoginUrl(provider) {
       if (provider !== 'azure') {
         const response = await fetch(new URL('/auth/v1/settings', config.url), {
@@ -711,7 +747,114 @@ async function initialize() {
       if (provider === 'azure') sessionStorage.setItem(microsoftRequestKey, '1');
       return data.url;
     },
+    // 使用通行密钥登录。
+    async passkeyLogin() {
+      // 将Base64URL解码为字节。
+      const b64uToBytes = (str) => {
+        const pad = '='.repeat((4 - (str.length % 4)) % 4);
+        const raw = atob((String(str || '').replace(/-/g, '+').replace(/_/g, '/')) + pad);
+        const out = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+        return out;
+      };
+      // 将字节编码为Base64URL。
+      const bytesToB64u = (buf) => {
+        const bytes = new Uint8Array(buf);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+      };
+      if (!window.PublicKeyCredential || !navigator.credentials?.get) {
+        throw Object.assign(new Error('当前浏览器不支持通行密钥。'), { code: 'unsupported' });
+      }
+      const optRes = await fetch('/api/user-totp', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'passkey-login-options' })
+      });
+      const optData = await optRes.json().catch(() => ({}));
+      if (!optRes.ok || !optData?.ok || !optData?.options) {
+        throw new Error(optData.error || '无法启动通行密钥验证。');
+      }
+      const cred = await navigator.credentials.get({
+        publicKey: {
+          challenge: b64uToBytes(optData.options.challenge),
+          rpId: optData.options.rpId,
+          timeout: optData.options.timeout || 60000,
+          userVerification: optData.options.userVerification || 'required'
+        }
+      });
+      if (!cred) throw Object.assign(new Error('已取消通行密钥验证。'), { name: 'NotAllowedError' });
+      const verRes = await fetch('/api/user-totp', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'passkey-login-verify',
+          challengeId: optData.challengeId,
+          credential: {
+            id: cred.id,
+            rawId: bytesToB64u(cred.rawId),
+            type: cred.type,
+            response: {
+              clientDataJSON: bytesToB64u(cred.response.clientDataJSON),
+              authenticatorData: bytesToB64u(cred.response.authenticatorData),
+              signature: bytesToB64u(cred.response.signature),
+              userHandle: cred.response.userHandle ? bytesToB64u(cred.response.userHandle) : null
+            }
+          }
+        })
+      });
+      const verData = await verRes.json().catch(() => ({}));
+      if (!verRes.ok || !verData?.ok || !verData?.tokenHash) {
+        throw new Error(verData.error || '通行密钥验证失败。');
+      }
+      sessionStorage.setItem(pending2faKey, '1');
+      try {
+        const { data, error } = await client.auth.verifyOtp({ token_hash: verData.tokenHash, type: 'magiclink' });
+        if (error || !data?.user || !data?.session?.access_token) {
+          throw error || new Error('登录会话创建失败。');
+        }
+        // attach checks the server's TOTP status before opening the app.
+        await attach(data.user, data.session);
+      } catch (err) {
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        clearSharedCookie('gpaway_at');
+        throw err;
+      } finally {
+        sessionStorage.removeItem(pending2faKey);
+      }
+    },
+    // 完成恢复后的登录。
+    async finishRecoveryResetLogin(tokenHash, proofToken) {
+      sessionStorage.setItem(pending2faKey, '1');
+      try {
+        const { data, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
+        if (error || !data?.user || !data?.session?.access_token) {
+          throw error || new Error('登录会话创建失败。');
+        }
+        const pr = await fetch('/api/user-totp', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + data.session.access_token
+          },
+          body: JSON.stringify({ action: 'prove-auth-session', proofToken })
+        });
+        if (!pr.ok) throw new Error('安全会话确认失败。');
+        await attach(data.user, data.session);
+      } catch (err) {
+        await client.auth.signOut({ scope: 'local' }).catch(() => {});
+        clearSharedCookie('gpaway_at');
+        throw err;
+      } finally {
+        sessionStorage.removeItem(pending2faKey);
+      }
+    },
     save: queueSave,
+    // 立即提交变更。
     async flushNow() {
       clearTimeout(pushTimer);
       await saveInFlight;
@@ -722,6 +865,7 @@ async function initialize() {
       const raw = localStorage.getItem(account.storageKey);
       return { synced: !raw || raw === account.synced, revision: account.revision };
     },
+    // 发送敏感操作邮件。
     async sendSensitiveEmail() {
       const { data, error } = await client.auth.getUser();
       if (error || !active || data.user?.id !== active.id || !data.user.email) {
@@ -729,6 +873,7 @@ async function initialize() {
       }
       await this.sendEmailCode(data.user.email);
     },
+    // 验证敏感操作验证码。
     async verifySensitiveEmail(token) {
       const account = active;
       const { data: current, error: sessionError } = await client.auth.getUser();
@@ -742,9 +887,11 @@ async function initialize() {
         throw new Error('验证码不正确或已过期，请重试。');
       }
     },
+    // 发送转专业验证码。
     async sendMajorChangeCode(major) {
       await requestMajorChange({ step: 'code', major }, active);
     },
+    // 提交专业变更。
     async commitMajorChange(next, code) {
       const account = active;
       if (!account) throw new Error('请重新登录云端账号。');
@@ -769,6 +916,7 @@ async function initialize() {
       account.revision = data.revision;
       return 'saved';
     },
+    // 退出登录。
     async logout() {
       clearTimeout(pushTimer);
       await saveInFlight;
@@ -787,6 +935,7 @@ async function initialize() {
     }
   };
 
+  _resolveCloudReady?.(true);
   if (sessionStorage.getItem(pendingKey)) {
     await window.__gpawayCloud.discardPending().catch(() => {});
   }
@@ -855,6 +1004,7 @@ async function initialize() {
         await attach(refreshed.session.user, refreshed.session);
         return;
       }
+      // 处理授权失效。
       const authRevoked = (err) => {
         const st = Number(err?.status || 0);
         const code = String(err?.code || '').toLowerCase();
@@ -879,6 +1029,7 @@ async function initialize() {
 }
 
 initialize().catch(() => {
+  _resolveCloudReady?.(false);
   window.__gpawaySetAuthBootLoading?.(false);
   window.__gpawayRevealAuthPage?.();
   notify('云端账号暂不可用。请稍后重试。');

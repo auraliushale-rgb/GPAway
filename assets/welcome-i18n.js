@@ -4,49 +4,61 @@
   const i18n = window.GPAwayI18n;
   if (!i18n) return;
 
+  // 查找单个元素。
   const qs = (sel, root = document) => root.querySelector(sel);
+  // 查找全部匹配元素。
   const qsa = (sel, root = document) => [...root.querySelectorAll(sel)];
   const savedHtml = new Map();
   const savedText = new Map();
   const savedAttrs = new Map();
   const savedNodes = new Map();
   const observers = [];
+  // 判断是否为繁体中文。
   const isZhHant = () => i18n.isZhHant?.() || i18n.getLang?.() === 'zh-Hant';
+  // 转换为繁体。
   const toTC = text => (i18n.toTraditional ? i18n.toTraditional(text) : text);
 
+  // 保存原始标记。
   function captureHtml(el) {
     if (el && !savedHtml.has(el)) savedHtml.set(el, el.innerHTML);
   }
+  // 保存原始文本。
   function captureText(el) {
     if (el && !savedText.has(el)) savedText.set(el, el.textContent);
   }
+  // 保存原始属性。
   function captureAttr(el, attr) {
     if (!el) return;
     let map = savedAttrs.get(el);
     if (!map) { map = {}; savedAttrs.set(el, map); }
     if (!(attr in map)) map[attr] = el.getAttribute(attr);
   }
+  // 设置页面标记。
   function setHtml(el, html) {
     if (!el) return;
     captureHtml(el);
     el.innerHTML = html;
   }
+  // 设置文本。
   function setText(el, text) {
     if (!el) return;
     captureText(el);
     el.textContent = text;
   }
+  // 设置属性。
   function setAttr(el, attr, val) {
     if (!el) return;
     captureAttr(el, attr);
     el.setAttribute(attr, val);
   }
+  // 断开观察器。
   function disconnectObservers() {
     while (observers.length) {
       const obs = observers.pop();
       try { obs.disconnect(); } catch {}
     }
   }
+  // 恢复原始内容。
   function restoreAll() {
     disconnectObservers();
     for (const [node, val] of savedNodes) {
@@ -65,6 +77,7 @@
 
   const origTitle = document.title;
 
+  // 翻译动态文本。
   function translateDynamicTextEn(text) {
     if (!text) return text;
     const t = String(text).trim();
@@ -78,6 +91,7 @@
     return null;
   }
 
+  // 翻译成绩无障碍标签。
   function translateGradeAriaEn(label) {
     if (!label || !/[\u4e00-\u9fff]/.test(label)) return null;
     return label
@@ -87,10 +101,13 @@
       .replace('学分，成绩', 'credits, grade');
   }
 
+  // 监听动态内容。
   function attachDynamicObservers() {
     disconnectObservers();
+    // 监听文本变化。
     const watchText = el => {
       if (!el) return;
+      // 同步当前状态。
       const sync = () => {
         if (i18n.isEn()) {
           const mapped = translateDynamicTextEn(el.textContent);
@@ -113,6 +130,7 @@
 
     const calc = qs('#calculator');
     if (calc) {
+      // 同步计算器属性。
       const syncCalcAttrs = () => {
         if (!i18n.isEn() && !isZhHant()) return;
         qsa('.grade button[aria-label]', calc).forEach(btn => {
@@ -137,6 +155,7 @@
     }
   }
 
+  // 应用繁体中文。
   function applyTraditional() {
     restoreAll();
     document.title = toTC(origTitle);
@@ -175,13 +194,14 @@
     attachDynamicObservers();
   }
 
+  // 应用英文。
   function applyEnglish() {
     restoreAll();
     document.title = 'GPAway: Academic Planning and GPA Tracker for Wenzhou-Kean University';
 
     // Header navigation and controls (full natural English labels, zero abbreviations)
     const hLinks = qsa('header.site-header .header-nav a');
-    const hLabels = ['GPAway AI', 'Course Guide', 'Minor Plans', 'Course Sync', 'GPA Calculator', 'Cloud Privacy'];
+    const hLabels = ['Lauds', 'Course Guide', 'Minor Plans', 'Course Sync', 'GPA Calculator', 'Cloud Privacy'];
     hLinks.forEach((a, i) => { if (hLabels[i]) setText(a, hLabels[i]); });
     setAttr(qs('header.site-header .header-nav'), 'aria-label', 'Primary Navigation');
     setText(qs('header.site-header .header-link'), 'Privacy Portal');
@@ -190,8 +210,8 @@
     // Floating dock (full labels on desktop, compact labels only on narrow mobile viewports)
     const dock = qs('#floating-dock');
     if (dock) setAttr(dock, 'aria-label', 'Quick Navigation');
-    const dockFull = ['GPAway AI', 'Course Guide', 'Minor Plans', 'Course Sync', 'GPA Calculator', 'Cloud Privacy'];
-    const dockShort = ['AI', 'Courses', 'Minors', 'Sync', 'GPA', 'Privacy'];
+    const dockFull = ['Lauds', 'Course Guide', 'Minor Plans', 'Course Sync', 'GPA Calculator', 'Cloud Privacy'];
+    const dockShort = ['Lauds', 'Courses', 'Minors', 'Sync', 'GPA', 'Privacy'];
     qsa('#floating-dock a[href^="#"]').forEach((a, i) => {
       if (!dockFull[i]) return;
       setAttr(a, 'aria-label', dockFull[i]);
@@ -214,7 +234,7 @@
     // Intro (#features): preserve see-beyond-cn.svg calligraphy untouched
     setHtml(
       qs('#features > p'),
-      'Plan four years at Wenzhou-Kean University and track your GPA<sup class="fn"><a href="#fn-1" aria-label="Note 1">1</a></sup>. Compare minors, sync courses across campuses and explore options with GPAway AI.'
+      'Plan four years at Wenzhou-Kean University and track your GPA<sup class="fn"><a href="#fn-1" aria-label="Note 1">1</a></sup>. Compare minors, sync courses across campuses and explore options with Lauds.'
     );
     const metrics = qsa('#features .metric');
     if (metrics[0]) {
@@ -300,7 +320,7 @@
     setHtml(qs('#sync h2'), 'One browser extension,<br>automatic schedule sync');
     setHtml(
       qs('#sync .copy-col > p'),
-      'No manual entry or copy-pasting text. Install the companion browser extension from Settings → Course Sync<sup class="fn"><a href="#fn-3" aria-label="Note 3">3</a></sup>, open KeanWISE or the Wenzhou-Kean portal, and click the icon to detect new enrollments, posted grades, and drops, then select to sync.'
+      'No manual entry or copy-pasting text. Install the companion browser extension from Settings → Course Sync<sup class="fn"><a href="#fn-5" aria-label="Note 5">5</a></sup>, open KeanWISE or the Wenzhou-Kean portal, and click the icon to detect new enrollments, posted grades, and drops, then select to sync.'
     );
     const sList = qsa('#sync .feature-list li');
     if (sList[0]) {
@@ -344,7 +364,7 @@
     });
     const syncFoot = qs('#sync .sync-foot') || qs('#sync figure .lg-body > :last-child');
     if (syncFoot && syncFoot.children.length >= 2) {
-      setHtml(syncFoot.children[0], 'Automatic detection · No text pasting<sup class="fn"><a href="#fn-8" aria-label="Note 8">8</a></sup>');
+      setHtml(syncFoot.children[0], 'Automatic detection · No text pasting<sup class="fn"><a href="#fn-6" aria-label="Note 6">6</a></sup>');
       setText(syncFoot.children[1], 'Review and sync to cloud');
     }
 
@@ -359,7 +379,7 @@
     }
     if (gList[1]) {
       setText(qs('strong', gList[1]), 'What-If Forecasts');
-      setHtml(qs('span', gList[1]), 'Built-in United States and Chinese-side what-if grades<sup class="fn"><a href="#fn-4" aria-label="Note 4">4</a></sup> let you preview hypothetical outcomes without ever overwriting your official transcript.');
+      setHtml(qs('span', gList[1]), 'Built-in United States and Chinese-side what-if grades<sup class="fn"><a href="#fn-7" aria-label="Note 7">7</a></sup> let you preview hypothetical outcomes without ever overwriting your official transcript.');
     }
     setText(qs('#calculator .total-meta > span:first-child'), 'Sample Term GPA');
     const gradeRows = qsa('#calculator .grade');
@@ -381,14 +401,14 @@
     setText(qs('#calculator .calc-foot small'), 'Forecasts never modify official records.');
     setText(qs('#reset-gpa'), 'Reset Sample');
 
-    // Section 01: GPAway AI (#ai)
-    setAttr(qs('#ai figure'), 'aria-label', 'GPAway AI sample conversations');
+    // Section 01: Lauds (#ai)
+    setAttr(qs('#ai figure'), 'aria-label', 'Lauds sample conversations');
     setAttr(qs('#ai .ai-tabs'), 'aria-label', 'Switch AI example scenario');
     const aiTabs = qsa('#ai .ai-tab');
     setText(aiTabs[0], 'Planning');
     setText(aiTabs[1], 'Minors');
     setText(aiTabs[2], 'Grad Prep');
-    setText(qs('#ai .ai-bar .gpa-delta'), 'Powered by DeepSeek');
+    setText(qs('#ai .ai-bar .gpa-delta'), 'Multi-Model AI');
 
     const aiCopy = {
       '#ai-progress': {
@@ -404,7 +424,7 @@
       '#ai-grad': {
         q: 'I am targeting a Master’s in Finance or Data Science. What Wenzhou-Kean courses should I take to cover prerequisites?',
         a: 'Based on your completed and in-progress courses, prioritize calculus, linear algebra, probability and statistics, econometrics, and programming coursework to cover common quantitative prerequisites. Enable web search to check specific program admission thresholds.',
-        tags: ['Graduate Prerequisite Mapping', 'Public Web Search', 'DeepSeek V4 Pro']
+        tags: ['Graduate Prerequisite Mapping', 'Public Web Search', 'Qwen, Kimi, GLM']
       }
     };
     for (const [sel, d] of Object.entries(aiCopy)) {
@@ -412,22 +432,22 @@
       if (!p) continue;
       setText(qs('.ai-q .ai-role', p), 'Question');
       setText(qs('.ai-q p', p), d.q);
-      setText(qs('.ai-a .ai-role', p), 'GPAway AI');
+      setText(qs('.ai-a .ai-role', p), 'Lauds');
       setText(qs('.ai-a p', p), d.a);
       qsa('.ai-tag', p).forEach((t, i) => { if (d.tags[i]) setText(t, d.tags[i]); });
     }
     const aiFoot = qs('#ai .calc-foot') || qs('#ai figure .lg-body > :last-child');
     if (aiFoot) {
       const smalls = qsa('small, span', aiFoot);
-      if (smalls[0]) setText(smalls[0], '4 reasoning levels, web search, and offline screenshot recognition.');
+      if (smalls[0]) setText(smalls[0], '4 reasoning levels, web search, and image or document analysis.');
       if (smalls[1]) setText(smalls[1], 'Scoped to your account only');
     }
 
-    setText(qs('#ai .eyebrow'), '01  GPAway AI');
-    setHtml(qs('#ai .copy-col h2'), 'Powered by DeepSeek,<br>built around your degree');
+    setText(qs('#ai .eyebrow'), '01  Lauds');
+    setHtml(qs('#ai .copy-col h2'), 'Multiple leading models,<br>built around your degree');
     setHtml(
       qs('#ai .copy-col > p'),
-      'GPAway AI runs on DeepSeek V4.1 Flash and DeepSeek V4 Pro<sup class="fn"><a href="#fn-5" aria-label="Note 5">5</a></sup> (both with four reasoning levels) plus optional public web search. Grounded in your degree plan, transcript, course catalog, and minors, it checks credit gaps, compares majors and minors, and maps graduate-program prerequisites to Wenzhou-Kean courses<sup class="fn"><a href="#fn-6" aria-label="Note 6">6</a></sup>.'
+      'Lauds lets you switch freely across DeepSeek, Qwen, Kimi, and GLM<sup class="fn"><a href="#fn-3" aria-label="Note 3">3</a></sup> with four reasoning levels and optional public web search. Grounded in your degree plan, transcript, course catalog, and minors, it checks credit gaps, compares majors and minors, and maps graduate-program prerequisites to Wenzhou-Kean courses<sup class="fn"><a href="#fn-4" aria-label="Note 4">4</a></sup>.'
     );
     const aList = qsa('#ai .feature-list li');
     if (aList[0]) {
@@ -436,7 +456,7 @@
     }
     if (aList[1]) {
       setText(qs('strong', aList[1]), 'Privacy Isolation');
-      setText(qs('span', aList[1]), 'Analyzes only the signed-in account and refuses lookups by name or student number. Transcript screenshots are parsed locally through optical character recognition, so raw images are never sent to the model.');
+      setText(qs('span', aList[1]), 'Reads your academic records only after explicit consent, with independent control over original image analysis.');
     }
 
     // Section 06: Cloud Sync and Privacy (#privacy)
@@ -452,12 +472,12 @@
       setHtml(qs('p', tCards[0]), 'Once signed in<sup class="fn"><a href="#fn-8" aria-label="Note 8">8</a></sup>, schedules, grades, and term settings stay synced across desktop, tablet, and mobile. Export standard JSON backups anytime for offline archives or migration.');
     }
     if (tCards[1]) {
-      setText(qs('h3', tCards[1]), 'Flexible Sign-In and Two-Factor Authentication');
-      setText(qs('p', tCards[1]), 'Sign in with email, Google, or Microsoft. Standard time-based two-factor authentication works seamlessly with Okta Verify, Google Authenticator, and Microsoft Authenticator.');
+      setText(qs('h3', tCards[1]), 'Flexible Sign-In, Passkeys, and Two-Factor Authentication');
+      setText(qs('p', tCards[1]), 'Sign in with email, Google, Microsoft, or passwordless Passkeys. Standard time-based two-factor authentication works seamlessly with Okta Verify, Google Authenticator, and Microsoft Authenticator.');
     }
     if (tCards[2]) {
       setText(qs('h3', tCards[2]), 'AI Training Boundary');
-      setHtml(qs('p', tCards[2]), 'GPAway AI is completely optional. Unless you explicitly consent and enable analysis, your academic records and chat data are never used to train AI models<sup class="fn"><a href="#fn-7" aria-label="Note 7">7</a></sup>. When enabled, only minimized keywords and summaries are sent.');
+      setHtml(qs('p', tCards[2]), 'Lauds is completely optional. Unless you explicitly consent and enable analysis, your academic records and chat data are never used to train AI models<sup class="fn"><a href="#fn-9" aria-label="Note 9">9</a></sup>. When enabled, only necessary academic summaries and authorized attachments are sent.');
     }
     if (tCards[3]) {
       setText(qs('h3', tCards[3]), 'Dedicated Privacy Portal');
@@ -477,12 +497,13 @@
     const fnTexts = [
       'GPAway is independently built and maintained by Wenzhou-Kean University students and is not affiliated with, endorsed by, or sponsored by Wenzhou-Kean University or Kean University. Figures and forecasts are for personal planning only; always confirm official registration, minor declarations, credits, and graduation audits with university systems.',
       'Degree plans, dual-campus minor requirements, 4,553 United States course codes, and 68 Chinese-side courses reflect the currently archived catalog snapshot. Applicable plans by entry year, actual term offerings, prerequisites, and seat availability may change; verify against current official catalogs before registering.',
+      'Lauds supports DeepSeek, Qwen, Kimi, GLM, and other compatible models with four reasoning levels. Available models, web search, and quotas reflect what is shown live in the app and may evolve across releases.',
+      'Course recommendations, major and minor checks, and graduate-program prerequisite mapping in Lauds are continuously evolving and may contain omissions or inaccuracies. Always verify admission prerequisites, deadlines, and policies on official graduate admissions sites.',
       'The course sync extension is under continuous refinement and supports desktop Chrome, Edge, and Firefox. Because school portal layouts or endpoints can change periodically, please review each detected item before syncing and keep a JSON backup beforehand.',
+      'All courses, credit breakdowns, extension sync states, sample GPAs, and AI conversations on this page are illustrative examples and do not represent real student records.',
       'What-if grades and homepage calculator examples are strictly for simulation and never overwrite official grade records. Default United States 4.0 and Chinese-side GPA scales can be customized in the main app; official transcripts govern special marks, retakes, and transfer credits.',
-      'GPAway AI currently enables DeepSeek V4.1 Flash (with four reasoning levels) by default for signed-in users. DeepSeek V4 Pro is rolling out gradually in testing; available models, web search, and daily quotas reflect what is shown live in the app.',
-      'Course recommendations, major and minor checks, and graduate-program prerequisite mapping in GPAway AI are continuously evolving and may contain omissions or inaccuracies. Always verify admission prerequisites, deadlines, and policies on official graduate admissions sites.',
-      'GPAway AI is strictly optional; no academic data is sent to any AI provider when disabled. Only after you opt in and submit a question are minimized keywords, necessary academic summaries, and locally recognized course and grade pairs sent to DeepSeek. See our <a href="/legal/privacy">Privacy Policy</a> and DeepSeek platform documentation for details.',
-      'All courses, credit breakdowns, extension sync states, sample GPAs, and AI conversations on this page are illustrative examples and do not represent real student records. Cloud sync, GPAway AI, two-factor authentication, and the Privacy Portal require a signed-in account.'
+      'Cloud sync, Lauds, Passkeys, two-factor authentication, and the Privacy Portal require a signed-in account.',
+      'Lauds is strictly optional; no academic data is sent to any AI provider when disabled. Only after you opt in and submit a question are necessary academic summaries and authorized attachments sent to generate your answer. See our <a href="/legal/privacy">Privacy Policy</a> for details.'
     ];
     fnTexts.forEach((html, i) => {
       const li = qs(`#fn-${i + 1} > span:last-child`);
@@ -504,6 +525,7 @@
   let menuRef = null;
   let btnRef = null;
 
+  // 初始化语言切换器。
   function setupSwitcher() {
     const existing = qs('#lang-toggle');
     if (!existing) return;
@@ -545,6 +567,7 @@
 
     wrap.appendChild(menu);
 
+    // 关闭菜单。
     const closeMenu = () => {
       menu.hidden = true;
       existing.setAttribute('aria-expanded', 'false');
@@ -564,6 +587,7 @@
     });
   }
 
+  // 更新切换按钮标签。
   function updateToggleLabel() {
     if (!btnRef) return;
     const cur = i18n.getLang?.() || 'zh';
@@ -579,6 +603,7 @@
     }
   }
 
+  // 渲染当前视图。
   function render() {
     if (i18n.isEn()) {
       applyEnglish();

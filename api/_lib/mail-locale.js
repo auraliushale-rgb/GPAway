@@ -2,8 +2,10 @@ const {createHash} = require('node:crypto');
 const {supabaseRest} = require('./supabase');
 const {normalizeLang, detectBrowserLang} = require('../../assets/i18n-core');
 const table = '/rest/v1/gpaway_mail_locale';
+// 计算摘要。
 const hash = email => createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
 
+// 识别请求语言。
 function requestLang({headers = {}}) {
   const manual = normalizeLang(/(?:^|;\s*)gpaway_lang=([^;]+)/.exec(headers.cookie)?.[1]);
   if (manual) return manual;
@@ -14,6 +16,7 @@ function requestLang({headers = {}}) {
   return detectBrowserLang(tags.map(x=>x.tag));
 }
 
+// 保存当前选择。
 async function remember(env,user,language) {
   if (!user.email) return false;
   try {
@@ -25,6 +28,7 @@ async function remember(env,user,language) {
   } catch { return false; }
 }
 
+// 确定收件人语言。
 async function recipientLang(env,email) {
   if (!env || !email) return 'zh';
   try {

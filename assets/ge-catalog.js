@@ -1,6 +1,7 @@
 const GPAwayGE = (() => {
   'use strict'
 
+  // 判断是否使用英文。
   const isEn = () => Boolean(typeof window !== 'undefined' && window.GPAwayI18n?.isEn?.())
   const GROUP_EN = {
     humanities: 'Humanities',
@@ -117,6 +118,7 @@ const GPAwayGE = (() => {
     'SUST 1000': 'Introduction to Sustainability Science'
   }
 
+  // 确定通识课标题。
   function resolveGeTitle(code, zhTitle) {
     if (!isEn()) return zhTitle
     const resolved = window.GPAwayI18n?.resolveEnCourse?.(code, '')
@@ -273,13 +275,17 @@ SUST 1000|可持续性科学导论
     }
   }
 
+  // 转义文本。
   function escapeText(value) {
     const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
     return String(value).replace(/[&<>"']/g, character => entities[character])
   }
 
+  // 判断是否使用繁体。
   const isTc = () => Boolean(typeof window !== 'undefined' && window.GPAwayI18n?.isZhHant?.())
+  // 转换为繁体。
   const toTC = value => (typeof window !== 'undefined' && window.GPAwayI18n?.toTraditional ? window.GPAwayI18n.toTraditional(value) : value)
+  // 选择本地化内容。
   const loc = value => (isTc() ? toTC(value) : value)
 
   for (const [key, entry] of catalog) {
@@ -303,6 +309,7 @@ SUST 1000|可持续性科学导论
     }
   }
 
+  // 生成课程文本。
   function courseText({ code, title, credits }) {
     const unit = isEn() ? (credits === 1 ? ' credit' : ' credits') : loc(' 学分')
     return `<strong>${escapeText(title)}</strong><span class="ge-course-meta">
@@ -310,6 +317,7 @@ SUST 1000|可持续性科学导论
     </span>`
   }
 
+  // 创建课程选项。
   function courseOption(course, currentCode, selected) {
     const alreadySelected = selected.has(course.code)
     const pickedLabel = isEn() ? 'Selected' : loc('已选')
@@ -319,6 +327,7 @@ SUST 1000|可持续性科学导论
     </label></li>`
   }
 
+  // 渲染课程页面。
   function renderCourses(key, courses, currentCode, choosing = false, selected = new Set()) {
     const en = isEn()
     const seriesNames = new Set(courses.filter(course => course.title.endsWith(' II'))
@@ -336,6 +345,7 @@ SUST 1000|可持续性科学导论
       else regular.push(course)
     }
 
+    // 渲染目录分区。
     function renderSection(id, heading, items, note = '') {
       if (!items.length) return ''
       const level = choosing ? 'h3' : 'h4'
@@ -386,6 +396,7 @@ SUST 1000|可持续性科学导论
   let eligible = []
   let saveChoice
   let returnFocus
+  // 打开面板。
   function showPanel(next, animated = false) {
     const previous = next === form ? primary : form
     previous.hidden = true
@@ -396,6 +407,7 @@ SUST 1000|可持续性科学导论
     if (animated) window.__gpawayRevealPanel(next, 0)
   }
 
+  // 返回上一层。
   function back() {
     if (form.inert || form.hidden || picker.dataset.closing) return false
     showPanel(primary, true)
@@ -406,6 +418,7 @@ SUST 1000|可持续性科学导论
     return true
   }
 
+  // 打开选择器。
   function openPicker(group, { currentCode, pair, selected, alternatives, title, requirement }, trigger, save) {
     if (!picker.open || primary.inert || picker.dataset.closing) return
     const en = isEn()
@@ -429,7 +442,9 @@ SUST 1000|可持续性科学导论
       const note = document.createElement('p')
       note.textContent = loc(requirement)
       options.prepend(note, search)
+      // 规范化输入。
       const normalize = text => text.toLowerCase().replace(/\s/g, '')
+      // 筛选当前条目。
       const filter = () => {
         const term = normalize(search.value)
         const checked = form.elements['ge-course']?.value
@@ -470,7 +485,8 @@ SUST 1000|可持续性科学导论
     }
   })
   form.querySelectorAll('[data-ge-back]').forEach(button => button.addEventListener('click', back))
+  // 重置选择器。
   const resetPicker = () => showPanel(primary)
   picker.addEventListener('close', resetPicker)
-  return { openPicker, back, resetPicker, find: code => catalogByCode.get(code) }
+  return { openPicker, back, resetPicker, /* 查找匹配项 */ find: code => catalogByCode.get(code) }
 })()

@@ -7,6 +7,7 @@
   const referenceWidth = 2560 / 1.5
   let ratio = devicePixelRatio
   let scale = 1
+  // 调整桌面布局缩放。
   function fit() {
     const zoomChanged = ratio !== devicePixelRatio
     ratio = devicePixelRatio

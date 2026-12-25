@@ -6,6 +6,7 @@ const { wrapEmailLayout, sendRawTransactionalEmail, FROM_NO_REPLY, escapeHtml } 
 
 const SERIF_FONT = "'Tinos', 'Noto Serif SC', serif";
 
+// 生成验证器绑定验证码邮件。
 function renderUserTotpBindCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认绑定动态验证器',
@@ -21,6 +22,7 @@ function renderUserTotpBindCodeEmail(email, token) {
   );
 }
 
+// 生成验证器重置验证码邮件。
 function renderUserTotpResetCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认重置动态验证器',
@@ -36,6 +38,7 @@ function renderUserTotpResetCodeEmail(email, token) {
   );
 }
 
+// 生成停用验证器验证码邮件。
 function renderUserTotpDisableCodeEmail(email, token) {
   return wrapEmailLayout(
     '确认关闭登录动态验证',
@@ -51,6 +54,7 @@ function renderUserTotpDisableCodeEmail(email, token) {
   );
 }
 
+// 生成备用登录验证码邮件。
 function renderUserTotpLoginFallbackCodeEmail(email, token) {
   return wrapEmailLayout(
     '登录安全验证码',
@@ -66,6 +70,7 @@ function renderUserTotpLoginFallbackCodeEmail(email, token) {
   );
 }
 
+// 通知用户已绑定验证器。
 function renderUserTotpBoundNoticeEmail(email, label, timeStr) {
   return wrapEmailLayout(
     '已绑定动态验证器',
@@ -80,6 +85,7 @@ function renderUserTotpBoundNoticeEmail(email, label, timeStr) {
   );
 }
 
+// 通知用户已重置验证器。
 function renderUserTotpResetNoticeEmail(email, label, timeStr) {
   return wrapEmailLayout(
     '动态验证器已重置',
@@ -94,6 +100,7 @@ function renderUserTotpResetNoticeEmail(email, label, timeStr) {
   );
 }
 
+// 通知用户已停用验证器。
 function renderUserTotpDisabledNoticeEmail(email, timeStr) {
   return wrapEmailLayout(
     '登录动态验证已关闭',
@@ -108,6 +115,7 @@ function renderUserTotpDisabledNoticeEmail(email, timeStr) {
   );
 }
 
+// 通知用户已移除验证器。
 function renderUserTotpRemovedNoticeEmail(email, timeStr) {
   return wrapEmailLayout(
     '动态验证器已移除',
@@ -122,6 +130,7 @@ function renderUserTotpRemovedNoticeEmail(email, timeStr) {
   );
 }
 
+// 生成管理员移除验证器通知。
 function renderAdminTotpRemovedNoticeEmail(email, timeStr, reason) {
   const safeReason = escapeHtml(reason || '经 GPAway 团队人工核查处理');
   return wrapEmailLayout(
@@ -137,6 +146,7 @@ function renderAdminTotpRemovedNoticeEmail(email, timeStr, reason) {
   );
 }
 
+// 生成管理员停用验证器通知。
 function renderAdminTotpDisabledNoticeEmail(email, timeStr, reason) {
   const safeReason = escapeHtml(reason || '经 GPAway 团队人工核查处理');
   return wrapEmailLayout(
@@ -152,6 +162,7 @@ function renderAdminTotpDisabledNoticeEmail(email, timeStr, reason) {
   );
 }
 
+// 发送动态验证邮件。
 async function sendUserTotpEmail({ to, subject, html }) {
   return sendRawTransactionalEmail({
     to,

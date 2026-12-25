@@ -17,22 +17,27 @@ const risks = {
   ]
 };
 
+// 构造段落行。
 function pRow(text, pad = '0 0 18px 0', color = '#4a3f32', size = 16, lh = 28) {
   return `<tr><td align="left" style="padding:${pad}; font-family:${SERIF_FONT}; font-size:${size}px; line-height:${lh}px; color:${color};">${text}</td></tr>`;
 }
 
+// 构造邮箱行。
 function emailRow(pad = '0 0 22px 0') {
   return `<tr><td align="left" style="padding:${pad}; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">{{email}}</td></tr>`;
 }
 
+// 构造信息框。
 function boxRow(linesHtml, color = '#4a3f32') {
   return `<tr><td align="left" style="padding:14px 18px; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:${color}; background-color:#f4efe3; border-left:3px solid #7a2a25;">${linesHtml}</td></tr>`;
 }
 
+// 构造操作按钮。
 function btnRow(href, label, pad = '0') {
   return `<tr><td align="left" style="padding:${pad};">${require('./email').renderEmailButton(href, label)}</td></tr>`;
 }
 
+// 构造验证码区块。
 function codeBlock(label) {
   return `<tr><td align="left" style="padding:0 0 4px 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#8f7d5a; letter-spacing:3px;">${label}</td></tr>
     <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:38px; line-height:54px; color:#7a2a25; letter-spacing:6px;">{{code}}</td></tr>`;
@@ -48,7 +53,9 @@ const APPEAL_NOTES = {
   'zh-Hant': '申訴時請勿提供任何密碼或驗證碼。GPAway 團隊不會以任何方式向您索取密碼或驗證碼，也不會索取您的學校教務帳號或密碼。'
 };
 
+// 生成邮件模板集。
 function buildTemplates() {
+  // 创建模板。
   const mk = (enTitle, enPre, enRows, enNote, tcTitle, tcPre, tcRows, tcNote) => ({
     en: { title: enTitle, preheader: enPre, rows: enRows, securityNote: enNote || DEFAULT_NOTES.en },
     'zh-Hant': { title: tcTitle, preheader: tcPre, rows: tcRows, securityNote: tcNote || DEFAULT_NOTES['zh-Hant'] }
@@ -685,21 +692,27 @@ function buildTemplates() {
 }
 
 let cachedMessages = null;
+// 读取本地化消息。
 function getMessages() {
   if (!cachedMessages) cachedMessages = buildTemplates();
   return cachedMessages;
 }
 
 const messages = new Proxy({}, {
+  // 获取对应属性。
   get(_, prop) { return getMessages()[prop]; },
+  // 检查属性是否存在。
   has(_, prop) { return Object.hasOwn(getMessages(), prop); },
+  // 列举自有属性。
   ownKeys() { return Reflect.ownKeys(getMessages()); },
+  // 返回属性描述符。
   getOwnPropertyDescriptor(_, prop) {
     const m = getMessages();
     return Object.hasOwn(m, prop) ? { enumerable: true, configurable: true, value: m[prop] } : undefined;
   }
 });
 
+// 生成邮件布局。
 function layout(lang, title, body, securityNote, brandLogo = false) {
   const en = lang === 'en';
   return require('./email').wrapEmailLayout(title, body, {
@@ -711,6 +724,7 @@ function layout(lang, title, body, securityNote, brandLogo = false) {
   });
 }
 
+// 选择本地化文案。
 function localized(kind, lang, vars = {}) {
   const all = getMessages();
   if (!['en', 'zh-Hant'].includes(lang) || !Object.hasOwn(all, kind)) return {};

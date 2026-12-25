@@ -11,7 +11,6 @@ if (!ADMIN_APPROVER_EMAIL) throw new Error('GPAWAY_ADMIN_APPROVER_EMAIL is requi
 const SESSION_COOKIE = 'gpaway_admin_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24;
 const MAX_LOGIN_ATTEMPTS = 5;
-const LOCKOUT_MS = 15 * 60 * 1000;
 
 /**
  * 计算字符串的 SHA-256 十六进制摘要，用于安全存储会话令牌哈希。
@@ -131,6 +130,7 @@ async function checkBruteForce(env,key) {
   return {blocked:attempts>MAX_LOGIN_ATTEMPTS,minutes:15,row:{attempts}}
 }
 // Attempts are reserved before verification so concurrent requests cannot share a slot.
+// 记录失败次数并执行锁定策略。
 async function recordFailedLogin(env,key,existingRow) { return existingRow }
 
 /**

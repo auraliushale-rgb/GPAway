@@ -8,6 +8,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * Apply a user-confirmed academic plan draft into gpaway_account_state.
  * Stores an immutable snapshot so the student can undo immediately.
  */
+// 处理学业方案应用请求。
 async function handlePlanApply(req, res, auth) {
   res.setHeader('Cache-Control', 'private, no-store')
   if (req.method !== 'POST') {

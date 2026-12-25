@@ -1,15 +1,19 @@
 'use strict'
+// 构造学生样本。
 function student({year=2,grade='A',active='FIN 3310',dual=true}={}){
  const rules=require('../api/_lib/study-public.json').grades
  const terms={'0-秋季':['GE 1000','MATH 2400','ECON 1021','ENG 1300','ESL 0303'],'0-春季':['ECON 1020','ACCT 2200','COMM 1402','ENG 1430','MGS 2150','MGS 2030']}
  const currentTerm=year+'-秋季'
+ // 整理记录。
  const record=(grade,status=2)=>({grade,status,confirmed:true,visits:0,minutes:0,credit:0,requirement:'',notes:''})
  const records=Object.fromEntries(Object.values(terms).flat().map(c=>[c,record(c==='ECON 1020'?grade:'A')]))
  return {major:'finance',version:1,currentTerm,registrations:{...terms,[currentTerm]:[active]},US:{rules:rules.US,records},
  China:{rules:rules.China,records:dual?{history:record('A'),security:record('',1)}:{}}}
 }
 
+// 扩展测试用例。
 function extend(cases){
+ // 添加当前条目。
  const add=(id,q,required,student={},extra=[],session=null)=>{
    const fail=student.grade==='F'
    cases.push({id:'joint-'+id,q,student,session,required:[...required,'在修 FIN 3310','美方已获 '+(fail?32:35)+' 学分,尚缺 '+(fail?88:85),'中方已获 3 学分,尚缺 21'],

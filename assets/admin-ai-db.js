@@ -5,6 +5,7 @@
 
   const toastEl = document.getElementById('ad-toast')
   let toastTimer = null
+  // 显示临时提示。
   const showToast = (msg, isErr = false) => {
     if (!toastEl || !msg) return
     toastEl.textContent = msg
@@ -13,6 +14,7 @@
     clearTimeout(toastTimer)
     toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 3200)
   }
+  // 转义HTML特殊字符。
   const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
 
   const DOC_TYPE_LABELS = {
@@ -43,6 +45,7 @@
     uploading: false
   }
 
+  // 等待弹窗确认。
   function confirmDialog(title, message, confirmText = '确认', danger = true) {
     if (typeof window.GPAwayAdminConfirm === 'function') {
       return window.GPAwayAdminConfirm({ title, message, confirmText, danger })
@@ -50,6 +53,7 @@
     return Promise.resolve(confirm(message))
   }
 
+  // 请求服务端接口。
   async function api(action, opts = {}) {
     const qs = opts.query ? '&' + new URLSearchParams(opts.query).toString() : ''
     const res = await fetch(`/api/admin?action=${encodeURIComponent(action)}${qs}`, {
@@ -64,6 +68,7 @@
     return json
   }
 
+  // 加载当前数据。
   async function load() {
     window.GPAwayAdminSetPanelLoading?.(panel, true)
     try {
@@ -78,6 +83,7 @@
     }
   }
 
+  // 生成状态标签。
   function statusPill(doc) {
     if (doc.status === 'failed') return '<span class="ad-pill-box ad-pill-red">解析失败</span>'
     if (doc.status === 'processing' || doc.status === 'uploaded') return '<span class="ad-pill-box ad-pill-amber">处理中</span>'
@@ -87,6 +93,7 @@
     return '<span class="ad-pill-box ad-pill-neutral">草稿</span>'
   }
 
+  // 挂载对话框。
   function mountModal(id, cls, titleHtml, bodyHtml, footHtml) {
     const prev = document.getElementById(id)
     if (prev) prev.remove()
@@ -99,6 +106,7 @@
       <div class="ad-modal-foot">${footHtml}</div>
     `
     document.body.appendChild(dlg)
+    // 关闭当前界面。
     const close = () => { dlg.close(); dlg.remove() }
     dlg.addEventListener('click', e => { if (e.target === dlg) close() })
     dlg.addEventListener('cancel', e => { e.preventDefault(); close() })
@@ -106,6 +114,7 @@
     return { dlg, close }
   }
 
+  // 打开文本编辑框。
   function openTextModal() {
     const { dlg, close } = mountModal(
       'kb-text-dialog',
@@ -156,6 +165,7 @@
     })
   }
 
+  // 打开规则设置。
   function openRulesModal() {
     const embedLine = state.rules.active_embedding_model
       ? `<p class="ad-form-hint">当前向量模型：${esc(state.rules.active_embedding_model)}${state.rules.active_embedding_dim ? `（维度 ${esc(state.rules.active_embedding_dim)}）` : ''}</p>`
@@ -195,6 +205,7 @@
     })
   }
 
+  // 打开详情弹窗。
   function openDetailModal(detail) {
     const doc = detail.document
     const warnHtml = doc.conflict_flags?.length
@@ -276,6 +287,7 @@
     }))
   }
 
+  // 渲染当前视图。
   function render() {
     const rows = state.docs.map(d => `
       <tr>
@@ -345,7 +357,9 @@
         try {
           const base64 = await new Promise((resolve, reject) => {
             const reader = new FileReader()
+            // 处理加载完成事件。
             reader.onload = () => resolve(String(reader.result || ''))
+            // 处理加载错误。
             reader.onerror = () => reject(new Error('读取文件失败'))
             reader.readAsDataURL(f)
           })

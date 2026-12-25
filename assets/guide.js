@@ -23,16 +23,22 @@ const fieldEn={
  '通识与跨学科':'General Education and Interdisciplinary'
 }
 const chinaCatEn={国情:'General Studies',体育:'Physical Education',艺术:'Arts'}
+// 判断是否使用英文。
 const isEn=()=>Boolean(typeof window!=='undefined'&&window.GPAwayI18n?.isEn?.())
+// 判断是否使用繁体。
 const isTc=()=>Boolean(typeof window!=='undefined'&&window.GPAwayI18n?.isZhHant?.())
+// 转换繁体文本。
 const tc=s=>typeof window!=='undefined'&&window.GPAwayI18n?.toTraditional?window.GPAwayI18n.toTraditional(s):(s||'')
+// 选择本地化内容。
 const loc=s=>isTc()?tc(s):s
+// 清理英文文本。
 const cleanEn=s=>typeof window!=='undefined'&&window.GPAwayI18n?.cleanEnTitle?window.GPAwayI18n.cleanEnTitle(s):(s||'')
 const group=Object.fromEntries(Object.entries(fields).flatMap(([key,codes])=>codes.split(' ').map(c=>[c,key])))
 const namesZh={w:'温州肯恩大学',u:'美国肯恩大学'}
 const namesEn={w:'Wenzhou-Kean',u:'Kean USA'}
+// 归一化输入。
 const norm=s=>s.toLowerCase().replace(/[\s*\-]+/g,'')
-const international={has:id=>/^CNCC\s*1\d{3}$/i.test(id)}
+const international={/* 检查属性是否存在 */ has:id=>/^CNCC\s*1\d{3}$/i.test(id)}
 const chinaRows=[
  ["体育","321001","篮球","Beginning Basketball","1"],
  ["体育","321002","排球","Beginning Volleyball","1"],
@@ -109,6 +115,7 @@ const chinaRows=[
 const chinaState={campus:'w',area:'',subject:'',q:'',page:0}
 const usState={campus:'w',area:'',subject:'',q:'',page:0}
 let pending
+// 加载当前数据。
 function load(){
  return pending??=fetch('/assets/course-data.json?v=6').then(r=>{
   if(!r.ok)throw Error(r.status)
@@ -124,6 +131,7 @@ function load(){
   return rows
  }).catch(e=>{pending=null;throw e})
 }
+// 添加当前条目。
 function add(parent,tag,text,cls){
  const e=document.createElement(tag)
  if(cls)e.className=cls
@@ -131,13 +139,17 @@ function add(parent,tag,text,cls){
  parent.append(e)
  return e
 }
+// 创建按钮。
 function btn(p,label,fn){
  const b=add(p,'button',label,'button secondary');b.type='button';b.onclick=fn;return b
 }
+// 判断是否为非学分课程。
 const nonCredit=x=>x.subject==='ESL'&&/仅为校内学分/.test((x.w||x.u).credit)
+// 选择显示标题。
 function displayTitle(r,en){
  return en?(cleanEn(r.en)||r.cn):(loc(r.cn)||r.en)
 }
+// 打开课程详情。
 function openCourse(x,cs,china){
  const en=isEn(),names=en?namesEn:{w:loc(namesZh.w),u:loc(namesZh.u)}
  const dialog=add(document.getElementById('app-shell'),'dialog','','cg-dialog')
@@ -148,6 +160,7 @@ function openCourse(x,cs,china){
  const first=x[cs[0]]
  add(label,'h2',displayTitle(first,en)).id='cg-course-title'
  if(!en&&first.cn)add(label,'p',first.en,'muted')
+ // 关闭提示。
  async function dismiss(){await window.__gpawayCloseDialog(dialog);dialog.remove()}
  const close=btn(header,'×',dismiss)
  close.className='close'
@@ -157,6 +170,7 @@ function openCourse(x,cs,china){
   const r=x[c],block=add(body,'section','','cg-detail')
   add(block,'strong',names[c])
   const dl=add(block,'dl')
+  // 生成单行内容。
   function line(title,value){
    if(!value)return
    add(dl,'dt',title);add(dl,'dd',value)
@@ -172,15 +186,19 @@ function openCourse(x,cs,china){
   }
   line(en?'Recent Terms':loc('排课学期'),r.terms?(en?r.terms:loc(r.terms)):(en?'Not listed':loc('未收录')))
  }
+ // 处理关闭事件。
  dialog.onclose=()=>dialog.remove()
+ // 处理课程指南弹窗点击。
  dialog.onclick=e=>{
   if(e.target!==dialog)return
   const b=dialog.getBoundingClientRect()
   if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()
  }
+ // 处理取消事件。
  dialog.oncancel=e=>{e.preventDefault();dismiss()}
  window.__gpawayOpenDialog(dialog)
 }
+// 呈现课程指南。
 window.renderCourseGuide=async (list,china=false,query='')=>{
  const en=isEn(),names=en?namesEn:{w:loc(namesZh.w),u:loc(namesZh.u)}
  const state=query?{q:query,page:0}:china?chinaState:usState
@@ -218,10 +236,13 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
  search.type='search';search.placeholder=en?'Search by course code or title':loc('搜索课程名称或课号');search.value=state.q
  search.setAttribute('aria-label',en?'Search course guide':loc('搜索课程导览'))
  if(query)finder.remove()
+ // 响应输入变化。
  search.oninput=()=>{state.q=search.value;state.page=0;draw(false)}
  const filters=china?document.createElement('div'):add(panel,'div','','cg-filters')
+ // 选择当前项。
  function select(key,label,fn){
   const el=add(filters,'select');el.setAttribute('aria-label',label)
+  // 响应选择变化。
   el.onchange=()=>{state[key]=el.value;state.page=0;fn()}
   return el
  }
@@ -232,14 +253,17 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
  const stats=add(bar,'div','','cg-stats');stats.setAttribute('role','status')
  const results=add(root,'div','','cg-results')
  const pager=add(root,'div','','cg-pager')
+ // 判断是否可用。
  function available(row){
   return row[state.campus]?[state.campus]:[]
  }
+ // 生成可选项。
  function options(el,all,items,value){
   el.replaceChildren(new Option(all,''))
   for(const [key,name] of items)el.add(new Option(name,key))
   el.value=value
  }
+ // 重置当前状态。
  function reset(keep=false){
   if(!keep)state.page=0
   for(const [k,b] of Object.entries(buttons))b.setAttribute('aria-pressed',String(k===(china?(state.subject||'all'):state.campus)))
@@ -250,6 +274,7 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
   draw()
  }
  let firstDraw=true
+ // 绘制当前内容。
  function draw(animate=true){
   const term=norm(state.q),matches=[]
   panel.hidden=!!term
@@ -301,14 +326,17 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
    add(meta,'span',x.id||(en?'Not listed':loc('未收录')),'course-code-block')
    if(!nonCredit(x))add(meta,'span',r.credit?(en?r.credit+(r.credit==='1'?' credit':' credits'):loc(r.credit+' 学分')):(en?'Credits not listed':loc('学分未收录')))
   }
+  // 移动当前项。
   const move=n=>{state.page+=n;draw();root.scrollIntoView({block:'start'})}
   pager.hidden=total<=1
   if(pager.hidden)return
+  // 切换分页选择。
   function pageSelect(host){
    const jump=add(host,'select','','cg-jump')
    jump.setAttribute('aria-label',en?'Jump to page':loc('跳转到页码'))
    for(let n=1;n<=total;n++)jump.add(new Option(n+' / '+total,String(n)))
    jump.value=String(state.page+1)
+   // 响应选择变化。
    jump.onchange=()=>move(Number(jump.value)-1-state.page)
   }
   pageSelect(bar)

@@ -10,10 +10,12 @@
   let pending = false;
   let reqSeq = 0;
 
+  // 切换加载状态。
   function setLoading(flag) {
     window.GPAwayAdminSetPanelLoading?.(panel, Boolean(flag));
   }
 
+  // 转义HTML特殊字符。
   function esc(str) {
     return String(str ?? '')
       .replaceAll('&', '&amp;')
@@ -23,12 +25,14 @@
       .replaceAll("'", '&#39;');
   }
 
+  // 格式化整数。
   function fmtInt(n) {
     const num = Number(n);
     if (!Number.isFinite(num)) return '0';
     return Math.trunc(num).toLocaleString('zh-CN');
   }
 
+  // 格式化人民币金额。
   function fmtCny(nanoOrCny, isNano = false) {
     const raw = Number(nanoOrCny);
     if (!Number.isFinite(raw)) return '¥0.0000';
@@ -38,6 +42,7 @@
     return '¥' + val.toFixed(2);
   }
 
+  // 格式化字节数。
   function fmtBytes(bytes) {
     const num = Number(bytes);
     if (!Number.isFinite(num) || num <= 0) return '0 B';
@@ -47,6 +52,7 @@
     return Math.round(num) + ' B';
   }
 
+  // 格式化比例。
   function fmtPct(used, limit) {
     const u = Number(used);
     const l = Number(limit);
@@ -54,6 +60,7 @@
     return Math.max(0, Math.min(100, (u / l) * 100));
   }
 
+  // 生成百分比文本。
   function fmtPctText(pct) {
     if (pct === 0) return '0%';
     if (pct < 1) return pct.toFixed(2) + '%';
@@ -61,6 +68,7 @@
     return Math.round(pct) + '%';
   }
 
+  // 生成进度条。
   function barHtml(used, limit, tone = '') {
     const pct = fmtPct(used, limit);
     let cls = tone;
@@ -71,6 +79,7 @@
     return `<div class="cost-bar-track" aria-label="占比 ${pct.toFixed(1)}%"><div class="cost-bar-fill ${cls}" style="width:${width.toFixed(2)}%"></div></div>`;
   }
 
+  // 生成环形指标卡。
   function ringCardHtml({ title, used, limit, valueText, subText }) {
     const pct = fmtPct(used, limit);
     const visualPct = pct > 0 ? Math.max(pct, 2.5) : 0;
@@ -95,6 +104,7 @@
       </div>`;
   }
 
+  // 格式化时间。
   function fmtTime(iso) {
     if (!iso) return '—';
     const d = new Date(iso);
@@ -110,12 +120,14 @@
     }).format(d);
   }
 
+  // 获取模型展示名。
   function modelDisplayName(id) {
     if (id === 'deepseek-v4-pro') return 'DeepSeek V4 Pro';
     if (id === 'deepseek-flash' || id === 'deepseek-v4-flash') return 'DeepSeek V4.1 Flash';
     return id || '未知模型';
   }
 
+  // 渲染Lauds用量卡。
   function renderAiCard(ai) {
     const total = ai?.total || {};
     const month = ai?.month || {};
@@ -265,6 +277,7 @@
       </section>`;
   }
 
+  // 渲染数据库指标。
   function renderSupabaseCard(sb) {
     const dbBytes = Number(sb?.db_bytes || 0);
     const dbLimit = Number(sb?.db_limit_bytes || 524288000);
@@ -320,6 +333,7 @@
       </section>`;
   }
 
+  // 渲染托管指标。
   function renderVercelCard(vc) {
     const limits = vc?.limits || { fastDataTransferBytes: 100 * 1024 ** 3, functionInvocations: 1_000_000, deploymentsDaily: 100 };
     const consoleUrl = esc(vc?.consoleUrl || 'https://vercel.com/silasatisfaction-4332/~/usage');
@@ -380,6 +394,7 @@
       </section>`;
   }
 
+  // 渲染邮件与会员统计。
   function renderEmailAndMembersCard(email, accounts) {
     const aliyunToday = Number(email?.aliyun_today || 0);
     const aliyunLimit = Number(email?.aliyun_daily_limit || 200);
@@ -427,6 +442,7 @@
       </section>`;
   }
 
+  // 渲染当前视图。
   function render(data) {
     if (!bodyEl) return;
     bodyEl.innerHTML = `
@@ -463,6 +479,7 @@
     }
   }
 
+  // 加载当前数据。
   async function load(force = false) {
     if (!bodyEl) return;
     if (pending && !force) return;
@@ -498,6 +515,7 @@
 
   if (refreshBtn) refreshBtn.addEventListener('click', () => load(true));
 
+  // 确保数据已加载。
   function ensureLoaded() {
     if (!pending && Date.now() - loadedAt > 60000) return load(false);
   }
@@ -505,6 +523,7 @@
   window.GPAwayAdminDashboardLoad = ensureLoaded;
 
   const dashboard = document.getElementById('admin-dashboard-section');
+  // 响应页面可见性变化。
   function onVisibility() {
     if (!dashboard || dashboard.hidden) {
       reqSeq++;

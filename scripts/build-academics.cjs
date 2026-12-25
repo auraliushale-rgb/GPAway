@@ -2,6 +2,7 @@
 // Each invocation gets its own active major and mutable plan.
 const fs=require('node:fs')
 const src=fs.readFileSync('assets/core-app.js','utf8').replace(/\r/g,'')
+// 按起止标记提取与前端共用的计算逻辑。
 function section(from,to){
  const a=src.indexOf(from),b=src.indexOf(to,a+1)
  if(a<0||b<=a) throw Error('Missing dashboard section: '+from)

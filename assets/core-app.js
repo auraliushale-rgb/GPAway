@@ -1,3 +1,4 @@
+// 判断是否符合Kean课程编号格式。
 function isKeanCourse(code) {
   return typeof code === 'string' && /^[A-Z]+\s+\d{3,4}[A-Z]*$/i.test(code)
 }
@@ -7,9 +8,13 @@ function isKeanCourse(code) {
 // The original grade stays on the record. Each later attempt owns only its grade fields.
 const Retakes = (() => {
   const terms = [0,1,2,3].flatMap(y => ['秋季','冬季','春季','夏季'].map(s => y + '-' + s))
+  // 读取重修历史。
   const history = record => record?.retakes || []
+  // 获取最近一次重修。
   const latest = record => history(record).at(-1)
+  // 判断是否已录入成绩。
   const graded = attempt => Boolean(attempt?.grade?.trim())
+  // 选择学期对应的成绩视图。
   function view(record, term) {
     const attempts = history(record)
     const attempt = term ? attempts.find(item => item.term === term) : attempts.findLast(item=>graded(item) && !/^(P|W|NP|I)$/i.test(item.grade.trim()))
@@ -17,6 +22,7 @@ const Retakes = (() => {
     return { ...record, grade:attempt.grade, credit:attempt.credit, score:attempt.score,
       letterGrade:attempt.letterGrade, gradeMode:attempt.gradeMode, retakeTerm:attempt.term, status: graded(attempt) ? 2 : 1 }
   }
+  // 判断重修资格。
   function eligible(record, rules, match) {
     const raw = String(record.letterGrade || record.grade || '').trim().toUpperCase()
     if (record.status !== 2 || !raw) return false
@@ -25,6 +31,7 @@ const Retakes = (() => {
     const point = match(rules, raw)?.point
     return point != null && point <= (match(rules, 'C+')?.point ?? 2.3)
   }
+  // 生成可选项。
   function options(data, id, from, system = 'US') {
     if (system === 'China') {
       const last = latest(data.China.records[id])
@@ -35,6 +42,7 @@ const Retakes = (() => {
     if (!from || registered.at(-1) !== from) return []
     return terms.slice(terms.indexOf(from) + 1)
   }
+  // 安排后续操作。
   function schedule(data, id, from, target, system = 'US') {
     const record = data[system].records[id]
     if (!record || !graded(view(record, from)) || !options(data,id,from,system).includes(target)) {
@@ -46,6 +54,7 @@ const Retakes = (() => {
     data.registrations[target] ||= []
     data.registrations[target].push(id)
   }
+  // 保存当前数据。
   function save(data, id, term, draft, system = 'US') {
     const original = data[system].records[id]
     const entry = history(original).find(item => item.term === term)
@@ -59,10 +68,12 @@ const Retakes = (() => {
   return {terms, history, latest, graded, view, eligible, options, schedule, save}
 })()
 
+// 判断是否允许同步重修记录。
 function canSyncAttempt(attempt,term) {
   return Boolean(term && attempt?.term === term && (!attempt.grade || attempt.syncTerm === term))
 }
 
+// 读取同步成绩。
 function syncedGrade(raw,convert) {
   const input = String(raw).trim().toUpperCase()
   if (!/^\d+(?:\.\d+)?$/.test(input)) {
@@ -72,6 +83,7 @@ function syncedGrade(raw,convert) {
   return {grade:configured ? input : grade || input,score:input,letterGrade:grade,gradeMode:'score'}
 }
 
+// 同步当前路由。
 function syncRoute(record,term,state,registered) {
   if (registered && term && registered !== term) return 'hold'
   if (state === 'dropped') return term && record.syncTerm === term && !record.retakes?.length ? 'remove' : 'hold'
@@ -79,6 +91,7 @@ function syncRoute(record,term,state,registered) {
   return 'update'
 }
 
+// 计算课程标记。
 function courseFlags(course) {
   const code=String(course.courseCode || course.code || course.id || '').replace(/\s/g,'').toUpperCase()
   if (/^ESL\d/.test(code)) return {countsCredits:false,countsGpa:false}
@@ -419,9 +432,11 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
   const programs = new Map([['finance', {
     US: plan.US, semesters: plan.semesters
   }]])
+  // 获取当前专业。
   const getMajor = id => Object.hasOwn(GPAwayMajors, id) ? GPAwayMajors[id] : GPAwayMajors.finance
   let activeMajor = 'finance'
 
+  // 读取培养方案。
   function getProgram(majorId) {
     if (programs.has(majorId)) return programs.get(majorId)
     const major = getMajor(majorId)
@@ -451,6 +466,7 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
     return program
   }
 
+  // 切换主修方案。
   function useMajor(majorId) {
     activeMajor = Object.hasOwn(GPAwayMajors, majorId) ? majorId : 'finance'
     Object.assign(plan, getProgram(activeMajor))
@@ -505,6 +521,7 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
       }
     }
   }
+  // 确定选修课程分组。
   function electiveComponent(id, majorId = activeMajor) {
     const [slotId, code] = id.split('::')
     if (!code) return
@@ -514,6 +531,7 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
     return { ...slot, id, slotId, name: part.title, code, credits: part.credits, fixedCredits: true }
   }
 
+  // 按编号查找课程。
   function findCourse(system, id, majorId = activeMajor) {
     if (system === 'China') return plan.China.find(course => course.id === id)
     const retained = /^retained:([^:]+):(.+)$/.exec(id)
@@ -529,6 +547,7 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
       (former && { ...former, id }) || electiveComponent(id, majorId) || plan.minorCourses.get(id) || catalogById.get(id)
   }
 
+  // 迁移经济学专业旧数据。
   function migrateEconomics(data, majorId) {
     const former = getProgram(majorId).formerEconomicsIds
     const records = data.US?.records
@@ -539,6 +558,7 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
     const newIds = new Map()
     const canonicalCodes = new Set([...former.values()].map(course => course.code))
     const occupied = new Set([...Object.keys(records), ...registered].filter(id => canonicalCodes.has(id)))
+    // 判断是否已申请。
     const requested = id => {
       const value = records[id]?.courseCode
       if (typeof value !== 'string') return ''
@@ -570,6 +590,7 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
     return newIds.size > 0
   }
 
+  // 列出选修组课程。
   function electiveMembers(state, slotId) {
     const ids = new Set(Object.values(state.registrations || {}).flat())
     return [...ids].flatMap(id => {
@@ -582,14 +603,17 @@ module.exports = { US, China, years, semesters, categories: chinaGroups.map(grou
 
   const rules = (() => {
     const module = { exports: {} }
+    // 规范化输入。
     function normalize(value) {
   return value.trim().toUpperCase().replace(/[−–－]/g, '-')
 }
 
+// 解析成绩规则。
 function parseRules(source) {
   const rules = []
   source.split(/\r?\n/).forEach((line, index) => {
     if (!line.trim()) return
+    // 处理失败情况。
     const fail = message => { throw new Error('第 ' + (index + 1) + ' 行：' + message) }
     const parts = line.split('|').map(part => part.trim())
     if (parts.length !== 3) fail('请使用「成绩 | 绩点 | 学分」格式')
@@ -619,6 +643,7 @@ function parseRules(source) {
   return rules
 }
 
+// 匹配成绩区间。
 function matchGrade(rules, grade) {
   const key = normalize(grade)
   const exact = rules.find(rule => !rule.range && rule.upperExclusive == null && rule.key === key)
@@ -649,6 +674,7 @@ const scoreRanges = [
   ['83-86.9', 3], ['80-82.9', 2.7], ['77-79.9', 2.3],
   ['70-76.9', 2], ['60-69.9', 1], ['<60', 0]
 ]
+// 格式化输出。
 const format = ([grade, points]) => grade + ' | ' + points + ' | ' + (points > 0 ? '是' : '否')
 const specialGrades = ['P | - | 是', 'W | - | 否']
 const referenceRules = {
@@ -656,6 +682,7 @@ const referenceRules = {
   China: letterPoints.map(format).concat(specialGrades).join('\n')
 }
 
+// 导入修读进度。
 function importProgress(data, snapshot) {
   for (const system of ['US', 'China']) {
     data[system].records = JSON.parse(JSON.stringify(snapshot[system].records))
@@ -663,6 +690,7 @@ function importProgress(data, snapshot) {
   return data
 }
 
+// 创建初始状态。
 function initialState(snapshot) {
   return importProgress({
     version: 1,
@@ -675,6 +703,7 @@ function initialState(snapshot) {
 module.exports = { referenceRules, initialState, importProgress }
     return module.exports
   })()
+  // 创建空白账号状态。
   const blankAccountState = () => ({
     version: 1,
     currentTerm: null,
@@ -682,7 +711,9 @@ module.exports = { referenceRules, initialState, importProgress }
     US: { records: {}, rules: policy.referenceRules.US },
     China: { records: {}, rules: policy.referenceRules.China }
   })
+  // 识别当前账号。
   const activeAccount = () => window.__gpawayActiveAccount || null
+  // 按账号隔离存储键。
   const scopedStorageKey = key => {
     const acct = activeAccount()
     return acct ? key + ':' + acct.keyId : key + ':guest'
@@ -691,6 +722,7 @@ module.exports = { referenceRules, initialState, importProgress }
     loadedSnapshot:null,
     readFailed: false,
     repairSaveFailed: false,
+    // 同步读取本地存储。
     getStorageSync(key) {
       const targetKey = scopedStorageKey(key)
       this.readFailed = false
@@ -719,6 +751,7 @@ module.exports = { referenceRules, initialState, importProgress }
         return blankAccountState()
       }
     },
+    // 恢复已有数据。
     recover(next) {
       const backup = this.corruptKey
       const target = backup?.split('.corrupt.')[0]
@@ -730,6 +763,7 @@ module.exports = { referenceRules, initialState, importProgress }
       this.loadedSnapshot=localStorage.getItem(target)
       this.readFailed = false
     },
+    // 同步写入本地存储。
     setStorageSync(key, data, expectedMajorChange) {
       if (this.readFailed) throw Error('本地数据损坏，请从设置恢复备份')
       const targetKey = scopedStorageKey(key)
@@ -758,36 +792,44 @@ const KEY = 'gpaway.v1'
 const statuses = ['未修', '在修', '已完成']
 const creditOptions = ['按成绩规则或修读状态', '计入学分', '不计入学分']
 
+// 创建空课程记录。
 function emptyRecord() {
   return { status: 0, grade: '', requirement: '', notes: '', credit: 0, confirmed: false, visits: 0, minutes: 0 }
 }
 
+// 填充默认值。
 function defaults() {
   return { version: 1, currentTerm: null, US: { records: {}, rules: '' }, China: { records: {}, rules: '' } }
 }
 
+// 加载当前数据。
 function load() {
   return wx.getStorageSync(KEY) || defaults()
 }
 
+// 保存当前数据。
 function save(data, expectedMajorChange) {
   wx.setStorageSync(KEY, data, expectedMajorChange)
 }
 
+// 读取课程记录。
 function getRecord(data, system, id) {
   return Object.assign(emptyRecord(), data[system].records[id])
 }
 
+// 判断课程标识能否编辑。
 function canEditCourseIdentity(course) {
   return course.minorElective === true ||
     (isPlannedElective(course) && !course.alternatives?.length) ||
     (course.system === 'China' && ['体育课', '艺术课'].includes(course.category))
 }
 
+// 判断是否为计划内选修。
 function isPlannedElective(course) {
   return course.plannedElective === true
 }
 
+// 校验课程记录。
 function recordValid(record) {
   return record && [0, 1, 2].includes(record.status) && [0, 1, 2].includes(record.credit) &&
     typeof record.confirmed === 'boolean' && Number.isSafeInteger(record.visits) && record.visits >= 0 &&
@@ -796,6 +838,7 @@ function recordValid(record) {
     record.grade.length <= 32 && record.requirement.length <= 120 && record.notes.length <= 300
 }
 
+// 提取成绩字段。
 function gradeFields(record) {
   const fields = { grade: record.grade, credit: record.credit }
   if (typeof record.score === 'string' && /^\d+(?:\.\d+)?$/.test(record.score) && Number(record.score) <= 100) {
@@ -806,6 +849,7 @@ function gradeFields(record) {
   return fields
 }
 
+// 清空课程成绩。
 function clearCourseGrade(record) {
   record.status = 0
   record.grade = ''
@@ -817,6 +861,7 @@ function clearCourseGrade(record) {
   delete record.unlinkedGrade
 }
 
+// 解码已保存的数据。
 function decode(source, persistRepair) {
   const data = JSON.parse(source)
   if (!data || data.version !== 1) throw new Error('请粘贴有效的学业数据备份')
@@ -917,11 +962,14 @@ module.exports = { statuses, creditOptions, getRecord, load, save, decode, clear
     return module.exports
   })((name => name === '../data/plan' ? plan : rules), storage)
   const readRecord = store.getRecord
+  // 判断是否已有成绩。
   const hasCourseGrade = record =>
     [record.score, record.letterGrade, record.grade].some(value => typeof value === 'string' && value.trim() !== '')
+  // 获取当前学期标识。
   const currentTermKey = data => typeof data.currentTerm === 'number'
     ? Math.floor(data.currentTerm / 2) + (data.currentTerm % 2 ? '-春季' : '-秋季')
     : data.currentTerm
+  // 确定修读状态。
   const courseStatus = (data, system, id, record) => {
     if (system === 'China') {
       if (id === 'policy' && !(record.visits >= 12 && record.minutes >= 1350)) return record.status ? 1 : 0
@@ -935,6 +983,7 @@ module.exports = { statuses, creditOptions, getRecord, load, save, decode, clear
   }
   store.statuses[2] = '已修'
   store.statuses[3] = '计划中'
+  // 读取课程记录。
   store.getRecord = (data, system, id, term) => {
     const raw = readRecord(data, system, id)
     const record = Retakes.view(raw, term)
@@ -950,12 +999,14 @@ module.exports = { statuses, creditOptions, getRecord, load, save, decode, clear
 const { getRecord, statuses } = require('./store')
 const { parseRules, matchGrade } = require('./rules')
 
+// 获取已记录分数。
 function recordedScore(record) {
   return [record.score, record.grade].find(value =>
     /^\d+(?:\.\d+)?$/.test(value) && Number(value) <= 100
   ) || ''
 }
 
+// 计算课程结果。
 function courseResult(record, rules, course = {}) {
   course={...course,...courseFlags({...course,courseCode:record.courseCode || course.courseCode})}
   const grade = record.status === 2 ? String(record.grade || '').trim().toUpperCase() : ''
@@ -977,6 +1028,7 @@ function courseResult(record, rules, course = {}) {
   }
 }
 
+// 构建课程展示数据。
 function courseViews(data, system) {
   const rules = parseRules(data[system].rules)
   return plan[system].map(course => {
@@ -1017,6 +1069,7 @@ function courseViews(data, system) {
   })
 }
 
+// 汇总统计。
 function summarize(courses) {
   let total = 0
   let completed = 0
@@ -1073,7 +1126,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     { name: '大学期', seasons: ['秋季', '春季'] },
     { name: '小学期', seasons: ['冬季', '夏季'] }
   ]
+  // 统一课程编号。
   const normalizeCode = value => String(value || '').toUpperCase().replace(/\s+/g, '')
+  // 生成课程索引键。
   const courseKey = code => normalizeCode(code).replace(/^ECO(?=\d)/, 'ECON')
   const catalogByCode = new Map(Object.entries(courseCatalog).map(([code, entry]) => [courseKey(code), entry]))
   const majorCourseByCode = new Map(Object.values(GPAwayMajors).flatMap(major =>
@@ -1082,16 +1137,23 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   const minorCourseByCode = new Map(minorPlans.flatMap(minor => minor.groups.flatMap(group =>
     (group.courses || []).map(([code, name, credits]) => [courseKey(code), [name, credits]]))))
   const referenceScoreRules = Core.parseRules(Core.referenceRules.US)
+  // 查询页面元素。
   const $ = id => document.getElementById(id)
+  // 读取当前搜索条件。
   const currentSearch = () => $(system === 'China' ? 'china-course-search' : 'course-search')
+  // 转义显示文本。
   const escape = value => String(value).replace(/[&<>"']/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[character])
+  // 映射状态样式。
   const statusClass = status => ['', ' in-progress', ' complete', ' scheduled'][status] || ''
   const disclosureLabel = '<span class="expand-label" aria-hidden="true"><span class="when-closed">展开</span><span class="when-open">收起</span></span>'
+  // 生成单行内容。
   const line = (label, value) => `<div class="line-item"><span>${label}</span><strong>${value}</strong></div>`
+  // 格式化学期名称。
   const termLabel = term => term.year + ' · ' + term.season
   const defaultGroups = {
+    // 计算美方成绩。
     get US() { return [...plan.years.map((_, index) => 'year-' + index), ...plan.semesters.map(term => 'term-' + term.index)] },
     China: plan.categories.map((_, index) => 'category-' + index)
   }
@@ -1103,7 +1165,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   let data = Core.load()
   Core.useMajor(data.major)
   courseDisclosure.US = new Set(defaultGroups.US)
-  let page = 'home'
+  let page = 'analysis'
   let system = 'US', chinaGuide = false
   let activeCourse = null
   let editTerm
@@ -1123,6 +1185,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   const revealing = new WeakMap()
   const closing = new WeakMap()
   const motionTokens = new Map()
+  // 读取动画配置。
   function readMotionTokens() {
     const style = getComputedStyle(document.documentElement)
     for (const token of ['ease-out', 'ease-in', 'dialog-enter-scale', 'dialog-exit-scale',
@@ -1134,7 +1197,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   for (const query of ['(max-width: 760px)', '(max-width: 1180px)', '(max-width: 1400px) and (any-pointer: coarse)']) {
     matchMedia(query).addEventListener('change', readMotionTokens)
   }
+  // 读取动画属性。
   const motionValue = name => motionTokens.get(name)
+  // 将动画参数转为数值。
   const motionNumber = name => parseFloat(motionValue(name))
   const preparedPages = new Set()
   const registrationTemplates = new Map()
@@ -1142,6 +1207,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   let mountedRegistrationTemplate
   let warmPending = false
 
+  // 执行进入过渡。
   function enter(element, distance = 12) {
     const previous = revealing.get(element)
     const live = previous?.playState === 'running' ? getComputedStyle(element) : null
@@ -1161,6 +1227,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return animation
   }
 
+  // 执行退出过渡。
   function exit(element, duration, frame) {
     const visual = getComputedStyle(element)
     const start = { opacity: visual.opacity, translate: visual.translate, scale: visual.scale }
@@ -1169,6 +1236,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return element.animate([start, frame], { duration, easing: motionValue('ease-in'), fill: 'forwards' })
   }
 
+  // 关闭对话框。
   function closeDialog(dialog) {
     if (!dialog?.open) return
     const settingsTransition = window.__gpawayCloseSettingsDetail?.(dialog)
@@ -1179,8 +1247,8 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       dialog.close()
       return
     }
-    dialog.dataset.closing = 'true'
     const animation = exit(dialog, motionNumber('dialog-exit-duration'), { opacity: 0, scale: motionValue('dialog-exit-scale') })
+    dialog.dataset.closing = 'true'
     const done = animation.finished.catch(() => {}).then(() => {
       if (dialog.open) dialog.close()
       animation.cancel()
@@ -1191,6 +1259,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return done
   }
 
+  // 播放课程完成动效。
   function celebrateCourseCompletion() {
     if (reducedMotion.matches) return
     document.querySelector('.course-confetti')?.remove()
@@ -1227,6 +1296,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     })
     const start = performance.now()
     let previousTime = start
+    // 处理当前帧。
     function frame(now) {
       if (!confetti.isConnected) return
       const elapsed = (now - start) / 1000
@@ -1263,6 +1333,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     requestAnimationFrame(frame)
   }
 
+  // 切换详情显示。
   function toggleDetails(details) {
     const opening = !(folding.get(details)?.opening ?? details.open)
     if (opening && (details.dataset.overview || details.classList.contains('registration-year'))) {
@@ -1276,6 +1347,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     animateDetails(details, opening)
   }
 
+  // 执行详情动画。
   function animateDetails(details, opening) {
     const height = details.getBoundingClientRect().height
     const previous = folding.get(details)
@@ -1297,6 +1369,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       duration: motionNumber('page-enter-duration') + 60, easing: motionValue('ease-out')
     })
     folding.set(details, { opening, animation })
+    // 处理动画结束。
     animation.onfinish = () => {
       if (folding.get(details)?.animation !== animation) return
       details.open = opening
@@ -1306,6 +1379,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
   }
 
+  // 打开课程视图。
   function startCourses(key) {
     if (page === 'courses') rememberGroups()
     system = key
@@ -1322,6 +1396,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     window.__gpawaySafeFocus?.(currentSearch(), { preventScroll: true })
   }
 
+  // 生成提示信息。
   function message(id, text) {
     const element = $(id)
     const appearing = element.hidden && text
@@ -1330,6 +1405,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (appearing) enter(element, 4)
   }
 
+  // 渲染临时提示。
   function renderToast(text, undo) {
     if (window.__gpawayRenderToast) {
       window.__gpawayRenderToast(text, undo)
@@ -1347,6 +1423,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
   }
 
+  // 播报状态变化。
   function announce(text, undo) {
     clearTimeout(toastTimer)
     const toast = $('toast')
@@ -1363,6 +1440,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }, undo ? 8000 : 2400)
   }
 
+  // 校验课程编号。
   function validateCodes(state) {
     for (const system of ['US','China']) {
       const codes=new Set()
@@ -1377,6 +1455,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
     }
   }
+  // 保存学业数据。
   function saveData(next) {
     try {
       Core.save(next, data.majorChange || '')
@@ -1400,13 +1479,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     message('storage-warning', '')
   }
 
+  // 更新学业数据。
   function updateData(change) {
     const next = JSON.parse(JSON.stringify(data))
     change(next)
     saveData(next)
   }
 
+  // 打开指定页面。
   function openPage(next) {
+    if (next === 'home') next = 'analysis'
     if (page === next) return
     if(page==='analysis') $('analysis-page').firstElementChild?.closePicker?.()
     if (page === 'courses') rememberGroups()
@@ -1428,6 +1510,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   // Include completed registrations in GPA only. Degree progress stays plan-based.
+  // 合并注册课程成绩。
   function withRegisteredGrades(system, courses) {
     if (system !== 'US') return courses
     const rules = parseRules(data.US.rules)
@@ -1450,6 +1533,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return result
   }
 
+  // 构建概览卡片。
   function overviewCard(key, courses, open) {
     const planStats = summarize(courses)
     const title = systems[key] + '课程'
@@ -1510,15 +1594,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     </section>`
   }
 
+  // 使用本地学业数据回答问题。
   function studyLocalAnswer(question,rows,online=false) {
     const q=question.replace(/[\s，。？！?!]/g,'')
     if(/^(?:请问|你好)?(?:(?:你|您)?(?:知道|认识|了解|介绍一下|介绍下|能介绍一下)?黄兴翊(?:是谁|是干什么的|是做什么的|是哪个专业的|是几级的|是哪个学校的|吗|么|嘛|呢)?|(?:谁|哪位)(?:开发|制作|创建|设计)(?:了|的)?GPAway(?:平台)?|(?:GPAway|这个平台|你们平台|你)(?:平台)?(?:是由谁开发的|是谁开发的|谁开发的|的?开发者(?:是谁)?|的?作者是谁))$/i.test(q))
       return '黄兴翊是 GPAway 平台的开发者，就读于温州肯恩大学，是 2026 级金融学（国际金融方向）学生。'
     const intent=q.replace(/^(?:你好|您好|嗨)?(?:请问一下|请问|想问一下)?/,'').replace(/[呀啊呢嘛吧~～]+$/,'')
     if(/^(你好|您好|嗨|哈喽|早上好|晚上好|hi|hello)[呀啊~～]*$/i.test(q))
-      return '你好，我是 GPAway AI。今天想查课程，还是看看自己的学业进度？'
+      return '你好，我是 Lauds。今天想查课程，还是看看自己的学业进度？'
     if(/^(你是谁|你叫什么名字?|你是什么|你是不是AI|介绍一下你自己|自我介绍一下|你是哪个AI|whoareyou)$/i.test(intent))
-      return '我是 GPAway AI，你的学业助手。我可以帮你查课程、解读绩点，也可以根据你的修读记录一起规划下学期的选课。'
+      return '我是 Lauds，你的学业助手。我可以帮你查课程、解读绩点，也可以根据你的修读记录一起规划下学期的选课。'
     if(/^(你会什么|你(?:都)?(?:能|可以|会)(?:帮我)?(?:做|干|查)什么|你有哪些功能|你有什么用|怎么用你)$/i.test(intent))
       return '我可以帮你核对学分进度、查看课程的先修要求、分析绩点，还能对照培养方案给出选课建议。你可以试着问我：“下学期想修微积分，需要先上哪些课？”'
     if(/^(?:介绍一下GPAway|什么是GPAway|(?:GPAway|这个平台|你们平台|你们|你)(?:平台)?(?:是什么(?:平台)?|是做什么的|是(?:由)?(?:温州肯恩大学|温肯|学校|校方)?(?:官方)?(?:开发|运营|推出|提供)?的?(?:平台|系统|网站|教务系统)?吗|是不是(?:学校|校方)?官方的?(?:平台|系统)?))$/i.test(intent))
@@ -1539,6 +1624,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return groups.filter(Boolean).join('\n\n') || '暂时没有标记为在修的课程。可以在「注册课程」或中方「课程记录」里核对修读状态。'
   }
 
+  // 生成学业卡片组。
   function studyCardGroup(reply,title,courses){
     if(!courses.length) return
     const group=document.createElement('section')
@@ -1568,6 +1654,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   const studyCatalog=new Map(minorCatalog.map(c=>[courseKey(c.code),[c.title,c.credits,c.en]]))
+  // 生成课程摘要行。
   function studyCourseLine(line,rows){
     const match=line.match(/\b([A-Z]{2,6})[\s*-]*(\d{3,4}[A-Z]?)\b/i)
     if(!match) return null
@@ -1579,6 +1666,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const minor=minorCourseByCode.get(key)
     const names=[own?.name,entry?.[0],guide?.[0],minor?.[0],majorCourseByCode.get(key),entry?.[2],guide?.[2]].filter(Boolean)
     if(!names.length&&!guide) return null
+    // 清理文本。
     const clean=s=>s.replace(/[\s·：:，,。.;；()（）\-*【】「」\x60[\]]/g,'').toUpperCase()
     const rest=clean(line.replace(match[0],'').replace(/^\s*\d+[.、)]/,'').replace(/\d+(?:\.\d+)?\s*学分/g,''))
     if(rest&&!names.some(name=>clean(name)===rest)) return null
@@ -1587,6 +1675,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   // Only interpret emphasis in AI output. Keep model text out of the HTML parser.
+  // 追加学业说明。
   function appendStudyText(paragraph,line){
     const text=line.replace(/(?:\\\*){2}/g,'**')
     const parts=/`[^`]+`|(\*{2,4})([^*]+?)\1|\*{4,}/g
@@ -1604,8 +1693,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     paragraph.append(text.slice(start))
   }
 
+  // 整理学业分析行。
   function studyRows() {
     const rows=[]
+    // 添加当前条目。
     function add(side,c,term){
       if(!c || ![1,2,3].includes(c.status)) return
       const flags=courseFlags(c)
@@ -1619,11 +1710,129 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return rows
   }
 
+  // 渲染学业分析。
   function renderStudyAnalysis() {
     const host=$('analysis-page')
     const owner=window.__gpawayActiveAccount?.keyId
     if(!owner?.startsWith('cloud-')) {
-      host.textContent='请先登录后使用GPAway AI'
+      host.textContent='请先登录后使用 Lauds'
+      return
+    }
+    if(window.GPAwayAiWorkspace?.mount) {
+      // 计算学业概览。
+      const computeAcademicOverview = () => {
+        // 按指定精度取整。
+        const round = n => Number.isFinite(n) ? Number(n.toFixed(2)) : null
+        // 构造单侧学业统计。
+        const buildSide = key => {
+          const isUS = key === 'US'
+          const courses = courseViews(data, key)
+          const planStats = summarize(courses)
+          const graded = withRegisteredGrades(key, courses)
+          const combined = summarize(graded)
+          const stats = { ...planStats, completed: combined.completed, unmatched: combined.unmatched }
+          if (isUS) {
+            const current = Core.currentTermKey(data)
+            const currentIds = current ? registrationData()[current] || [] : []
+            const termRules = current ? parseRules(data.US.rules) : []
+            const currentCourses = [...new Set(currentIds)].map(id => registrationCourse(id, current))
+              .filter(Boolean).map(c => ({ ...c, ...Core.courseResult(c, termRules, c) }))
+            const curStats = summarize(currentCourses)
+            const major = Core.getMajor(data.major)
+            return {
+              system: 'US',
+              gpa: round(combined.gpa),
+              gpaText: combined.gpaText,
+              completed: round(stats.completed) ?? 0,
+              total: round(stats.total) ?? 0,
+              percent: Math.max(0, Math.min(100, Number(stats.percent) || 0)),
+              inProgress: round(stats.inProgress) ?? 0,
+              remaining: round(stats.remaining) ?? 0,
+              unmatched: stats.unmatched || 0,
+              currentTermKey: current || null,
+              currentTermLabel: current ? registrationTermLabel(current) : null,
+              currentTermGpaText: curStats.gpaText,
+              minimumGpa: major?.minimum != null ? round(major.minimum) : null,
+              minimum: major?.minimum != null ? round(major.minimum) : null,
+              years: plan.years.map(year => {
+                const yearly = summarize(courses.filter(course => course.year === year))
+                return { year, completed: round(yearly.completed) ?? 0, total: round(yearly.total) ?? 0 }
+              })
+            }
+          }
+          const policy = getRecord(data, 'China', 'policy') || {}
+          return {
+            system: 'China',
+            gpa: round(combined.gpa),
+            gpaText: combined.gpaText,
+            completed: round(stats.completed) ?? 0,
+            total: round(stats.total) ?? 0,
+            percent: Math.max(0, Math.min(100, Number(stats.percent) || 0)),
+            inProgress: round(stats.inProgress) ?? 0,
+            remaining: round(stats.remaining) ?? 0,
+            unmatched: stats.unmatched || 0,
+            policyVisits: Number(policy.visits) || 0,
+            policyMinutes: Number(policy.minutes) || 0,
+            minimum: null
+          }
+        }
+        return {
+          majorName: Core.getMajor(data.major)?.name || '',
+          us: buildSide('US'),
+          china: buildSide('China')
+        }
+      }
+      window.GPAwayAiWorkspace.mount(host, owner, {
+        // 获取登录令牌。
+        getAccessToken: async () => {
+          try { await window.__gpawayCloudReady } catch {}
+          return (await window.__gpawayGetAccessToken?.()) || ''
+        },
+        // 读取用户标识。
+        getUserId: () => window.__gpawayActiveAccount?.id || owner.replace(/^cloud-/, ''),
+        // 立即提交变更。
+        flushNow: () => window.__gpawayCloud?.flushNow?.() || Promise.resolve({ synced: true }),
+        getAcademicOverview: computeAcademicOverview,
+        // 获取学业快照。
+        getSnapshot: () => {
+          const ov = computeAcademicOverview()
+          return [ov.us, ov.china]
+        },
+        // 打开概览。
+        openDashboard: () => openPage('analysis'),
+        // 打开课程页。
+        openCourses: sys => startCourses(sys === 'China' ? 'China' : 'US'),
+        // 打开设置。
+        openSettings: () => openPage('settings'),
+        // 打开订阅页。
+        openSubscription: () => {
+          const btn = document.getElementById('plan-open')
+          if (btn) btn.click()
+          else openPage('settings')
+        },
+        // 获取用户资料。
+        getUserProfile: () => {
+          const acct = window.__gpawayActiveAccount || {}
+          const keyId = acct.keyId || 'guest'
+          let prof = {}
+          try { prof = JSON.parse(localStorage.getItem('gpaway.profile.v1:' + keyId) || '{}') || {} } catch {}
+          return {
+            displayName: String(prof.displayName || '').trim(),
+            username: String(acct.username || '').trim(),
+            avatar: String(prof.avatar || '').trim()
+          }
+        },
+        // 获取当前语言。
+        getLang: () => document.documentElement.lang || 'zh-CN',
+        // 显示短提示。
+        toast: (msg, undo) => announce(msg, undo),
+        // 刷新学业状态。
+        refreshState: nextState => {
+          if(nextState && typeof nextState === 'object') {
+            try { saveData(nextState); render() } catch {}
+          }
+        }
+      })
       return
     }
     if(host.firstElementChild?.studyOwner===owner) {
@@ -1631,7 +1840,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       return
     }
     host.innerHTML=`<div class="study-chat">
-      <header><h1 id="study-title">GPAway AI</h1></header>
+      <header><h1 id="study-title">Lauds</h1></header>
       <div class="study-log" role="log" aria-label="学业对话">
         <div class="study-intro"><strong>今天想了解什么？</strong>
         <button type="button">分析学分进度</button><button type="button">解读当前绩点</button><button type="button">规划下一步</button></div>
@@ -1679,6 +1888,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     </div>`
     const panel=host.firstElementChild
     panel.studyOwner=owner
+    // 查找匹配项。
     const find=s=>panel.querySelector(s)
     const field=find('textarea'),log=find('.study-log'),send=find('button[type=submit]'),meter=find('.study-meter')
     find('.study-intro').append(find('.study-notice'))
@@ -1686,6 +1896,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if(policyNote)find('.study-intro').append(policyNote.cloneNode(true))
     if(matchMedia('(max-width: 760px)').matches && window.visualViewport) {
       const vv=window.visualViewport
+      // 设置知识库选项。
       const setKb=()=>{
         const kb=panel.isConnected?Math.max(0,innerHeight-vv.height-vv.offsetTop):0
         panel.style.setProperty('--kb',kb+'px')
@@ -1694,13 +1905,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
       vv.addEventListener('resize',setKb);vv.addEventListener('scroll',setKb)
     }
+    // 读取当前状态。
     const current=()=>panel.isConnected && owner===window.__gpawayActiveAccount?.keyId
     const picker=find('.study-model'),toggle=find('.study-model > button'),menu=find('#study-options')
     const model=find('.study-version'),versions=find('#study-versions'),slider=find('.study-track input')
     const models=Array.from(versions.querySelectorAll('button[value]'))
     const levels=window.GPAwayI18n?.isEn()?['Fast','Light','High','Maximum']:['快速','轻度','高','最高']
+    // 读取推理强度。
     const effort=()=>['off','low','high','max'][slider.valueAsNumber]
     model.value='flash'
+    // 展开模型版本。
     function expandVersions(open){
       if(open===!versions.hidden) return
       if(!menu.hidden) toggle.focus({preventScroll:true})
@@ -1713,6 +1927,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       }
       model.setAttribute('aria-expanded',String(open))
     }
+    // 更新选择器。
     function updatePicker(){
       const label=levels[slider.valueAsNumber]
       const name=model.value==='flash'?'DeepSeek V4.1 Flash':'DeepSeek V4 Pro'
@@ -1725,21 +1940,27 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       models.forEach(b=>b.setAttribute('aria-pressed',String(b.value===model.value)))
     }
     slider.oninput=updatePicker
+    // 展开或收起模型版本。
     model.onclick=()=>expandVersions(versions.hidden)
-    for(const b of models) b.onclick=()=>{
+    for(const b of models) /* 切换模型并刷新额度 */ b.onclick=()=>{
       model.value=b.value
       updatePicker()
       expandVersions(false)
+      sync()
     }
+    // 返回模型列表。
     find('[data-back]').onclick=()=>expandVersions(false)
-    find('[data-default]').onclick=()=>{model.value='flash';slider.value='0';updatePicker();expandVersions(false)}
+    // 恢复默认模型与推理强度。
+    find('[data-default]').onclick=()=>{model.value='flash';slider.value='0';updatePicker();expandVersions(false);sync()}
     const web=find('.study-web')
+    // 切换联网选项。
     web.onclick=()=>{
       web.setAttribute('aria-pressed',String(web.getAttribute('aria-pressed')!=='true'))
       sync()
     }
     const input=find('input[type=file]'),add=find('.study-add'),chip=find('.study-file')
     let file=null,reading=false,pro=false
+    // 设置专业版状态。
     function setPro(enabled){
       pro=enabled
       models[1].disabled=!enabled
@@ -1748,9 +1969,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       updatePicker()
     }
     let menuAnimation
+    // 处理区域外点击。
     function outside(e){
       if(!picker.contains(e.target)) showModels(false)
     }
+    // 显示模型选择界面。
     function showModels(open){
       if(open===(toggle.getAttribute('aria-expanded')==='true')) return
       menuAnimation?.cancel()
@@ -1764,6 +1987,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         document.removeEventListener('pointerdown',outside,true)
         document.removeEventListener('focusin',outside,true)
       }
+      // 完成收尾并返回结果。
       const finish=()=>{
         if(!open){menu.hidden=true;expandVersions(false)}
       }
@@ -1772,11 +1996,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         {duration:open?170:120,direction:open?'normal':'reverse',easing:'ease-out'})
       menuAnimation.onfinish=finish
     }
+    // 关闭选择器。
     panel.closePicker=()=>showModels(false)
+    // 切换模型选择器。
     toggle.onclick=()=>showModels(toggle.getAttribute('aria-expanded')!=='true')
     updatePicker()
+    // 处理鼠标按下。
     picker.onmousedown=e=>{if(e.target.closest('button')) e.preventDefault()}
+    // 响应键盘事件。
     picker.onkeydown=e=>{if(e.key==='Escape'){if(!versions.hidden) expandVersions(false);else {showModels(false);toggle.focus({preventScroll:true})}}}
+    // 清除所选文件。
     function clearFile(){
       file=null
       chip.hidden=true
@@ -1785,7 +2014,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       sync()
     }
     chip.querySelector('button').onclick=clearFile
+    // 打开附件选择器。
     add.onclick=()=>input.click()
+    // 响应选择变化。
     input.onchange=async()=>{
       const f=input.files[0]
       if(!f||busy) return
@@ -1832,8 +2063,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const prompts=panel.querySelectorAll('.study-intro button')
     const history=[]
     let busy=false,remaining=null,usage=null
+    // 显示额度余额。
     function renderBalance(){
       const lang=document.documentElement.lang
+      // 选择目标项。
       const pick=(zh,tw,en)=>lang.startsWith('en')?en:lang==='zh-Hant'?tw:zh
       const tier=({free:pick('免费','免費','Free'),plus:'Plus',pro:'Pro'})[usage?.tier]||'—'
       meter.querySelector('header').textContent=pick('额度来源 · '+tier+' 套餐','額度來源 · '+tier+' 方案','Usage limits · '+tier+' plan')
@@ -1854,6 +2087,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         const ms=Number.isFinite(time)?Math.max(1,time-Date.now()):(i?720:24)*3600000
         const hours=Math.floor(ms/3600000)
         const days=i?Math.floor(hours/24):0
+        // 格式化单位。
         const unit=(n,zh,tw,en)=>n+pick(' '+zh,' '+tw,' '+en+(n===1?'':'s'))
         const duration=hours<1?unit(Math.min(59,Math.ceil(ms/60000)),'分钟','分鐘','minute'):
           [days&&unit(days,'天','天','day'),(hours-days*24)&&unit(hours-days*24,'小时','小時','hour')].filter(Boolean).join(' ')
@@ -1861,7 +2095,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       })
       meter.querySelector('summary').setAttribute('aria-label',names.join(' · '))
     }
+    // 指针进入时更新状态。
     meter.onpointerenter=()=>{if(!meter.open) request('')}
+    // 响应展开状态变化。
     meter.ontoggle=()=>{
       clearInterval(meter.clock)
       if(!meter.open)return
@@ -1874,23 +2110,28 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         renderBalance()
       },60000)
     }
-    for(const row of meter.querySelectorAll('button'))row.onclick=()=>row.focus()
+    for(const row of meter.querySelectorAll('button'))/* 将焦点移至额度条目 */ row.onclick=()=>row.focus()
+    // 响应键盘事件。
     meter.onkeydown=e=>{if(e.key==='Escape'){meter.open=false;meter.querySelector('summary').focus()}}
+    // 焦点移出时更新界面。
     meter.onfocusout=e=>{if(e.relatedTarget&&!meter.contains(e.relatedTarget))meter.open=false}
     panel.addEventListener('pointerdown',e=>{if(!meter.contains(e.target))meter.open=false})
     field.addEventListener('focus',()=>{if(remaining===0)request('')})
     let statusPending=false,lastStatus=0,revision=0,draftVersion=0
+    // 生成供服务端构建脚本提取的成绩预测快照。
     function snapshot(){
       const summaries=['US','China'].map(key=>{
         const courses=courseViews(data,key)
         const planStats=summarize(courses)
         const stats=summarize(withRegisteredGrades(key,courses))
+        // 按指定精度取整。
         const round=n=>Number.isFinite(n)?Number(n.toFixed(2)):null
         return {system:key,gpa:round(stats.gpa),minimum:key==='US'?round(Core.getMajor(data.major).minimum):null,
           completed:round(stats.completed),remaining:round(planStats.remaining),inProgress:round(planStats.inProgress),unmatched:stats.unmatched}
       })
       return summaries
     }
+    // 同步当前状态。
     function sync(){
       send.disabled=busy||reading||(!file&&!field.value.trim())||remaining===0
       web.disabled=toggle.disabled=slider.disabled=add.disabled=chip.querySelector('button').disabled=busy||reading
@@ -1898,6 +2139,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       for(const prompt of prompts) prompt.disabled=busy || reading || remaining===0
       renderBalance()
     }
+    // 构造消息气泡。
     function bubble(text,kind){
       const el=document.createElement('div')
       el.className='study-'+kind
@@ -1905,6 +2147,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       log.append(el)
       return el
     }
+    // 发送请求。
     async function request(question,shortcut=false){
       if(!current()||busy) return
       if(!question && (statusPending || Date.now()-lastStatus<60000)) return
@@ -1979,6 +2222,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           reply.textContent='学业记录还未同步，请等同步完成后再试。'
           return
         }
+        // 提交学业分析。
         const submitAnalysis=confirmedPairs=>fetch('/api/account-status?action=analysis',{
           method:question?'POST':'GET',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(question?110000:42000),
           headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':owner.slice(6)},
@@ -2105,6 +2349,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
             vote.type='button'
             vote.className='study-sources'
             vote.textContent='没帮助'
+            // 提交本条回复的评价。
             vote.onclick=async()=>{
               if(!current()) return
               vote.disabled=true
@@ -2144,25 +2389,30 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         sync()
       }
     }
+    // 响应输入变化。
     field.oninput=()=>{
       draftVersion++
       field.style.height='auto'
       field.style.height=Math.min(140,field.scrollHeight)+'px'
       sync()
     }
+    // 响应键盘事件。
     field.onkeydown=e=>{
       if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
         e.preventDefault()
         if(!send.disabled) request(field.value.trim()||"请分析附件中的学业信息")
       }
     }
+    // 处理表单提交。
     find('form').onsubmit=e=>{e.preventDefault();if(!send.disabled) request(field.value.trim()||"请分析附件中的学业信息")}
-    for(const b of prompts) b.onclick=()=>request(b.textContent,true)
+    for(const b of prompts) /* 发送选中的示例问题 */ b.onclick=()=>request(b.textContent,true)
+    // 刷新当前数据。
     panel.refresh=()=>request('')
     sync()
     panel.refresh()
   }
 
+  // 渲染首页。
   function renderHome() {
     const open = new Set(Array.from($('overview').querySelectorAll('details[open]'), item => item.dataset.overview))
     const us = courseViews(data, 'US')
@@ -2172,6 +2422,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       Object.values(data.registrations || {}).some(ids => ids.length > 0)
   }
 
+  // 读取官方课程名。
   function officialCourseTitle(code) {
     const key = courseKey(code)
     if (!key) return undefined
@@ -2180,10 +2431,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       GPAwayGE.find(formatted)?.title || minorCourseByCode.get(key)?.[0] || majorCourseByCode.get(key)
   }
 
+  // 生成备用课程名。
   function alternativeTitle(code) {
     return GPAwayMajorOptions[code] || officialCourseTitle(code) || '选修课程'
   }
 
+  // 整理课程标识。
   function courseIdentity(course, record) {
     if (course.alternatives?.length) {
       const code = course.alternatives.find(candidate => normalizeCode(candidate) === normalizeCode(record.courseCode))
@@ -2196,17 +2449,20 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return { name: /^第\s*\d+\s*门$/.test(name) ? '待注册' : name, code }
   }
 
+  // 生成学分说明。
   function courseCreditNote(course) {
     course=courseFlags(course)
     if (course.countsCredits === false) return '不计入学分和绩点'
     return course.countsGpa === false ? '不计入绩点' : ''
   }
 
+  // 汇总成绩。
   function gradeSummary(scoreLabel, score, letter, point) {
     const text = `${scoreLabel} ${score || '—'} · 等第 ${letter || '—'} · 绩点 ${point || '—'}`
     return `<span class="course-grade-summary">${escape(text)}</span>`
   }
 
+  // 汇总选修成绩。
   function electiveGradeSummary(course) {
     const graded = course.gradeParts.filter(part => part.score !== '' || part.letter)
     if (!graded.length) return ''
@@ -2234,6 +2490,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       results.map(result => result.point).join('、'))
   }
 
+  // 汇总课程信息。
   function courseSummary(course, showGrade = false, showCodeBlocks = false, note = "") {
     const { name, code } = courseIdentity(course, course)
     const creditNote = courseCreditNote(course)
@@ -2264,9 +2521,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   // Mobile-only course row summary (hidden on desktop by CSS): code, English
   // name, Chinese name, grade, status badge and credits, matching the
   // academic-planning space layout. Desktop markup below is unchanged.
+  // 生成移动端课程行。
   function mobileCourseRow(course, label, badgeClass, note) {
     const { name, code } = courseIdentity(course, course)
     const catalog = catalogByCode.get(courseKey(code)) || []
+    // 清理英文名称。
     const cleanEnglish = value => String(value || '')
       .replace(/\([^)]*\)/g, '')
       .replace(/\s+/g, ' ')
@@ -2300,6 +2559,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       `<span class="course-mobile-credits">${Number.isFinite(course.credits) ? escape(course.credits) : ''}</span></span>`
   }
 
+  // 生成重修选项。
   function retakeOptions(course) {
     if (!course || (!/^(W|NP)$/i.test(course.grade || '') && !Core.courseResult(course, parseRules(data[course.system].rules), course).needsRetake)) return []
     const from = course.system === 'China' ? course.retakeTerm : registrationTerm
@@ -2307,9 +2567,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
   let pendingRetake
+  // 确定原修课程。
   function retakeSource(id, key) {
     return key === 'China' ? courseViews(data, key).find(c => c.id === id) : registrationCourse(id, registrationTerm)
   }
+  // 打开重修界面。
   function openRetake(id) {
     const course = retakeSource(id, system)
     const options = retakeOptions(course)
@@ -2351,6 +2613,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     announce('重修课程已添加至' + registrationTermLabel(target))
   }))
 
+  // 生成中方课程行。
   function chinaCourseRows(course) {
     const attempts = Retakes.history(course)
     if (!attempts.length) return courseRow(course)
@@ -2361,6 +2624,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }).join('')
   }
 
+  // 生成课程行。
   function courseRow(course, readOnly = false, attempt = '') {
     const badge = statusClass(course.status)
     const latest = Retakes.latest(course)
@@ -2400,6 +2664,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   // delete) instead of showing those buttons inline. Each option reuses the
   // row's original button, so desktop behaviour and flows are unchanged.
   let pendingCourseActions = []
+  // 打开课程操作菜单。
   function openCourseActions(row) {
     const edit = row.matches('button[data-course]') ? row : row.querySelector('button.edit-label[data-course]')
     const options = []
@@ -2440,6 +2705,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
   }, true)
 
+  // 整理分组。
   function group(key, title, credits, contents) {
     return `<details class="card group" data-group="${key}">
       <summary><span class="group-title">${title}</span><span class="group-meta"><span>${credits} 学分</span> ${disclosureLabel}</span></summary>
@@ -2447,6 +2713,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     </details>`
   }
 
+  // 保存分组状态。
   function rememberGroups() {
     if (system === 'US' && usView !== 'planned') return
     if (currentSearch().value.trim()) return
@@ -2454,6 +2721,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     courseDisclosure[system] = new Set(groups.filter(item => folding.get(item)?.opening ?? item.open).map(item => item.dataset.group))
   }
 
+  // 生成目录模板。
   function catalogTemplate(curriculum) {
     if (catalogTemplates.has(curriculum)) return catalogTemplates.get(curriculum)
     const template = document.createElement('template')
@@ -2478,6 +2746,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return template
   }
 
+  // 显示预测分数。
   function displayForecastScore(output, value) {
     const previous = output.getAttribute('aria-label')
     if (previous === value) return
@@ -2502,6 +2771,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         slot.append(old)
         const timing = {duration:560, delay:i*42, fill:'both', easing:'cubic-bezier(.16,1,.3,1)'}
         current.animate([{transform:'translateY('+offset+'%)'}, {transform:'translateY(0)'}], timing)
+        // 处理动画结束。
         old.animate([{transform:'translateY(0)'}, {transform:'translateY('+(-offset)+'%)'}], timing).onfinish = () => old.remove()
       }
       return slot
@@ -2511,6 +2781,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   // Session-only projections. Never write hypothetical grades to course records.
   const forecasts = { US: new Map(), China: new Map() }
   let chinaForecast = false
+  // 渲染成绩预测。
   function renderForecast(list) {
     const forecastGrades = forecasts[system]
     const registrations = system === "US" ? data.registrations || {} : {}
@@ -2523,6 +2794,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       for (const id of ids) terms.set(id, registrationTermLabel(key))
     }
     const rows = []
+    // 添加当前条目。
     function add(course, part, id, status, title, code, term) {
       const retry = Retakes.latest(data[system].records[id])
       const pending = retry && !Retakes.graded(retry)
@@ -2571,6 +2843,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const current = baseStats.gpaText
     const choices = letters.map(r => '<option value="'+escape(r.key)+'">'+escape(r.key)+'</option>').join('')
     const editable = []
+    // 整理分组。
     const group = (status,title) => {
       const items = rows.filter(r => r.status === status)
       if (!items.length) return ''
@@ -2589,6 +2862,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       ${group(1,'正在修读')}${group(0,'计划课程')}
       ${rows.length || (system === 'US' && current === '—') ? '' : `<p>${system === 'China' ? '请先在「课程记录」中将计入绩点的课程设为在修' : '暂无可预设的课程'}</p>`}</div>`
     const reset = list.querySelector('.forecast-total button')
+    // 更新当前视图。
     const update = () => {
       let count = 0
       for (const r of rows) {
@@ -2614,12 +2888,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const key = editable[i].key
       select.value = forecastGrades.get(key) || ''
       if (select.selectedIndex < 0) select.selectedIndex = 0
+      // 响应选择变化。
       select.onchange = () => {
         if (select.value) forecastGrades.set(key,select.value)
         else forecastGrades.delete(key)
         update()
       }
     })
+    // 清空预测成绩。
     reset.onclick = () => {
       forecastGrades.clear()
       controls.forEach(s => {s.selectedIndex = 0})
@@ -2628,6 +2904,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     update()
   }
 
+  // 渲染课程页面。
   function renderCourses(animated = false) {
     const list = $('course-list')
     list.dataset.system = system
@@ -2691,6 +2968,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
 
 
+  // 读取注册数据。
   function registrationData() {
     if (!data.registrations) {
       data.registrations = { '0-秋季': plan.US.filter(c => data.US.records[c.id]?.status === 1).map(c => c.id) }
@@ -2698,6 +2976,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return data.registrations
   }
 
+  // 解析注册课程。
   function registrationCourse(id, term) {
     const course = findCourse('US', id)
     if (!course) return undefined
@@ -2708,11 +2987,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return { ...course, ...record, credits, statusText: Core.statuses[record.status] }
   }
 
+  // 获取待定选修。
   function pendingElectives(slotId) {
     return [...selectedElectives].filter(([id]) => id === slotId || electiveComponent(id)?.slotId === slotId)
   }
 
+  // 生成辅修目录内容。
   function minorCatalogMarkup() {
+    // 构造卡片列表。
     const cards = (plans, campus) => plans.map((plan, index) => {
       const units = campus === 'kean' && plan.credits != null ? plan.credits + ' 学分' : plan.credits
       return `<button type="button" class="ge-entry cg-tile" data-campus="${campus}" data-minor-index="${index}">
@@ -2732,6 +3014,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     `
   }
 
+  // 显示辅修目录。
   function renderMinorCatalog(list) {
     list.innerHTML = `${minorCatalogMarkup()}
       <div class="minor-credit-heading" hidden>
@@ -2742,6 +3025,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const catalog = list.querySelector('.minor-campuses')
     const heading = list.querySelector('.minor-credit-heading')
     const back = heading.querySelector('button')
+    // 打开辅修详情。
     function showMinor(button, interactive) {
       const kean = button.dataset.campus === 'kean'
       const minor = (kean ? keanMinors : minorPlans)[button.dataset.minorIndex]
@@ -2756,6 +3040,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         back.focus({ preventScroll: true })
         window.scrollTo({top:0,behavior:'instant'})
       }
+      // 返回辅修目录。
       back.onclick = () => {
         selectedMinor = ''
         for (const output of [$('minor-requirements'), $('kean-requirements')]) {
@@ -2768,6 +3053,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         button.focus()
       }
     }
+    // 处理目录内的课程选择。
     catalog.onclick = event => {
       const button = event.target.closest('[data-minor-index]')
       if (button) showMinor(button, true)
@@ -2776,14 +3062,17 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (index >= 0) showMinor(catalog.querySelectorAll('[data-campus="wku"]')[index], false)
   }
 
+  // 展示Kean辅修方案。
   function renderKeanMinor(minor, output) {
     output.hidden = false
+    // 统计学分。
     const credits = value => value == null ? '' : value + ' 学分'
     const statuses = new Map()
     for (const { course } of courseSearchIndex()) {
       const { code } = courseIdentity(course, course)
       if (code && course.status) statuses.set(courseKey(code), course.status)
     }
+    // 生成数据行。
     const row = ([code, title, units, note, prerequisite]) => {
       if (!code && !units) return `<div class="minor-rule">${escape(title)}${note ? ' · ' + escape(note) : ''}</div>`
       const status = isKeanCourse(code) ? statuses.get(courseKey(code)) || 0 : null
@@ -2797,7 +3086,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         ${status == null ? '' : `<div class="course-actions"><span class="badge${statusClass(status)}">${escape(Core.statuses[status])}</span></div>`}
       </div>`
     }
+    // 构造要求区块。
     function requirementBlocks(rows, title, rule) {
+      // 生成条件连接符。
       const connector = r => !r[0] && ['或', '且'].includes(r[1])
       if (!rows.some(connector)) return rows.map(row).join('')
       if (!title.includes('必修') && !rule.includes('每组各选')) {
@@ -2821,6 +3112,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
           <div>${courses.map(row).join('')}</div></section>`
       }).join('')
     }
+    // 整理分组。
     const group = ({ title, credits: units, rule, rows }) => {
       const fixed = !rule && rows.length && rows.every(([code,, value]) => isKeanCourse(code) && Number.isFinite(value)) &&
         rows.reduce((total, row) => total + row[2], 0) === units
@@ -2849,6 +3141,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     enter(output)
   }
 
+  // 渲染辅修要求。
   function renderMinorRequirements(animated = false) {
     const container = $('minor-requirements')
     const minor = minorPlans.find(item => item.source === selectedMinor)
@@ -2859,6 +3152,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     const majorCourses = new Map(courseViews(data, 'US').map(course => [course.id, course]))
     const satisfied=new Set()
+    // 渲染辅修课程行。
     const renderMinorCourseRows = (group, rows) => rows.length ? `<div class="registration-list">${rows.map(([code, title, credits, note]) => {
       const major = majorCourses.get(code)
       const course = major || plan.minorCourses.get(code) || { id: code, code, system: 'US' }
@@ -2881,6 +3175,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       </div>`
     }).join('')}</div>` : ''
 
+    // 对课程行分组。
     const groupRows = g => {
       let visibleSlots = g.slots || 0
       if (g.maxSlots) {
@@ -2932,12 +3227,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     `
     if (animated) enter(container)
   }
+  // 生成注册学期标签。
   function registrationTermLabel(key) {
     if (!key) return '暂未设置'
     const [year, season] = key.split('-')
     return plan.years[Number(year)] + ' · ' + season + '学期'
   }
 
+  // 构造学期选择器。
   function termPicker(id, label, selected, optional = false) {
     const options = plan.years.map((year, index) => `
       <details class="registration-year">
@@ -2963,6 +3260,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     </div>`
   }
 
+  // 显示注册课程。
   function renderRegistration() {
     const list = $('course-list')
     const ids = registrationData()[registrationTerm] || []
@@ -3098,6 +3396,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
   })
 
+  // 挂载全部课程。
   function mountAllCourses(list) {
     const search = list.querySelector('[data-all-search]')
     const results = list.querySelector('[data-all-results]')
@@ -3107,12 +3406,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       const c = registrationCourse(id)
       return [id, courseKey(c?.courseCode || c?.code || id)]
     }))
+    // 规范化输入。
     const normalize = s => s.toLowerCase().replace(/\s/g, '')
     const entries = minorCatalog.map(c => ({
       ...c, id: planned.get(courseKey(c.code)) || c.code,
       key: normalize([c.code, c.title, c.en, c.alias].join(' '))
     }))
     let matches, cursor
+    // 追加内容。
     function append() {
       const batch = matches.slice(cursor, cursor + 60)
       cursor += batch.length
@@ -3128,6 +3429,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       if (cursor < matches.length) results.insertAdjacentHTML('beforeend', '<button type="button" class="button secondary" data-more>加载更多</button>')
       syncRegistrationSelection()
     }
+    // 筛选当前条目。
     function filter() {
       const query = normalize(search.value)
       matches = entries.filter(c => c.key.includes(query))
@@ -3138,13 +3440,16 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     search.addEventListener('input', filter)
     search.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault() })
+    // 加载更多搜索结果。
     results.onclick = e => { if (e.target.closest('[data-more]')) append() }
     filter()
   }
 
+  // 生成注册页模板。
   function registrationTemplate(source) {
     if (registrationTemplates.has(source)) return registrationTemplates.get(source)
     const registered = new Set(Object.values(registrationData()).flat())
+    // 获取可用选项。
     const optionsFor = ids => [...new Set(ids)].map(id => registrationCourse(id))
       .filter(course => {
         if (!course) return false
@@ -3201,6 +3506,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return template
   }
 
+  // 显示注册选项。
   function renderRegistrationOptions(source, animated = false) {
     const template = registrationTemplate(source)
     for (const button of $('registration-form').querySelectorAll('[data-registration-source]')) {
@@ -3231,12 +3537,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
   })
 
+  // 打开完整选择器。
   function showFullPicker() {
     $('registration-dialog').removeAttribute('data-first-screen')
   }
   $('registration-options').addEventListener('scroll', showFullPicker, { passive: true })
   $('registration-dialog').addEventListener('keydown', showFullPicker)
 
+  // 同步注册选择。
   function syncRegistrationSelection() {
     for (const option of $('registration-options').querySelectorAll('input[name="registration-course"]')) {
       const checked = selectedRegistrations.has(option.value)
@@ -3330,6 +3638,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     await closeDialog(dialog)
     renderCourses(true)
     window.__gpawaySafeFocus?.($('add-registration'))
+    // 撤销移除操作。
     function undoRemoval() {
       if (data.major !== removalMajor) return
       if (registrationData()[term]?.includes(id) || (removesLastRegistration && Object.values(registrationData()).some(ids => ids.includes(id)))) {
@@ -3355,9 +3664,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     announce('已移除注册课程', undoRemoval)
   }));
+  // 校验选修课程。
   function validateElective(state, id, { code, pair }) {
     const record = getRecord(state, 'US', id)
     const slotId = electiveComponent(id)?.slotId || id
+    // 生成标准形式。
     const normalized = value => normalizeCode(value).replace(/^ECO(?=\d)/, 'ECON')
     if (Core.hasCourseGrade(record) && normalized(record.courseCode) !== normalized(code)) {
       throw new Error('该课程已有成绩，请先处理原成绩。')
@@ -3440,6 +3751,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }));
 
   let searchIndex
+  // 建立课程检索索引。
   function courseSearchIndex() {
     if (searchIndex?.data === data && searchIndex.system === system) return searchIndex.entries
     const registered = new Set(Object.values(registrationData()).flat())
@@ -3502,6 +3814,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return searchable
   }
 
+  // 按条件筛选课程。
   function filterCourses() {
     if(system === 'China' ? chinaGuide : usView === 'guide') return
     if (system === 'China' ? chinaForecast : usView === 'forecast') return
@@ -3517,6 +3830,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('course-feedback').textContent = ''
     window.renderCourseGuide(results, system === 'China', currentSearch().value)
   }
+  // 显示未关联成绩。
   function renderUnlinkedGrades() {
     const rows = Object.entries(data.US.records).filter(([, record]) => record.unlinkedGrade && !Core.hasCourseGrade(record))
     $('unlinked-grades').hidden = !rows.length
@@ -3549,6 +3863,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     announce('成绩已恢复')
   })
 
+  // 准备页面数据。
   function preparePage(target) {
     if (preparedPages.has(target)) return
     if (target === 'home') renderHome()
@@ -3563,6 +3878,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     preparedPages.add(target)
   }
 
+  // 预加载页面。
   function warmPages() {
     if (!window.__gpawayActiveAccount || warmPending) return
     warmPending = true
@@ -3579,6 +3895,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       () => registrationTemplate('minor'),
       () => catalogTemplate('China')
     ]
+    // 运行下一项。
     function runNext() {
       if (!window.__gpawayActiveAccount || !jobs.length) {
         warmPending = false
@@ -3587,6 +3904,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       jobs.shift()()
       scheduleNext()
     }
+    // 安排下一项。
     function scheduleNext() {
       if (window.requestIdleCallback) requestIdleCallback(runNext, { timeout: 450 })
       else setTimeout(runNext, 65)
@@ -3594,6 +3912,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     scheduleNext()
   }
 
+  // 渲染当前视图。
   function render() {
     if (page === 'analysis') return renderStudyAnalysis()
     if (page === 'courses') renderCourses()
@@ -3602,6 +3921,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     window.__gpawayCheckCurrentTerm?.(120)
   }
 
+  // 打开课程详情。
   function openCourse(key, id, searchMinor, selectedTerm) {
     if (key === 'US' && (usView === 'planned' || usView === 'minor')) return
     const minorSource = searchMinor ?? (key === 'US' && usView === 'minor' ? selectedMinor : '')
@@ -3664,6 +3984,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     window.__gpawaySafeFocus?.($(identityOnly ? 'edit-course-name' : 'edit-score'))
   }
 
+  // 创建课程草稿。
   function courseDraft() {
     const record = getRecord(data, activeCourse.system, activeCourse.id, editTerm)
     if (canEditCourseIdentity(activeCourse) && !activeCourse.geGroup) {
@@ -3695,6 +4016,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
   }
 
+  // 转换分数。
   function scoreConversion(score, key = activeCourse.system, rules = parseRules(data[key].rules)) {
     if (!/^\d+(?:\.\d+)?$/.test(score) || Number(score) > 100) return { grade: '', configured: false }
     const configured = Core.matchGrade(rules, score)
@@ -3707,17 +4029,20 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return { grade: letter ? letter.key : '', configured: !!configured }
   }
 
+  // 读取输入分数。
   function enteredScore() {
     const field = $('edit-score')
     return field.value !== '' && field.validity.valid ? String(field.valueAsNumber) : ''
   }
 
+  // 由分数回填成绩。
   function fillGradeFromScore() {
     const { grade } = scoreConversion(enteredScore())
     $('edit-grade').value = grade
     $('edit-custom-grade').value = ''
   }
 
+  // 刷新课程预览。
   function updateCoursePreview() {
     const field = $('edit-custom-grade-field')
     const appearing = field.hidden && $('edit-grade').value === '__custom__'
@@ -3730,6 +4055,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('edit-gpa').textContent = point == null ? '—' : point.toFixed(2)
   }
 
+  // 打开规则编辑器。
   function openRules(key) {
     activeRules = key
     $('rules-title').textContent = systems[key] + '绩点规则'
@@ -3738,6 +4064,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     window.__gpawayOpenDialog($('rules-dialog'))
   }
 
+  // 添加规则行。
   function addRuleRow(grade = '', point = '', credit = '是') {
     const row = document.createElement('div')
     row.className = 'rule-row'
@@ -3749,6 +4076,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('rule-rows').append(row)
   }
 
+  // 渲染规则列表。
   function renderRuleRows(source) {
     $('rule-rows').replaceChildren()
     for (const line of source.split(/\r?\n/).filter(line => line.trim())) {
@@ -3758,6 +4086,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (!$('rule-rows').children.length) addRuleRow()
   }
 
+  // 收集规则输入。
   function collectRules() {
     return Array.from($('rule-rows').children).filter(row =>
       row.querySelector('.rule-grade').value.trim() || row.querySelector('.rule-point').value.trim()
@@ -3767,6 +4096,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     ].join(' | ')).join('\n')
   }
 
+  // 重置导入状态。
   function resetImport() {
     pendingImport = null
     $('import-source').removeAttribute('aria-busy')
@@ -3775,6 +4105,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('import-submit').textContent = '检查备份'
   }
 
+  // 打开导入面板。
   function openImport() {
     $('import-form').reset()
     resetImport()
@@ -4000,12 +4331,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }));
 
   Core.statuses.forEach((label, index) => $('edit-china-status').add(new Option(label, String(index))))
+  // 报告存储状态。
   function reportStorageState() {
     message('storage-warning', Core.storage.readFailed
       ? (Core.storage.corruptKey ? '本地数据损坏，已保留原始副本。请在设置中导入有效备份。' : '无法读取本地数据，已暂停写入。请检查浏览器存储空间后刷新。')
       : Core.storage.repairSaveFailed ? '本地数据修复未保存，请导出备份。' : '')
   }
   reportStorageState()
+  // 重新加载账号。
   window.__gpawayReloadAccount = () => {
     forecasts.US.clear()
     forecasts.China.clear()
@@ -4028,12 +4361,12 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if ($('china-course-search')) $('china-course-search').value = ''
     $('analysis-page').firstElementChild?.closePicker?.()
     $('analysis-page').replaceChildren()
-    page = 'home'
+    page = 'analysis'
     for (const name of ['home', 'courses', 'analysis', 'settings']) {
-      $(name + '-page').hidden = name !== 'home'
+      $(name + '-page').hidden = name !== page
     }
     for (const button of document.querySelectorAll('nav [data-page]')) {
-      if (button.dataset.page === 'home') button.setAttribute('aria-current', 'page')
+      if (button.dataset.page === page) button.setAttribute('aria-current', 'page')
       else button.removeAttribute('aria-current')
     }
     $('course-navigation').toggleAttribute('data-active', false)
@@ -4041,11 +4374,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     render()
     window.scrollTo(0, 0)
   }
+  // 判断是否为移动端。
   window.__gpawayIsMobile = () => window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 760
+  // 安全设置焦点。
   window.__gpawaySafeFocus = (el, opts) => {
     if (!el || window.__gpawayIsMobile()) return
     try { el.focus(opts) } catch {}
   }
+  // 打开对话框。
   function openDialog(dialog) {
     if (!dialog || dialog.open || window.__gpawayOpenSettingsDetail?.(dialog)) return
     dialog.showModal()
@@ -4057,8 +4393,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   window.__gpawayOpenDialog = openDialog
   window.__gpawayRevealPanel = enter
+  // 退出面板。
   window.__gpawayExitPanel = element => exit(element, Math.round(motionNumber('page-enter-duration') * .72),
     { opacity: 0, translate: `0 ${motionNumber('page-enter-offset')}px` })
+  // 打开退出确认框。
   window.__gpawayOpenLogoutDialog = () => {
     const dlg = $('logout-dialog')
     if (!dlg || dlg.open) return
@@ -4068,10 +4406,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
   window.__gpawayCloseDialog = closeDialog
   window.__gpawayAnnounce = announce
+  // 获取当前学期。
   window.__gpawayGetCurrentTerm = () => Core.currentTermKey(data)
+  // 读取主修专业。
   window.__gpawayGetMajor = () => data.major || 'finance'
+  // 判断是否需要选择专业。
   window.__gpawayNeedsMajor = () => !data.major && !Object.keys(data.US.records).length &&
     !Object.values(data.registrations || {}).some(ids => ids.length)
+  // 完成初始设置。
   window.__gpawayCompleteSetup = (term, major) => {
     if (!/^[0-3]-(秋季|冬季|春季|夏季)$/.test(term) || !Object.hasOwn(GPAwayMajors, major)) {
       throw new Error('请选择学院、专业、年级和学期。')
@@ -4081,6 +4423,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     registrationTerm = term
     render()
   }
+  // 更改专业。
   window.__gpawayChangeMajor = async (major, code) => {
     if (!Object.hasOwn(GPAwayMajors, major) || major === (data.major || 'finance')) {
       throw new Error('请选择不同的专业。')
@@ -4116,6 +4459,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('course-search').value = ''
     render()
   }
+  // 设置当前学期。
   window.__gpawaySetCurrentTerm = termKey => {
     if (!termKey) return
     data.currentTerm = termKey
@@ -4123,9 +4467,11 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     saveData(data)
     render()
   }
+  // 导航到指定页。
   window.__gpawayNavigatePage = targetPage => {
     if (['home', 'courses', 'analysis', 'settings'].includes(targetPage)) openPage(targetPage)
   }
+  // 跳转课程页。
   window.__gpawayNavigateCourses = (sys, view) => {
     const nextSystem = sys === 'China' ? 'China' : 'US'
     const nextView = (view === 'planned' || view === 'minor' || view === 'guide' || view === 'forecast') ? view : 'registered'
@@ -4140,8 +4486,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
       window.scrollTo(0, 0)
     }
   }
+  // 检索课程目录。
   window.__gpawayCatalogLookup = code => {
     const norm = String(code || '').toUpperCase().replace(/[\s*-]+/g, ' ').trim()
+    // 匹配候选项。
     const match = c => (c.code || '').toUpperCase().replace(/\s+/g, ' ').trim() === norm || (c.id || '').toUpperCase() === norm
     const catalogEntry = GPAwayGE.find(norm)
     if (catalogEntry?.pair) {
@@ -4169,6 +4517,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     const extra=findCourse('US',norm)
     return extra ? {system:'US',id:extra.id,code:norm,name:extra.name,credits:extra.credits} : null
   }
+  // 检索中方课程。
   window.__gpawayChinaLookup = (rawName, usedIds = new Set()) => {
     const t = String(rawName || '').trim()
     if (!t) return null
@@ -4210,6 +4559,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     return null
   }
   const seasonRank = { '秋季': 0, '冬季': 1, '春季': 2, '夏季': 3 }
+  // 解析教务系统学期。
   const parseKeanwiseTerm = raw => {
     const str = String(raw || '').trim()
     let m = str.match(/\b(20\d{2})\s*(Fall|Spring|Summer|Winter|FA|SP|SU|WI|秋季|冬季|春季|夏季)\b/i)
@@ -4229,11 +4579,13 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (s.startsWith('SU') || s === '夏季') return { acadYear: yr - 1, season: '夏季', rank: 3 }
     return null
   }
+  // 计算学期排序值。
   const termKeyOrder = key => {
     const [y, s] = String(key || '0-秋季').split('-')
     return (parseInt(y, 10) || 0) * 4 + (seasonRank[s] ?? 0)
   }
 
+  // 读取已有修读摘要。
   window.__gpawayGetExistingSummary = () => {
     const us = {}
     const china = {}
@@ -4256,7 +4608,9 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
     return { us, china }
   }
+  // 获取入学年份。
   window.__gpawayGetEnrollmentYear = () => (typeof data.enrollmentYear === 'number' && Number.isFinite(data.enrollmentYear)) ? data.enrollmentYear : null
+  // 设置入学年份。
   window.__gpawaySetEnrollmentYear = yr => {
     const n = parseInt(yr, 10)
     if (!Number.isFinite(n) || n < 2018 || n > 2035) return false
@@ -4265,6 +4619,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     render()
     return true
   }
+  // 保留未匹配课程。
   window.__gpawayKeepUnmatched = rows => {
     const owner=window.__gpawayActiveAccount?.keyId
     if(!owner || !rows.length) return
@@ -4273,6 +4628,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     localStorage.setItem(key,JSON.stringify([...new Map([...saved,...rows].map(row=>[JSON.stringify(row),row])).values()]))
     alert('以下课程未自动写入，已暂存至本机，请在退出前核对并手动录入。\n'+rows.map(r=>[r.code,r.term,r.grade].filter(Boolean).join(' ')).join('\n'))
   }
+  // 同步教务系统课程。
   window.__gpawaySyncKeanwise = (items, cohortYear = null, detectedCurrentTerm = null) => {
     if (!Array.isArray(items) || !items.length) return 0
     if (!data.registrations || typeof data.registrations !== 'object') data.registrations = {}
@@ -4405,7 +4761,14 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   render()
   if (window.__gpawayActiveAccount) {
+    for (const name of ['home', 'courses', 'analysis', 'settings']) {
+      $(name + '-page').hidden = name !== page
+    }
+    for (const button of document.querySelectorAll('nav [data-page]')) {
+      if (button.dataset.page === page) button.setAttribute('aria-current', 'page')
+      else button.removeAttribute('aria-current')
+    }
     $('app-shell').hidden = false
-    enter($('home-page'))
+    enter($(page + '-page'))
   }
 })()

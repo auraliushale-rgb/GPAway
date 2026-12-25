@@ -19,6 +19,7 @@ function cleanBlock(html) {
     allowedSchemes: ['https', 'http', 'mailto'],
     allowProtocolRelative: false,
     transformTags: {
+      // 仅保留允许的链接地址并移除其余属性。
       a(tagName, attrs) {
         const href = attrs.href?.trim();
         return { tagName, attribs: href && /^(?:https?:\/\/|mailto:|\/(?!\/)|#)/i.test(href) ? { href } : {} };

@@ -6,8 +6,10 @@
   const SEASON_NAME = { FA: 'Fall', WI: 'Winter', WB: 'Winter', SP: 'Spring', SU: 'Summer' };
   const STATE_PRIORITY = { COMPLETED: 4, IN_PROGRESS: 3, REGISTERED_NOT_STARTED: 2, PLANNED: 1 };
 
+  // 清理文本。
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 
+  // 计算学期顺序。
   function termOrder(termStr) {
     const m = String(termStr || '').match(/\b(20\d{2})\s*(Winter|Spring|Summer|Fall)\b/i);
     if (!m) return 0;
@@ -15,11 +17,13 @@
     return Number(m[1]) * 10 + rank;
   }
 
+  // 从编码读取学期。
   function termFromCode(s) {
     const m = String(s || '').match(/(20\d{2})(FA|WI|WB|SP|SU)/i);
     return m ? m[1] + ' ' + SEASON_NAME[m[2].toUpperCase()] : '';
   }
 
+  // 解析教务系统学期。
   function termFromPeopleSoft(text) {
     const t = clean(text);
     const m = t.match(/\b(\d{2})\/(FA|WI|WB|SP|SU)WZ\b/i);
@@ -27,6 +31,7 @@
     return termFromText(t);
   }
 
+  // 从文本识别学期。
   function termFromText(text) {
     const t = clean(text);
     let m = t.match(/\b(Fall|Spring|Summer|Winter)\s*(20\d{2})\b/i);
@@ -41,11 +46,13 @@
     return '';
   }
 
+  // 从标题提取课程编号。
   function codeFromTitle(text) {
     const m = clean(text).toUpperCase().match(/\b([A-Z]{2,5})[\s*-]?(\d{4}[A-Z]?)\b/);
     return m ? m[1] + ' ' + m[2] : '';
   }
 
+  // 解析日期区间。
   function parseDateRange(text) {
     let m = clean(text).match(/(\d{1,2})\/(\d{1,2})\/(20\d{2})\s*(?:-|to|–|—)\s*(\d{1,2})\/(\d{1,2})\/(20\d{2})/i);
     if (m) {
@@ -62,6 +69,7 @@
     return null;
   }
 
+  // 判断是否为未来学期。
   function isFutureTerm(termStr, now = new Date(), calibratedTerm = null) {
     if (calibratedTerm && calibratedTerm.ord) {
       const ord = termOrder(termStr);
@@ -81,6 +89,7 @@
     return now < approxStart;
   }
 
+  // 分类已注册课程。
   function classifyRegistered(range, termStr, now = new Date(), calibratedTerm = null) {
     if (calibratedTerm && calibratedTerm.ord) {
       const ord = termOrder(termStr);
@@ -93,6 +102,7 @@
     return isFutureTerm(termStr, now, calibratedTerm) ? 'REGISTERED_NOT_STARTED' : 'IN_PROGRESS';
   }
 
+  // 添加课程。
   function addCourse(found, code, term, grade, state, fromTimeline = false, title = '') {
     if (!code) return;
     const normState = grade ? 'COMPLETED' : (state || 'IN_PROGRESS');
@@ -121,6 +131,7 @@
   /* ========================================================================
      1. US KeanWISE (Ellucian Colleague Self-Service)
      ======================================================================== */
+  // 读取横幅标签。
   function readBannerLabel(card) {
     const direct = card.querySelector('span[id^="status-banner-"]');
     if (direct && clean(direct.textContent)) return clean(direct.textContent);
@@ -129,6 +140,7 @@
     return '';
   }
 
+  // 识别卡片状态。
   function cardStatus(card, termStr, now = new Date(), calibratedTerm = null) {
     const label = readBannerLabel(card);
     if (/^(dropped|withdrawn|cancel)/i.test(label)) return 'dropped';
@@ -160,6 +172,7 @@
     return 'unknown';
   }
 
+  // 确定课表学期。
   function scheduleTermFor(card) {
     const holder = card.closest('[id^="plan-list"]');
     const t = holder ? termFromCode(holder.id) : '';
@@ -173,6 +186,7 @@
     return label ? termFromText(label.textContent) : '';
   }
 
+  // 读取课程表。
   function readSchedule(found, now = new Date(), rules = null, calibratedTerm = null) {
     const cards = document.querySelectorAll(rules?.scheduleCardSelector || 'li.schedule-listitem');
     let currentTerm = '';
@@ -189,6 +203,7 @@
     return { cards: cards.length, currentTerm };
   }
 
+  // 获取成绩表标题。
   function gradeTableHeaderText(table) {
     const labelledBy = table.getAttribute('aria-labelledby');
     if (labelledBy) {
@@ -206,6 +221,7 @@
     return '';
   }
 
+  // 读取成绩。
   function readGrades(found, now = new Date(), rules = null, calibratedTerm = null) {
     const tables = document.querySelectorAll(rules?.gradeTableSelector || 'table.student-grade-table, table[id^="student-grade-table"]');
     let rows = 0;
@@ -235,6 +251,7 @@
     return { tables: tables.length, rows, currentTerm };
   }
 
+  // 读取时间线。
   function readTimeline(found, now = new Date(), rules = null, calibratedTerm = null) {
     const terms = document.querySelectorAll(rules?.timelineTermSelector || 'li.dp-termouter');
     let count = 0;
@@ -277,6 +294,7 @@
     return { terms: terms.length, count, currentTerm };
   }
 
+  // 提取美方注册课程。
   function extractUSRegisteredCourses(now = new Date(), rules = null, calibratedTerm = null) {
     const found = new Map();
     const schedule = readSchedule(found, now, rules, calibratedTerm);
@@ -304,6 +322,7 @@
   /* ========================================================================
      2. WKU Chinese Core Curriculum (Oracle PeopleSoft: ps.wku.edu.cn:7777)
      ======================================================================== */
+  // 收集教务系统文档。
   function getPeopleSoftDocs() {
     const docs = [document];
     const mainFrame = document.getElementById('ptifrmtgtframe') || document.querySelector('iframe[name="TargetContent"]');
@@ -320,6 +339,7 @@
     return docs;
   }
 
+  // 解析课程标题。
   function parsePsCourseHeader(raw) {
     const txt = clean(raw);
     const m = txt.match(/^([A-Z]{2,5})\s*(\d{4}[A-Z]?)\s*[-–—:]\s*(.+)$/i);
@@ -328,6 +348,7 @@
     return { code, title: txt };
   }
 
+  // 提取中方课程。
   function extractChinaCourses(now = new Date(), _rules = null, calibratedTerm = null) {
     const docs = getPeopleSoftDocs();
     const found = new Map();

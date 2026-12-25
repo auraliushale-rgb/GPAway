@@ -35,6 +35,7 @@
     more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>',
     sparkle: '<svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>',
     trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m-9 0 1 14a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-14M10 11v6m4-6v6"/></svg>',
+    // 生成额度环。
     quotaRing: (dPct, mPct) => {
       const dp = Number.isFinite(dPct) ? Math.max(0, Math.min(100, dPct)) : 0
       const mp = Number.isFinite(mPct) ? Math.max(0, Math.min(100, mPct)) : 0
@@ -49,6 +50,7 @@
     }
   }
 
+  // 转义HTML特殊字符。
   function esc(s) {
     return String(s ?? '')
       .replaceAll('&', '&amp;')
@@ -58,6 +60,7 @@
       .replaceAll("'", '&#39;')
   }
 
+  // 检查链接协议。
   function safeUrl(raw) {
     try {
       const u = new URL(String(raw || ''))
@@ -66,16 +69,19 @@
     return null
   }
 
+  // 判断是否使用英文。
   function isEn() {
     return String(document.documentElement.lang || '').toLowerCase().startsWith('en')
   }
 
+  // 翻译学年。
   function translateYear(label, en) {
     if (!en) return String(label || '')
     const map = { '大一': 'Freshman', '大二': 'Sophomore', '大三': 'Junior', '大四': 'Senior' }
     return map[String(label || '').trim()] || String(label || '')
   }
 
+  // 翻译学期。
   function translateTerm(label, en) {
     if (!en || !label) return String(label || '')
     return String(label)
@@ -96,12 +102,14 @@
       .trim()
   }
 
+  // 生成等级文案。
   function tierDisplay(tier) {
     if (tier === 'pro') return 'Pro'
     if (tier === 'plus') return 'Plus'
     return 'Free'
   }
 
+  // 格式化重置日期。
   function formatResetDate(iso, en) {
     const ms = Date.parse(iso || '')
     if (!Number.isFinite(ms)) return ''
@@ -114,6 +122,7 @@
     return `${mo}月${day}日 ${hh}:${mm}`
   }
 
+  // 格式化倒计时。
   function formatCountdown(iso, fallbackHours, en) {
     const ts = Date.parse(iso || '')
     const ms = Number.isFinite(ts) ? Math.max(60_000, ts - Date.now()) : fallbackHours * 3600_000
@@ -132,6 +141,7 @@
     return en ? `Resets in ${hours}h` : `${hours} 小时后重置`
   }
 
+  // 选择本地化文本。
   function tr(en) {
     if (en) {
       return {
@@ -155,10 +165,12 @@
         sessionsUnit: 'sessions',
         totalTime: 'Total Time',
         minutesUnit: 'minutes',
+        // 说明未匹配规则。
         unmatchedRules: n => `${n} course(s) need GPA grading rules configured.`,
         manageCourses: 'Manage Courses',
         deepAnalyze: 'Analyze with AI',
         analyzeRisk: 'Analyze',
+        // 构造学业概览提问。
         analyzeOverviewPrompt: track => track === 'China'
           ? 'Analyze my Chinese-side courses, remaining credits, and Situation and Policies progress.'
           : 'Analyze my current United States academic status, GPA, credits, and graduation progress.',
@@ -180,18 +192,25 @@
         toggleSidebar: 'Toggle sidebar',
         newChatBtn: 'New chat',
         quotaBtnAria: 'Usage and quota',
+        // 预览每日额度。
         previewDaily: p => `24-hour limit · ${p}% left`,
+        // 预览每月额度。
         previewMonthly: p => `Monthly limit · ${p}% left`,
         previewPending: 'Loading usage…',
+        // 生成额度耗尽标题。
         quotaTitleExhausted: dt => `Usage limit reached. Resets on ${dt}.`,
+        // 生成套餐额度标题。
         quotaTitlePlan: tier => `Current plan: ${tier}`,
         quotaSubExhausted: 'Upgrade your subscription to get higher limits, or wait for your allowance to reset.',
+        // 生成有效订阅说明。
         quotaSubActive: tier => tier === 'pro'
           ? 'You have our highest shared AI allowance and long-term history.'
           : 'Your shared allowance covers both 24-hour and monthly windows.',
+        // 提示升级套餐。
         upgradePlan: tier => tier === 'free' ? 'Upgrade plan' : 'View subscription',
         dailyLimit: '24-hour limit',
         monthlyLimit: 'Monthly limit',
+        // 计算剩余百分比。
         leftPct: p => `${p}% left`,
         feedbackTitle: 'Tell us what went wrong',
         feedbackReasons: ['Inaccurate', 'Wrong GPA or data', 'Missed instructions', 'Outdated info', 'Unclear formatting', 'Too slow / interrupted', 'Other'],
@@ -241,6 +260,7 @@
         acceptErr: 'Please enable all required confirmation toggles before continuing.',
         startAi: 'Start using Lauds',
         startingAi: 'Starting…',
+        // 判断模型额度是否耗尽。
         quotaModelExhausted: dt => `Usage limit reached. Resets on ${dt}.`,
         quotaModelExhaustedPlain: 'Usage limit reached. Please wait for reset or upgrade.',
         cancel: 'Cancel',
@@ -268,6 +288,7 @@
         scCancel: 'Cancel',
         scFreeMsg: 'Custom quick prompts are available on Plus (up to 10) and Pro (unlimited).',
         scEmpty: 'No custom prompts yet.',
+        // 判断算力额度是否超限。
         scLimitHit: n => `Plus supports up to ${n} custom prompts. Upgrade to Pro for unlimited prompts.`,
         composerPlaceholder: 'Ask an academic question',
         addAttachment: 'Add attachment',
@@ -287,6 +308,7 @@
         effortNa: 'Reasoning effort is not adjustable for this model.',
         send: 'Send',
         stop: 'Stop',
+        // 提示视觉识别限制。
         visionWarn: name => `${name} does not support image recognition. Sending will try a compatible model or prompt you to switch.`,
         statusReady: 'Ready',
         statusFailed: 'Failed',
@@ -297,12 +319,15 @@
         like: 'Helpful',
         dislike: 'Not helpful',
         regen: 'Regenerate',
+        // 生成步骤标签。
         stepsLabel: n => `Thinking & steps · ${n}`,
         thinkingLabel: 'Thinking deeply…',
+        // 生成来源标签。
         sourcesLabel: n => `References · ${n}`,
         officialTag: 'Official · ',
         analyzing: 'Analyzing...',
         stopped: 'Generation stopped.',
+        // 提示发送失败。
         sendFailed: msg => msg || 'Analysis could not complete. Your draft and attachments are preserved.',
         savePlanConfirm: 'Save the courses in this draft to your planned courses?',
         savePlanOk: 'Saved to your planned courses',
@@ -330,11 +355,13 @@
         curGpaLabel: 'Current GPA',
         gradedCredits: 'Graded Credits',
         targetGpa: 'Target GPA',
+        // 计算所需平均分。
         avgNeeded: n => `Needed avg across ${n} credits`,
         auditTag: 'Live audit',
         metCourses: 'Met',
         inProgCourses: 'In progress',
         unmetCourses: 'Unmet',
+        // 生成毕业要求标签。
         gradTitleTag: g => `GPA ${g}`,
         gradNoData: 'No published requirement records yet.',
         prereqHead: 'Candidate WKU prerequisite references',
@@ -372,10 +399,12 @@
       sessionsUnit: '次',
       totalTime: '累计时长',
       minutesUnit: '分钟',
+      // 说明未匹配规则。
       unmatchedRules: n => `${n} 门课程的成绩待配置绩点规则。`,
       manageCourses: '管理课程',
       deepAnalyze: 'AI 深度分析',
       analyzeRisk: 'AI 分析',
+      // 构造学业概览提问。
       analyzeOverviewPrompt: track => track === 'China'
         ? '分析我目前的中方课程进度、剩余学分及形势与政策完成情况。'
         : '分析我目前的美方学业情况、GPA、学分进度及毕业要求。',
@@ -397,18 +426,25 @@
       toggleSidebar: '展开或收起侧栏',
       newChatBtn: '新聊天',
       quotaBtnAria: '查看使用额度',
+      // 预览每日额度。
       previewDaily: p => `24 小时使用限额 · 剩余 ${p}%`,
+      // 预览每月额度。
       previewMonthly: p => `每月使用限额 · 剩余 ${p}%`,
       previewPending: '正在读取用量…',
+      // 生成额度耗尽标题。
       quotaTitleExhausted: dt => `你的使用额度已用完，将于 ${dt} 重置`,
+      // 生成套餐额度标题。
       quotaTitlePlan: tier => `当前套餐：${tier}`,
       quotaSubExhausted: '升级订阅即可立即获得更多用量，或等待额度重置。',
+      // 生成有效订阅说明。
       quotaSubActive: tier => tier === 'pro'
         ? '你当前享有最高档共享 AI 额度与长期历史记录。'
         : '24 小时与每月额度共用同一套用量统计。',
+      // 提示升级套餐。
       upgradePlan: tier => tier === 'free' ? '升级订阅' : '查看订阅方案',
       dailyLimit: '24 小时用量上限',
       monthlyLimit: '每月用量上限',
+      // 计算剩余百分比。
       leftPct: p => `剩余 ${p}%`,
       feedbackTitle: '告诉我们哪里出了问题',
       feedbackReasons: ['内容不准确', '数据或计算有误', '未按要求回答', '课程或申请信息过时', '排版或表达不清晰', '响应太慢或中断', '其他'],
@@ -458,6 +494,7 @@
       acceptErr: '请先开启所有必需的确认开关，再开始使用 Lauds。',
       startAi: '开始使用 Lauds',
       startingAi: '正在进入…',
+      // 判断模型额度是否耗尽。
       quotaModelExhausted: dt => `你的使用额度已用尽，将于 ${dt} 恢复。`,
       quotaModelExhaustedPlain: '你的使用额度已用尽，请升级订阅或等待恢复。',
       cancel: '取消',
@@ -485,6 +522,7 @@
       scCancel: '取消',
       scFreeMsg: '升级至 Plus 最多可保存 10 条快捷指令，升级 Pro 不限数量。',
       scEmpty: '还没有自定义快捷指令。',
+      // 判断算力额度是否超限。
       scLimitHit: n => `Plus 方案最多可保存 ${n} 条快捷指令，升级 Pro 不限数量。`,
       composerPlaceholder: '输入你的学业问题',
       addAttachment: '添加附件',
@@ -504,6 +542,7 @@
       effortNa: '当前模型不支持调节推理强度',
       send: '发送',
       stop: '停止生成',
+      // 提示视觉识别限制。
       visionWarn: name => `当前模型 ${name} 不支持图片识别，发送时将尝试切换至兼容模型或提示你更换。`,
       statusReady: '已解析',
       statusFailed: '解析失败',
@@ -514,12 +553,15 @@
       like: '点赞',
       dislike: '点踩',
       regen: '重新生成',
+      // 生成步骤标签。
       stepsLabel: n => `思考过程 · ${n} 步`,
       thinkingLabel: '正在深入思考…',
+      // 生成来源标签。
       sourcesLabel: n => `参考资料 · ${n}`,
       officialTag: '官方 · ',
       analyzing: '正在分析...',
       stopped: '已停止生成。',
+      // 提示发送失败。
       sendFailed: msg => msg || '分析未能完成，已保留你的输入与附件。',
       savePlanConfirm: '确认将这份规划草案中的课程保存至你的正式计划课程吗？',
       savePlanOk: '已保存至个人计划课程',
@@ -547,11 +589,13 @@
       curGpaLabel: '当前 GPA',
       gradedCredits: '已计入绩点学分',
       targetGpa: '目标 GPA',
+      // 计算所需平均分。
       avgNeeded: n => `未来 ${n} 学分需均达`,
       auditTag: '实时核对',
       metCourses: '已满足课程',
       inProgCourses: '在修课程',
       unmetCourses: '尚未满足',
+      // 生成毕业要求标签。
       gradTitleTag: g => `个人 GPA ${g}`,
       gradNoData: '知识库暂无已发布的院校门槛记录。',
       prereqHead: '温肯候选先修课程参考',
@@ -569,6 +613,7 @@
     }
   }
 
+  // 渲染行内标记。
   function renderInline(text) {
     let s = esc(text)
     s = s.replace(/`([^`]+)`/g, '<code>$1</code>')
@@ -581,6 +626,7 @@
     return s
   }
 
+  // 按区块解析Markdown。
   function renderMarkdownBlocks(raw) {
     const src = String(raw || '').replace(/\r\n/g, '\n').replace(/([。！？.!?:：])[ \t]+(#{1,4}\s+)/g, '$1\n\n$2')
     const lines = src.split('\n')
@@ -591,6 +637,7 @@
     let listItems = []
     let tableRows = []
 
+    // 结束列表结构。
     const closeLists = () => {
       if (listType) {
         blocks.push(`<${listType}>\n${listItems.join('\n')}\n</${listType}>`)
@@ -598,6 +645,7 @@
         listItems = []
       }
     }
+    // 结束表格结构。
     const closeTable = () => {
       if (!tableRows.length) return
       const rows = tableRows.filter(r => !/^[\s|:-]+$/.test(r))
@@ -649,10 +697,12 @@
     return blocks
   }
 
+  // 渲染Markdown正文。
   function renderMarkdown(raw) {
     return renderMarkdownBlocks(raw).join('\n')
   }
 
+  // 按时间分组会话。
   function groupSessionsByTime(sessions, t) {
     const now = new Date()
     const todayStr = now.toISOString().slice(0, 10)
@@ -675,6 +725,7 @@
     return groups.filter(g => g.items.length)
   }
 
+  // 渲染环形进度。
   function renderRing(pct) {
     const p = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)))
     const r = 28
@@ -689,12 +740,14 @@
     </div>`
   }
 
+  // 读取概览数据。
   function getOverviewData(bridge) {
     if (typeof bridge.getAcademicOverview === 'function') {
       const ov = bridge.getAcademicOverview()
       if (ov && ov.us && ov.china) return ov
     }
     const snap = bridge.getSnapshot?.() || []
+    // 提供备用结果。
     const fallback = (key) => {
       const s = snap.find(x => x.system === key) || {}
       const completed = Number(s.completed) || 0
@@ -719,6 +772,7 @@
     return { majorName: '', us: fallback('US'), china: fallback('China') }
   }
 
+  // 请求工作区接口。
   async function apiFetch(bridge, action, options = {}) {
     const token = await bridge.getAccessToken()
     const uid = bridge.getUserId()
@@ -739,6 +793,7 @@
     })
   }
 
+  // 校验头像地址。
   function isSafeAvatar(raw) {
     const s = String(raw || '').trim()
     if (!s) return ''
@@ -746,6 +801,7 @@
     return safeUrl(s) || ''
   }
 
+  // 解析用户资料。
   function resolveUserProfile(bridge, t) {
     let info = {}
     if (typeof bridge.getUserProfile === 'function') {
@@ -764,6 +820,7 @@
     return { label, avatar, avatarChar: label.slice(0, 1).toUpperCase() }
   }
 
+  // 挂载界面。
   function mount(host, owner, bridge) {
     if (host.firstElementChild?.studyOwner === owner) {
       host.firstElementChild.__refresh?.()
@@ -771,6 +828,7 @@
     }
 
     const bootCacheKey = 'gpaway.ai.boot.v1:' + String(owner || 'anon')
+    // 读取启动缓存。
     function readBootCache() {
       try {
         const raw = sessionStorage.getItem(bootCacheKey)
@@ -781,6 +839,7 @@
         return parsed
       } catch { return null }
     }
+    // 更新启动缓存。
     function writeBootCache() {
       try {
         if (!state.consentValid) { sessionStorage.removeItem(bootCacheKey); return }
@@ -799,6 +858,7 @@
         }))
       } catch {}
     }
+    // 清理启动缓存。
     function clearBootCache() {
       try { sessionStorage.removeItem(bootCacheKey) } catch {}
     }
@@ -856,6 +916,7 @@
     host.replaceChildren(root)
 
     // In-place popover closers (NEVER re-render full DOM on outside click!)
+    // 收起额度浮层。
     function closeQuotaPop() {
       state.quotaPopOpen = false
       state.quotaPlacement = null
@@ -864,6 +925,7 @@
       root.querySelectorAll('[data-quota-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'))
     }
 
+    // 关闭历史菜单。
     function closeHistMenu() {
       state.openHistMenuId = null
       const menu = root.querySelector('.gp-ai-hist-menu')
@@ -872,6 +934,7 @@
       root.querySelectorAll('[data-hist-menu-toggle]').forEach(b => b.setAttribute('aria-expanded', 'false'))
     }
 
+    // 关闭添加菜单。
     function closePlusMenu() {
       state.plusOpen = false
       const menu = root.querySelector('.gp-ai-plus-menu')
@@ -880,6 +943,7 @@
       if (btn) btn.setAttribute('aria-expanded', 'false')
     }
 
+    // 关闭模型浮层。
     function closeModelPop() {
       state.modelPopOpen = false
       state.modelView = 'slider'
@@ -890,6 +954,7 @@
       syncModelPopView()
     }
 
+    // 关闭全部浮层。
     function closeAllPopovers() {
       closePlusMenu()
       closeModelPop()
@@ -897,6 +962,7 @@
       closeHistMenu()
     }
 
+    // 同步模型列表状态。
     function syncModelPopView() {
       const mainView = root.querySelector('.gp-ai-model-main')
       const listView = root.querySelector('.gp-ai-model-versions')
@@ -906,15 +972,18 @@
       listView.hidden = !showList
     }
 
+    // 获取当前模型。
     function currentModel() {
       return state.models.find(m => m.slug === state.selectedModel) || state.models[0] || null
     }
 
+    // 检查可用额度。
     function isQuotaExhausted() {
       const m = state.meter || {}
       return m.remainingPercent === 0 || m.monthlyPercent === 0
     }
 
+    // 打开确认框。
     function openConfirmModal({ title, message, confirmText, cancelText, danger = false }) {
       return new Promise(resolve => {
         const backdrop = document.createElement('div')
@@ -928,11 +997,13 @@
             <button type="button" class="gp-ai-btn ${danger ? 'gp-ai-btn-danger' : 'gp-ai-btn-primary'}" data-cm-ok>${esc(confirmText)}</button>
           </div>
         </div>`
+        // 完成收尾并返回结果。
         const finish = val => {
           document.removeEventListener('keydown', onKey)
           backdrop.remove()
           resolve(val)
         }
+        // 处理按键。
         const onKey = e => { if (e.key === 'Escape') finish(false) }
         document.addEventListener('keydown', onKey)
         backdrop.addEventListener('click', e => { if (e.target === backdrop) finish(false) })
@@ -942,6 +1013,7 @@
       })
     }
 
+    // 就地同步输入区控件。
     function syncComposerControlsInPlace() {
       const t = tr(isEn())
       const sel = currentModel()
@@ -1002,10 +1074,12 @@
       }
     }
 
+    // 渲染额度控件。
     function renderQuotaWidget(t, en, placement) {
       const m = state.meter || {}
       const rawD = Number.isFinite(m.remainingPercent) ? m.remainingPercent : null
       const rawMo = Number.isFinite(m.monthlyPercent) ? m.monthlyPercent : null
+      // 取整数百分比。
       const toWholePct = v => (v === null ? null : v <= 0 ? 0 : v < 1 ? 1 : Math.min(100, Math.round(v)))
       const dPct = toWholePct(rawD)
       const moPct = toWholePct(rawMo)
@@ -1059,6 +1133,7 @@
       return { triggerHtml, popHtml }
     }
 
+    // 切换额度浮层。
     function toggleQuotaPop(placement) {
       if (state.quotaPopOpen && state.quotaPlacement === placement) {
         closeQuotaPop()
@@ -1079,6 +1154,7 @@
       state.quotaPlacement = placement
     }
 
+    // 就地刷新用户标识。
     function syncUserChipInPlace() {
       const chip = root.querySelector('.gp-ai-user-chip')
       if (!chip) return
@@ -1096,10 +1172,12 @@
     }
 
     // Bind global outside-click, Escape & profile-sync listeners ONCE per mounted root
+    // 聚焦时同步状态。
     const onFocusSync = () => {
       syncUserChipInPlace()
       if (!state.consentValid && state.onboardStep === 3) warmSsoCookie()
     }
+    // 处理页面指针按下。
     const onDocPointerDown = e => {
       if (!root.isConnected) {
         document.removeEventListener('pointerdown', onDocPointerDown, true)
@@ -1114,6 +1192,7 @@
       if (state.quotaPopOpen && !target.closest('.gp-ai-quota-pop') && !target.closest('[data-quota-toggle]')) closeQuotaPop()
       if (state.openHistMenuId && !target.closest('.gp-ai-hist-menu') && !target.closest('[data-hist-menu-toggle]')) closeHistMenu()
     }
+    // 处理页面按键。
     const onDocKeyDown = e => {
       if (!root.isConnected) return
       if (e.key === 'Escape') {
@@ -1128,6 +1207,7 @@
     window.addEventListener('storage', syncUserChipInPlace)
     window.addEventListener('focus', onFocusSync)
 
+    // 渲染进度明细。
     function renderTrackDetails(trackData, isUS, t, en) {
       if (isUS) {
         const termHint = trackData.currentTermLabel
@@ -1166,8 +1246,10 @@
         ${trackData.unmatched ? `<div class="gp-ai-kv-hint" style="margin-top:4px;">${esc(t.unmatchedRules(trackData.unmatched))}</div>` : ''}`
     }
 
+    // 渲染概览页。
     function renderOverviewView(t, en) {
       const ov = getOverviewData(bridge)
+      // 渲染概览卡片。
       const renderCardOv = (trackData, isUS) => `
         <section class="gp-ai-ov-card">
           <div class="gp-ai-ov-card-top">
@@ -1209,6 +1291,7 @@
       </div>`
     }
 
+    // 生成历史会话列表。
     function renderHistoryListHtml(t) {
       const groups = groupSessionsByTime(state.sessions, t)
       return groups.length
@@ -1231,6 +1314,7 @@
         : `<div class="gp-ai-hist-empty">${esc(t.noHistory)}</div>`
     }
 
+    // 渲染侧栏。
     function renderSidebar(t, en) {
       const listHtml = renderHistoryListHtml(t)
       const prof = resolveUserProfile(bridge, t)
@@ -1268,6 +1352,7 @@
       <div class="gp-ai-sidebar-backdrop" data-close-sidebar ${state.sidebarOpen && window.innerWidth <= 960 ? '' : 'hidden'}></div>`
     }
 
+    // 就地更新历史会话。
     function updateHistoryListInPlace() {
       const list = root.querySelector('.gp-ai-hist-list')
       if (!list) return
@@ -1284,6 +1369,7 @@
     let openingTimer = 0
     let ssoWarmupAt = 0
 
+    // 预热单点登录凭据。
     function warmSsoCookie() {
       if (Date.now() - ssoWarmupAt < 60_000) return
       ssoWarmupAt = Date.now()
@@ -1299,10 +1385,12 @@
       }).catch(() => {})
     }
 
+    // 停止气泡轮播。
     function stopBubbleCycle() {
       if (bubbleTimer) { clearInterval(bubbleTimer); bubbleTimer = 0 }
     }
 
+    // 启动气泡轮播。
     function startBubbleCycle(t) {
       stopBubbleCycle()
       if (state.onboardStep !== 1 || !Array.isArray(t.bubbles) || t.bubbles.length < 2) return
@@ -1324,6 +1412,7 @@
       }, 2600)
     }
 
+    // 渲染引导步骤内容。
     function renderOnboardStepContent(t) {
       const step = state.onboardStep
       if (step === 1) {
@@ -1401,6 +1490,7 @@
       </div>`
     }
 
+    // 渲染引导外框。
     function renderOnboardingShell(t) {
       const step = state.onboardStep
       const firstBubble = Array.isArray(t.bubbles) && t.bubbles[0] ? t.bubbles[0] : ''
@@ -1433,6 +1523,7 @@
       </div>`
     }
 
+    // 绑定引导外框事件。
     function bindOnboardShellEvents(scrollEl, t) {
       if (!scrollEl) return
       const backBtn = scrollEl.querySelector('[data-onboard-back]')
@@ -1442,6 +1533,7 @@
         }
       })
       const mascot = scrollEl.querySelector('[data-ob-mascot]')
+      // 触发吉祥物互动。
       const pokeMascot = () => {
         if (!mascot || state.onboardStep === 3) return
         mascot.classList.remove('is-poked')
@@ -1477,6 +1569,7 @@
       }, 1050)
     }
 
+    // 在引导步骤间执行过渡。
     function transitionOnboardStep(nextStep, t) {
       if (onboardTransitioning) return
       const scrollEl = root.querySelector('.gp-ob-scroll')
@@ -1498,6 +1591,7 @@
       }
       contentEl.classList.remove('is-staged', 'is-revealing')
       contentEl.classList.add('is-leaving')
+      // 替换当前内容。
       const swap = () => {
         const beforeRect = (!reduced && orbZone) ? orbZone.getBoundingClientRect() : null
         const beforeCenterY = beforeRect ? beforeRect.top + beforeRect.height / 2 : null
@@ -1525,6 +1619,7 @@
           }
         }
         const contentDelay = reduced ? 0 : (deltaY > 24 ? 270 : 90)
+        // 显示目标内容。
         const reveal = () => {
           void contentEl.offsetHeight
           contentEl.classList.remove('is-staged')
@@ -1548,6 +1643,7 @@
       }
     }
 
+    // 绑定引导内容事件。
     function bindOnboardContentEvents(container, t) {
       if (!container) return
       container.querySelector('[data-onboard-next]')?.addEventListener('click', () => {
@@ -1626,6 +1722,7 @@
       })
     }
 
+    // 渲染卡片。
     function renderCard(card, msgIdx, cardIdx, t) {
       if (!card || typeof card !== 'object') return ''
       if (card.type === 'gpa_analysis') {
@@ -1698,6 +1795,7 @@
       return ''
     }
 
+    // 生成反馈框。
     function renderFeedbackBoxHtml(idx, t) {
       return `<div class="gp-ai-feedback-box" data-feedback-box="${idx}">
         <div class="gp-ai-feedback-head">
@@ -1714,6 +1812,7 @@
       </div>`
     }
 
+    // 绑定反馈事件。
     function bindFeedbackBoxEvents(container, idx, t) {
       if (!container) return
       container.querySelector('[data-feedback-close]')?.addEventListener('click', () => {
@@ -1756,6 +1855,7 @@
       })
     }
 
+    // 就地同步反馈框。
     function syncFeedbackBoxInPlace(idx) {
       if (idx < 0) return
       const msgEl = root.querySelector(`[data-assistant-idx="${idx}"]`)
@@ -1778,6 +1878,7 @@
       }
     }
 
+    // 生成消息信息栏。
     function renderMetaBarHtml(m, idx, t) {
       const hasSteps = Boolean(m.streaming || m.steps?.length)
       const hasSources = Boolean(m.sources?.length)
@@ -1834,6 +1935,7 @@
       </div>`
     }
 
+    // 生成助手操作区。
     function renderAssistantActionsHtml(m, idx, t) {
       if (m.streaming) return ''
       const savedFbHtml = m.vote === -1 && m.feedback_reason && state.openFeedbackIdx !== idx
@@ -1848,6 +1950,7 @@
       </div>${fbBoxHtml}`
     }
 
+    // 生成单条用户消息。
     function renderSingleUserMsgHtml(m) {
       const thumbs = (m.attachments || []).filter(a => a.kind === 'image' && a.previewUrl)
       const files = (m.attachments || []).filter(a => a.kind === 'file')
@@ -1856,6 +1959,7 @@
       return `<div class="gp-ai-msg-user">${thumbsHtml}${filesHtml}<div class="gp-ai-msg-user-text">${esc(m.content)}</div></div>`
     }
 
+    // 生成单条助手回复。
     function renderSingleAssistantMsgHtml(m, idx, t) {
       const fallbackHtml = m.fallbackInfo?.message && !m.fallbackInfo?.silent
         ? `<div class="gp-ai-fallback-note">${esc(m.fallbackInfo.message)}</div>` : ''
@@ -1872,6 +1976,7 @@
       </div>`
     }
 
+    // 渲染对话消息。
     function renderMessages(t) {
       return state.messages.map((m, idx) =>
         m.role === 'user' ? renderSingleUserMsgHtml(m) : renderSingleAssistantMsgHtml(m, idx, t)
@@ -1879,6 +1984,7 @@
     }
 
     const sharedTemplate = document.createElement('template')
+    // 增量更新正文节点。
     function patchProseNodes(proseEl, blocks) {
       if (!proseEl) return
       const nextBlocks = Array.isArray(blocks) ? blocks : []
@@ -1917,6 +2023,7 @@
       proseEl.__blocks = nextBlocks
     }
 
+    // 绑定信息栏展开事件。
     function bindMetaToggleEvents(scope) {
       scope.querySelectorAll('[data-toggle-steps]').forEach(b => b.addEventListener('click', () => {
         const idx = Number(b.dataset.toggleSteps)
@@ -1940,6 +2047,7 @@
       }))
     }
 
+    // 就地刷新信息栏。
     function updateMetaBarInPlace(msgEl, idx, msg, t) {
       const nextHtml = renderMetaBarHtml(msg, idx, t)
       const prevBar = msgEl.querySelector('.gp-ai-msg-meta-bar')
@@ -1994,6 +2102,7 @@
       bindMetaToggleEvents(nextBar)
     }
 
+    // 增量更新流式回复。
     function updateStreamingAssistantInPlace(idx, msg, t, dirty) {
       const msgEl = root.querySelector(`[data-assistant-idx="${idx}"]`)
       if (!msgEl) return
@@ -2036,6 +2145,7 @@
       }
     }
 
+    // 完成流式回复展示。
     function finalizeStreamingAssistantInPlace(idx, msg, t) {
       const msgEl = root.querySelector(`[data-assistant-idx="${idx}"]`)
       if (!msgEl) return
@@ -2084,6 +2194,7 @@
       updateQuotaWidgetInPlace()
     }
 
+    // 同步发送按钮。
     function syncSendButtonInPlace() {
       const t = tr(isEn())
       const sendBtn = root.querySelector('[data-send-or-stop]')
@@ -2102,6 +2213,7 @@
       }
     }
 
+    // 同步额度显示。
     function updateQuotaWidgetInPlace() {
       const foot = root.querySelector('.gp-ai-sidebar-foot')
       if (!foot) return
@@ -2128,8 +2240,10 @@
       if (tierEl) tierEl.textContent = tierDisplay(state.meter?.tier || state.tier)
     }
 
+    // 获取草稿存储键。
     function currentDraftKey() { return state.currentSessionId || '__new__' }
 
+    // 渲染快捷提问。
     function renderQuickPrompts(t) {
       const customHtml = state.shortcuts.map(sc =>
         `<button type="button" class="gp-ai-quick-btn" data-quick="${esc(sc.prompt)}" title="${esc(sc.prompt)}">${esc(sc.title)}</button>`
@@ -2149,6 +2263,7 @@
       return `<div class="gp-ai-quick-prompts">${customHtml}${builtInHtml}${manageBtn}</div>`
     }
 
+    // 生成模型列表。
     function renderModelListHtml(selected, t) {
       if (!state.models.length) {
         return `<div style="font-size:12.5px;color:#6b7686;padding:10px;text-align:center;">${esc(t.noModels)}</div>`
@@ -2166,6 +2281,7 @@
       }).join('')
     }
 
+    // 就地刷新模型列表。
     function updateModelListInPlace() {
       const list = root.querySelector('.gp-ai-model-list')
       if (!list) return
@@ -2182,6 +2298,7 @@
       }))
     }
 
+    // 渲染消息输入区。
     function renderComposer(t) {
       const en = isEn()
       const selected = currentModel()
@@ -2271,6 +2388,7 @@
 
     // Shortcut Manager Modal (separate overlay mounted in #analysis-page)
     let shortcutModalEl = null
+    // 渲染快捷指令弹窗。
     function renderShortcutModal() {
       if (shortcutModalEl) { shortcutModalEl.remove(); shortcutModalEl = null }
       if (!state.shortcutModalOpen) return
@@ -2383,6 +2501,7 @@
       })
     }
 
+    // 更新快捷提问。
     function updateQuickPromptsInPlace() {
       const wrap = root.querySelector('.gp-ai-quick-prompts')
       if (!wrap) return
@@ -2391,6 +2510,7 @@
       bindQuickPromptEvents()
     }
 
+    // 渲染当前视图。
     function render() {
       const en = isEn()
       const t = tr(en)
@@ -2476,6 +2596,7 @@
     }
 
     let autosizeRaf = 0
+    // 根据内容调整输入高度。
     function autosizeTextarea() {
       const ta = root.querySelector('[data-composer-input]')
       if (!ta) return
@@ -2490,6 +2611,7 @@
       ta.style.height = nextH + 'px'
       ta.style.overflowY = ta.scrollHeight > 180 ? 'auto' : 'hidden'
     }
+    // 安排输入框尺寸更新。
     function scheduleAutosize() {
       if (autosizeRaf) return
       autosizeRaf = requestAnimationFrame(() => {
@@ -2498,6 +2620,7 @@
       })
     }
 
+    // 绑定快捷提问事件。
     function bindQuickPromptEvents() {
       root.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => sendMessage(b.dataset.quick)))
       root.querySelector('[data-open-shortcuts]')?.addEventListener('click', () => {
@@ -2509,6 +2632,7 @@
       })
     }
 
+    // 按编号删除会话。
     async function deleteSessionById(id, t) {
       const removed = state.sessions.find(s => s.id === id)
       state.sessions = state.sessions.filter(s => s.id !== id)
@@ -2530,6 +2654,7 @@
       })
     }
 
+    // 打开指定会话菜单。
     function openHistMenuFor(id, btn, t) {
       const menu = root.querySelector('.gp-ai-hist-menu')
       const sidebar = root.querySelector('.gp-ai-sidebar')
@@ -2572,6 +2697,7 @@
       })
     }
 
+    // 绑定历史条目事件。
     function bindHistoryItemEvents(t) {
       root.querySelectorAll('[data-open-session]').forEach(b => b.addEventListener('click', () => openSession(b.dataset.openSession, t)))
       root.querySelectorAll('[data-hist-menu-toggle]').forEach(b => b.addEventListener('click', e => {
@@ -2581,12 +2707,14 @@
       root.querySelectorAll('[data-rename-input]').forEach(input => {
         const id = input.dataset.renameInput
         let done = false
+        // 取消当前操作。
         const cancel = () => {
           if (done) return
           done = true
           state.editingSessionId = null
           updateHistoryListInPlace()
         }
+        // 提交当前变更。
         const commit = async () => {
           if (done) return
           done = true
@@ -2620,6 +2748,7 @@
       })
     }
 
+    // 绑定交互事件。
     function bindEvents(t) {
       root.querySelector('[data-toggle-sidebar]')?.addEventListener('click', () => {
         state.sidebarOpen = !state.sidebarOpen
@@ -2635,6 +2764,7 @@
         const bd = root.querySelector('.gp-ai-sidebar-backdrop')
         if (bd) bd.hidden = true
       })
+      // 新建对话。
       const startNewChat = () => {
         state.activeView = 'chat'
         state.currentSessionId = null
@@ -2795,6 +2925,7 @@
         const lb = document.createElement('div')
         lb.className = 'gp-ai-lightbox'
         lb.innerHTML = `<img src="${esc(img.dataset.lightbox)}" alt="Preview">`
+        // 关闭图片预览。
         lb.onclick = () => lb.remove()
         document.body.appendChild(lb)
       }))
@@ -2802,6 +2933,7 @@
       bindPlanCardEvents(root)
     }
 
+    // 绑定助手消息操作。
     function bindAssistantActionEvents(scope, t) {
       scope.querySelectorAll('[data-copy-msg]').forEach(b => b.addEventListener('click', async () => {
         const msg = state.messages[Number(b.dataset.copyMsg)]
@@ -2843,6 +2975,7 @@
       }))
     }
 
+    // 绑定方案卡片操作。
     function bindPlanCardEvents(scope) {
       const t = tr(isEn())
       scope.querySelectorAll('[data-remove-plan-course]').forEach(b => b.addEventListener('click', () => {
@@ -2889,9 +3022,11 @@
       }))
     }
 
+    // 处理文件上传。
     async function handleUpload(file, kind, t) {
       if (!file) return
       const reader = new FileReader()
+      // 处理加载完成事件。
       reader.onload = async () => {
         const dataUrl = String(reader.result || '')
         const temp = { id: null, kind, fileName: file.name, mimeType: file.type, fileSize: file.size, parseStatus: 'uploading', previewUrl: kind === 'image' ? dataUrl : null }
@@ -2914,6 +3049,7 @@
       reader.readAsDataURL(file)
     }
 
+    // 发送对话消息。
     async function sendMessage(rawText) {
       const t = tr(isEn())
       const text = String(rawText || '').trim()
@@ -2963,6 +3099,7 @@
               const lb = document.createElement('div')
               lb.className = 'gp-ai-lightbox'
               lb.innerHTML = `<img src="${esc(img.dataset.lightbox)}" alt="Preview">`
+              // 关闭图片预览。
               lb.onclick = () => lb.remove()
               document.body.appendChild(lb)
             }))
@@ -2983,6 +3120,7 @@
 
       const scroller = root.querySelector('.gp-ai-scroll')
       let autoFollow = true
+      // 处理滚动。
       const onScroll = () => {
         if (!scroller) return
         const distFromBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
@@ -2997,6 +3135,7 @@
       const dirty = { meta: false, prose: false, cards: false, fallback: false }
       let rafPending = false
       let deltaTimer = 0
+      // 立即应用待处理更新。
       const flushPatch = () => {
         rafPending = false
         if (!dirty.meta && !dirty.prose && !dirty.cards && !dirty.fallback) return
@@ -3005,11 +3144,13 @@
         updateStreamingAssistantInPlace(assistantIdx, assistantMsg, t, snap)
         if (scroller && autoFollow) scroller.scrollTop = scroller.scrollHeight
       }
+      // 安排立即刷新。
       const scheduleImmediate = () => {
         if (rafPending) return
         rafPending = true
         requestAnimationFrame(flushPatch)
       }
+      // 安排增量刷新。
       const scheduleDelta = () => {
         if (deltaTimer || rafPending) return
         deltaTimer = setTimeout(() => {
@@ -3117,6 +3258,7 @@
       }
     }
 
+    // 加载会话列表。
     async function loadSessions() {
       try {
         const r = await apiFetch(bridge, 'ai-sessions', { query: { op: 'list' } })
@@ -3129,6 +3271,7 @@
       } catch {}
     }
 
+    // 打开指定会话。
     async function openSession(id, t) {
       try {
         const r = await apiFetch(bridge, 'ai-sessions', { query: { op: 'get', id } })
@@ -3151,6 +3294,7 @@
       } catch {}
     }
 
+    // 加载模型与会话。
     async function loadModelsAndSessions() {
       const [mRes, aRes, sRes] = await Promise.all([
         apiFetch(bridge, 'ai-models').catch(() => null),
@@ -3179,6 +3323,7 @@
       writeBootCache()
     }
 
+    // 初始化工作区。
     async function bootstrap() {
       try {
         // Fire consent + models + quota + shortcuts + sessions in parallel (no serial waterfall!)
@@ -3240,6 +3385,7 @@
       }
     }
 
+    // 请求刷新工作区。
     root.__refresh = () => {
       if (state.consentValid && !state.busy) loadModelsAndSessions().then(() => render())
       else render()

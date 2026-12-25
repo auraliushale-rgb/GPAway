@@ -125,4 +125,4 @@ npm test
 
 GPAway 由学生独立维护，不代表温州肯恩大学或美国肯恩大学，也不替代校方服务。学校名称、培养方案及相关材料的权利归各自权利人所有。第三方组件和字体遵循各自许可，公开展示本仓库不改变第三方资料的权利和使用条件。
 
-字体许可：[Noto Serif](assets/fonts/NotoSerif-OFL.txt) · [Tinos](assets/fonts/Tinos-OFL.txt)。
+字体许可：[Noto Serif](assets/fonts/noto-serif-ofl.txt) · [Tinos](assets/fonts/tinos-ofl.txt)。

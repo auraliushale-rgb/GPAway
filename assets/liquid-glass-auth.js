@@ -5,6 +5,7 @@
     const SESSION_KEY = 'gpaway.session.v1';
     const ACCOUNTS_KEY = 'gpaway.accounts.v1';
 
+    // 读取本地账号列表。
     function readAccounts() {
       try {
         const raw = localStorage.getItem(ACCOUNTS_KEY);
@@ -12,6 +13,7 @@
         return parsed && typeof parsed === 'object' ? parsed : {};
       } catch { return {}; }
     }
+    // 保存本地账号列表。
     function saveAccounts(accounts) { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); }
 
     /* ========================================================================
@@ -29,11 +31,13 @@
       const mapCache = new Map();
       let filterSeq = 0;
 
+      // 计算曲面高度。
       function profileHeight(t) {
         t = Math.min(1, Math.max(0, t));
         return Math.pow(1 - Math.pow(1 - t, 4), 0.25);
       }
 
+      // 计算折射曲线。
       function refractionProfile(bezel, thickness, ior) {
         const out = new Float32Array(SAMPLES);
         const eta = 1 / ior;
@@ -55,6 +59,7 @@
         return out;
       }
 
+      // 计算圆角矩形距离场。
       function roundedRectField(px, py, w, h, r, f) {
         const hw = w / 2, hh = h / 2;
         const dx = px - hw, dy = py - hh;
@@ -73,6 +78,7 @@
         }
       }
 
+      // 将图像数据转换为地址。
       function imageDataToUrl(w, h, rgba) {
         const c = document.createElement('canvas');
         c.width = w; c.height = h;
@@ -84,6 +90,7 @@
         return c.toDataURL('image/png');
       }
 
+      // 生成位移贴图。
       function buildDisplacementMap(width, height, radius, bezel, thickness, ior) {
         const step = (width * height > 110000) ? 0.5 : 1;
         const W = Math.max(8, Math.round(width * step));
@@ -116,6 +123,7 @@
         return { url: imageDataToUrl(W, H, data), scale: max * 2, width, height };
       }
 
+      // 生成高光贴图。
       function buildSpecularMap(width, height, radius, bezel, angleDeg, dpr) {
         const W = Math.max(4, Math.round(width * dpr));
         const H = Math.max(4, Math.round(height * dpr));
@@ -155,6 +163,7 @@
         return imageDataToUrl(W, H, data);
       }
 
+      // 生成内部遮罩。
       function buildInteriorMask(width, height, radius, bezel) {
         const scale = (width * height > 90000) ? 0.5 : 1;
         const W = Math.max(4, Math.round(width * scale));
@@ -176,6 +185,7 @@
         return imageDataToUrl(W, H, data);
       }
 
+      // 获取玻璃效果贴图。
       function getGlassMaps(rawW, rawH, rawR, variant) {
         const width = Math.max(16, Math.round(rawW / 2) * 2);
         const height = Math.max(16, Math.round(rawH / 2) * 2);
@@ -209,12 +219,14 @@
         return res;
       }
 
+      // 创建SVG元素。
       function svgEl(tag, attrs) {
         const el = document.createElementNS(SVG_NS, tag);
         for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, String(v));
         return el;
       }
 
+      // 获取滤镜容器。
       function getFilterBank() {
         let bank = document.getElementById('lg-svg-defs-bank');
         if (!bank) {
@@ -232,6 +244,7 @@
         return bank.firstChild;
       }
 
+      // 创建或更新SVG滤镜。
       function upsertSvgFilter(filterId, maps) {
         if (!supportsSvg || !maps.displacement) return;
         const defs = getFilterBank();
@@ -271,9 +284,11 @@
         entries.forEach(ent => scheduleSync(ent.target));
       }) : null;
       let syncPending = false;
+      // 安排状态同步。
       function scheduleSync(el) {
         if (syncPending) return;
         syncPending = true;
+        // 同步当前状态。
         const sync = () => {
           syncPending = false;
           syncSurface(el);
@@ -282,8 +297,9 @@
         else setTimeout(sync, 250);
       }
 
+      // 同步表面效果。
       function syncSurface(el) {
-        if (!el || !el.isConnected || reduceTransp.matches) return;
+        if (!el || !el.isConnected || reduceTransp.matches || document.querySelector('dialog[open]')) return;
         const width = el.offsetWidth;
         const height = el.offsetHeight;
         if (width < 20 || height < 20) return;
@@ -324,6 +340,7 @@
         }
       }
 
+      // 挂载单个表面。
       function mountSurface(el, variant = 'regular') {
         if (!el || el.dataset.lgMounted === '1') return;
         el.dataset.lgMounted = '1';
@@ -350,12 +367,14 @@
         scheduleSync(el);
       }
 
+      // 挂载全部表面。
       function mountAll() {
         mountSurface(document.querySelector('.masthead'), 'clear');
       }
 
+      // 绑定交互。
       function bindInteractions() {
-        const targets = '.masthead, .auth-card, .card, .overview-card, .start-card, dialog[open]:not(.lg-dialog), .mobile-dock:not([data-glisse-enhanced]), .mobile-courses-nav:not(:has([data-glisse-enhanced])), .term-picker-menu';
+        const targets = '.masthead, .auth-card, .card, .overview-card, .start-card, .mobile-dock:not([data-glisse-enhanced]), .mobile-courses-nav:not(:has([data-glisse-enhanced])), .term-picker-menu';
         const pillSelector = '.doc-download-pill, .settings-back-btn, .overview-card .manage-courses';
         const glows = new WeakMap();
         const movingPills = new Set();
@@ -363,26 +382,30 @@
         let pointer = null;
         let frame = 0;
 
+        // 清除光效。
         function clearLight() {
           surface?.style.setProperty('--lg-glow-op', '0');
           surface = null;
         }
 
+        // 重置胶囊控件。
         function resetPill(pill) {
           pill.style.removeProperty('--lg-pill-x');
           pill.style.removeProperty('--lg-pill-y');
           movingPills.delete(pill);
         }
 
+        // 重置指针状态。
         function resetPointer() {
           pointer = null;
           clearLight();
           movingPills.forEach(resetPill);
         }
 
+        // 绘制光效。
         function drawLight() {
           frame = 0;
-          if (!pointer) return;
+          if (!pointer || document.querySelector('dialog[open]')) { if (surface) clearLight(); return; }
           const glass = pointer.target?.closest?.(targets);
           const next = glass?.matches('details:not([open])') ? glass.querySelector(':scope > summary') : glass;
           if (next !== surface) clearLight();
@@ -406,7 +429,8 @@
           }
 
           const adjustments = [];
-          for (const pill of document.querySelectorAll(pillSelector)) {
+          const inAiView = Boolean(document.querySelector('#analysis-page:not([hidden])'));
+          for (const pill of inAiView ? [] : document.querySelectorAll(pillSelector)) {
             const r = pill.getBoundingClientRect();
             if (!r.width || !r.height) continue;
             const x = parseFloat(pill.style.getPropertyValue('--lg-pill-x')) || 0;
@@ -428,6 +452,8 @@
 
         window.addEventListener('pointermove', event => {
           if (event.pointerType !== 'mouse' || reduceMotion.matches || reduceTransp.matches) return;
+          const skipAiPointerMove = Boolean(document.querySelector('#analysis-page:not([hidden])') && !event.target?.closest?.('.masthead, dialog[open]'));
+          if (skipAiPointerMove) return;
           pointer = event;
           if (!frame) frame = requestAnimationFrame(drawLight);
         }, { passive: true });
@@ -446,16 +472,19 @@
         reduceTransp.addEventListener('change', resetPointer);
       }
 
+      // 同步所有可见表面。
       function syncAllVisible() {
         document.querySelectorAll('.lg-surface').forEach(el => scheduleSync(el));
       }
 
       return {
+        // 初始化当前模块。
         init() {
           mountAll();
           bindInteractions();
           window.addEventListener('resize', syncAllVisible, { passive: true });
         },
+        // 挂载全部表面。
         mountAll() {
           mountAll();
           syncAllVisible();
@@ -494,10 +523,6 @@
     const cpConfirm = document.getElementById('cp-confirm');
     const cpError = document.getElementById('cp-error');
     const openDeleteAcctBtn = document.getElementById('open-delete-account');
-    const delAcctDialog = document.getElementById('delete-account-dialog');
-    const delAcctForm = document.getElementById('delete-account-form');
-    const delAcctLabel = document.getElementById('delete-account-label');
-    const delAcctError = document.getElementById('delete-account-error');
     const userReveal = document.getElementById('auth-user-reveal');
     const agreeReveal = document.getElementById('auth-agree-reveal');
     const agreeCheck = document.getElementById('auth-agree-check');
@@ -549,7 +574,9 @@
     let agreementSecondsLeft = 15;
     let pendingAvatarDataUrl = '';
 
+    // 生成资料存储键。
     function profileKey(acct) { return 'gpaway.profile.v1:' + (acct?.keyId || 'guest'); }
+    // 读取个人资料。
     function readProfile(acct) {
       if (!acct) return { displayName: '', avatar: '' };
       try {
@@ -558,6 +585,7 @@
         return { displayName: String(p.displayName || ''), avatar: String(p.avatar || '') };
       } catch { return { displayName: '', avatar: '' }; }
     }
+    // 保存个人资料。
     function saveProfile(acct, prof) {
       if (!acct) return;
       try { localStorage.setItem(profileKey(acct), JSON.stringify(prof)); } catch {}
@@ -565,6 +593,7 @@
         displayName: prof.displayName || '', avatar: prof.avatar || ''
       });
     }
+    // 渲染圆形头像。
     function renderAvatarCircle(el, avatarUrl) {
       if (!el) return;
       if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(avatarUrl)) {
@@ -581,6 +610,7 @@
       }
     }
 
+    // 同步账号徽章。
     function syncAccountBadge() {
       const acct = window.__gpawayActiveAccount;
       if (accountLabel) accountLabel.textContent = acct ? acct.username : '';
@@ -590,9 +620,11 @@
       renderAvatarCircle(settingsAvatarPreview, prof.avatar);
     }
 
-    function bindMajorSelectors(college, major, excluded = () => '') {
+    // 绑定专业选择控件。
+    function bindMajorSelectors(college, major, /* 判断是否应排除 */ excluded = () => '') {
       const colleges = [...new Set(Object.values(GPAwayMajors).map(plan => plan.college))];
       college.replaceChildren(new Option('请选择学院', ''), ...colleges.map(name => new Option(name, name)));
+      // 更新当前视图。
       const update = () => {
         const options = Object.entries(GPAwayMajors).filter(([id, plan]) =>
           plan.college === college.value && id !== excluded());
@@ -610,9 +642,11 @@
     const switchError = document.getElementById('major-switch-error');
     const resetSwitchMajor = bindMajorSelectors(document.getElementById('switch-college'), switchMajor,
       () => window.__gpawayGetMajor());
+    // 清除切换错误。
     const clearSwitchError = () => { switchError.hidden = true; switchError.textContent = ''; };
     const majorOptions = document.getElementById('settings-major-options');
     const majorActions = document.getElementById('settings-major-actions');
+    // 收起专业选项。
     function closeMajorOptions() {
       majorOptions.setAttribute('aria-expanded', 'false');
     }
@@ -651,6 +685,7 @@
     });
 
     /* 15-Second Mandatory User Agreement Reading Gate */
+    // 重置协议状态。
     function resetAgreementState() {
       agreementConfirmed = false;
       clearInterval(agreementTimer);
@@ -660,6 +695,7 @@
       if (agreeCheck) agreeCheck.checked = false;
     }
 
+    // 同步协议控件。
     function updateAgreementControls() {
       if (!agreeConfirmBtn) return;
       if (agreementCheckbox) agreementCheckbox.disabled = !agreementReadDone;
@@ -669,6 +705,7 @@
         : agreeConfirmBtn.disabled ? '请先勾选同意框' : '确认同意并继续';
     }
 
+    // 打开协议弹窗。
     function openAgreementModal(modeOpt = false) {
       clearInterval(agreementTimer);
       const isPublicView = modeOpt === 'public-view';
@@ -766,6 +803,7 @@
     }
     let activeDetail;
     let activeSettingsPanel = settingsRootView;
+    // 切换设置面板。
     function switchSettingsPanel(next, scroll = 0) {
       activeSettingsPanel = next;
       for (const panel of settingsPanels) {
@@ -777,6 +815,7 @@
         window.__gpawayRevealPanel(next);
       }
     }
+    // 打开设置详情。
     window.__gpawayOpenSettingsDetail = dialog => {
       const detail = settingsDetails.get(dialog);
       if (!detail || settingsPageEl.hidden || activeSettingsPanel.id !== 'settings-sub-' + detail.parent) return false;
@@ -790,11 +829,13 @@
       detail.back.focus({ preventScroll: true });
       return true;
     };
+    // 关闭设置详情。
     window.__gpawayCloseSettingsDetail = dialog => {
       const detail = activeDetail;
       if (detail?.dialog !== dialog) return;
       if (detail.closing) return detail.closing;
       const { panel, anchor } = settingsDetails.get(dialog);
+      // 完成收尾并返回结果。
       const finish = () => {
         if (activeDetail !== detail) return;
         activeDetail = undefined;
@@ -823,6 +864,7 @@
       window.__gpawayCloseSettingsDetail(activeDetail.dialog);
     });
 
+    // 显示设置首页。
     function showSettingsRoot() {
       if (activeDetail) {
         const detail = activeDetail;
@@ -838,6 +880,7 @@
       if (!settingsPageEl.hidden) settingsRootView.querySelector(`[data-settings-open="${returnTarget}"]`)?.focus({preventScroll:true});
     }
 
+    // 打开设置子页。
     function openSettingsSubpage(name) {
       const target = document.getElementById('settings-sub-' + name);
       if (!target) return;
@@ -893,6 +936,7 @@
     let cropStartX = 0;
     let cropStartY = 0;
 
+    // 绘制头像裁剪区域。
     function drawCropCanvas() {
       if (!cropCanvas || !cropImg) return;
       const ctx = cropCanvas.getContext('2d');
@@ -927,6 +971,7 @@
       cropOffY = e.clientY - cropStartY;
       drawCropCanvas();
     });
+    // 结束裁剪拖动。
     const endCropDrag = () => { cropDragging = false; };
     cropStage?.addEventListener('pointerup', endCropDrag);
     cropStage?.addEventListener('pointercancel', endCropDrag);
@@ -951,8 +996,10 @@
       const file = profileAvatarFile.files?.[0];
       if (!file) return;
       const reader = new FileReader();
+      // 处理加载完成事件。
       reader.onload = () => {
         const img = new Image();
+        // 处理加载完成事件。
         img.onload = () => {
           cropImg = img;
           cropScale = 1;
@@ -1006,6 +1053,7 @@
     }));
 
     const profileNameSlot = document.getElementById('profile-name-slot');
+    // 切换姓名编辑状态。
     function setNameEditing(editing) {
       if (!profileNameSlot) return;
       if (profileForm) profileForm.hidden = false;
@@ -1028,6 +1076,7 @@
     const pfError = document.getElementById('profile-field-error');
     let activeProfileField = 'name';
 
+    // 打开资料字段编辑框。
     function openProfileFieldModal(field) {
       const acct = window.__gpawayActiveAccount;
       if (!acct || !pfDialog) return;
@@ -1130,6 +1179,7 @@
     const profileEmailInput = document.getElementById('profile-email-input');
     const profileEditEmailBtn = document.getElementById('profile-edit-email-btn');
     const profileCancelEmailBtn = document.getElementById('profile-cancel-email-btn');
+    // 切换邮箱编辑状态。
     function setEmailEditing(editing) {
       if (!profileEmailSlot) return;
       if (profileEmailForm) profileEmailForm.hidden = false;
@@ -1145,9 +1195,11 @@
         }
       }
     }
+    // 控制重发邮件冷却时间。
     function emailResendCooldown(button) {
       let deadline = 0;
       let timer;
+      // 渲染当前视图。
       function render() {
         const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
         button.disabled = seconds > 0;
@@ -1155,11 +1207,13 @@
         if (seconds > 0) timer = setTimeout(render, 1000);
       }
       return {
+        // 开始当前流程。
         start(until = Date.now() + 60_000) {
           clearTimeout(timer);
           deadline = until;
           render();
         },
+        // 重置当前状态。
         reset() {
           clearTimeout(timer);
           deadline = 0;
@@ -1168,7 +1222,8 @@
       };
     }
 
-    function bindSensitiveEmail(form, dialog, id, errorMessage, confirm, sendCode = () => window.__gpawayCloud.sendSensitiveEmail()) {
+    // 绑定敏感操作邮箱验证。
+    function bindSensitiveEmail(form, dialog, id, errorMessage, confirm, /* 发送验证码 */ sendCode = () => window.__gpawayCloud.sendSensitiveEmail()) {
       const send = document.getElementById(id + '-send');
       const code = document.getElementById(id + '-code');
       const submit = form.querySelector('button[type="submit"]');
@@ -1176,11 +1231,13 @@
       let busy = false;
       let generation = 0;
 
+      // 生成提示信息。
       function message(text) {
         errorMessage.textContent = text;
         errorMessage.hidden = !text;
       }
 
+      // 重置当前状态。
       function reset() {
         generation++;
         cooldown.reset();
@@ -1259,6 +1316,7 @@
     const emailChangeResend = document.getElementById('cloud-email-resend');
     const emailChangeCooldown = emailResendCooldown(emailChangeResend);
     let emailChange;
+    // 展示待确认邮箱变更。
     function showPendingEmailChange(change, animate = false) {
       emailChangeNew.value = change.requested;
       emailChangeNew.readOnly = true;
@@ -1317,6 +1375,7 @@
       showButtonSpinner(emailChangeSubmit);
       showButtonSpinner(emailChangeResend);
     });
+    // 提交邮箱变更。
     async function submitEmailChangeForm(event) {
       event.preventDefault();
       const change = emailChange;
@@ -1436,6 +1495,7 @@
 
     /* Always-on Semester Detection & Onboarding Dialog (Grade + Semester) */
     let termCheckTimer = 0;
+    // 检查当前学期提示。
     function checkCurrentTermPrompt(delayMs = 160) {
       clearTimeout(termCheckTimer);
       termCheckTimer = setTimeout(() => {
@@ -1511,6 +1571,7 @@
       window.__gpawayAnnounce?.('学业计划已设置');
     }));
 
+    // 返回认证界面。
     function leaveToAuthPage() {
       const exitMs = reduceMotion.matches ? 0 : 140;
       appShell.classList.add('is-exiting');
@@ -1538,16 +1599,19 @@
       }, exitMs);
     }
 
+    // 打开暂停通知。
     function openSuspensionNotice() {
       window.__gpawayOpenDialog(document.getElementById('account-suspended-dialog'));
     }
     window.__gpawayShowSuspension = openSuspensionNotice;
 
+    // 展示错误信息。
     function showError(msg) {
       errorEl.textContent = msg;
       errorEl.classList.toggle('is-visible', Boolean(msg));
     }
 
+    // 触发抖动提示。
     function triggerShake() {
       if (reduceMotion.matches) return;
       form.classList.remove('is-shaking');
@@ -1558,6 +1622,7 @@
       if (e.animationName === 'auth-shake') form.classList.remove('is-shaking');
     });
 
+    // 进入密码步骤。
     function openPasswordStep() {
       if (!userInput.validity.valid) {
         showError('请输入有效的电子邮件地址。');
@@ -1579,11 +1644,13 @@
     const forgotRow = document.getElementById('auth-forgot-row');
     const authTerms = form.querySelector('.auth-footnote-reveal');
 
+    // 切换认证内容显示。
     function setAuthReveal(field, open) {
       field.inert = !open;
       field.classList.toggle('is-collapsed', !open);
     }
 
+    // 设置当前模式。
     function setMode(nextMode) {
       const changed = mode !== nextMode;
       mode = nextMode;
@@ -1618,6 +1685,7 @@
     const mOpenLoginBtn = document.getElementById('m-open-login');
     const mAuthCloseBtn = document.getElementById('mobile-auth-close');
 
+    // 判断当前认证路由。
     function currentAuthRoute() {
       if (location.hash === '#login') return 'login';
       if (location.hash === '#register') return 'register';
@@ -1626,6 +1694,7 @@
 
     const authStage = authPage.querySelector('.auth-stage');
     let routeMotion;
+    // 同步移动端认证路径。
     function syncMobileAuthRoute(animate = false) {
       const route = mobileAuthLayout.matches && !window.__gpawayActiveAccount ? currentAuthRoute() : '';
       const previous = authPage.dataset.mobileRoute;
@@ -1657,12 +1726,14 @@
       }
     }
 
+    // 打开移动端密码页。
     function openMobilePasswordPage() {
       if (!mobileAuthLayout.matches || currentAuthRoute()) return;
       history.pushState({ gpawayAuth: true }, '', '#login');
       syncMobileAuthRoute(true);
     }
 
+    // 返回欢迎页。
     function returnToWelcome() {
       if (history.state?.gpawayAuth) history.back();
       else {
@@ -1680,6 +1751,7 @@
     const emailError = document.getElementById('auth-email-error');
     const emailSubmit = document.getElementById('auth-email-submit');
 
+    // 显示按钮加载动画。
     function showButtonSpinner(button, label = '') {
       button.toggleAttribute('data-login-spinner', Boolean(label));
       if (label) {
@@ -1693,6 +1765,7 @@
 
     let providerButton;
     let providerResetTimer;
+    // 重置第三方登录按钮。
     function resetProviderButton(button = providerButton) {
       if (!button || providerButton !== button) return;
       clearTimeout(providerResetTimer);
@@ -1702,8 +1775,44 @@
     }
     window.addEventListener('pageshow', () => resetProviderButton());
 
+    // 显示通行密钥恢复提示。
+    function showPasskeyRecoveryHint() {
+      let btn = form.querySelector('.gp-passkey-recovery-hint');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'gp-passkey-recovery-hint';
+        btn.textContent = '无法使用通行密钥？使用恢复码验证';
+        btn.addEventListener('click', () => {
+          window.__gpawayOpenRecoveryLoginDialog?.(userInput.value.trim());
+        });
+        errorEl.after(btn);
+      }
+      btn.hidden = false;
+    }
+
+    // 使用指定服务商登录。
     async function loginWithProvider(button, provider) {
       if (providerButton) return;
+      if (provider === 'passkey') {
+        providerButton = button;
+        button.disabled = true;
+        showError('');
+        showButtonSpinner(button, '正在验证通行密钥');
+        try {
+          await window.__gpawayCloud.passkeyLogin();
+        } catch (error) {
+          const message = error?.name === 'NotAllowedError' || error?.name === 'AbortError'
+            ? '已取消通行密钥验证，请重试或使用恢复码验证。'
+            : (error?.message || '通行密钥验证失败，请使用恢复码验证或发送邮件至 support@gpaway.cn 说明情况。');
+          showError(message);
+          showPasskeyRecoveryHint();
+          window.__gpawayAnnounce?.(message);
+        } finally {
+          resetProviderButton(button);
+        }
+        return;
+      }
       providerButton = button;
       button.disabled = true;
       showError('');
@@ -1743,6 +1852,7 @@
     const emailNewPassword = document.getElementById('auth-email-new-password');
     const emailConfirmPassword = document.getElementById('auth-email-confirm-password');
 
+    // 重置邮箱验证码。
     function resetEmailCode() {
       emailCooldown.reset();
       sentAddress = undefined;
@@ -1755,6 +1865,7 @@
       emailError.hidden = true;
     }
 
+    // 打开邮箱验证界面。
     function openEmailVerification(purpose) {
       if (!window.__gpawayCloud) {
         showError('云端账号暂不可用，请刷新后重试。');
@@ -1780,6 +1891,7 @@
       resetEmailCode();
     });
     emailAddress.addEventListener('input', resetEmailCode);
+    // 提交邮箱表单。
     async function submitEmailForm(event) {
       event.preventDefault();
       const resending = event.currentTarget === emailResend;
@@ -1911,6 +2023,7 @@
 
     /* Anti-Strong-Password masking for iOS Safari (-webkit-text-security: disc on type="text") */
     const supportsTextSecurity = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('-webkit-text-security', 'disc');
+    // 设置掩码输入。
     function setMaskedInput(el, masked) {
       if (!el) return;
       if (supportsTextSecurity) {
@@ -1940,6 +2053,7 @@
     [userInput, passInput, confirmInput].forEach(el => el.addEventListener('input', () => showError('')));
 
     /* Zero-Overlap Standalone Page Route Transition (#auth-page -> #app-shell) */
+    // 进入应用路由。
     function enterAppRoute(session, isNewAccount = false) {
       if (form.contains(document.activeElement)) document.activeElement.blur();
       transitioning = true;
@@ -1972,6 +2086,7 @@
       }, exitMs);
     }
 
+    // 读取云端协议状态。
     window.__gpawayReadCloudAgreement = async () => {
       await window.GPAwayLegalReady;
       return new Promise(resolve => {
@@ -2092,11 +2207,13 @@
     let sceneTimer = 0;
     let sketchRaf = 0;
 
+    // 生成伪随机数。
     function prng(n) {
       const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
       return s - Math.floor(s);
     }
 
+    // 采样笔画轨迹。
     function sampleStroke(segs, startMs, durMs, widthScale, seedBase) {
       const raw = [];
       for (let s = 0; s < segs.length; s++) {
@@ -2309,6 +2426,7 @@
     const MORPH_START_MS = 4350;
     const MORPH_DUR_MS   = 1850;
 
+    // 绘制手绘太阳。
     function drawHandSketchedSun(ctx, cx, cy, r, alpha, boilFrame, elapsedMs) {
       if (alpha <= 0.01) return;
       ctx.save();
@@ -2336,6 +2454,7 @@
       ctx.restore();
     }
 
+    // 绘制四角星。
     function drawFourPointSpark(ctx, x, y, r, alpha) {
       if (alpha <= 0.02 || r <= 0.4) return;
       ctx.save();
@@ -2353,10 +2472,12 @@
       ctx.restore();
     }
 
+    // 计算四次缓动值。
     function easeInOutQuart(t) {
       return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
     }
 
+    // 绘制书写动画帧。
     function renderCalligraphicFrame(elapsedMs) {
       if (!sketchCanvas) return;
       const ctx = sketchCanvas.getContext('2d');
@@ -2399,6 +2520,7 @@
 
       const activeTips = [];
 
+      // 计算植物动画偏移。
       function liveBotanicalOffset(sIdx, p, life) {
         if (reduceMotion.matches || life <= 0) return { dx: 0, dy: 0 };
         if (sIdx >= 7) {
@@ -2440,6 +2562,7 @@
         };
       }
 
+      // 计算标志偏移。
       function liveLogoOffset(sIdx, p, life) {
         if (reduceMotion.matches || life <= 0) return { dx: 0, dy: 0 };
         if (sIdx === 0) {
@@ -2652,6 +2775,7 @@
       }
       ctx.restore();
     }
+    // 启动书写动画。
     function startCalligraphicDraw() {
       cancelAnimationFrame(sketchRaf);
       if (reduceMotion.matches) {
@@ -2660,6 +2784,7 @@
       }
       const start = performance.now();
       let lastDraw = -Infinity;
+      // 推进动画帧。
       function tick(now) {
         if (authPage.hidden || authPage.dataset.mobileRoute || !sceneSketch.classList.contains('is-active')) return;
         const interval = 1000 / 30;
@@ -2672,6 +2797,7 @@
       sketchRaf = requestAnimationFrame(tick);
     }
 
+    // 播放认证场景。
     function playAuthScene(name) {
       if (!sceneSketch || !scenePreview) return;
       clearTimeout(sceneTimer);
@@ -2696,6 +2822,7 @@
       }, holdMs);
     }
 
+    // 同步欢迎页手绘动画。
     function syncWelcomeSketch() {
       if (document.hidden || authPage.hidden || authPage.dataset.mobileRoute || document.querySelector('dialog[open]')) {
         clearTimeout(sceneTimer);
@@ -2734,6 +2861,7 @@
     let kwParsedCurrentTerm = null;
     let kwDialogMode = 'US';
 
+    // 解析插件同步文本。
     function parseSyncPluginText(raw) {
       const text = String(raw || '').trim();
       if (!text) return { valid: true, empty: true, mode: kwDialogMode, cohort: null, matched: [], skipped: [] };
@@ -2802,9 +2930,11 @@
       return { valid: true, empty: false, mode: 'US', cohort, currentTerm: detectedCurrentTerm || null, matched, skipped };
     }
 
+    // 校验同步成绩。
     function validSyncGrade(value) {
       return /^(?:[A-D][+-]?|F|P|W|NP|I|S|U|AU|CR|NC|不通过|优(?:秀)?|良(?:好)?|中(?:等)?|及格|不及格|合格|不合格|通过|未通过|-|(?:\d{1,2}(?:\.\d+)?|100(?:\.0+)?))$/i.test(String(value).trim())
     }
+    // 显示同步预览。
     function renderKwPreview(rawText) {
       kwError.textContent = '';
       kwPreview.innerHTML = '';
@@ -2867,6 +2997,7 @@
       kwSubmit.disabled = false;
     }
 
+    // 打开同步弹窗。
     function openSyncDialog(mode) {
       kwDialogMode = mode === 'CHINA' ? 'CHINA' : 'US';
       if (kwDialogMode === 'CHINA') {
@@ -2910,6 +3041,7 @@
     }));
 
     /* GPAway Extension Direct Auto-Sync Bridge (v3.1.5) */
+    // 获取当前账号显示名。
     function resolveActiveAccountLabel() {
       const raw = window.__gpawayActiveAccount;
       if (typeof raw === 'string') return raw;
@@ -2918,6 +3050,7 @@
       }
       return '';
     }
+    // 打开同步完成提示。
     function showSyncCompleteDialog(syncedItems, mode) {
       const dlg = document.getElementById('sync-complete-dialog');
       const titleEl = document.getElementById('sync-complete-title');
@@ -3073,6 +3206,7 @@
     const pluginDlConfirm = document.getElementById('plugin-dl-confirm');
     const browserOptions = Array.from(document.querySelectorAll('.browser-option'));
 
+    // 识别当前浏览器。
     function detectCurrentBrowser() {
       const ua = navigator.userAgent || '';
       if (/Edg\//i.test(ua)) return 'edge';
@@ -3081,10 +3215,12 @@
       return 'chrome';
     }
 
+    // 选择浏览器。
     function selectBrowserOption() {
       if (pluginDlConfirm) pluginDlConfirm.textContent = '下载插件包';
     }
 
+    // 打开插件下载弹窗。
     function openPluginDownloadDialog() {
       const detected = detectCurrentBrowser();
       browserOptions.forEach(btn => {
@@ -3115,6 +3251,7 @@
     let lastMobileCourseSys = 'US';
     let lastMobileUsView = 'registered';
 
+    // 同步移动端导航状态。
     function syncMobileNavState() {
       const coursesVisible = !document.getElementById('courses-page')?.hidden;
       const settingsVisible = !document.getElementById('settings-page')?.hidden;
@@ -3138,6 +3275,7 @@
       mViewBtns.forEach(b => b.setAttribute('aria-selected', String(b.dataset.mView === lastMobileUsView)));
     }
 
+    // 触发桌面端课程入口。
     function clickDesktopCourseTarget(sys, usView) {
       if (window.__gpawayNavigateCourses) {
         window.__gpawayNavigateCourses(sys, usView || 'registered');
@@ -3210,6 +3348,7 @@
     });
 
     /* Mobile Content Protection: Lock text selection, copy/paste, and long-press callout outside inputs */
+    // 判断目标是否可编辑。
     const isEditableTarget = (el) => {
       if (!el || el.nodeType !== 1) return false;
       return Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
@@ -3228,6 +3367,7 @@
       const input = wrap.querySelector('input');
       const field = wrap.querySelector('.search-field');
       const openButton = wrap.querySelector('.m-search-open');
+      // 设置展开状态。
       function setExpanded(open, returnFocus = false) {
         wrap.classList.toggle('is-expanded', open);
         coursesHeadRow.classList.toggle('is-search-open', open);
@@ -3244,6 +3384,7 @@
           if (returnFocus) openButton.focus({preventScroll: true});
         }
       }
+      // 同步搜索框可见性。
       function syncSearchVisibility() {
         if (wrap.classList.contains('is-expanded') && (wrap.hidden || coursesPageNode.hidden || !mobileMQ.matches)) {
           setExpanded(false);
@@ -3269,6 +3410,7 @@
     const viewport = window.visualViewport;
     if (viewport) {
       let viewportFrame = 0;
+      // 定位弹层。
       function positionSheets() {
         viewportFrame = 0;
         if (!mobileMQ.matches) return;
@@ -3277,6 +3419,7 @@
         style.setProperty('--visual-height', viewport.height + 'px');
         style.setProperty('--visual-bottom', (document.documentElement.clientHeight - viewport.offsetTop - viewport.height) + 'px');
       }
+      // 安排弹层定位。
       function queuePosition() {
         if (mobileMQ.matches && !viewportFrame) viewportFrame = requestAnimationFrame(positionSheets);
       }
@@ -3290,6 +3433,7 @@
     const dockLens = mobileDock.querySelector('.mobile-dock-indicator');
     let dockGesture = null;
     let dockFrame = 0;
+    // 绘制底栏透镜。
     function drawDockLens() {
       dockFrame = 0;
       if (!dockGesture) return;
@@ -3325,6 +3469,7 @@
       }
       if (!dockFrame) dockFrame = requestAnimationFrame(drawDockLens);
     });
+    // 结束底栏手势。
     function finishDockGesture(event) {
       if (dockGesture?.pointerId !== event.pointerId) return;
       const { dragged, position } = dockGesture;

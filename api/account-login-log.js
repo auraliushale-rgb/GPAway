@@ -1,5 +1,5 @@
 const getAuthenticatedUser=require('./_lib/portal-user');
-const { applyCors, getAuthenticatedUser:baseAuth, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
+const { applyCors, supabaseRest, formatBeijingTime } = require('./_lib/supabase');
 const { privacyVerificationRequired } = require('./_lib/privacy-verification');
 
 /** 识别登录日志的设备、操作系统及浏览器类型。 */
@@ -39,6 +39,7 @@ function parseUserAgent(rawUa) {
   }
 
   let browser = '未知浏览器';
+  // 提取版本号。
   const verOf = (re) => {
     const m = ua.match(re);
     return m ? m[1].split('.')[0] : '';

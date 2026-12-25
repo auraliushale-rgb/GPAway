@@ -4,6 +4,7 @@ const privacy=require('./study-privacy')
 const {injection}=require('./study-grounding')
 const secrets=/(?:密码|密碼|验证码|驗證碼|口令|密钥|金鑰|password|passcode|otp|api[ _-]?key|secret|token)\s*(?:是|为|為|is|[:=])?\s*[:=]?\s*[a-z0-9_!#$%+-]{4,}|(?:sk-|ghp_|Bearer\s+)[\w-]{10,}|-----BEGIN .*PRIVATE KEY|\d{4,8}\s*(?:是|为|為)?(?:我的)?(?:验证码|驗證碼|otp)/i
 const pair=/\b([A-Z]{2,8})[ *-]*(\d{4}[A-Z]?)\b[^\n]{0,42}?[ \t|:，,]([A-D][+-]?|F|P|NP|W|I)(?![A-Za-z0-9+-])/g
+// 清除敏感信息。
 function scrub(text,user={},historyAnswer=false){
  let s=text.normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g,'')
  const m=user.user_metadata||{}
@@ -44,6 +45,7 @@ function layer(q,history=[],scan=false){
  if(history.length&&/^(我呢|还有|還有|那|再|如果|刚才|这|换成|what about|and )/i.test(q)&&q.length<25)return layer(history.at(-1).question)
  return 'general'
 }
+// 清理输入内容。
 function sanitize(input,user,history,now=scrub(input.question,user)){
  const turns=[]
  let limited=now.limited

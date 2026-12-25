@@ -39,6 +39,7 @@
   let lastRecoverySecret = '';
   let submittingTotp = false;
 
+  // 将Base64URL解码为字节。
   function b64uToBytes(str) {
     const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
     const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/') + pad);
@@ -47,6 +48,7 @@
     return out;
   }
 
+  // 将字节编码为Base64URL。
   function bytesToB64u(buf) {
     const bytes = new Uint8Array(buf);
     let bin = '';
@@ -54,6 +56,7 @@
     return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
   }
 
+  // 准备密钥创建参数。
   function prepareCreationOptions(pub) {
     return {
       ...pub,
@@ -63,6 +66,7 @@
     };
   }
 
+  // 准备认证请求参数。
   function prepareRequestOptions(pub) {
     return {
       ...pub,
@@ -71,6 +75,7 @@
     };
   }
 
+  // 序列化注册证明。
   function serializeAttestation(cred) {
     const r = cred.response;
     return {
@@ -85,6 +90,7 @@
     };
   }
 
+  // 序列化认证断言。
   function serializeAssertion(cred) {
     const r = cred.response;
     return {
@@ -100,6 +106,7 @@
     };
   }
 
+  // 显示错误。
   function showErr(msg, isOk = false) {
     if (!authFeedback) return;
     authFeedback.textContent = msg || '';
@@ -107,6 +114,7 @@
     authFeedback.classList.toggle('is-visible', Boolean(msg));
   }
 
+  // 切换忙碌状态。
   function setBusy(btn, busy, label) {
     if (!btn) return;
     btn.disabled = busy;
@@ -114,6 +122,7 @@
     else btn.textContent = label;
   }
 
+  // 显示恢复码。
   function renderRecoveryCodes(targetEl, codes) {
     if (!targetEl) return;
     targetEl.replaceChildren();
@@ -125,6 +134,7 @@
     });
   }
 
+  // 下载恢复码文件。
   function downloadCodesFile(codes) {
     const content = 'GPAway Admin Recovery Codes\n\n' + codes.join('\n') + '\n';
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
@@ -138,6 +148,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // 隐藏全部认证视图。
   function hideAllAuthViews() {
     if (legacyLoginForm) legacyLoginForm.hidden = true;
     if (legacyInitForm) legacyInitForm.hidden = true;
@@ -148,6 +159,7 @@
     if (legacyBindBtn) legacyBindBtn.hidden = true;
   }
 
+  // 切换精简模式。
   function setMinimalMode(minimal) {
     authSection.classList.toggle('is-minimal-auth', Boolean(minimal));
     if (cardHead) cardHead.hidden = Boolean(minimal);
@@ -155,6 +167,7 @@
     if (cardSubtitle) cardSubtitle.hidden = Boolean(minimal);
   }
 
+  // 显示密钥验证第一步。
   function showPasskeyStep1() {
     hideAllAuthViews();
     showErr('');
@@ -162,6 +175,7 @@
     if (passkeyView) passkeyView.hidden = false;
   }
 
+  // 显示密钥验证第二步。
   function showPasskeyStep2() {
     hideAllAuthViews();
     showErr('');
@@ -175,6 +189,7 @@
     }
   }
 
+  // 显示恢复步骤。
   function showRecoveryStep(step) {
     hideAllAuthViews();
     showErr('');
@@ -192,6 +207,7 @@
     }
   }
 
+  // 初始化认证界面。
   async function initAuthView() {
     if (location.pathname === '/recovery' || location.hash === '#recovery') {
       showRecoveryStep('code');
@@ -210,6 +226,7 @@
     return true;
   }
 
+  // 提交通行密钥登录。
   async function submitPasskeyLogin() {
     if (!window.PublicKeyCredential) {
       showErr('当前浏览器不支持通行密钥');
@@ -251,6 +268,7 @@
     }
   }
 
+  // 提交第二步动态口令。
   async function submitPasskeyTotpStep2() {
     if (submittingTotp || !passkeyTotpInput) return;
     const code = passkeyTotpInput.value.replace(/\D/g, '').slice(0, 6);

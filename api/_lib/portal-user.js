@@ -1,8 +1,10 @@
 const {getAuthenticatedUser,supabaseRest}=require('./supabase')
+// 获取门户用户。
 module.exports=async function portalUser(request,...args){
  const auth=await getAuthenticatedUser(request,...args)
  if(!auth?.user)return auth
  const version=encodeURIComponent(require('./consent-release.json').version)
+   // 执行查询。
    const query=async table=>{
    const result=await supabaseRest(auth.env,'/rest/v1/'+table+'?select=user_id&user_id=eq.'+encodeURIComponent(auth.user.id)+'&terms_version=eq.'+version+'&privacy_version=eq.'+version+'&limit=1')
    if(!result.ok)throw Error()

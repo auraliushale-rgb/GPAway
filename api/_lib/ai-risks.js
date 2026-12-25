@@ -5,6 +5,7 @@ const { loadAcademic } = require('./academic-state')
  * Pure deterministic academic risk detector (NO LLM calls, NO consent required for non-AI metrics
  * — caller decides whether to show AI-trigger CTA based on consent status).
  */
+// 识别学业风险。
 async function detectAcademicRisks(auth) {
   const snap = await loadAcademic(auth, 'GPA 进度 缺口 重修')
   const risks = []

@@ -4,8 +4,11 @@
   const i18n = window.GPAwayI18n;
   if (!i18n) return;
 
+  // 判断是否使用英文。
   const isEn = () => i18n.isEn();
+  // 判断是否为繁体中文。
   const isZhHant = () => i18n.isZhHant?.() || i18n.getLang?.() === 'zh-Hant';
+  // 转换为繁体。
   const toTC = text => (i18n.toTraditional ? i18n.toTraditional(text) : text);
 
   const dict = i18n.DICT_EN || {};
@@ -49,6 +52,7 @@
     '快速': 'Fast', '轻度': 'Light', '最高': 'Maximum', '高': 'High'
   };
 
+  // 翻译为英文。
   function translateTextEn(raw) {
     if (!raw) return raw;
     if (/^[。；，、：]+$/.test(raw.trim())) {
@@ -111,12 +115,14 @@
     return raw;
   }
 
+  // 翻译文本。
   function translateText(raw) {
     if (isEn()) return translateTextEn(raw);
     if (isZhHant()) return toTC(raw);
     return raw;
   }
 
+  // 整理标点。
   function cleanPunctuation(s) {
     if (CJK_RE.test(s)) return s;
     return s
@@ -136,6 +142,7 @@
       .trim();
   }
 
+  // 判断是否跳过翻译。
   function shouldSkip(node) {
     const el = node.nodeType === 1 ? node : node.parentElement;
     if (!el) return true;
@@ -148,6 +155,7 @@
   const visitedText = new WeakMap();
   const visitedAttrs = new WeakMap();
 
+  // 翻译登录服务商名称。
   function translateAuthProviderLabels(root) {
     if (!root || root.nodeType !== 1) return;
     const nodes = root.matches?.('.auth-provider-label')
@@ -177,6 +185,7 @@
 
   const NON_INLINE_LINK_SELECTOR = 'a.terms-nav-btn, a.subpage-row-link, a.subpage-btn-black, a.subpage-btn-outline, a.terms-logo-link, a.subpage-logo, a.privacy-topbar-btn, a.privacy-public-enter, a.terms-login-btn, .nav-link, .mobile-dock a, .dock a';
 
+  // 统一行内链接间距。
   function normalizeInlineLinkSpacing(root) {
     if (!root || root.nodeType !== 1) return;
     if (isEn()) {
@@ -226,6 +235,7 @@
     }
   }
 
+  // 翻译元素属性。
   function translateAttrs(el) {
     if (!el || el.nodeType !== 1 || shouldSkip(el)) return;
     let cache = visitedAttrs.get(el);
@@ -257,6 +267,7 @@
     }
   }
 
+  // 翻译文本节点。
   function translateTextNode(node) {
     if (shouldSkip(node)) return;
     const val = node.nodeValue;
@@ -271,6 +282,7 @@
     }
   }
 
+  // 处理元素及子节点。
   function processElement(root) {
     if (!root || (!isEn() && !isZhHant())) return;
     if (root.nodeType === 3) {
@@ -291,6 +303,7 @@
     normalizeInlineLinkSpacing(root);
   }
 
+  // 翻译页面标题。
   function translateTitle() {
     if (isEn()) {
       const next = translateTextEn(document.title)
@@ -309,25 +322,30 @@
     }
   }
 
+  // 包装原生对话框。
   function wrapNativeDialogs() {
     if (window.__gpawayI18nDialogsWrapped) return;
     window.__gpawayI18nDialogsWrapped = true;
     const origAlert = window.alert?.bind(window);
     const origConfirm = window.confirm?.bind(window);
     const origPrompt = window.prompt?.bind(window);
-    if (origPrompt) window.prompt = (msg, ...args) => origPrompt(translateText(String(msg ?? '')), ...args);
+    if (origPrompt) /* 本地化输入提示 */ window.prompt = (msg, ...args) => origPrompt(translateText(String(msg ?? '')), ...args);
     if (origAlert) {
+      // 本地化提醒。
       window.alert = msg => origAlert((isEn() || isZhHant()) ? translateText(String(msg ?? '')) : msg);
     }
     if (origConfirm) {
+      // 本地化确认提示。
       window.confirm = msg => origConfirm((isEn() || isZhHant()) ? translateText(String(msg ?? '')) : msg);
     }
   }
 
+  // 包装分析请求以同步语言。
   function wrapAnalysisFetch() {
     if (window.__gpawayI18nFetchWrapped || typeof window.fetch !== 'function') return;
     window.__gpawayI18nFetchWrapped = true;
     const origFetch = window.fetch.bind(window);
+    // 发起网络请求。
     window.fetch = function (input, init) {
       const activeLang = i18n.getLang?.() || 'zh';
       if (activeLang !== 'zh' && init && init.method === 'POST' && typeof init.body === 'string') {
@@ -359,6 +377,7 @@
   let globalListenersBound = false;
   const dropdownInstances = [];
 
+  // 关闭全部菜单。
   function closeAllMenus(exceptWrap) {
     for (const inst of dropdownInstances) {
       if (inst.wrap !== exceptWrap && !inst.menu.hidden) {
@@ -368,6 +387,7 @@
     }
   }
 
+  // 绑定全局菜单监听器。
   function bindGlobalMenuListeners() {
     if (globalListenersBound) return;
     globalListenersBound = true;
@@ -391,12 +411,14 @@
     });
   }
 
+  // 获取无障碍标签。
   function getAriaLabel(cur) {
     if (cur === 'en') return 'Switch language';
     if (cur === 'zh-Hant') return '切換語言';
     return '切换语言';
   }
 
+  // 创建语言下拉菜单。
   function createLangDropdown(variant) {
     bindGlobalMenuListeners();
     const cur = i18n.getLang?.() || 'zh';
@@ -453,6 +475,7 @@
     return wrap;
   }
 
+  // 挂载切换按钮。
   function mountSwitchButton() {
     if (fixedWrapRef && fixedWrapRef.isConnected) return;
     const existing = document.querySelector('.gp-lang-switch-fixed');
@@ -461,6 +484,7 @@
     document.body.appendChild(fixedWrapRef);
   }
 
+  // 挂载认证页语言控件。
   function mountAuthTopbarSwitchers() {
     const topbars = document.querySelectorAll('header.auth-topbar');
     for (const bar of topbars) {
@@ -469,6 +493,7 @@
     }
   }
 
+  // 挂载协议页语言控件。
   function mountTermsTopbarSwitchers() {
     const topbars = document.querySelectorAll('header.terms-topbar');
     for (const bar of topbars) {
@@ -491,6 +516,7 @@
     }
   }
 
+  // 挂载子页语言控件。
   function mountSubpageTopbarSwitchers() {
     const topbars = document.querySelectorAll('header.subpage-topbar');
     for (const bar of topbars) {
@@ -513,6 +539,7 @@
     }
   }
 
+  // 判断元素是否可见。
   function isElementVisible(el) {
     if (!el || !el.isConnected) return false;
     let cur = el;
@@ -525,6 +552,7 @@
     return el.getClientRects().length > 0;
   }
 
+  // 同步浮动控件可见性。
   function syncFloatingPillVisibility() {
     if (!fixedWrapRef) return;
     const topbarSwitchers = document.querySelectorAll('header.auth-topbar .gp-auth-lang, header.terms-topbar .gp-topbar-lang, header.subpage-topbar .gp-topbar-lang');
@@ -549,6 +577,7 @@
     }
   }
 
+  // 添加个人资料语言选项。
   function mountProfileLanguageRow() {
     const card = document.querySelector('#settings-sub-profile .profile-detail-card') || document.querySelector('.profile-detail-card');
     if (!card || document.getElementById('profile-lang-row')) return;
@@ -613,9 +642,11 @@
   }
 
   let layoutSyncQueued = false;
+  // 安排布局同步。
   function scheduleLayoutSync() {
     if (layoutSyncQueued) return;
     layoutSyncQueued = true;
+    // 执行当前任务。
     const run = () => {
       layoutSyncQueued = false;
       mountAuthTopbarSwitchers();
@@ -628,11 +659,13 @@
     else setTimeout(run, 0);
   }
 
+  // 监听布局变化。
   function attachLayoutObserver() {
     if (window.__gpawayI18nLayoutObserver) return;
     const obs = new MutationObserver(mutations => {
       let needsSync = false;
       for (const m of mutations) {
+        if (m.target?.nodeType === 1 && m.target.closest?.('#analysis-page')) continue;
         if (m.type === 'childList') {
           for (const n of m.addedNodes) {
             if (n.nodeType !== 1) continue;
@@ -681,6 +714,7 @@
     window.__gpawayI18nLayoutObserver = obs;
   }
 
+  // 启动模块。
   function boot() {
     mountSwitchButton();
     mountAuthTopbarSwitchers();
@@ -708,6 +742,7 @@
 
     let pending = new Set();
     let queued = false;
+    // 处理待更新内容。
     const flush = () => {
       queued = false;
       const batch = [...pending];
@@ -716,6 +751,7 @@
         if (node && node.isConnected) processElement(node);
       }
     };
+    // 安排后续操作。
     const schedule = node => {
       if (!node) return;
       pending.add(node);
@@ -727,6 +763,8 @@
 
     const obs = new MutationObserver(mutations => {
       for (const m of mutations) {
+        const mt = m.target?.nodeType === 1 ? m.target : m.target?.parentElement;
+        if (mt?.closest?.('[data-i18n-skip]')) continue;
         if (m.type === 'characterData') {
           schedule(m.target);
         } else if (m.type === 'attributes') {

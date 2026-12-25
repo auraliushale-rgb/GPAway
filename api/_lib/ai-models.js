@@ -14,10 +14,12 @@ const NON_CHAT_MODEL_RE = /(?:^|[-_/])(embed|embedding|bge|gte|rerank|whisper|tt
 
 let memoryModelsCache = { at: 0, scnet: null, error: null, baseUrl: SCNET_BASE_URL }
 
+// 选择生效的算力服务地址。
 function getActiveScnetBaseUrl() {
   return memoryModelsCache.baseUrl || SCNET_BASE_URL
 }
 
+// 清理密钥输入。
 function normalizeApiKey(raw) {
   return String(raw || '')
     .replace(/[\r\n\u200B-\u200D\uFEFF]/g, '')
@@ -30,6 +32,7 @@ function normalizeApiKey(raw) {
     .trim()
 }
 
+// 根据模型标识推断能力。
 function inferCapabilitiesFromModel(raw, provider) {
   const id = String(raw?.id || raw?.model || '').trim()
   const lower = id.toLowerCase()
@@ -85,6 +88,7 @@ function inferCapabilitiesFromModel(raw, provider) {
   }
 }
 
+// 清理展示名。
 function cleanModelDisplayName(rawName, id) {
   const srcId = String(id || rawName || '').trim()
   const base = String(rawName || srcId).trim().replace(/^[^/]+\//, '')
@@ -98,6 +102,7 @@ function cleanModelDisplayName(rawName, id) {
   return stripped.slice(0, 80)
 }
 
+// 识别模型系列。
 function detectModelFamily(id) {
   const s = String(id || '').toLowerCase()
   if (s.includes('deepseek')) return { family: 'DeepSeek', rank: 0 }
@@ -110,11 +115,13 @@ function detectModelFamily(id) {
   return { family: 'Other', rank: 7 }
 }
 
+// 提取可排序的版本值。
 function parseModelVersionScore(id) {
   const m = String(id || '').match(/(\d+(?:\.\d+)?)/)
   return m ? parseFloat(m[1]) : 0
 }
 
+// 解析模型档次权重。
 function parseModelTierScore(id) {
   const s = String(id || '').toLowerCase()
   if (s.includes('max') || s.includes('opus') || s.includes('ultra')) return 4
@@ -124,6 +131,7 @@ function parseModelTierScore(id) {
   return 0
 }
 
+// 按系列排序模型。
 function sortModelsByFamily(models) {
   return [...(models || [])].sort((a, b) => {
     const fa = detectModelFamily(a?.model_id || a?.display_name)
@@ -144,6 +152,7 @@ function sortModelsByFamily(models) {
   })
 }
 
+// 生成易读名称。
 function humanizeModelName(id) {
   return String(id || '')
     .replace(/^[^/]+\//, '')
@@ -152,6 +161,7 @@ function humanizeModelName(id) {
     .slice(0, 64)
 }
 
+// 提取服务端模型列表。
 function extractRawModelList(payload) {
   if (Array.isArray(payload?.data)) return payload.data
   if (Array.isArray(payload?.models)) return payload.models
@@ -161,6 +171,7 @@ function extractRawModelList(payload) {
   return []
 }
 
+// 保存模型发现缓存。
 async function persistScnetCache(env, { models, error }) {
   if (!env?.serviceKey) return
   try {
@@ -182,6 +193,7 @@ async function persistScnetCache(env, { models, error }) {
 /**
  * Dynamically fetch ALL available compatible models from SCNet (no hardcoded list!).
  */
+// 查询算力平台模型。
 async function discoverScnetModels(env, { force = false } = {}) {
   const apiKey = normalizeApiKey(process.env.SCNET_API_KEY)
   if (!apiKey) {
@@ -295,6 +307,7 @@ async function discoverScnetModels(env, { force = false } = {}) {
 /**
  * Built-in DeepSeek official fallback models (used when SCNet hits budget cap or fails).
  */
+// 获取DeepSeek模型。
 function getDeepSeekModels() {
   if (!normalizeApiKey(process.env.DEEPSEEK_API_KEY)) return []
   return [
@@ -341,6 +354,7 @@ function getDeepSeekModels() {
   ]
 }
 
+// 读取数据库中的模型配置。
 async function loadDbModelConfigs(env) {
   if (!env?.serviceKey) return []
   const r = await supabaseRest(env, '/rest/v1/gpaway_ai_model_configs?order=sort_order.asc,created_at.asc')
@@ -353,6 +367,7 @@ async function loadDbModelConfigs(env) {
  * Assemble unified model registry: SCNet discovered + DeepSeek official + Supabase overrides/custom models.
  * Secret API keys are NEVER returned in public/admin views.
  */
+// 合并模型来源并生成注册表。
 async function getModelRegistry(env, { forceRefresh = false, includeDisabled = false, forAdmin = false } = {}) {
   const [scnetResult, dbConfigs, stateRes] = await Promise.all([
     discoverScnetModels(env, { force: forceRefresh }),
@@ -507,6 +522,7 @@ async function getModelRegistry(env, { forceRefresh = false, includeDisabled = f
 /**
  * Resolve execution credentials (server-only, never sent to client).
  */
+// 解析调用凭据。
 function resolveCredentials(modelEntry) {
   if (!modelEntry) return null
   let apiKey = null
@@ -525,6 +541,7 @@ function resolveCredentials(modelEntry) {
 /**
  * Match a DeepSeek official fallback model for a given capability requirement.
  */
+// 选择备用模型。
 function findFallbackModel(rawModels, { requireVision = false, requireTools = false, preferredTier = 'flash' } = {}) {
   const dsModels = rawModels.filter(m => m.provider === 'deepseek' && m.effective_enabled && m.capabilities?.type === 'chat')
   if (!dsModels.length) return { model: null, capabilityMismatch: '没有可用的 DeepSeek 官方备用模型' }
@@ -547,6 +564,7 @@ function findFallbackModel(rawModels, { requireVision = false, requireTools = fa
 /**
  * Test a candidate model configuration before activating it.
  */
+// 测试模型配置。
 async function testModelConfig({ provider, baseUrl, modelId, apiKey, useCase = 'chat' }) {
   const safeBase = provider === 'scnet'
     ? (baseUrl ? await assertSafeOutboundUrl(baseUrl) : getActiveScnetBaseUrl())

@@ -42,10 +42,12 @@
   let selectedTier = 'free';
   let selectedDuration = '30d';
 
+  // 切换加载状态。
   function setLoading(flag) {
     window.GPAwayAdminSetPanelLoading?.(panel, Boolean(flag));
   }
 
+  // 显示临时提示。
   function showToast(msg, isError = false) {
     if (!msg || !toastEl) return;
     toastEl.textContent = msg;
@@ -55,6 +57,7 @@
     toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2800);
   }
 
+  // 转义HTML特殊字符。
   function esc(str) {
     return String(str ?? '')
       .replaceAll('&', '&amp;')
@@ -64,6 +67,7 @@
       .replaceAll("'", '&#39;');
   }
 
+  // 格式化用户标识。
   function fmtUid(id) {
     if (typeof window.GPAwayFormatUserId === 'function') return window.GPAwayFormatUserId(id);
     const hex = String(id || '').replace(/[^0-9a-f]/gi, '').toUpperCase();
@@ -71,12 +75,14 @@
     return `UID-${hex.slice(0, 4)}-${hex.slice(-4)}`;
   }
 
+  // 生成会员等级徽章。
   function tierBadgeHtml(tier) {
     if (tier === 'pro') return '<span class="ad-pill-box ad-tier-pro">Pro</span>';
     if (tier === 'plus') return '<span class="ad-pill-box ad-tier-plus">Plus</span>';
     return '<span class="ad-pill-box ad-pill-neutral">Free</span>';
   }
 
+  // 打开详情对话框。
   function openDetailDialog(m) {
     if (!detailDialog) {
       openPlanModal(m);
@@ -106,6 +112,7 @@
     detailDialog.showModal();
   }
 
+  // 渲染列表。
   function renderList() {
     if (noticeEl) {
       noticeEl.hidden = !state.migrationPending;
@@ -164,6 +171,7 @@
     });
   }
 
+  // 同步弹窗控件。
   function syncModalControls() {
     tierBtns.forEach(btn => {
       const active = btn.dataset.memberTier === selectedTier;
@@ -184,6 +192,7 @@
     }
   }
 
+  // 打开套餐弹窗。
   function openPlanModal(member) {
     modalTarget = member;
     modalTitle.textContent = '调整会员套餐';
@@ -197,6 +206,7 @@
     modal.showModal();
   }
 
+  // 加载概览。
   async function loadOverview(force = false) {
     if (pending && !force) return;
     const seq = ++listSeq;
@@ -321,6 +331,7 @@
     }
   });
 
+  // 确保数据已加载。
   function ensureLoaded() {
     if (!pending && Date.now() - loadedAt > 60000) return loadOverview(false);
   }
@@ -328,6 +339,7 @@
   window.GPAwayAdminMembersLoad = ensureLoaded;
 
   const dashboard = document.getElementById('admin-dashboard-section');
+  // 响应页面可见性变化。
   function onVisibility() {
     if (!dashboard || dashboard.hidden) {
       listSeq++;

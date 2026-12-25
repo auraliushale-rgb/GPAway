@@ -7,6 +7,7 @@ const studyPublic = require('./study-public.json')
 const courseData = require('../../assets/course-data.json')
 const keanMinors = require('../../assets/kean-minors.json')
 
+// 归一化输入。
 const norm = s => String(s || '').toUpperCase().replace(/[\s*-]/g, '')
 const catalogByCode = new Map(courseData.filter(r => r.id).map(r => [norm(r.id), r]))
 const chinaByCode = new Map((studyPublic.china || []).filter(r => r.id).map(r => [norm(r.id), r]))
@@ -153,6 +154,7 @@ const GRADE_POINTS_US = {
   'C+': 2.3, 'C': 2.0, 'C-': 1.7, 'D': 1.0, 'F': 0.0
 }
 
+// 将绩点映射为字母成绩。
 function pointToLetter(pts) {
   if (!Number.isFinite(pts)) return '无法确定'
   if (pts > 4.0) return '超出 4.0 上限'
@@ -167,6 +169,7 @@ function pointToLetter(pts) {
   return 'D (1.0)'
 }
 
+// 读取原始账号状态。
 async function getRawAccountState(auth) {
   const r = await supabaseRest(
     auth.env,
@@ -178,6 +181,7 @@ async function getRawAccountState(auth) {
   return { state: row?.state || null, revision: row?.revision ?? null }
 }
 
+// 检索课程资料。
 function lookupCourseInfo(rawCode) {
   const k = norm(rawCode)
   const row = catalogByCode.get(k) || chinaByCode.get(k)
@@ -197,6 +201,7 @@ function lookupCourseInfo(rawCode) {
   }
 }
 
+// 按名称查找主修方案。
 function getMajorObjByName(nameOrKey) {
   if (!nameOrKey) return null
   if (Object.hasOwn(studyPublic.majors, nameOrKey)) return { key: nameOrKey, ...studyPublic.majors[nameOrKey] }
@@ -209,6 +214,7 @@ function getMajorObjByName(nameOrKey) {
   return null
 }
 
+// 按名称查找辅修方案。
 function getMinorObjByName(name) {
   if (!name) return null
   const target = norm(name)
@@ -219,6 +225,7 @@ function getMinorObjByName(name) {
   return null
 }
 
+// 计算绩点。
 function computeGpaPoints(rows, system = 'US') {
   let qualityPoints = 0
   let gradedCredits = 0
@@ -244,6 +251,7 @@ function computeGpaPoints(rows, system = 'US') {
 /**
  * Execute a single deterministic tool call and return { result, card, sources, stepLabel }.
  */
+// 执行指定学业工具。
 async function executeTool(name, args, { auth, online = false, question = '', emitStep }) {
   const safeArgs = args && typeof args === 'object' ? args : {}
 

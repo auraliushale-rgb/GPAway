@@ -773,8 +773,8 @@
     '请发送邮箱验证码并完成验证。': 'Send an email verification code and complete verification.',
     '请扫码绑定新的动态验证器后再登录。': 'Scan the QR code to link a new authenticator before signing in.',
 
-    // GPAway AI (index.html + core-app.js)
-    '请先登录后使用GPAway AI': 'Sign in to use GPAway AI',
+    // Lauds (index.html + core-app.js)
+    '请先登录后使用Lauds': 'Sign in to use Lauds',
     '学业对话': 'Academic Chat',
     '今天想了解什么？': 'What would you like to explore today?',
     '分析学分进度': 'Analyze credit progress',
@@ -821,13 +821,16 @@
     '已展示在修课程，具体清单以本次个人课程记录为准。': 'Displayed in-progress courses from your personal records.',
     '课程名称待核实': 'Course title pending verification',
     '暂时没有标记为在修的课程。可以在「注册课程」或中方「课程记录」里核对修读状态。': 'No courses are marked In Progress yet. Check statuses under Registered Courses or Chinese-Side Records.',
-    '你好，我是 GPAway AI。今天想查课程，还是看看自己的学业进度？': 'Hello, I am GPAway AI. Would you like to look up a course or review your academic progress today?',
-    '我是 GPAway AI，你的学业助手。我可以帮你查课程、解读绩点，也可以根据你的修读记录一起规划下学期的选课。': 'I am GPAway AI, your academic assistant. I can check courses, explain GPA, and help plan next semester using your records.',
+    '你好，我是 Lauds。今天想查课程，还是看看自己的学业进度？': 'Hello, I am Lauds. Would you like to look up a course or review your academic progress today?',
+    '我是 Lauds，你的学业助手。我可以帮你查课程、解读绩点，也可以根据你的修读记录一起规划下学期的选课。': 'I am Lauds, your academic assistant. I can check courses, explain GPA, and help plan next semester using your records.',
     '黄兴翊是 GPAway 平台的开发者，就读于温州肯恩大学，是 2026 级金融学（国际金融方向）学生。': 'Huang Xingyi built GPAway and studies Finance (International Finance) in the Class of 2026 at Wenzhou-Kean University.',
     'GPAway 是由温州肯恩大学学生个人开发的独立学业规划平台，方便你管理课程、查看绩点和规划学业。GPAway 并非学校官方平台，成绩和毕业资格以学校公布的结果为准。': 'GPAway is an independent student-built academic planning platform for Wenzhou-Kean University. It is not an official university system; official grades and graduation audits govern.',
     '如需咨询隐私问题，或申请查阅、更正、删除个人数据，请发邮件至 privacy@gpaway.cn。请勿在邮件中提供密码或验证码。': 'For privacy questions or data requests, email privacy@gpaway.cn. Never include passwords or verification codes.',
     '联系 GPAway 开发者或反馈问题，请发邮件至 support@gpaway.cn。': 'For developer support or bug reports, email support@gpaway.cn.',
-    '智能分析尚未开放': 'GPAway AI is not yet enabled.',
+    'Lauds 授权': 'Lauds Consent',
+  '返回 Lauds': 'Back to Lauds',
+  '允许在上传图片与文件时发送原始内容': 'Send original images and files when uploading',
+  '智能分析尚未开放': 'Lauds is not yet enabled.',
     '该模型暂未开放': 'This model is not currently enabled.',
     '安全检查拦截了本次对话，请调整后重试。': 'Safety checks blocked this message. Revise and retry.',
     'AI 响应超时，未扣额度。可先查看首页学业进度，稍后再试。': 'AI timed out; no quota was used. Try again shortly.',
@@ -955,9 +958,9 @@
     '如您认为此次暂停存在误判，或希望就相关使用情况作出解释说明，可提交申诉由团队进一步人工复核。': 'If you believe this pause was an error, submit an appeal for manual review.',
     '如您认为暂停存在误判，可提交申诉并说明相关情况。': 'If you believe this pause was an error, submit an appeal with context.',
     '您的账号目前无法使用主站学业规划功能。暂停详情暂时无法加载，您仍可前往申诉或隐私门户。': 'Your account cannot access planning features right now. Details failed to load, but you can still appeal or open the Privacy Portal.',
-    '学业助手消息单独复核仍触发内容安全拦截': 'Isolated re-check of your GPAway AI message still triggered a safety block',
-    '学业助手消息和附件单独复核仍触发内容安全拦截': 'Isolated re-check of your GPAway AI message and attachment still triggered a safety block',
-    '学业助手上传图片触发图片安全拦截': 'Uploaded image triggered an image safety block in GPAway AI',
+    '学业助手消息单独复核仍触发内容安全拦截': 'Isolated re-check of your Lauds message still triggered a safety block',
+    '学业助手消息和附件单独复核仍触发内容安全拦截': 'Isolated re-check of your Lauds message and attachment still triggered a safety block',
+    '学业助手上传图片触发图片安全拦截': 'Uploaded image triggered an image safety block in Lauds',
     '1个月内频繁更换专业三次': 'Three verified major changes within 30 days',
     '经人工核查违反服务条款': 'Suspended following manual review for Terms violation',
     '账号违规暂停': 'Account suspended for policy violation',
@@ -1195,6 +1198,59 @@
     ['学分', ' credits'],
     ['门', ' courses']
   ];
+
+
+  Object.assign(EXACT, {
+    '使用通行密钥继续': 'Continue with Passkey',
+    '通行密钥': 'Passkey',
+    '设置通行密钥': 'Set Up Passkey',
+    '创建通行密钥': 'Create Passkey',
+    '通行密钥是一种更强的保护措施': 'Passkeys provide stronger account protection.',
+    '登录时额外输入动态验证码': 'Require a verification code when signing in.',
+    '为保障账号安全，设置通行密钥前需先验证您的注册邮箱。': 'To protect your account, verify your registered email before setting up a passkey.',
+    '邮箱验证已通过，点击下方按钮在当前设备创建通行密钥。': 'Email verified. Click below to create a passkey on this device.',
+    '验证邮箱并继续': 'Verify Email and Continue',
+    '关闭通行密钥登录': 'Disable Passkey Sign-In',
+    '验证并关闭通行密钥': 'Verify and Disable Passkey',
+    '开启或关闭通行密钥登录': 'Turn passkey sign-in on or off',
+    '重置': 'Reset',
+    '已添加': 'Added',
+    '保存备用恢复码': 'Save Recovery Codes',
+    '保存新的恢复码': 'Save New Recovery Codes',
+    '下载恢复码': 'Download Recovery Codes',
+    '我已妥善保存': 'I Have Saved Them',
+    '我已妥善保存并进入系统': 'I Have Saved Them and Continue',
+    '无法使用动态验证器？使用恢复码验证': 'Cannot use your authenticator? Use a recovery code',
+    '无法使用通行密钥？使用恢复码验证': 'Cannot use your passkey? Use a recovery code',
+    '使用恢复码验证': 'Verify With Recovery Code',
+    '恢复码': 'Recovery Code',
+    '请输入恢复码': 'Enter recovery code',
+    '验证恢复码并继续': 'Verify Recovery Code and Continue',
+    '若恢复码也无法使用，请发送邮件至 support@gpaway.cn 说明情况。': 'If you cannot use a recovery code either, email support@gpaway.cn and explain your situation.',
+    '重置验证方式': 'Reset Verification Method',
+    '使用恢复码后必须重置动态验证器或通行密钥。': 'After using a recovery code, you must reset your authenticator or passkey.',
+    '使用恢复码后必须重置通行密钥或动态验证器。': 'After using a recovery code, you must reset your passkey or authenticator.',
+    '重置通行密钥': 'Reset Passkey',
+    '重置动态验证器': 'Reset Authenticator',
+    '创建新通行密钥': 'Create New Passkey',
+    '完成重置并继续': 'Complete Reset and Continue',
+    '点击下方按钮创建新的通行密钥，完成后原有通行密钥将全部失效。': 'Click below to create a new passkey. Any previous passkeys will be invalidated.',
+    '请立即下载并妥善离线保存以下恢复码，关闭后将无法再次查看。': 'Download and store these recovery codes offline now. You will not be able to view them again after closing.',
+    '无法使用通行密钥或动态验证器时，可使用以下恢复码登录并重置验证方式。请立即下载并离线保存，关闭后将无法再次查看。': 'Use these recovery codes to sign in and reset your verification method if your passkey or authenticator is unavailable. Download and store them offline now. You cannot view them again after closing.'
+  });
+
+
+  Object.assign(EXACT, {
+    '为保障账号安全，重置通行密钥前需先验证您的注册邮箱。': 'To protect your account, verify your registered email before resetting your passkey.',
+    '邮箱验证已通过，点击下方按钮创建新的通行密钥，完成后原有通行密钥将立即失效。': 'Email verified. Click below to create a new passkey. Any previous passkeys will be invalidated immediately.',
+    '确认并完成重置': 'Confirm and Reset',
+    '通行密钥服务暂不可用，请稍后重试。': 'Passkey service is temporarily unavailable. Please try again later.',
+    '安全验证服务暂不可用，请稍后重试。': 'Security verification service is temporarily unavailable. Please try again later.',
+    '验证码邮件发送失败，请稍后重试。': 'Failed to send verification code email. Please try again later.',
+    '验证尝试次数过多，请稍后再试。': 'Too many verification attempts. Please try again later.',
+    '通行密钥验证尝试次数过多，请稍后再试或使用恢复码验证。': 'Too many passkey verification attempts. Please try again later or use a recovery code.',
+    '重置验证尝试次数过多，请稍后再试。': 'Too many reset verification attempts. Please try again later.'
+  });
 
   const DICT_EN = { EXACT, PATTERNS, FRAGMENTS };
 

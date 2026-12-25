@@ -13,6 +13,7 @@
     'DNA', 'RNA', 'PCR', 'NMR', 'BIM', 'CFD', 'CNC', 'LAN', 'WAN', 'TCP', 'IP'
   ]);
 
+  // 统一语言代码。
   function normalizeLang(v) {
     if (!v) return null;
     const s = String(v).trim().toLowerCase().replace(/_/g, '-');
@@ -28,6 +29,7 @@
     return null;
   }
 
+  // 检测浏览器语言。
   function detectBrowserLang(langs) {
     let raw = [];
     if (Array.isArray(langs)) {
@@ -45,12 +47,14 @@
     return 'en';
   }
 
+  // 获取页面语言属性。
   function htmlLangAttr(lang) {
     if (lang === 'en') return 'en';
     if (lang === 'zh-Hant') return 'zh-Hant';
     return 'zh-CN';
   }
 
+  // 读取语言Cookie。
   function readCookie(name) {
     try {
       const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
@@ -60,6 +64,7 @@
     }
   }
 
+  // 写入语言Cookie。
   function writeCookie(name, value) {
     try {
       const host = location.hostname || '';
@@ -69,6 +74,7 @@
     } catch { /* ignore cookie restrictions */ }
   }
 
+  // 读取已保存语言。
   function readSavedLang() {
     const fromCookie = normalizeLang(readCookie(COOKIE_NAME));
     if (fromCookie) return fromCookie;
@@ -79,6 +85,7 @@
     return null;
   }
 
+  // 判断是否为授权回调地址。
   function isOAuthCallbackUrl(url) {
     try {
       if (url.searchParams.has('code') || url.searchParams.has('state') || url.searchParams.has('error')) return true;
@@ -87,6 +94,7 @@
     return false;
   }
 
+  // 确保繁体字体就绪。
   function ensureTraditionalFont(lang) {
     if (lang !== 'zh-Hant' || typeof document === 'undefined') return;
     if (document.getElementById('gpaway-font-tc')) return;
@@ -99,6 +107,7 @@
     } catch {}
   }
 
+  // 确定初始语言。
   function detectInitialLang() {
     let fromUrl = null;
     let cleanUrl = false;
@@ -158,6 +167,7 @@
     }
   }
 
+  // 统一英文课程标题大小写。
   function toTitleCaseCourse(str) {
     if (!str) return '';
     return String(str)
@@ -177,6 +187,7 @@
       .join('');
   }
 
+  // 清理英文标题。
   function cleanEnTitle(raw) {
     if (!raw) return '';
     let s = String(raw).trim();
@@ -189,6 +200,7 @@
     return s;
   }
 
+  // 应用语言选择。
   function setLang(nextLang, opts = {}) {
     const lang = normalizeLang(nextLang) || 'zh';
     currentLang = lang;
@@ -210,22 +222,27 @@
     return lang;
   }
 
+  // 获取当前语言。
   function getLang() {
     return currentLang;
   }
 
+  // 判断是否使用英文。
   function isEn() {
     return currentLang === 'en';
   }
 
+  // 判断是否为繁体中文。
   function isZhHant() {
     return currentLang === 'zh-Hant';
   }
 
+  // 判断是否为中文。
   function isZh() {
     return currentLang === 'zh';
   }
 
+  // 切换语言。
   function toggleLang(opts = {}) {
     const next = currentLang === 'zh' ? 'zh-Hant' : (currentLang === 'zh-Hant' ? 'en' : 'zh');
     return setLang(next, opts);

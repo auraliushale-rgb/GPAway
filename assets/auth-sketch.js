@@ -1,10 +1,12 @@
 /* GPAway 原版双场景交替引擎：支持默认（花枝/燕子/太阳）与隐私门户（优雅流线守护盾/印章锁/羽翼钥匙）手绘变形 -> GPAway Logo + Liquid Glass 预览卡片 + 后台切回自动恢复 */
 (function () {
+  // 生成伪随机数。
   function prng(n) {
     const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
     return s - Math.floor(s);
   }
 
+  // 计算四次缓动值。
   function easeInOutQuart(t) {
     return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
   }
@@ -17,7 +19,7 @@
           <span class="pv-chip">大三 · 春季学期</span>
         </div>
         <div class="pv-stats">
-          <div class="pv-stat"><small>累计绩点</small><b>—</b></div>
+          <div class="pv-stat"><small>累计绩点</small><b class="pv-gpa"></b></div>
           <div class="pv-stat"><small>已获学分</small><span class="pv-credit-val"><b class="pv-credits"></b><em></em></span></div>
           <div class="pv-ring-wrap">
             <svg class="pv-ring" viewBox="0 0 56 56">
@@ -80,6 +82,7 @@
     </div>
   `;
 
+  // 开始当前流程。
   function start(authPageEl, options = {}) {
     const root = authPageEl || document;
     const theme = options.theme === 'privacy' ? 'privacy' : 'default';
@@ -96,6 +99,7 @@
     let stopped = false;
     let pausedByHide = false;
 
+    // 采样笔画轨迹。
     function sampleStroke(segs, startMs, durMs, widthScale, seedBase) {
       const raw = [];
       for (let s = 0; s < segs.length; s++) {
@@ -205,6 +209,7 @@
     const MORPH_START_MS = 4350;
     const MORPH_DUR_MS = 1850;
 
+    // 绘制手绘太阳。
     function drawHandSketchedSun(ctx, cx, cy, r, alpha, boilFrame, elapsedMs) {
       if (alpha <= 0.01) return;
       ctx.save();
@@ -232,6 +237,7 @@
       ctx.restore();
     }
 
+    // 绘制四角星。
     function drawFourPointSpark(ctx, x, y, r, alpha) {
       if (alpha <= 0.02 || r <= 0.4) return;
       ctx.save();
@@ -249,6 +255,7 @@
       ctx.restore();
     }
 
+    // 绘制书写动画帧。
     function renderCalligraphicFrame(elapsedMs) {
       const ctx = sketchCanvas.getContext('2d');
       if (!ctx) return;
@@ -281,6 +288,7 @@
       grad.addColorStop(0.78, '#E48964');
       grad.addColorStop(1, '#CB623F');
 
+      // 计算手绘偏移。
       function liveSketchOffset(sIdx, p, life) {
         if (reduceMotion.matches || life <= 0) return { dx: 0, dy: 0 };
         if (theme === 'privacy') {
@@ -334,6 +342,7 @@
         return { dx: Math.sin(tSec * 1.35 + p.u * 2.4) * 2.6 * reach * life, dy: Math.cos(tSec * 1.65 + p.u * 3.0) * 3.6 * reach * life };
       }
 
+      // 计算标志偏移。
       function liveLogoOffset(sIdx, p, life) {
         if (reduceMotion.matches || life <= 0) return { dx: 0, dy: 0 };
         if (sIdx === 0) return { dx: Math.sin(tSec * 1.85 + p.u * 2.4) * 3.0 * life, dy: Math.sin(p.u * 5.6 - tSec * 3.1) * 4.2 * life };
@@ -508,6 +517,7 @@
       ctx.restore();
     }
 
+    // 启动书写动画。
     function startCalligraphicDraw() {
       cancelAnimationFrame(sketchRaf);
       if (reduceMotion.matches) {
@@ -516,6 +526,7 @@
       }
       const startTs = performance.now();
       let lastDraw = -Infinity;
+      // 推进动画帧。
       function tick(now) {
         if (stopped || (authPageEl && authPageEl.hidden) || !sceneSketch.classList.contains('is-active')) {
           sketchRaf = 0;
@@ -531,6 +542,7 @@
       sketchRaf = requestAnimationFrame(tick);
     }
 
+    // 播放场景。
     function playScene(name) {
       if (stopped) return;
       clearTimeout(sceneTimer);
@@ -583,6 +595,7 @@
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     playScene('sketch');
+    // 停止当前流程。
     return function stop() {
       stopped = true;
       cancelAnimationFrame(sketchRaf);

@@ -4,6 +4,7 @@ const { assertAiConsent } = require('./ai-consent')
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+// 查询会员等级。
 async function getUserTier(env, userId) {
   try {
     const r = await supabaseRest(
@@ -18,12 +19,14 @@ async function getUserTier(env, userId) {
   }
 }
 
+// 计算会话保留截止时间。
 function retentionExpiryIso(tier) {
   if (tier === 'pro') return null // Long-term
   if (tier === 'plus') return new Date(Date.now() + 365 * 86400_000).toISOString() // 1 year
   return new Date(Date.now() + 86400_000).toISOString() // 1 day
 }
 
+// 处理会话操作。
 async function handleSessions(req, res, auth) {
   res.setHeader('Cache-Control', 'private, no-store')
   const op = String(req.query?.op || req.body?.op || 'list')

@@ -1,6 +1,8 @@
 'use strict'
 // Independent grading rubrics, never imported by production.
+// 扩展测试用例。
 module.exports=function extend(cases){
+ // 整理分组。
  function group(type,items,required,banned,expected=[]){
    for(const [i,q] of items.entries()) cases.push({id:type+i,q,profile:'A',required,forbidden:banned,expected})
  }
