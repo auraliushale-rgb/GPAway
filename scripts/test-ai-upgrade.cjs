@@ -172,3 +172,28 @@ test('Plan Apply rejects unconfirmed writes to user academic records', async () 
     else delete require.cache[planPath]
   }
 })
+
+test('UI Redesign: standalone home nav removed and fused academic overview wired', () => {
+  const fs = require('node:fs')
+  const indexHtml = fs.readFileSync('index.html', 'utf8')
+  const coreApp = fs.readFileSync('assets/core-app.js', 'utf8')
+  const wsJs = fs.readFileSync('assets/ai-workspace.js', 'utf8')
+  const wsCss = fs.readFileSync('assets/ai-workspace.css', 'utf8')
+
+  assert.equal(indexHtml.includes('data-page="home"'), false, 'desktop home nav button should be removed')
+  assert.equal(indexHtml.includes('data-m-tab="home"'), false, 'mobile dock home tab should be removed')
+  assert.ok(indexHtml.includes('<button data-page="analysis" aria-current="page">'), 'GPAway AI should be default desktop nav')
+  assert.ok(indexHtml.includes('<button type="button" class="mobile-dock-tab" data-m-tab="analysis" aria-current="page">'), 'AI should be default mobile dock tab')
+
+  assert.ok(coreApp.includes('getAcademicOverview'), 'bridge must expose getAcademicOverview')
+  assert.ok(coreApp.includes("if (next === 'home') next = 'analysis'"), 'legacy home navigation must redirect to analysis')
+  assert.ok(coreApp.includes('policyVisits') && coreApp.includes('policyMinutes'), 'bridge must include Chinese-side policy fields')
+  assert.ok(coreApp.includes('openCourses:'), 'bridge must expose openCourses')
+
+  assert.ok(wsJs.includes("root.setAttribute('data-i18n-skip', '')"), 'AI workspace must set data-i18n-skip to prevent mixed-language mangling')
+  assert.ok(wsJs.includes('is-onboarding'), 'AI workspace must apply full-canvas onboarding mode')
+  assert.ok(wsJs.includes('policyVisits') && wsJs.includes('policyMinutes') && wsJs.includes('minimumGpa') && wsJs.includes('trackData.years'), 'AI workspace must render full US and China overview metrics')
+  assert.ok(!wsJs.includes('<details class="gp-ai'), 'AI workspace must avoid <details>/<summary> hijacked by core-app.js')
+  assert.ok(wsCss.includes('--desktop-height'), 'AI workspace CSS must honor desktop-scale.js --desktop-height')
+  assert.ok(wsCss.includes('.gp-ai-shell.is-onboarding'), 'AI workspace CSS must define onboarding full-canvas grid')
+})

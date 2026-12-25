@@ -62,28 +62,95 @@ function patchLegalDefaults() {
 function patchCoreApp() {
   const file = 'assets/core-app.js'
   let src = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-  if (src.includes('window.GPAwayAiWorkspace?.mount')) return
+  if (src.includes('getAcademicOverview')) return
 
   src = replaceOnce(
     src,
     "  let page = 'home'",
-    "  let page = location.pathname.startsWith('/app/dashboard') ? 'home' : 'analysis'",
+    "  let page = 'analysis'",
     'core-app initial page'
   )
 
+  src = replaceOnce(
+    src,
+    "  function openPage(next) {\n    if (page === next) return",
+    "  function openPage(next) {\n    if (next === 'home') next = 'analysis'\n    if (page === next) return",
+    'core-app openPage redirect home'
+  )
+
   const mountBlock = `    if(window.GPAwayAiWorkspace?.mount) {
+      const computeAcademicOverview = () => {
+        const round = n => Number.isFinite(n) ? Number(n.toFixed(2)) : null
+        const buildSide = key => {
+          const isUS = key === 'US'
+          const courses = courseViews(data, key)
+          const planStats = summarize(courses)
+          const graded = withRegisteredGrades(key, courses)
+          const combined = summarize(graded)
+          const stats = { ...planStats, completed: combined.completed, unmatched: combined.unmatched }
+          if (isUS) {
+            const current = Core.currentTermKey(data)
+            const currentIds = current ? registrationData()[current] || [] : []
+            const termRules = current ? parseRules(data.US.rules) : []
+            const currentCourses = [...new Set(currentIds)].map(id => registrationCourse(id, current))
+              .filter(Boolean).map(c => ({ ...c, ...Core.courseResult(c, termRules, c) }))
+            const curStats = summarize(currentCourses)
+            const major = Core.getMajor(data.major)
+            return {
+              system: 'US',
+              gpa: round(combined.gpa),
+              gpaText: combined.gpaText,
+              completed: round(stats.completed) ?? 0,
+              total: round(stats.total) ?? 0,
+              percent: Math.max(0, Math.min(100, Number(stats.percent) || 0)),
+              inProgress: round(stats.inProgress) ?? 0,
+              remaining: round(stats.remaining) ?? 0,
+              unmatched: stats.unmatched || 0,
+              currentTermKey: current || null,
+              currentTermLabel: current ? registrationTermLabel(current) : null,
+              currentTermGpaText: curStats.gpaText,
+              minimumGpa: major?.minimum != null ? round(major.minimum) : null,
+              minimum: major?.minimum != null ? round(major.minimum) : null,
+              years: plan.years.map(year => {
+                const yearly = summarize(courses.filter(course => course.year === year))
+                return { year, completed: round(yearly.completed) ?? 0, total: round(yearly.total) ?? 0 }
+              })
+            }
+          }
+          const policy = getRecord(data, 'China', 'policy') || {}
+          return {
+            system: 'China',
+            gpa: round(combined.gpa),
+            gpaText: combined.gpaText,
+            completed: round(stats.completed) ?? 0,
+            total: round(stats.total) ?? 0,
+            percent: Math.max(0, Math.min(100, Number(stats.percent) || 0)),
+            inProgress: round(stats.inProgress) ?? 0,
+            remaining: round(stats.remaining) ?? 0,
+            unmatched: stats.unmatched || 0,
+            policyVisits: Number(policy.visits) || 0,
+            policyMinutes: Number(policy.minutes) || 0,
+            minimum: null
+          }
+        }
+        return {
+          majorName: Core.getMajor(data.major)?.name || '',
+          us: buildSide('US'),
+          china: buildSide('China')
+        }
+      }
       window.GPAwayAiWorkspace.mount(host, owner, {
         getAccessToken: () => window.__gpawayCloud?.getAccessToken?.() || Promise.resolve(''),
         getUserId: () => window.__gpawayCloud?.getUser?.()?.id || owner.replace(/^cloud-/, ''),
-        getSnapshot: () => ['US','China'].map(key=>{
-          const courses=courseViews(data,key)
-          const planStats=summarize(courses)
-          const stats=summarize(withRegisteredGrades(key,courses))
-          const round=n=>Number.isFinite(n)?Number(n.toFixed(2)):null
-          return {system:key,gpa:round(stats.gpa),minimum:key==='US'?round(Core.getMajor(data.major).minimum):null,
-            completed:round(stats.completed),remaining:round(planStats.remaining),inProgress:round(planStats.inProgress),unmatched:stats.unmatched}
-        }),
-        openDashboard: () => openPage('home'),
+        getAcademicOverview: computeAcademicOverview,
+        getSnapshot: () => {
+          const ov = computeAcademicOverview()
+          return [ov.us, ov.china]
+        },
+        openDashboard: () => openPage('analysis'),
+        openCourses: sys => startCourses(sys === 'China' ? 'China' : 'US'),
+        openSettings: () => openPage('settings'),
+        getLang: () => document.documentElement.lang || 'zh-CN',
         toast: (msg, undo) => announce(msg, undo),
         refreshState: nextState => {
           if(nextState && typeof nextState === 'object') {
@@ -110,7 +177,7 @@ function patchCoreApp() {
     }
     for (const button of document.querySelectorAll('nav [data-page]')) {
       if (button.dataset.page === 'home') button.setAttribute('aria-current', 'page')`,
-`    page = location.pathname.startsWith('/app/dashboard') ? 'home' : 'analysis'
+`    page = 'analysis'
     for (const name of ['home', 'courses', 'analysis', 'settings']) {
       $(name + '-page').hidden = name !== page
     }
@@ -125,7 +192,7 @@ function patchCoreApp() {
 function patchIndexHtml() {
   const file = 'index.html'
   let html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-  if (html.includes('/assets/ai-workspace.js') && html.includes('profile-ai-withdraw-btn')) return
+  if (html.includes('/assets/ai-workspace.js') && html.includes('profile-ai-withdraw-btn') && !html.includes('data-page="home"') && !html.includes('data-m-tab="home"')) return
 
   if (!html.includes('/assets/ai-workspace.css')) {
     html = html.replace(
@@ -134,15 +201,25 @@ function patchIndexHtml() {
     )
   }
 
-  // Reorder top desktop nav: GPAway AI first (default active), 首页 -> 学业概览
-  if (!html.includes('GPAway AI</button>\n        <button data-page="home">')) {
+  // Point brand wordmark to GPAway AI default workspace
+  if (html.includes('<button class="wordmark" data-page="home"')) {
+    html = replaceOnce(
+      html,
+      '<button class="wordmark" data-page="home" aria-label="GPAway 首页">',
+      '<button class="wordmark" data-page="analysis" aria-label="GPAway AI">',
+      'index wordmark target analysis'
+    )
+  }
+
+  // Reorder desktop nav: GPAway AI first (default active), remove standalone home/dashboard entry
+  if (!html.includes('<button data-page="analysis" aria-current="page">')) {
     const aiBtn = '        <button data-page="analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9H3l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 14v-2m4 2V8m4 6v-4"/></svg>GPAway AI</button>\n'
     html = replaceOnce(html, aiBtn, '', 'index nav remove analysis btn')
     html = replaceOnce(
       html,
       '        <button data-page="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/></svg>首页</button>',
-      '        <button data-page="analysis" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9H3l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 14v-2m4 2V8m4 6v-4"/></svg>GPAway AI</button>\n        <button data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/></svg>学业概览</button>',
-      'index nav reorder'
+      '        <button data-page="analysis" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9H3l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 14v-2m4 2V8m4 6v-4"/></svg>GPAway AI</button>',
+      'index nav replace home with analysis'
     )
   }
 
@@ -168,15 +245,15 @@ function patchIndexHtml() {
     )
   }
 
-  // Reorder mobile dock: AI first, 首页 -> 概览
-  if (html.includes('<button type="button" class="mobile-dock-tab" data-m-tab="home" aria-current="page">')) {
+  // Reorder mobile dock: AI first (default active), remove standalone home/dashboard entry
+  if (html.includes('data-m-tab="home"')) {
     const mAiBtn = '    <button type="button" class="mobile-dock-tab" data-m-tab="analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9H3l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 14v-2m4 2V8m4 6v-4"/></svg><span>分析</span></button>\n'
     html = replaceOnce(html, mAiBtn, '', 'index mobile dock remove analysis')
     html = replaceOnce(
       html,
       '    <button type="button" class="mobile-dock-tab" data-m-tab="home" aria-current="page">\n      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7v9a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6.5h-5V21H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>\n      <span>首页</span>\n    </button>',
-      '    <button type="button" class="mobile-dock-tab" data-m-tab="analysis" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9H3l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 14v-2m4 2V8m4 6v-4"/></svg><span>AI</span></button>\n    <button type="button" class="mobile-dock-tab" data-m-tab="home">\n      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7v9a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6.5h-5V21H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>\n      <span>概览</span>\n    </button>',
-      'index mobile dock reorder'
+      '    <button type="button" class="mobile-dock-tab" data-m-tab="analysis" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9H3l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 14v-2m4 2V8m4 6v-4"/></svg><span>AI</span></button>',
+      'index mobile dock replace home with analysis'
     )
   }
 
