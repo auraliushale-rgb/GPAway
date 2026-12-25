@@ -477,11 +477,52 @@ function patchPrivacyHtml() {
   fs.writeFileSync(file, html)
 }
 
+function patchSiteI18nPerf() {
+  const file = 'assets/site-i18n.js'
+  if (!fs.existsSync(file)) return
+  let src = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+  if (src.includes("m.target.closest?.('#analysis-page')")) return
+
+  src = replaceOnce(
+    src,
+    "      for (const m of mutations) {\n        if (m.type === 'childList') {",
+    "      for (const m of mutations) {\n        if (m.target?.nodeType === 1 && m.target.closest?.('#analysis-page')) continue;\n        if (m.type === 'childList') {",
+    'site-i18n layout observer skip analysis-page'
+  )
+
+  src = replaceOnce(
+    src,
+    "    const obs = new MutationObserver(mutations => {\n      for (const m of mutations) {\n        if (m.type === 'characterData') {",
+    "    const obs = new MutationObserver(mutations => {\n      for (const m of mutations) {\n        const mt = m.target?.nodeType === 1 ? m.target : m.target?.parentElement;\n        if (mt?.closest?.('[data-i18n-skip]')) continue;\n        if (m.type === 'characterData') {",
+    'site-i18n translation observer skip data-i18n-skip'
+  )
+
+  fs.writeFileSync(file, src)
+}
+
+function patchLiquidGlassPerf() {
+  const file = 'assets/liquid-glass-auth.js'
+  if (!fs.existsSync(file)) return
+  let src = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+  if (src.includes('inAiView')) return
+
+  src = replaceOnce(
+    src,
+    '          const adjustments = [];\n          for (const pill of document.querySelectorAll(pillSelector)) {',
+    "          const adjustments = [];\n          const inAiView = Boolean(document.querySelector('#analysis-page:not([hidden])'));\n          for (const pill of inAiView ? [] : document.querySelectorAll(pillSelector)) {",
+    'liquid-glass drawLight skip pills in AI view'
+  )
+
+  fs.writeFileSync(file, src)
+}
+
 function patchPreBuild() {
   patchLegalDefaults()
   patchCoreApp()
   patchIndexHtml()
   patchPrivacyHtml()
+  patchSiteI18nPerf()
+  patchLiquidGlassPerf()
 }
 
 function patchAdmin() {
@@ -636,47 +677,43 @@ function patchAdmin() {
     dialog.ad-modal .ad-form-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     dialog.ad-modal .ad-form-row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     dialog.ad-modal .ad-field { display: grid; gap: 6px; font-size: 12.5px; color: #A1A1A6; min-width: 0; }
-    dialog.ad-modal .ad-field-input,
-    dialog.ad-modal .ad-field-textarea {
-      color-scheme: dark;
-      width: 100%;
-      box-sizing: border-box;
-      background: #141415 !important;
-      border: 1px solid rgba(255, 255, 255, 0.14) !important;
-      border-radius: 8px !important;
-      color: #EDEDED !important;
-      font-size: 13.5px;
-      outline: none;
-      transition: border-color 140ms ease;
-    }
-    dialog.ad-modal .ad-field-input { height: 38px; padding: 0 12px; }
-    dialog.ad-modal .ad-field-textarea { padding: 10px 12px; line-height: 1.6; resize: vertical; }
-    dialog.ad-modal .ad-field-input:focus,
-    dialog.ad-modal .ad-field-textarea:focus { border-color: rgba(255, 255, 255, 0.34) !important; }
-    dialog.ad-modal .ad-check-group { display: flex; flex-wrap: wrap; gap: 16px; }
+    dialog.ad-modal .ad-field .ad-input { width: 100%; margin: 0; box-sizing: border-box; }
+    dialog.ad-modal .ad-field select.ad-input { color-scheme: dark; height: 38px; padding: 0 10px; }
     dialog.ad-modal .ad-check-row {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       font-size: 13px;
-      color: #EAEAEB;
+      color: #D4D4D8;
       cursor: pointer;
-      user-select: none;
     }
-    dialog.ad-modal .ad-warn-box {
+    dialog.ad-modal .ad-check-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+    dialog.ad-modal .ad-ver-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       padding: 10px 12px;
       border-radius: 8px;
-      background: rgba(245, 158, 11, 0.10);
-      border: 1px solid rgba(245, 158, 11, 0.28);
-      font-size: 12.5px;
-      color: #FCD34D;
-      line-height: 1.5;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #141415;
     }
-    dialog.ad-modal .ad-version-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    @container (max-width: 680px) {
+    dialog.ad-modal .ad-ver-row strong { display: block; font-size: 13px; color: #EDEDED; }
+    dialog.ad-modal .ad-ver-row small { display: block; font-size: 12px; color: #8F8F96; margin-top: 2px; }
+    dialog.ad-modal .ad-status-out { margin: 0; font-size: 12.5px; color: #A1A1A6; line-height: 1.5; }
+    dialog.ad-modal .ad-status-out:empty { display: none; }
+    @container (max-width: 720px) {
       #admin-dashboard-section .aim-grid,
-      #admin-dashboard-section .aim-grid.is-four { grid-template-columns: 1fr; gap: 10px; }
-      #admin-dashboard-section .aim-head strong { width: 100%; }
+      #admin-dashboard-section .aim-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @container (max-width: 460px) {
+      #admin-dashboard-section .aim-grid,
+      #admin-dashboard-section .aim-grid.is-four { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
       dialog.ad-modal .ad-form-row-2,
