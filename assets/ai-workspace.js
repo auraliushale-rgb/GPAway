@@ -200,10 +200,14 @@
         feedbackSent: 'Thanks for your feedback',
         feedbackClose: 'Close',
         feedbackSavedBadge: 'Feedback submitted',
-        // Onboarding — Expressive 3-step copy (single legal notice with proper punctuation)
-        stepAria: step => `Step ${step} of 3`,
-        bubbleHi: 'Hi!',
-        bubbleAsk: 'How can I help plan your courses?',
+        // Onboarding — Continuous-morph 3-step copy (single 《》 agreement row, no dots/back/duplicate footer)
+        bubbles: [
+          'Hi!',
+          'Need help planning your next term?',
+          'Let’s map out your GPA goal.',
+          'Checking degree and minor rules.',
+          'Ready when you are.'
+        ],
         onboard1TitleRe: 'Updated terms for GPAway AI',
         onboard1Title: 'Meet GPAway AI',
         onboard1Lead: 'Your personal academic assistant, built around your courses, grades, and degree plan.',
@@ -216,17 +220,16 @@
         cap4Title: 'Graduate admissions guidance',
         cap4Desc: 'Organizes program requirements, candidate prerequisite references, and checklists.',
         next: 'Continue',
-        back: 'Back',
         onboard2Title: 'How GPAway AI helps you',
         onboard2Lead: 'Reads authorized academic records only when you ask, keeping everything strictly isolated.',
-        legalNoticeHtml: 'Review the <a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy\u00a0Policy</a> to learn how we handle your data.',
         onboard3Title: 'Confirm and get started',
         onboard3Lead: 'You can adjust preferences or withdraw consent anytime in Settings or the Privacy Portal.',
         visionToggleMain: 'Send original images for clearer recognition',
         visionToggleSub: 'Applies when uploading photos to vision-capable models.',
-        acceptToggle: 'I have read and agree to the Terms of Service and Privacy Policy.',
+        acceptToggleHtml: 'I have read and agree to the <a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy\u00a0Policy</a>.',
         acceptErr: 'Please enable the agreement toggle before continuing.',
         startAi: 'Start using GPAway AI',
+        startingAi: 'Starting…',
         quotaModelExhausted: dt => `Usage limit reached. Resets on ${dt}.`,
         quotaModelExhaustedPlain: 'Usage limit reached. Please wait for reset or upgrade.',
         cancel: 'Cancel',
@@ -403,10 +406,14 @@
       feedbackSent: '感谢你的反馈',
       feedbackClose: '关闭',
       feedbackSavedBadge: '已提交反馈',
-      // Onboarding — Expressive 3-step copy (single legal notice with book-title marks)
-      stepAria: step => `第 ${step} 步，共 3 步`,
-      bubbleHi: '嗨！',
-      bubbleAsk: '有什么学业规划需要我帮忙吗？',
+      // Onboarding — Continuous-morph 3-step copy (single 《》 agreement row, no dots/back/duplicate footer)
+      bubbles: [
+        '嗨！',
+        '有什么学业规划需要我帮忙吗？',
+        '一起算算下学期的目标 GPA',
+        '核对主辅修与毕业进度',
+        '准备好了随时开始'
+      ],
       onboard1TitleRe: 'GPAway AI 条款已更新',
       onboard1Title: '认识 GPAway AI',
       onboard1Lead: '你的专属学业规划助手，结合课程记录与培养方案提供清晰分析。',
@@ -419,17 +426,16 @@
       cap4Title: '研究生申请参考',
       cap4Desc: '整理目标项目申请门槛、先修课参考及准备建议。',
       next: '继续',
-      back: '返回',
       onboard2Title: '让 GPAway AI 了解你的学业',
       onboard2Lead: '仅在你发起对话时按需读取授权记录，个人资料与附件严格隔离。',
-      legalNoticeHtml: '查看<a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">《服务条款》</a>和<a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">《隐私权政策》</a>，了解我们会如何处理你的数据。',
       onboard3Title: '确认并开始使用',
       onboard3Lead: '你可随时在设置或隐私门户调整偏好或撤回授权。',
       visionToggleMain: '上传图片时发送原图以提升识别效果',
       visionToggleSub: '仅在你使用支持视觉识别的模型上传图片时生效。',
-      acceptToggle: '我已阅读并同意《服务条款》和《隐私权政策》。',
+      acceptToggleHtml: '我已阅读并同意<a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">《服务条款》</a>和<a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">《隐私权政策》</a>。',
       acceptErr: '请先开启上方的同意开关，再开始使用 GPAway AI。',
       startAi: '开始使用 GPAway AI',
+      startingAi: '正在进入…',
       quotaModelExhausted: dt => `你的使用额度已用尽，将于 ${dt} 恢复。`,
       quotaModelExhaustedPlain: '你的使用额度已用尽，请升级订阅或等待恢复。',
       cancel: '取消',
@@ -1245,106 +1251,210 @@
     }
 
     let bubbleTimer = 0
-    function renderOnboarding(t) {
+    let bubbleIdx = 0
+    let onboardTransitioning = false
+
+    function stopBubbleCycle() {
+      if (bubbleTimer) { clearInterval(bubbleTimer); bubbleTimer = 0 }
+    }
+
+    function startBubbleCycle(t) {
+      stopBubbleCycle()
+      if (state.onboardStep !== 1 || !Array.isArray(t.bubbles) || t.bubbles.length < 2) return
+      bubbleIdx = 0
+      bubbleTimer = setInterval(() => {
+        if (!root.isConnected || state.consentValid || state.onboardStep !== 1) {
+          stopBubbleCycle()
+          return
+        }
+        const b = root.querySelector('[data-onboard-bubble]')
+        if (!b) return
+        bubbleIdx = (bubbleIdx + 1) % t.bubbles.length
+        b.classList.add('is-swapping')
+        setTimeout(() => {
+          if (!b.isConnected || state.onboardStep !== 1) return
+          b.textContent = t.bubbles[bubbleIdx]
+          b.classList.remove('is-swapping')
+        }, 220)
+      }, 2600)
+    }
+
+    function renderOnboardStepContent(t) {
       const step = state.onboardStep
-      const dirCls = state.onboardDir > 0 ? ' is-dir-next' : state.onboardDir < 0 ? ' is-dir-prev' : ''
-      const dots = `<div class="gp-ai-step-dots" role="status" aria-label="${esc(t.stepAria(step))}">
-        <span class="${step === 1 ? 'is-active' : ''}"></span>
-        <span class="${step === 2 ? 'is-active' : ''}"></span>
-        <span class="${step === 3 ? 'is-active' : ''}"></span>
-      </div>`
-
       if (step === 1) {
-        return `<div class="gp-ai-onboard-scroll">
-          <div class="gp-ai-onboard-aura" aria-hidden="true"></div>
-          <div class="gp-ai-onboard-stage${dirCls}">
-            <div class="gp-ai-mascot-wrap" aria-hidden="true">
-              <span class="gp-ai-mascot-bubble" data-onboard-bubble>${esc(t.bubbleHi)}</span>
-              <div class="gp-ai-mascot"><span class="gp-ai-mascot-eyes"><i></i><i></i></span></div>
-            </div>
-            <div class="gp-ai-onboard-hero">
-              <h1 class="gp-ai-onboard-title">${esc(state.requiresReconsent ? t.onboard1TitleRe : t.onboard1Title)}</h1>
-              <p class="gp-ai-onboard-lead">${esc(t.onboard1Lead)}</p>
-            </div>
-            <div class="gp-ai-onboard-cta-stack">
-              <button type="button" class="gp-ai-btn gp-ai-btn-primary gp-ai-onboard-cta" data-onboard-next>${esc(t.next)}</button>
-            </div>
-            ${dots}
-          </div>
+        return `<div class="gp-ai-onboard-hero">
+          <h1 class="gp-ai-onboard-title">${esc(state.requiresReconsent ? t.onboard1TitleRe : t.onboard1Title)}</h1>
+          <p class="gp-ai-onboard-lead">${esc(t.onboard1Lead)}</p>
+        </div>
+        <div class="gp-ai-onboard-cta-stack">
+          <button type="button" class="gp-ai-btn gp-ai-btn-primary gp-ai-onboard-cta" data-onboard-next>${esc(t.next)}</button>
         </div>`
       }
-
       if (step === 2) {
-        return `<div class="gp-ai-onboard-scroll">
-          <div class="gp-ai-onboard-aura" aria-hidden="true"></div>
-          <div class="gp-ai-onboard-stage${dirCls}">
-            <div class="gp-ai-mascot-wrap" aria-hidden="true">
-              <span class="gp-ai-orbit-badge is-1">${ICONS.calc}</span>
-              <span class="gp-ai-orbit-badge is-2">${ICONS.calendar}</span>
-              <span class="gp-ai-orbit-badge is-3">${ICONS.checkCircle}</span>
-              <span class="gp-ai-orbit-badge is-4">${ICONS.cap}</span>
-              <div class="gp-ai-mascot"><span class="gp-ai-mascot-eyes"><i></i><i></i></span></div>
-            </div>
-            <div class="gp-ai-onboard-hero">
-              <h1 class="gp-ai-onboard-title">${esc(t.onboard2Title)}</h1>
-              <p class="gp-ai-onboard-lead">${esc(t.onboard2Lead)}</p>
-            </div>
-            <div class="gp-ai-onboard-sheet">
-              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.calc}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap1Title)}</strong><span>${esc(t.cap1Desc)}</span></div></div>
-              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.calendar}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap2Title)}</strong><span>${esc(t.cap2Desc)}</span></div></div>
-              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.checkCircle}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap3Title)}</strong><span>${esc(t.cap3Desc)}</span></div></div>
-              <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.cap}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap4Title)}</strong><span>${esc(t.cap4Desc)}</span></div></div>
-            </div>
-            <div class="gp-ai-onboard-cta-stack">
-              <button type="button" class="gp-ai-btn gp-ai-btn-primary gp-ai-onboard-cta" data-onboard-next>${esc(t.next)}</button>
-              <button type="button" class="gp-ai-onboard-ghost" data-onboard-prev>${esc(t.back)}</button>
-            </div>
-            ${dots}
-          </div>
+        return `<div class="gp-ai-onboard-hero">
+          <h1 class="gp-ai-onboard-title">${esc(t.onboard2Title)}</h1>
+          <p class="gp-ai-onboard-lead">${esc(t.onboard2Lead)}</p>
+        </div>
+        <div class="gp-ai-onboard-sheet">
+          <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.calc}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap1Title)}</strong><span>${esc(t.cap1Desc)}</span></div></div>
+          <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.calendar}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap2Title)}</strong><span>${esc(t.cap2Desc)}</span></div></div>
+          <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.checkCircle}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap3Title)}</strong><span>${esc(t.cap3Desc)}</span></div></div>
+          <div class="gp-ai-onboard-row"><div class="gp-ai-row-icon" aria-hidden="true">${ICONS.cap}</div><div class="gp-ai-row-copy"><strong>${esc(t.cap4Title)}</strong><span>${esc(t.cap4Desc)}</span></div></div>
+        </div>
+        <div class="gp-ai-onboard-cta-stack">
+          <button type="button" class="gp-ai-btn gp-ai-btn-primary gp-ai-onboard-cta" data-onboard-next>${esc(t.next)}</button>
         </div>`
       }
+      return `<div class="gp-ai-onboard-hero">
+        <h1 class="gp-ai-onboard-title">${esc(t.onboard3Title)}</h1>
+        <p class="gp-ai-onboard-lead">${esc(t.onboard3Lead)}</p>
+      </div>
+      <div class="gp-ai-onboard-sheet">
+        <label class="gp-ai-switch-row">
+          <div class="gp-ai-switch-copy">
+            <strong>${esc(t.visionToggleMain)}</strong>
+            <span>${esc(t.visionToggleSub)}</span>
+          </div>
+          <span class="gp-ai-switch">
+            <input type="checkbox" id="gp-ai-vision-toggle" ${state.allowVisionRawImage ? 'checked' : ''}>
+            <span class="gp-ai-switch-track" aria-hidden="true"></span>
+          </span>
+        </label>
+        <div class="gp-ai-switch-row" data-switch-row="gp-ai-accept-check">
+          <div class="gp-ai-switch-copy">
+            <strong>${t.acceptToggleHtml}</strong>
+          </div>
+          <span class="gp-ai-switch">
+            <input type="checkbox" id="gp-ai-accept-check">
+            <span class="gp-ai-switch-track" aria-hidden="true"></span>
+          </span>
+        </div>
+      </div>
+      <p id="gp-ai-consent-err" class="gp-ai-consent-err" hidden></p>
+      <div class="gp-ai-onboard-cta-stack">
+        <button type="button" class="gp-ai-btn gp-ai-btn-primary gp-ai-onboard-cta" data-consent-submit>${esc(t.startAi)}</button>
+      </div>`
+    }
 
-      return `<div class="gp-ai-onboard-scroll">
-        <div class="gp-ai-onboard-aura" aria-hidden="true"></div>
-        <div class="gp-ai-onboard-stage${dirCls}">
-          <div class="gp-ai-preview-card" aria-hidden="true">
-            ${ICONS.shield}
-            <div class="gp-ai-preview-lines"><span></span><span></span><span></span></div>
-          </div>
-          <div class="gp-ai-onboard-hero">
-            <h1 class="gp-ai-onboard-title">${esc(t.onboard3Title)}</h1>
-            <p class="gp-ai-onboard-lead">${esc(t.onboard3Lead)}</p>
-          </div>
-          <div class="gp-ai-onboard-sheet">
-            <label class="gp-ai-switch-row">
-              <div class="gp-ai-switch-copy">
-                <strong>${esc(t.visionToggleMain)}</strong>
-                <span>${esc(t.visionToggleSub)}</span>
+    function renderOnboardingShell(t) {
+      const step = state.onboardStep
+      const firstBubble = Array.isArray(t.bubbles) && t.bubbles[0] ? t.bubbles[0] : ''
+      return `<div class="gp-ob-scroll" data-step="${step}">
+        <div class="gp-ob-aura" aria-hidden="true"></div>
+        <div class="gp-ob-stage">
+          <div class="gp-ob-visual" aria-hidden="true">
+            <span class="gp-ob-bubble" data-onboard-bubble>${esc(firstBubble)}</span>
+            <span class="gp-ob-orbit is-1">${ICONS.calc}</span>
+            <span class="gp-ob-orbit is-2">${ICONS.calendar}</span>
+            <span class="gp-ob-orbit is-3">${ICONS.checkCircle}</span>
+            <span class="gp-ob-orbit is-4">${ICONS.cap}</span>
+            <div class="gp-ob-core-float">
+              <div class="gp-ob-core">
+                <span class="gp-ob-ring"></span>
+                <span class="gp-ob-eyes"><i></i><i></i></span>
+                <div class="gp-ob-card-face">
+                  <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path class="gp-ob-check" d="m9 12 2 2 4-4"/></svg>
+                  <div class="gp-ob-skel"><span></span><span></span><span></span></div>
+                </div>
               </div>
-              <span class="gp-ai-switch">
-                <input type="checkbox" id="gp-ai-vision-toggle" ${state.allowVisionRawImage ? 'checked' : ''}>
-                <span class="gp-ai-switch-track" aria-hidden="true"></span>
-              </span>
-            </label>
-            <label class="gp-ai-switch-row">
-              <div class="gp-ai-switch-copy">
-                <strong>${esc(t.acceptToggle)}</strong>
-              </div>
-              <span class="gp-ai-switch">
-                <input type="checkbox" id="gp-ai-accept-check">
-                <span class="gp-ai-switch-track" aria-hidden="true"></span>
-              </span>
-            </label>
+            </div>
           </div>
-          <p id="gp-ai-consent-err" class="gp-ai-consent-err" hidden></p>
-          <div class="gp-ai-onboard-cta-stack">
-            <button type="button" class="gp-ai-btn gp-ai-btn-primary gp-ai-onboard-cta" data-consent-submit>${esc(t.startAi)}</button>
-            <button type="button" class="gp-ai-onboard-ghost" data-onboard-prev>${esc(t.back)}</button>
-          </div>
-          <p class="gp-ai-onboard-note">${t.legalNoticeHtml}</p>
-          ${dots}
+          <div class="gp-ob-content">${renderOnboardStepContent(t)}</div>
         </div>
       </div>`
+    }
+
+    function transitionOnboardStep(nextStep, t) {
+      if (onboardTransitioning) return
+      const scrollEl = root.querySelector('.gp-ob-scroll')
+      const contentEl = root.querySelector('.gp-ob-content')
+      if (!scrollEl || !contentEl) {
+        state.onboardStep = nextStep
+        render()
+        return
+      }
+      onboardTransitioning = true
+      state.onboardStep = nextStep
+      scrollEl.dataset.step = String(nextStep)
+      if (nextStep !== 1) stopBubbleCycle()
+      contentEl.classList.add('is-leaving')
+      const swap = () => {
+        contentEl.classList.remove('is-leaving')
+        contentEl.innerHTML = renderOnboardStepContent(t)
+        contentEl.classList.remove('is-entering')
+        void contentEl.offsetWidth
+        contentEl.classList.add('is-entering')
+        bindOnboardContentEvents(contentEl, t)
+        setTimeout(() => {
+          contentEl.classList.remove('is-entering')
+          onboardTransitioning = false
+        }, 360)
+      }
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        swap()
+      } else {
+        setTimeout(swap, 180)
+      }
+    }
+
+    function bindOnboardContentEvents(container, t) {
+      if (!container) return
+      container.querySelector('[data-onboard-next]')?.addEventListener('click', () => {
+        const next = Math.min(3, state.onboardStep + 1)
+        if (next !== state.onboardStep) transitionOnboardStep(next, t)
+      })
+      container.querySelectorAll('[data-switch-row]').forEach(row => {
+        row.addEventListener('click', e => {
+          if (e.target.closest('a, input, .gp-ai-switch')) return
+          const cb = document.getElementById(row.dataset.switchRow)
+          if (cb) { cb.checked = !cb.checked }
+        })
+      })
+      container.querySelector('[data-consent-submit]')?.addEventListener('click', async e => {
+        const btn = e.currentTarget
+        const accepted = root.querySelector('#gp-ai-accept-check')?.checked
+        const errEl = root.querySelector('#gp-ai-consent-err')
+        if (!accepted) {
+          if (errEl) { errEl.textContent = t.acceptErr; errEl.hidden = false }
+          return
+        }
+        if (errEl) errEl.hidden = true
+        const allowVision = root.querySelector('#gp-ai-vision-toggle')?.checked !== false
+        btn.disabled = true
+        btn.textContent = t.startingAi
+        try {
+          const r = await apiFetch(bridge, 'ai-consent', {
+            method: 'POST',
+            body: { op: 'grant', version: state.consentVersion, accepted: true, allowVisionRawImage: allowVision }
+          })
+          const d = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(d.error || t.consentErrDefault)
+          state.consentValid = Boolean(d.consentValid)
+          state.requiresReconsent = false
+          state.allowVisionRawImage = allowVision
+          state.enteringWorkspace = true
+          state.sidebarOpen = window.innerWidth > 1080
+          stopBubbleCycle()
+          const stage = root.querySelector('.gp-ob-stage')
+          if (stage && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            stage.classList.add('is-exiting')
+            await new Promise(resolve => setTimeout(resolve, 200))
+          }
+          render()
+          loadModelsAndSessions().then(() => {
+            if (!state.consentValid || state.busy || !root.isConnected) return
+            updateModelListInPlace()
+            syncComposerControlsInPlace()
+            updateQuotaWidgetInPlace()
+            updateQuickPromptsInPlace()
+            updateHistoryListInPlace()
+          }).catch(() => {})
+        } catch (err) {
+          btn.disabled = false
+          btn.textContent = t.startAi
+          if (errEl) { errEl.textContent = err.message; errEl.hidden = false }
+        }
+      })
     }
 
     function renderCard(card, msgIdx, cardIdx, t) {
@@ -1887,6 +1997,22 @@
       }).join('')
     }
 
+    function updateModelListInPlace() {
+      const list = root.querySelector('.gp-ai-model-list')
+      if (!list) return
+      const t = tr(isEn())
+      list.innerHTML = renderModelListHtml(currentModel(), t)
+      list.querySelectorAll('[data-pick-model]').forEach(b => b.addEventListener('click', () => {
+        state.selectedModel = b.dataset.pickModel
+        const sel = currentModel()
+        const levels = sel?.capabilities?.reasoning_levels || ['off']
+        if (!levels.includes(state.effort)) state.effort = levels[0]
+        state.modelView = 'slider'
+        syncComposerControlsInPlace()
+        syncModelPopView()
+      }))
+    }
+
     function renderComposer(t) {
       const en = isEn()
       const selected = currentModel()
@@ -2146,27 +2272,33 @@
       root.dataset.sessionKey = nextSessionKey
 
       if (!state.consentLoaded) {
+        stopBubbleCycle()
         root.className = 'gp-ai-shell is-onboarding'
-        root.innerHTML = `<div class="gp-ai-main"><div class="gp-ai-onboard-scroll"><div class="gp-ai-onboard-stage"><span class="gp-ai-spinner" aria-label="Loading"></span></div></div></div>`
+        root.innerHTML = `<div class="gp-ai-main"><div class="gp-ob-scroll" data-step="1"><div class="gp-ob-stage"><span class="gp-ai-spinner" aria-label="Loading"></span></div></div></div>`
         syncSettingsConsent(t)
         return
       }
 
       if (!state.consentValid) {
         root.className = 'gp-ai-shell is-onboarding'
-        root.innerHTML = `<div class="gp-ai-main">${renderOnboarding(t)}</div>`
-        bindEvents(t)
-        syncSettingsConsent(t)
-        if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = 0 }
-        if (state.onboardStep === 1) {
-          bubbleTimer = setTimeout(() => {
-            const b = root.querySelector('[data-onboard-bubble]')
-            if (b) b.textContent = t.bubbleAsk
-          }, 1600)
+        const existingOb = root.querySelector('.gp-ob-scroll')
+        if (!existingOb || !root.querySelector('.gp-ob-core')) {
+          root.innerHTML = `<div class="gp-ai-main">${renderOnboardingShell(t)}</div>`
+          bindOnboardContentEvents(root.querySelector('.gp-ob-content'), t)
+        } else {
+          existingOb.dataset.step = String(state.onboardStep)
+          const contentEl = existingOb.querySelector('.gp-ob-content')
+          if (contentEl) {
+            contentEl.innerHTML = renderOnboardStepContent(t)
+            bindOnboardContentEvents(contentEl, t)
+          }
         }
+        syncSettingsConsent(t)
+        if (state.onboardStep === 1) startBubbleCycle(t)
+        else stopBubbleCycle()
         return
       }
-      if (bubbleTimer) { clearTimeout(bubbleTimer); bubbleTimer = 0 }
+      stopBubbleCycle()
 
       const isNew = !state.messages.length
       const enterCls = state.enteringWorkspace ? ' is-entering' : ''
@@ -2423,44 +2555,6 @@
         if (window.innerWidth <= 960) state.sidebarOpen = false
         sendMessage(q)
       }))
-
-      // Onboarding (directional step transitions, no Not-Now fallback)
-      root.querySelector('[data-onboard-next]')?.addEventListener('click', () => {
-        state.onboardDir = 1
-        state.onboardStep = Math.min(3, state.onboardStep + 1)
-        render()
-      })
-      root.querySelector('[data-onboard-prev]')?.addEventListener('click', () => {
-        state.onboardDir = -1
-        state.onboardStep = Math.max(1, state.onboardStep - 1)
-        render()
-      })
-      root.querySelector('[data-consent-submit]')?.addEventListener('click', async () => {
-        const accepted = root.querySelector('#gp-ai-accept-check')?.checked
-        const errEl = root.querySelector('#gp-ai-consent-err')
-        if (!accepted) {
-          if (errEl) { errEl.textContent = t.acceptErr; errEl.hidden = false }
-          return
-        }
-        const allowVision = root.querySelector('#gp-ai-vision-toggle')?.checked !== false
-        try {
-          const r = await apiFetch(bridge, 'ai-consent', {
-            method: 'POST',
-            body: { op: 'grant', version: state.consentVersion, accepted: true, allowVisionRawImage: allowVision }
-          })
-          const d = await r.json()
-          if (!r.ok) throw new Error(d.error || t.consentErrDefault)
-          state.consentValid = Boolean(d.consentValid)
-          state.requiresReconsent = false
-          state.allowVisionRawImage = allowVision
-          state.enteringWorkspace = true
-          state.sidebarOpen = window.innerWidth > 1080
-          await loadModelsAndSessions()
-          render()
-        } catch (err) {
-          if (errEl) { errEl.textContent = err.message; errEl.hidden = false }
-        }
-      })
 
       bindHistoryItemEvents(t)
       bindMetaToggleEvents(root)
@@ -3003,10 +3097,11 @@
         }
         writeBootCache()
         if (!state.busy) {
+          updateModelListInPlace()
           syncComposerControlsInPlace()
           updateQuotaWidgetInPlace()
           updateQuickPromptsInPlace()
-          if (!root.querySelector('.gp-ai-model-opt')) render()
+          updateHistoryListInPlace()
         }
       } catch {
         state.consentLoaded = true
