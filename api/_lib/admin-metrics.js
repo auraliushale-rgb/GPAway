@@ -297,9 +297,11 @@ async function getAdminCostDashboard(env, { force = false } = {}) {
     return { ...metricsCache.data, cached: true };
   }
 
-  const [dbRes, deepseek, vercel, resendReceived] = await Promise.all([
+  const [dbRes, deepseek, scnetStatus, fx, vercel, resendReceived] = await Promise.all([
     supabaseRest(env, '/rest/v1/rpc/gpaway_admin_cost_dashboard', { method: 'POST', body: {} }),
     fetchDeepSeekBalance(),
+    require('./ai-budget').fetchScnetOfficialStatus().catch(() => ({ configured: false, available: false, voucherStatus: 'unverified' })),
+    require('./ai-budget').getFxRateCnyPerUsd(env).catch(() => ({ rate: 7.0, source: 'conservative_estimate' })),
     fetchVercelMetrics(),
     fetchResendReceivedMonthCount()
   ]);
@@ -308,6 +310,8 @@ async function getAdminCostDashboard(env, { force = false } = {}) {
     throw new Error('cost_dashboard_rpc_failed');
   }
   const db = await dbRes.json();
+  const budgetEnv = require('./ai-budget').getScnetBudgetEnv();
+  const scnetRow = (db?.ai?.provider_states || []).find(s => s.provider === 'scnet') || {};
 
   const data = {
     ok: true,
@@ -316,8 +320,22 @@ async function getAdminCostDashboard(env, { force = false } = {}) {
     supabase: db?.supabase || null,
     ai: {
       ...(db?.ai || {}),
-      balance: deepseek
+      balance: deepseek,
+      scnet: {
+        ...scnetStatus,
+        budgetLimit: budgetEnv.limit,
+        budgetCurrency: budgetEnv.currency,
+        spentUsd: Number((Number(scnetRow.spent_usd_micros || 0) / 1_000_000).toFixed(4)),
+        reservedUsd: Number((Number(scnetRow.reserved_usd_micros || 0) / 1_000_000).toFixed(4)),
+        voucherStatus: scnetRow.voucher_status || 'unverified',
+        voucherNote: scnetRow.voucher_note || null,
+        voucherExpiresAt: scnetRow.voucher_expires_at || null,
+        fxRate: fx.rate,
+        fxSource: fx.source,
+        autoStop: scnetRow.auto_stop_on_budget !== false
+      }
     },
+    kb: db?.kb || null,
     vercel,
     email: {
       ...(db?.email || {}),

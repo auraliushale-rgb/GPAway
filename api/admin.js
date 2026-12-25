@@ -410,8 +410,13 @@ module.exports = async function adminHandler(request, response) {
 
     if (action === 'ai-quality') return require('./_lib/ai-quality').admin(request, response, env);
 
-    if (['ai-overview', 'ai-recent-logs', 'ai-user-detail', 'ai-set-quota', 'ai-token-limits', 'ai-reset-all'].includes(action)) {
+    if (['ai-overview', 'ai-recent-logs', 'ai-user-detail', 'ai-set-quota', 'ai-token-limits', 'ai-reset-all',
+         'ai-models-list', 'ai-models-refresh', 'ai-model-save', 'ai-model-test', 'ai-model-toggle', 'ai-model-delete', 'ai-provider-settings'].includes(action)) {
       return require('./_lib/admin-ai').handleAdminAi(request, response, env, session, action);
+    }
+
+    if (action && action.startsWith('ai-db-')) {
+      return require('./_lib/admin-ai-db').handleAdminAiDb(request, response, env, session, action);
     }
 
     if (['members-overview', 'members-set-plan'].includes(action)) {
