@@ -224,30 +224,42 @@ async function fetchScnetOfficialStatus() {
   if (!apiKey) {
     return { configured: false, available: false, voucherStatus: 'unverified', note: '未配置 SCNET_API_KEY' }
   }
-  const baseUrl = 'https://api.scnet.cn/api/llm/v1'
-  try {
-    const res = await fetch(baseUrl + '/models', {
-      headers: { Authorization: 'Bearer ' + apiKey },
-      signal: AbortSignal.timeout(6000)
-    })
-    return {
-      configured: true,
-      available: res.ok,
-      httpStatus: res.status,
-      officialBalanceAvailable: false,
-      voucherStatus: 'unverified',
-      note: res.ok
-        ? 'SCNet API 连接正常。SCNet 当前公开 API 未返回官方代金券余额，系统按累计预算上限进行保守估算与预留控制。'
-        : `SCNet API 响应异常 (HTTP ${res.status})`
+  const candidates = process.env.SCNET_BASE_URL?.trim()
+    ? [process.env.SCNET_BASE_URL.trim().replace(/\/+$/, '')]
+    : ['https://api.scnet.ai/api/llm/v1', 'https://api.scnet.cn/api/llm/v1']
+  let lastStatus = null
+  let lastErr = null
+  for (const baseUrl of candidates) {
+    try {
+      const res = await fetch(baseUrl + '/models', {
+        headers: { Authorization: 'Bearer ' + apiKey, Accept: 'application/json' },
+        signal: AbortSignal.timeout(6000)
+      })
+      if (res.ok) {
+        return {
+          configured: true,
+          available: true,
+          httpStatus: res.status,
+          baseUrl,
+          officialBalanceAvailable: false,
+          voucherStatus: 'unverified',
+          note: 'SCNet API 连接正常。SCNet 当前公开 API 未返回官方代金券余额，系统按累计预算上限进行保守估算与预留控制。'
+        }
+      }
+      lastStatus = res.status
+    } catch (err) {
+      lastErr = err
     }
-  } catch (err) {
-    return {
-      configured: true,
-      available: false,
-      officialBalanceAvailable: false,
-      voucherStatus: 'unverified',
-      note: 'SCNet 连接超时或网络不可用：' + String(err?.message || 'timeout').slice(0, 80)
-    }
+  }
+  return {
+    configured: true,
+    available: false,
+    ...(lastStatus !== null ? { httpStatus: lastStatus } : {}),
+    officialBalanceAvailable: false,
+    voucherStatus: 'unverified',
+    note: lastStatus !== null
+      ? `SCNet API 响应异常 (HTTP ${lastStatus})`
+      : 'SCNet 连接超时或网络不可用：' + String(lastErr?.message || 'timeout').slice(0, 80)
   }
 }
 

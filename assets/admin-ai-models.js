@@ -87,7 +87,7 @@
           </label>
         </div>
         <label class="ad-field">API 地址（仅 HTTPS）
-          <input id="aim-f-url" class="ad-field-input" placeholder="https://api.scnet.cn/api/llm/v1" value="${esc(editing?.base_url || '')}">
+          <input id="aim-f-url" class="ad-field-input" placeholder="https://api.scnet.ai/api/llm/v1" value="${esc(editing?.base_url || '')}">
         </label>
         <div class="ad-form-row-2">
           <label class="ad-field">模型 ID

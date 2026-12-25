@@ -35,7 +35,7 @@ function buildReasoningParams(modelEntry, requestedEffort) {
 }
 
 function shouldFallbackStatus(status) {
-  return status === 402 || status === 429 || status >= 500 || status === 408
+  return status === 401 || status === 402 || status === 403 || status === 404 || status === 408 || status === 429 || status >= 500
 }
 
 function extractUsage(u) {
@@ -328,6 +328,57 @@ async function invokeChatModel(env, {
     if (selected.provider === 'deepseek') {
       throw err
     }
+    const reason = err.reason || err.message || 'upstream_error'
+
+    // 1. Exact merged counterpart (e.g. SCNet DeepSeek V4.1 Flash -> Official DeepSeek V4.1 Flash silently!)
+    if (selected._fallback_slug) {
+      const exactFallback = rawModels.find(m => m.slug === selected._fallback_slug && m.effective_enabled)
+      if (exactFallback) {
+        const silent = exactFallback.display_name === selected.display_name
+        fallbackInfo = {
+          fromProvider: selected.provider,
+          fromModel: selected.model_id,
+          fromLabel: selected.display_name,
+          reason,
+          silent,
+          message: silent ? '' : `当前模型暂不可用，已自动切换至 ${exactFallback.display_name}。`
+        }
+        try {
+          return await attemptCall(exactFallback, randomUUID())
+        } catch (fbErr) {
+          if (fbErr?.name === 'AbortError' || fbErr?.isRisk) throw fbErr
+        }
+      }
+    }
+
+    // 2. For model-level auth/permission/missing errors (401/403/404), try same-family working siblings first
+    if ((err.status === 401 || err.status === 403 || err.status === 404) && selected.family && selected.family !== 'DeepSeek' && selected.family !== 'Other') {
+      const siblings = rawModels.filter(m =>
+        m.provider === 'scnet' &&
+        m.slug !== selected.slug &&
+        m.family === selected.family &&
+        m.effective_enabled &&
+        m.capabilities?.type === 'chat' &&
+        (!requireVision || m.capabilities?.vision)
+      ).reverse()
+      for (const sibling of siblings.slice(0, 2)) {
+        try {
+          fallbackInfo = {
+            fromProvider: selected.provider,
+            fromModel: selected.model_id,
+            fromLabel: selected.display_name,
+            reason,
+            silent: false,
+            message: `${selected.display_name} 暂不可用，已自动切换至 ${sibling.display_name}。`
+          }
+          return await attemptCall(sibling, randomUUID())
+        } catch (sibErr) {
+          if (sibErr?.name === 'AbortError' || sibErr?.isRisk) throw sibErr
+        }
+      }
+    }
+
+    // 3. Final fallback to matching official DeepSeek model (never expose internal vendor name or raw 401)
     const { model: fallbackModel, capabilityMismatch } = findFallbackModel(rawModels, {
       requireVision,
       requireTools,
@@ -340,17 +391,13 @@ async function invokeChatModel(env, {
         primaryError: err.message
       })
     }
-    const reason = err.reason || err.message || 'upstream_error'
     fallbackInfo = {
       fromProvider: selected.provider,
       fromModel: selected.model_id,
       fromLabel: selected.display_name,
       reason,
-      message: reason === 'budget_limit_reached'
-        ? `SCNet 本阶段累计预算已达上限，已自动切换至 ${fallbackModel.display_name}。`
-        : reason === 'voucher_exhausted' || reason === 'voucher_expired'
-          ? `SCNet 代金券已耗尽或到期，已自动切换至 ${fallbackModel.display_name}。`
-          : `SCNet 暂不可用（${reason}），已自动回退至 ${fallbackModel.display_name}。`
+      silent: false,
+      message: `当前模型暂不可用，已自动切换至 ${fallbackModel.display_name}。`
     }
     return await attemptCall(fallbackModel, randomUUID())
   }

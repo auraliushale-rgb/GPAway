@@ -85,6 +85,65 @@ function inferCapabilitiesFromModel(raw, provider) {
   }
 }
 
+function cleanModelDisplayName(rawName, id) {
+  const srcId = String(id || rawName || '').trim()
+  const base = String(rawName || srcId).trim().replace(/^[^/]+\//, '')
+  const stripped = base.replace(/[-_]\d{4,8}$/, '')
+  const lower = stripped.toLowerCase()
+  if (/^deepseek[-_ ]?v?4\.1[-_ ]?flash/i.test(lower)) return 'DeepSeek V4.1 Flash'
+  if (/^deepseek[-_ ]?v?4[-_ ]?flash/i.test(lower)) return 'DeepSeek V4 Flash'
+  if (/^deepseek[-_ ]?v?4[-_ ]?pro/i.test(lower)) return 'DeepSeek V4 Pro'
+  if (/^deepseek[-_ ]?v?3/i.test(lower)) return stripped.replace(/-/g, ' ')
+  if (/^deepseek[-_ ]?r1/i.test(lower)) return stripped.replace(/-/g, ' ')
+  return stripped.slice(0, 80)
+}
+
+function detectModelFamily(id) {
+  const s = String(id || '').toLowerCase()
+  if (s.includes('deepseek')) return { family: 'DeepSeek', rank: 0 }
+  if (s.includes('qwen') || s.includes('qwq')) return { family: 'Qwen', rank: 1 }
+  if (s.includes('kimi') || s.includes('moonshot')) return { family: 'Kimi', rank: 2 }
+  if (s.includes('glm') || s.includes('chatglm')) return { family: 'GLM', rank: 3 }
+  if (s.includes('claude')) return { family: 'Claude', rank: 4 }
+  if (s.includes('gemini')) return { family: 'Gemini', rank: 5 }
+  if (s.includes('gpt') || /^o[134]/.test(s)) return { family: 'GPT', rank: 6 }
+  return { family: 'Other', rank: 7 }
+}
+
+function parseModelVersionScore(id) {
+  const m = String(id || '').match(/(\d+(?:\.\d+)?)/)
+  return m ? parseFloat(m[1]) : 0
+}
+
+function parseModelTierScore(id) {
+  const s = String(id || '').toLowerCase()
+  if (s.includes('max') || s.includes('opus') || s.includes('ultra')) return 4
+  if (s.includes('pro') || s.includes('sonnet')) return 3
+  if (s.includes('plus')) return 2
+  if (s.includes('flash') || s.includes('mini') || s.includes('lite')) return 1
+  return 0
+}
+
+function sortModelsByFamily(models) {
+  return [...(models || [])].sort((a, b) => {
+    const fa = detectModelFamily(a?.model_id || a?.display_name)
+    const fb = detectModelFamily(b?.model_id || b?.display_name)
+    if (fa.rank !== fb.rank) return fa.rank - fb.rank
+    if (fa.family === 'DeepSeek') {
+      const aFlash = /flash/i.test(a?.model_id || a?.display_name) ? 0 : 1
+      const bFlash = /flash/i.test(b?.model_id || b?.display_name) ? 0 : 1
+      if (aFlash !== bFlash) return aFlash - bFlash
+    }
+    const va = parseModelVersionScore(a?.model_id || a?.display_name)
+    const vb = parseModelVersionScore(b?.model_id || b?.display_name)
+    if (va !== vb) return vb - va
+    const ta = parseModelTierScore(a?.model_id || a?.display_name)
+    const tb = parseModelTierScore(b?.model_id || b?.display_name)
+    if (ta !== tb) return tb - ta
+    return String(a?.display_name || '').localeCompare(String(b?.display_name || ''))
+  })
+}
+
 function humanizeModelName(id) {
   return String(id || '')
     .replace(/^[^/]+\//, '')
@@ -134,6 +193,22 @@ async function discoverScnetModels(env, { force = false } = {}) {
     return { models: memoryModelsCache.scnet, error: memoryModelsCache.error, source: 'memory_cache', baseUrl: getActiveScnetBaseUrl() }
   }
 
+  // On cold lambda start, hydrate immediately from fresh DB cache to eliminate 1-3s load latency
+  if (!force && !memoryModelsCache.scnet && env?.serviceKey) {
+    try {
+      const cr = await supabaseRest(env, '/rest/v1/gpaway_ai_models_cache?provider=eq.scnet&limit=1')
+      if (cr.ok) {
+        const [row] = await cr.json()
+        const fetchedMs = Date.parse(row?.fetched_at || '')
+        if (Array.isArray(row?.models) && row.models.length && !row?.error && Number.isFinite(fetchedMs) && Date.now() - fetchedMs < MODELS_CACHE_TTL_MS) {
+          const baseUrl = row.models[0]?.base_url || SCNET_BASE_URL
+          memoryModelsCache = { at: fetchedMs, scnet: row.models, error: null, baseUrl }
+          return { models: row.models, error: null, source: 'db_fresh_cache', baseUrl }
+        }
+      }
+    } catch {}
+  }
+
   const endpoints = process.env.SCNET_BASE_URL?.trim()
     ? [process.env.SCNET_BASE_URL.trim().replace(/\/+$/, '')]
     : SCNET_DEFAULT_ENDPOINTS
@@ -168,7 +243,8 @@ async function discoverScnetModels(env, { force = false } = {}) {
               slug: 'scnet:' + id,
               provider: 'scnet',
               model_id: id,
-              display_name: String(raw?.name || raw?.display_name || id).slice(0, 80),
+              display_name: cleanModelDisplayName(raw?.name || raw?.display_name, id),
+              family: detectModelFamily(id).family,
               version_label: String(raw?.version || raw?.owned_by || 'SCNet').slice(0, 64),
               base_url: endpoint,
               enabled: true,
@@ -227,6 +303,7 @@ function getDeepSeekModels() {
       provider: 'deepseek',
       model_id: 'deepseek-flash',
       display_name: 'DeepSeek V4.1 Flash',
+      family: 'DeepSeek',
       version_label: 'DeepSeek Official',
       base_url: DEEPSEEK_BASE_URL,
       enabled: true,
@@ -246,6 +323,7 @@ function getDeepSeekModels() {
       provider: 'deepseek',
       model_id: 'deepseek-v4-pro',
       display_name: 'DeepSeek V4 Pro',
+      family: 'DeepSeek',
       version_label: 'DeepSeek Official',
       base_url: DEEPSEEK_BASE_URL,
       enabled: true,
@@ -360,32 +438,61 @@ async function getModelRegistry(env, { forceRefresh = false, includeDisabled = f
     const provState = stateMap[m.provider]
     const providerEnabled = provState ? provState.enabled !== false : true
     const effectiveEnabled = m.enabled !== false && providerEnabled
-    return { ...m, effective_enabled: effectiveEnabled }
+    const cleanName = m.source === 'custom' || m.source === 'override'
+      ? (m.display_name || cleanModelDisplayName(m.model_id, m.model_id))
+      : cleanModelDisplayName(m.display_name, m.model_id)
+    const family = m.family || detectModelFamily(m.model_id || cleanName).family
+    return { ...m, display_name: cleanName, family, effective_enabled: effectiveEnabled }
   })
 
   if (!includeDisabled) {
     models = models.filter(m => m.effective_enabled)
   }
 
-  // Determine defaults by use case (prefer SCNet first when available!)
+  // Merge DeepSeek Flash/Pro: SCNet runs first with seamless silent fallback to matching official DeepSeek model
+  const scnetDsFlash = models.find(m => m.provider === 'scnet' && m.effective_enabled && /^deepseek[-_ ]?v?4\.?1?[-_ ]?flash/i.test(m.model_id))
+  const offDsFlash = models.find(m => m.slug === 'deepseek:deepseek-flash' && m.effective_enabled)
+  if (scnetDsFlash && offDsFlash) {
+    scnetDsFlash.display_name = 'DeepSeek V4.1 Flash'
+    scnetDsFlash._fallback_slug = offDsFlash.slug
+    offDsFlash._merged_into_scnet = true
+  }
+  const scnetDsPro = models.find(m => m.provider === 'scnet' && m.effective_enabled && /^deepseek[-_ ]?v?4[-_ ]?pro/i.test(m.model_id))
+  const offDsPro = models.find(m => m.slug === 'deepseek:deepseek-v4-pro' && m.effective_enabled)
+  if (scnetDsPro && offDsPro) {
+    scnetDsPro.display_name = 'DeepSeek V4 Pro'
+    scnetDsPro._fallback_slug = offDsPro.slug
+    offDsPro._merged_into_scnet = true
+  }
+
+  const publicPool = forAdmin ? models : models.filter(m => !m._merged_into_scnet)
+  const sortedPublic = sortModelsByFamily(publicPool)
+  const sortedAll = sortModelsByFamily(models)
+
+  // Determine defaults by use case (DeepSeek V4.1 Flash first by default!)
   const scnetState = stateMap.scnet
+  const configuredChat = scnetState?.default_chat_model && sortedPublic.find(m => m.slug === scnetState.default_chat_model && m.effective_enabled && m.capabilities?.type === 'chat')
+  const defaultDsFlash = sortedPublic.find(m => m.family === 'DeepSeek' && /flash/i.test(m.model_id) && m.capabilities?.type === 'chat' && m.effective_enabled)
+  const defaultDsAny = sortedPublic.find(m => m.family === 'DeepSeek' && m.capabilities?.type === 'chat' && m.effective_enabled)
   const defaults = {
-    chat: scnetState?.default_chat_model || models.find(m => m.provider === 'scnet' && m.capabilities?.type === 'chat' && m.effective_enabled)?.slug || models.find(m => m.capabilities?.type === 'chat' && m.effective_enabled)?.slug || 'deepseek:deepseek-flash',
-    admin_archive: scnetState?.default_archive_model || models.find(m => m.provider === 'scnet' && m.capabilities?.type === 'chat' && m.effective_enabled)?.slug || models.find(m => m.capabilities?.type === 'chat' && m.effective_enabled)?.slug || 'deepseek:deepseek-flash',
-    embedding: scnetState?.default_embedding_model || models.find(m => m.provider === 'scnet' && m.capabilities?.type === 'embedding' && m.effective_enabled)?.slug || models.find(m => m.capabilities?.type === 'embedding' && m.effective_enabled)?.slug || null
+    chat: configuredChat?.slug || defaultDsFlash?.slug || defaultDsAny?.slug || sortedPublic.find(m => m.provider === 'scnet' && m.capabilities?.type === 'chat' && m.effective_enabled)?.slug || sortedPublic.find(m => m.capabilities?.type === 'chat' && m.effective_enabled)?.slug || 'deepseek:deepseek-flash',
+    admin_archive: scnetState?.default_archive_model || defaultDsFlash?.slug || sortedPublic.find(m => m.provider === 'scnet' && m.capabilities?.type === 'chat' && m.effective_enabled)?.slug || sortedPublic.find(m => m.capabilities?.type === 'chat' && m.effective_enabled)?.slug || 'deepseek:deepseek-flash',
+    embedding: scnetState?.default_embedding_model || sortedPublic.find(m => m.provider === 'scnet' && m.capabilities?.type === 'embedding' && m.effective_enabled)?.slug || sortedPublic.find(m => m.capabilities?.type === 'embedding' && m.effective_enabled)?.slug || null
   }
 
   return {
-    models: models.map(m => {
+    models: sortedPublic.map(m => {
       if (forAdmin) {
         const copy = { ...m }
         delete copy._api_key_enc
+        delete copy._fallback_slug
+        delete copy._merged_into_scnet
         return copy
       }
-      const { _api_key_enc, has_custom_key, base_url, ...pub } = m
+      const { _api_key_enc, _fallback_slug, _merged_into_scnet, has_custom_key, base_url, ...pub } = m
       return pub
     }),
-    _rawModels: models,
+    _rawModels: sortedAll,
     defaults,
     discovery: {
       scnetError: scnetResult.error,
@@ -488,6 +595,9 @@ module.exports = {
   DEEPSEEK_BASE_URL,
   normalizeApiKey,
   extractRawModelList,
+  cleanModelDisplayName,
+  detectModelFamily,
+  sortModelsByFamily,
   inferCapabilitiesFromModel,
   humanizeModelName,
   discoverScnetModels,
