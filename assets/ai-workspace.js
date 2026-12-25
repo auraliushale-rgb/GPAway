@@ -253,7 +253,7 @@
         scFreeMsg: 'Custom quick prompts are available on Plus (up to 10) and Pro (unlimited).',
         scEmpty: 'No custom prompts yet.',
         scLimitHit: n => `Plus supports up to ${n} custom prompts. Upgrade to Pro for unlimited prompts.`,
-        composerPlaceholder: 'Ask about grades, courses, graduation requirements, or graduate programs...',
+        composerPlaceholder: 'Ask an academic question',
         addAttachment: 'Add attachment',
         uploadImage: 'Upload image',
         uploadFile: 'Upload file',
@@ -282,6 +282,7 @@
         dislike: 'Not helpful',
         regen: 'Regenerate',
         stepsLabel: n => `Thinking & steps · ${n}`,
+        thinkingLabel: 'Thinking deeply…',
         sourcesLabel: n => `References · ${n}`,
         officialTag: 'Official · ',
         analyzing: 'Analyzing...',
@@ -434,7 +435,7 @@
       acceptErr: '请先勾选上方的同意选项，再开始使用 GPAway AI。',
       startAi: '开始使用 GPAway AI',
       // Chat
-      greetTitle: '你好，今天想规划什么？',
+      greetTitle: '今天想规划什么？',
       greetSub: '结合你的课程记录、培养方案与共享知识库，为你提供参考建议。',
       quickPrompts: [
         '分析我目前的学业情况。',
@@ -454,7 +455,7 @@
       scFreeMsg: '升级至 Plus 最多可保存 10 条快捷指令，升级 Pro 不限数量。',
       scEmpty: '还没有自定义快捷指令。',
       scLimitHit: n => `Plus 方案最多可保存 ${n} 条快捷指令，升级 Pro 不限数量。`,
-      composerPlaceholder: '输入你的学业问题、选课疑问或目标院校...',
+      composerPlaceholder: '输入你的学业问题',
       addAttachment: '添加附件',
       uploadImage: '上传图片',
       uploadFile: '上传文件',
@@ -483,6 +484,7 @@
       dislike: '点踩',
       regen: '重新生成',
       stepsLabel: n => `思考过程 · ${n} 步`,
+      thinkingLabel: '正在深入思考…',
       sourcesLabel: n => `参考资料 · ${n}`,
       officialTag: '官方 · ',
       analyzing: '正在分析...',
@@ -747,6 +749,7 @@
       currentSessionId: null,
       messages: [],
       openSteps: new Set(),
+      userToggledSteps: new Map(),
       openSources: new Set(),
       drafts: new Map(),
       attachments: [],
@@ -888,10 +891,13 @@
 
     function renderQuotaWidget(t, en, placement) {
       const m = state.meter || {}
-      const dPct = Number.isFinite(m.remainingPercent) ? m.remainingPercent : null
-      const moPct = Number.isFinite(m.monthlyPercent) ? m.monthlyPercent : null
-      const exhaustedDaily = dPct === 0
-      const exhaustedMonthly = moPct === 0
+      const rawD = Number.isFinite(m.remainingPercent) ? m.remainingPercent : null
+      const rawMo = Number.isFinite(m.monthlyPercent) ? m.monthlyPercent : null
+      const toWholePct = v => (v === null ? null : v <= 0 ? 0 : v < 1 ? 1 : Math.min(100, Math.round(v)))
+      const dPct = toWholePct(rawD)
+      const moPct = toWholePct(rawMo)
+      const exhaustedDaily = rawD === 0
+      const exhaustedMonthly = rawMo === 0
       const exhausted = exhaustedDaily || exhaustedMonthly
       const resetIso = exhaustedMonthly ? m.monthlyRestoreAt : m.dailyRestoreAt
       const resetDateStr = formatResetDate(resetIso, en)
@@ -1068,25 +1074,14 @@
           </div>
         </section>`
 
-      const risksHtml = state.risks.length
-        ? `<div class="gp-ai-ov-risks">
-            ${state.risks.map(r => `<div class="gp-ai-ov-risk ${r.severity === 'high' ? 'is-high' : ''}">
-              <span>${esc(r.title)}</span>
-              ${r.actionPrompt ? `<button type="button" data-risk-prompt="${esc(r.actionPrompt)}">${esc(t.analyzeRisk)}</button>` : ''}
-            </div>`).join('')}
-          </div>`
-        : ''
-
       return `<div class="gp-ai-overview-view">
         <div class="gp-ai-ov-inner">
           <div class="gp-ai-ov-head">
             <div>
               <h1>${esc(t.overview)}</h1>
-              <p>${esc(ov.majorName ? `${ov.majorName} · ${t.overviewSub}` : t.overviewSub)}</p>
+              ${ov.majorName ? `<p>${esc(ov.majorName)}</p>` : ''}
             </div>
-            <button type="button" class="gp-ai-btn gp-ai-btn-secondary" data-nav-chat-keep>${esc(t.backToChat)}</button>
           </div>
-          ${risksHtml}
           <div class="gp-ai-ov-grid">
             ${renderCardOv(ov.us, true)}
             ${renderCardOv(ov.china, false)}
@@ -1118,9 +1113,6 @@
     }
 
     function renderSidebar(t, en) {
-      const ov = getOverviewData(bridge)
-      const hasHighRisk = state.risks.some(r => r.severity === 'high')
-      const hasAnyRisk = state.risks.length > 0
       const listHtml = renderHistoryListHtml(t)
       const prof = resolveUserProfile(bridge, t)
       const tierLabel = tierDisplay(state.meter?.tier || state.tier)
@@ -1136,10 +1128,6 @@
             <button type="button" class="gp-ai-nav-item ${state.activeView === 'overview' ? 'is-active' : ''}" data-nav-overview>
               ${ICONS.overview}
               <span class="gp-ai-nav-label">${esc(t.overview)}</span>
-              <span class="gp-ai-nav-meta">
-                ${hasAnyRisk ? `<span class="gp-ai-risk-dot ${hasHighRisk ? 'is-high' : ''}"></span>` : ''}
-                <span>${ov.us.percent}%</span>
-              </span>
             </button>
           </div>
           <div class="gp-ai-hist-head"><span>${esc(t.recent)}</span></div>
@@ -1158,7 +1146,7 @@
         </div>
         <div class="gp-ai-hist-menu" role="menu" hidden></div>
       </aside>
-      ${state.sidebarOpen && window.innerWidth <= 960 ? '<div class="gp-ai-sidebar-backdrop" data-close-sidebar></div>' : ''}`
+      <div class="gp-ai-sidebar-backdrop" data-close-sidebar ${state.sidebarOpen && window.innerWidth <= 960 ? '' : 'hidden'}></div>`
     }
 
     function updateHistoryListInPlace() {
@@ -1411,74 +1399,333 @@
       }
     }
 
-    function renderMessages(t) {
-      return state.messages.map((m, idx) => {
-        if (m.role === 'user') {
-          const thumbs = (m.attachments || []).filter(a => a.kind === 'image' && a.previewUrl)
-          const files = (m.attachments || []).filter(a => a.kind === 'file')
-          const thumbsHtml = thumbs.length ? `<div class="gp-ai-msg-thumbs">${thumbs.map(th => `<img src="${esc(th.previewUrl)}" alt="${esc(th.fileName)}" data-lightbox="${esc(th.previewUrl)}">`).join('')}</div>` : ''
-          const filesHtml = files.length ? `<div class="gp-ai-msg-files">${files.map(f => `<span class="gp-ai-card-tag"><span class="gp-ai-inline-icon">${ICONS.file}</span>${esc(f.fileName)}</span>`).join('')}</div>` : ''
-          return `<div class="gp-ai-msg-user">${thumbsHtml}${filesHtml}<div class="gp-ai-msg-user-text">${esc(m.content)}</div></div>`
-        }
-
-        // Consolidate BOTH Steps ("思考过程") AND References ("参考资料") strictly ABOVE the AI answer text!
-        const hasSteps = Boolean(m.steps?.length)
-        const hasSources = Boolean(m.sources?.length)
-        const stepsOpen = m.streaming || state.openSteps.has(idx)
-        const sourcesOpen = state.openSources.has(idx)
-        const metaBarHtml = (hasSteps || hasSources)
-          ? `<div class="gp-ai-msg-meta-bar">
-              <div class="gp-ai-meta-pills">
-                ${hasSteps ? `<button type="button" class="gp-ai-meta-toggle" data-toggle-steps="${idx}" aria-expanded="${stepsOpen}">
-                  ${m.streaming ? '<span class="gp-ai-dot-run"></span>' : '<span class="gp-ai-dot-done"></span>'}
-                  <span>${esc(m.streaming ? m.steps[m.steps.length - 1].label : t.stepsLabel(m.steps.length))}</span>
-                  ${ICONS.chevDown}
-                </button>` : ''}
-                ${hasSources ? `<button type="button" class="gp-ai-meta-toggle" data-toggle-sources="${idx}" aria-expanded="${sourcesOpen}">
-                  ${ICONS.book}
-                  <span>${esc(t.sourcesLabel(m.sources.length))}</span>
-                  ${ICONS.chevDown}
-                </button>` : ''}
-              </div>
-              ${hasSteps ? `<div class="gp-ai-meta-panel" data-steps-panel="${idx}" ${stepsOpen ? '' : 'hidden'}>
-                <ul class="gp-ai-steps-list">${m.steps.map(s => `<li><span class="${s.status === 'running' ? 'gp-ai-dot-run' : 'gp-ai-dot-done'}"></span><span>${esc(s.label)}</span></li>`).join('')}</ul>
-              </div>` : ''}
-              ${hasSources ? `<div class="gp-ai-meta-panel" data-sources-panel="${idx}" ${sourcesOpen ? '' : 'hidden'}>
-                <div class="gp-ai-sources-list">${m.sources.map(s => {
-                  const href = safeUrl(s.url)
-                  const label = `${s.official ? t.officialTag : ''}${s.title}${s.year ? ' · ' + s.year : ''}${s.page ? ' ' + s.page : ''}`
-                  return href
-                    ? `<a class="gp-ai-source-chip" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
-                    : `<span class="gp-ai-source-chip">${esc(label)}</span>`
-                }).join('')}</div>
-              </div>` : ''}
-            </div>`
-          : ''
-
-        const fallbackHtml = m.fallbackInfo?.message
-          ? `<div class="gp-ai-fallback-note">${esc(m.fallbackInfo.message)}</div>` : ''
-        const cardsHtml = (m.cards || []).map((c, ci) => renderCard(c, idx, ci, t)).join('')
-        const bodyHtml = m.isError
-          ? `<div class="gp-ai-fallback-note" style="display:flex;align-items:center;gap:6px;"><span class="gp-ai-inline-icon">${ICONS.alert}</span><span>${esc(m.content)}</span></div>`
-          : `<div class="gp-ai-prose">${renderMarkdown(m.content || (m.streaming ? t.analyzing : ''))}</div>`
-        const savedFbHtml = !m.streaming && m.vote === -1 && m.feedback_reason && state.openFeedbackIdx !== idx
-          ? `<span class="gp-ai-feedback-saved">${esc(t.feedbackSavedBadge)} · ${esc(m.feedback_reason)}</span>` : ''
-        const fbBoxHtml = !m.streaming && state.openFeedbackIdx === idx ? renderFeedbackBoxHtml(idx, t) : ''
-
-        return `<div class="gp-ai-msg-assistant" data-assistant-idx="${idx}">
-          ${fallbackHtml}
-          ${metaBarHtml}
-          ${bodyHtml}
-          ${cardsHtml}
-          ${!m.streaming ? `<div class="gp-ai-actions">
-            <button type="button" class="gp-ai-act-btn" data-copy-msg="${idx}" title="${esc(t.copy)}" aria-label="${esc(t.copy)}">${ICONS.copy}</button>
-            <button type="button" class="gp-ai-act-btn" data-vote-msg="${idx}:1" aria-pressed="${m.vote === 1}" title="${esc(t.like)}" aria-label="${esc(t.like)}">${ICONS.up}</button>
-            <button type="button" class="gp-ai-act-btn" data-vote-msg="${idx}:-1" aria-pressed="${m.vote === -1}" title="${esc(t.dislike)}" aria-label="${esc(t.dislike)}">${ICONS.down}</button>
-            <button type="button" class="gp-ai-act-btn" data-regen-msg="${idx}" title="${esc(t.regen)}" aria-label="${esc(t.regen)}">${ICONS.regen}</button>
-            ${savedFbHtml}
-          </div>${fbBoxHtml}` : ''}
-        </div>`
+    function renderMetaBarHtml(m, idx, t) {
+      const hasSteps = Boolean(m.streaming || m.steps?.length)
+      const hasSources = Boolean(m.sources?.length)
+      if (!hasSteps && !hasSources) return ''
+      const userOverride = state.userToggledSteps.has(idx) ? state.userToggledSteps.get(idx) : null
+      const stepsOpen = userOverride !== null ? userOverride : (m.streaming ? true : state.openSteps.has(idx))
+      const sourcesOpen = state.openSources.has(idx)
+      const lastStep = m.steps?.length ? m.steps[m.steps.length - 1] : null
+      const thinkLabel = m.streaming
+        ? (lastStep?.label || t.thinkingLabel)
+        : t.stepsLabel(m.steps?.length || 0)
+      const stepRowsHtml = (m.steps || []).map(s => {
+        const running = s.status === 'running'
+        return `<li class="gp-ai-step-item${running ? ' is-running' : ''}">
+          ${running ? '<span class="gp-ai-step-spin" aria-hidden="true"></span>' : `<span class="gp-ai-step-check" aria-hidden="true">${ICONS.check}</span>`}
+          <span>${esc(s.label)}</span>
+        </li>`
       }).join('')
+
+      return `<div class="gp-ai-msg-meta-bar">
+        <div class="gp-ai-meta-pills">
+          ${hasSteps ? `<button type="button" class="gp-ai-think-toggle" data-toggle-steps="${idx}" aria-expanded="${stepsOpen}">
+            ${m.streaming
+              ? '<span class="gp-ai-think-dots" aria-hidden="true"><span></span><span></span><span></span></span>'
+              : `<span class="gp-ai-think-done-icon" aria-hidden="true">${ICONS.checkCircle}</span>`}
+            <span class="gp-ai-think-label${m.streaming ? ' gp-ai-think-shimmer' : ''}">${esc(thinkLabel)}</span>
+            ${ICONS.chevDown}
+          </button>` : ''}
+          ${hasSources ? `<button type="button" class="gp-ai-meta-toggle" data-toggle-sources="${idx}" aria-expanded="${sourcesOpen}">
+            ${ICONS.book}
+            <span>${esc(t.sourcesLabel(m.sources.length))}</span>
+            ${ICONS.chevDown}
+          </button>` : ''}
+        </div>
+        ${hasSteps ? `<div class="gp-ai-think-collapse" data-steps-panel="${idx}" data-open="${stepsOpen}">
+          <div class="gp-ai-think-collapse-inner">
+            ${stepRowsHtml ? `<ul class="gp-ai-think-rail">${stepRowsHtml}</ul>` : ''}
+          </div>
+        </div>` : ''}
+        ${hasSources ? `<div class="gp-ai-sources-collapse" data-sources-panel="${idx}" data-open="${sourcesOpen}">
+          <div class="gp-ai-sources-collapse-inner">
+            <div class="gp-ai-sources-panel">
+              <div class="gp-ai-sources-list">${m.sources.map(s => {
+                const href = safeUrl(s.url)
+                const label = `${s.official ? t.officialTag : ''}${s.title}${s.year ? ' · ' + s.year : ''}${s.page ? ' ' + s.page : ''}`
+                return href
+                  ? `<a class="gp-ai-source-chip" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`
+                  : `<span class="gp-ai-source-chip">${esc(label)}</span>`
+              }).join('')}</div>
+            </div>
+          </div>
+        </div>` : ''}
+      </div>`
+    }
+
+    function renderAssistantActionsHtml(m, idx, t) {
+      if (m.streaming) return ''
+      const savedFbHtml = m.vote === -1 && m.feedback_reason && state.openFeedbackIdx !== idx
+        ? `<span class="gp-ai-feedback-saved">${esc(t.feedbackSavedBadge)} · ${esc(m.feedback_reason)}</span>` : ''
+      const fbBoxHtml = state.openFeedbackIdx === idx ? renderFeedbackBoxHtml(idx, t) : ''
+      return `<div class="gp-ai-actions">
+        <button type="button" class="gp-ai-act-btn" data-copy-msg="${idx}" title="${esc(t.copy)}" aria-label="${esc(t.copy)}">${ICONS.copy}</button>
+        <button type="button" class="gp-ai-act-btn" data-vote-msg="${idx}:1" aria-pressed="${m.vote === 1}" title="${esc(t.like)}" aria-label="${esc(t.like)}">${ICONS.up}</button>
+        <button type="button" class="gp-ai-act-btn" data-vote-msg="${idx}:-1" aria-pressed="${m.vote === -1}" title="${esc(t.dislike)}" aria-label="${esc(t.dislike)}">${ICONS.down}</button>
+        <button type="button" class="gp-ai-act-btn" data-regen-msg="${idx}" title="${esc(t.regen)}" aria-label="${esc(t.regen)}">${ICONS.regen}</button>
+        ${savedFbHtml}
+      </div>${fbBoxHtml}`
+    }
+
+    function renderSingleUserMsgHtml(m) {
+      const thumbs = (m.attachments || []).filter(a => a.kind === 'image' && a.previewUrl)
+      const files = (m.attachments || []).filter(a => a.kind === 'file')
+      const thumbsHtml = thumbs.length ? `<div class="gp-ai-msg-thumbs">${thumbs.map(th => `<img src="${esc(th.previewUrl)}" alt="${esc(th.fileName)}" data-lightbox="${esc(th.previewUrl)}">`).join('')}</div>` : ''
+      const filesHtml = files.length ? `<div class="gp-ai-msg-files">${files.map(f => `<span class="gp-ai-card-tag"><span class="gp-ai-inline-icon">${ICONS.file}</span>${esc(f.fileName)}</span>`).join('')}</div>` : ''
+      return `<div class="gp-ai-msg-user">${thumbsHtml}${filesHtml}<div class="gp-ai-msg-user-text">${esc(m.content)}</div></div>`
+    }
+
+    function renderSingleAssistantMsgHtml(m, idx, t) {
+      const fallbackHtml = m.fallbackInfo?.message
+        ? `<div class="gp-ai-fallback-note">${esc(m.fallbackInfo.message)}</div>` : ''
+      const cardsHtml = (m.cards || []).map((c, ci) => renderCard(c, idx, ci, t)).join('')
+      const bodyHtml = m.isError
+        ? `<div class="gp-ai-fallback-note" style="display:flex;align-items:center;gap:6px;"><span class="gp-ai-inline-icon">${ICONS.alert}</span><span>${esc(m.content)}</span></div>`
+        : `<div class="gp-ai-prose${m.streaming && m.content ? ' is-streaming' : ''}">${m.content ? renderMarkdown(m.content) : ''}</div>`
+      return `<div class="gp-ai-msg-assistant" data-assistant-idx="${idx}">
+        <div class="gp-ai-fallback-slot">${fallbackHtml}</div>
+        ${renderMetaBarHtml(m, idx, t)}
+        ${bodyHtml}
+        <div class="gp-ai-cards-slot">${cardsHtml}</div>
+        ${renderAssistantActionsHtml(m, idx, t)}
+      </div>`
+    }
+
+    function renderMessages(t) {
+      return state.messages.map((m, idx) =>
+        m.role === 'user' ? renderSingleUserMsgHtml(m) : renderSingleAssistantMsgHtml(m, idx, t)
+      ).join('')
+    }
+
+    function patchProseNodes(proseEl, html) {
+      if (!proseEl) return
+      const tpl = document.createElement('template')
+      tpl.innerHTML = html || ''
+      const nextNodes = Array.from(tpl.content.children)
+      const curNodes = proseEl.children
+      let i = 0
+      while (i < nextNodes.length && i < curNodes.length) {
+        if (curNodes[i].outerHTML !== nextNodes[i].outerHTML) {
+          if (i === nextNodes.length - 1 && curNodes[i].tagName === nextNodes[i].tagName) {
+            curNodes[i].innerHTML = nextNodes[i].innerHTML
+          } else {
+            curNodes[i].replaceWith(nextNodes[i].cloneNode(true))
+          }
+        }
+        i++
+      }
+      while (curNodes.length > nextNodes.length) {
+        proseEl.lastElementChild?.remove()
+      }
+      while (i < nextNodes.length) {
+        const node = nextNodes[i].cloneNode(true)
+        node.classList.add('gp-ai-block-in')
+        proseEl.appendChild(node)
+        i++
+      }
+    }
+
+    function bindMetaToggleEvents(scope) {
+      scope.querySelectorAll('[data-toggle-steps]').forEach(b => b.addEventListener('click', () => {
+        const idx = Number(b.dataset.toggleSteps)
+        const panel = root.querySelector(`[data-steps-panel="${idx}"]`)
+        const currentlyOpen = panel ? panel.dataset.open === 'true' : state.openSteps.has(idx)
+        const nextOpen = !currentlyOpen
+        state.userToggledSteps.set(idx, nextOpen)
+        if (nextOpen) state.openSteps.add(idx)
+        else state.openSteps.delete(idx)
+        b.setAttribute('aria-expanded', String(nextOpen))
+        if (panel) panel.dataset.open = String(nextOpen)
+      }))
+      scope.querySelectorAll('[data-toggle-sources]').forEach(b => b.addEventListener('click', () => {
+        const idx = Number(b.dataset.toggleSources)
+        const panel = root.querySelector(`[data-sources-panel="${idx}"]`)
+        const nextOpen = !state.openSources.has(idx)
+        if (nextOpen) state.openSources.add(idx)
+        else state.openSources.delete(idx)
+        b.setAttribute('aria-expanded', String(nextOpen))
+        if (panel) panel.dataset.open = String(nextOpen)
+      }))
+    }
+
+    function updateMetaBarInPlace(msgEl, idx, msg, t) {
+      const nextHtml = renderMetaBarHtml(msg, idx, t)
+      const prevBar = msgEl.querySelector('.gp-ai-msg-meta-bar')
+      if (!nextHtml) {
+        prevBar?.remove()
+        return
+      }
+      const wrap = document.createElement('div')
+      wrap.innerHTML = nextHtml
+      const nextBar = wrap.firstElementChild
+      if (prevBar) {
+        const prevRail = prevBar.querySelector('.gp-ai-think-rail')
+        const nextRail = nextBar.querySelector('.gp-ai-think-rail')
+        const prevToggle = prevBar.querySelector('.gp-ai-think-toggle')
+        const nextToggle = nextBar.querySelector('.gp-ai-think-toggle')
+        const prevCollapse = prevBar.querySelector('.gp-ai-think-collapse')
+        const nextCollapse = prevBar.querySelector('.gp-ai-think-collapse')
+        const prevSourcesBtn = prevBar.querySelector('[data-toggle-sources]')
+        const nextSourcesBtn = nextBar.querySelector('[data-toggle-sources]')
+        const prevSourcesCol = prevBar.querySelector('.gp-ai-sources-collapse')
+        const nextSourcesCol = nextBar.querySelector('.gp-ai-sources-collapse')
+        if (prevToggle && nextToggle && Boolean(prevSourcesBtn) === Boolean(nextSourcesBtn)) {
+          prevToggle.setAttribute('aria-expanded', nextToggle.getAttribute('aria-expanded') || 'false')
+          if (prevToggle.innerHTML !== nextToggle.innerHTML) prevToggle.innerHTML = nextToggle.innerHTML
+          if (prevCollapse && nextCollapse) {
+            prevCollapse.dataset.open = nextCollapse.dataset.open
+            if (prevRail && nextRail) {
+              if (prevRail.innerHTML !== nextRail.innerHTML) prevRail.innerHTML = nextRail.innerHTML
+            } else if (!prevRail && nextRail) {
+              prevCollapse.querySelector('.gp-ai-think-collapse-inner')?.appendChild(nextRail)
+            }
+          }
+          if (prevSourcesBtn && nextSourcesBtn) {
+            prevSourcesBtn.setAttribute('aria-expanded', nextSourcesBtn.getAttribute('aria-expanded') || 'false')
+            const sSpan = prevSourcesBtn.querySelector('span')
+            const nsSpan = nextSourcesBtn.querySelector('span')
+            if (sSpan && nsSpan && sSpan.textContent !== nsSpan.textContent) sSpan.textContent = nsSpan.textContent
+            if (prevSourcesCol && nextSourcesCol) {
+              const pList = prevSourcesCol.querySelector('.gp-ai-sources-list')
+              const nList = nextSourcesCol.querySelector('.gp-ai-sources-list')
+              if (pList && nList && pList.innerHTML !== nList.innerHTML) pList.innerHTML = nList.innerHTML
+            }
+          }
+          return
+        }
+        prevBar.replaceWith(nextBar)
+      } else {
+        const fbSlot = msgEl.querySelector('.gp-ai-fallback-slot')
+        if (fbSlot) fbSlot.after(nextBar)
+        else msgEl.prepend(nextBar)
+      }
+      bindMetaToggleEvents(nextBar)
+    }
+
+    function updateStreamingAssistantInPlace(idx, msg, t) {
+      const msgEl = root.querySelector(`[data-assistant-idx="${idx}"]`)
+      if (!msgEl) return
+      const fbSlot = msgEl.querySelector('.gp-ai-fallback-slot')
+      if (fbSlot) {
+        const fbHtml = msg.fallbackInfo?.message
+          ? `<div class="gp-ai-fallback-note">${esc(msg.fallbackInfo.message)}</div>` : ''
+        if (fbSlot.innerHTML !== fbHtml) fbSlot.innerHTML = fbHtml
+      }
+      updateMetaBarInPlace(msgEl, idx, msg, t)
+      const prose = msgEl.querySelector('.gp-ai-prose')
+      if (prose) {
+        prose.classList.toggle('is-streaming', Boolean(msg.streaming && msg.content))
+        if (msg.content) patchProseNodes(prose, renderMarkdown(msg.content))
+      }
+      const cardsSlot = msgEl.querySelector('.gp-ai-cards-slot')
+      if (cardsSlot) {
+        const nextCount = (msg.cards || []).length
+        if (cardsSlot.children.length < nextCount) {
+          for (let ci = cardsSlot.children.length; ci < nextCount; ci++) {
+            const w = document.createElement('div')
+            w.innerHTML = renderCard(msg.cards[ci], idx, ci, t)
+            const cardNode = w.firstElementChild
+            if (cardNode) {
+              cardNode.classList.add('gp-ai-block-in')
+              cardsSlot.appendChild(cardNode)
+              bindPlanCardEvents(cardNode)
+            }
+          }
+        }
+      }
+    }
+
+    function finalizeStreamingAssistantInPlace(idx, msg, t) {
+      const msgEl = root.querySelector(`[data-assistant-idx="${idx}"]`)
+      if (!msgEl) return
+      if (!state.userToggledSteps.has(idx)) state.openSteps.delete(idx)
+      updateMetaBarInPlace(msgEl, idx, msg, t)
+      const fbSlot = msgEl.querySelector('.gp-ai-fallback-slot')
+      if (fbSlot) {
+        const fbHtml = msg.fallbackInfo?.message
+          ? `<div class="gp-ai-fallback-note">${esc(msg.fallbackInfo.message)}</div>` : ''
+        if (fbSlot.innerHTML !== fbHtml) fbSlot.innerHTML = fbHtml
+      }
+      if (msg.isError) {
+        const prose = msgEl.querySelector('.gp-ai-prose')
+        if (prose) {
+          const errDiv = document.createElement('div')
+          errDiv.className = 'gp-ai-fallback-note'
+          errDiv.style.cssText = 'display:flex;align-items:center;gap:6px;'
+          errDiv.innerHTML = `<span class="gp-ai-inline-icon">${ICONS.alert}</span><span>${esc(msg.content)}</span>`
+          prose.replaceWith(errDiv)
+        }
+      } else {
+        const prose = msgEl.querySelector('.gp-ai-prose')
+        if (prose) {
+          prose.classList.remove('is-streaming')
+          patchProseNodes(prose, renderMarkdown(msg.content || ''))
+        }
+      }
+      const cardsSlot = msgEl.querySelector('.gp-ai-cards-slot')
+      if (cardsSlot) {
+        const nextCardsHtml = (msg.cards || []).map((c, ci) => renderCard(c, idx, ci, t)).join('')
+        if (cardsSlot.innerHTML !== nextCardsHtml) {
+          cardsSlot.innerHTML = nextCardsHtml
+          bindPlanCardEvents(cardsSlot)
+        }
+      }
+      msgEl.querySelector('.gp-ai-actions')?.remove()
+      const actWrap = document.createElement('div')
+      actWrap.innerHTML = renderAssistantActionsHtml(msg, idx, t)
+      const actEl = actWrap.firstElementChild
+      if (actEl) {
+        actEl.classList.add('gp-ai-actions-in')
+        msgEl.appendChild(actEl)
+        bindAssistantActionEvents(actEl, t)
+      }
+      syncSendButtonInPlace()
+      updateQuotaWidgetInPlace()
+    }
+
+    function syncSendButtonInPlace() {
+      const t = tr(isEn())
+      const sendBtn = root.querySelector('[data-send-or-stop]')
+      if (!sendBtn) return
+      const ta = root.querySelector('[data-composer-input]')
+      if (state.busy) {
+        sendBtn.classList.add('is-stop')
+        sendBtn.disabled = false
+        sendBtn.setAttribute('aria-label', t.stop)
+        sendBtn.innerHTML = ICONS.stop
+      } else {
+        sendBtn.classList.remove('is-stop')
+        sendBtn.disabled = !ta?.value.trim() && !state.attachments.some(a => a.id)
+        sendBtn.setAttribute('aria-label', t.send)
+        sendBtn.innerHTML = ICONS.send
+      }
+    }
+
+    function updateQuotaWidgetInPlace() {
+      const foot = root.querySelector('.gp-ai-sidebar-foot')
+      if (!foot) return
+      const en = isEn()
+      const t = tr(en)
+      const oldWrap = foot.querySelector('.gp-ai-quota-wrap')
+      const oldPop = foot.querySelector('.gp-ai-quota-pop')
+      const quota = renderQuotaWidget(t, en, 'sidebar')
+      const tmp = document.createElement('div')
+      tmp.innerHTML = quota.triggerHtml + quota.popHtml
+      const nextWrap = tmp.firstElementChild
+      const nextPop = tmp.lastElementChild
+      if (oldWrap && nextWrap) oldWrap.replaceWith(nextWrap)
+      if (oldPop && nextPop) oldPop.replaceWith(nextPop)
+      foot.querySelectorAll('[data-quota-toggle]').forEach(btn => btn.addEventListener('click', e => {
+        e.stopPropagation()
+        toggleQuotaPop(btn.dataset.quotaToggle)
+      }))
+      foot.querySelectorAll('[data-quota-upgrade]').forEach(btn => btn.addEventListener('click', () => {
+        closeQuotaPop()
+        bridge.openSubscription?.()
+      }))
+      const tierEl = foot.querySelector('.gp-ai-user-copy small')
+      if (tierEl) tierEl.textContent = tierDisplay(state.meter?.tier || state.tier)
     }
 
     function currentDraftKey() { return state.currentSessionId || '__new__' }
@@ -1526,7 +1773,7 @@
               : `<div class="gp-ai-file-chip">${ICONS.file}<span>${esc(a.fileName)} · ${esc(a.parseStatus === 'ready' ? t.statusReady : a.parseStatus === 'failed' ? t.statusFailed : t.statusUploading)}</span><button type="button" data-rm-att="${i}" aria-label="${esc(t.remove)}">×</button></div>`
             ).join('')}
           </div>` : ''}
-          <textarea rows="1" placeholder="${esc(t.composerPlaceholder)}" data-composer-input ${state.busy ? 'disabled' : ''}>${esc(draft)}</textarea>
+          <textarea rows="1" placeholder="${esc(t.composerPlaceholder)}" data-composer-input>${esc(draft)}</textarea>
           <div class="gp-ai-toolbar">
             <div class="gp-ai-add-wrap">
               <input type="file" id="gp-ai-img-input" accept="image/png,image/jpeg,image/webp" hidden>
@@ -1741,9 +1988,14 @@
     function render() {
       const en = isEn()
       const t = tr(en)
+      const prevScroller = root.querySelector('.gp-ai-scroll')
+      const prevSessionKey = root.dataset.sessionKey || ''
+      const nextSessionKey = state.activeView === 'chat' ? (state.currentSessionId || '__new__') : '__overview__'
+      const prevScrollTop = (prevScroller && prevSessionKey === nextSessionKey) ? prevScroller.scrollTop : null
       state.quotaPopOpen = false
       state.quotaPlacement = null
       state.openHistMenuId = null
+      root.dataset.sessionKey = nextSessionKey
 
       if (!state.consentLoaded) {
         root.className = 'gp-ai-shell is-onboarding'
@@ -1771,7 +2023,6 @@
           ? `<div class="gp-ai-stage is-empty${enterCls}">
               <div class="gp-ai-greeting">
                 <h1>${esc(t.greetTitle)}</h1>
-                <p>${esc(t.greetSub)}</p>
               </div>
               ${renderComposer(t)}
               ${renderQuickPrompts(t)}
@@ -1783,9 +2034,6 @@
               ${renderComposer(t)}
             </div>`
 
-      const topRightQuotaObj = !state.sidebarOpen ? renderQuotaWidget(t, en, 'topbar') : null
-      const topRightQuota = topRightQuotaObj ? `${topRightQuotaObj.triggerHtml}${topRightQuotaObj.popHtml}` : ''
-
       root.innerHTML = `
         ${renderSidebar(t, en)}
         <div class="gp-ai-main">
@@ -1794,7 +2042,7 @@
               <button type="button" class="gp-ai-circle-btn" data-toggle-sidebar aria-label="${esc(t.toggleSidebar)}" title="${esc(t.toggleSidebar)}">${ICONS.sidebar}</button>
               <button type="button" class="gp-ai-circle-btn" data-new-chat aria-label="${esc(t.newChatBtn)}" title="${esc(t.newChatBtn)}">${ICONS.newChat}</button>
             </div>
-            <div class="gp-ai-topbar-right">${topRightQuota}</div>
+            <div class="gp-ai-topbar-right"></div>
           </div>
           ${mainBodyHtml}
         </div>`
@@ -1802,6 +2050,10 @@
       bindEvents(t)
       syncSettingsConsent(t)
       autosizeTextarea()
+      if (prevScrollTop !== null) {
+        const nextScroller = root.querySelector('.gp-ai-scroll')
+        if (nextScroller) nextScroller.scrollTop = prevScrollTop
+      }
     }
 
     function autosizeTextarea() {
@@ -1938,11 +2190,17 @@
     function bindEvents(t) {
       root.querySelector('[data-toggle-sidebar]')?.addEventListener('click', () => {
         state.sidebarOpen = !state.sidebarOpen
-        render()
+        closeAllPopovers()
+        root.classList.toggle('sidebar-open', state.sidebarOpen)
+        const bd = root.querySelector('.gp-ai-sidebar-backdrop')
+        if (bd) bd.hidden = !(state.sidebarOpen && window.innerWidth <= 960)
       })
       root.querySelector('[data-close-sidebar]')?.addEventListener('click', () => {
         state.sidebarOpen = false
-        render()
+        closeAllPopovers()
+        root.classList.remove('sidebar-open')
+        const bd = root.querySelector('.gp-ai-sidebar-backdrop')
+        if (bd) bd.hidden = true
       })
       const startNewChat = () => {
         state.activeView = 'chat'
@@ -1950,6 +2208,7 @@
         state.messages = []
         state.attachments = []
         state.openSteps.clear()
+        state.userToggledSteps.clear()
         state.openSources.clear()
         state.openFeedbackIdx = null
         state.openHistMenuId = null
@@ -1959,10 +2218,6 @@
       }
       root.querySelector('[data-new-chat]')?.addEventListener('click', startNewChat)
       root.querySelector('[data-nav-chat]')?.addEventListener('click', startNewChat)
-      root.querySelector('[data-nav-chat-keep]')?.addEventListener('click', () => {
-        state.activeView = 'chat'
-        render()
-      })
       root.querySelector('[data-nav-overview]')?.addEventListener('click', () => {
         state.activeView = 'overview'
         if (window.innerWidth <= 960) state.sidebarOpen = false
@@ -1988,15 +2243,6 @@
       root.querySelectorAll('[data-analyze-overview]').forEach(b => b.addEventListener('click', () => {
         if (!state.consentValid) return
         const q = t.analyzeOverviewPrompt(b.dataset.analyzeOverview)
-        state.activeView = 'chat'
-        state.currentSessionId = null
-        state.messages = []
-        if (window.innerWidth <= 960) state.sidebarOpen = false
-        sendMessage(q)
-      }))
-      root.querySelectorAll('[data-risk-prompt]').forEach(b => b.addEventListener('click', () => {
-        const q = b.dataset.riskPrompt
-        if (!state.consentValid || !q) return
         state.activeView = 'chat'
         state.currentSessionId = null
         state.messages = []
@@ -2043,27 +2289,7 @@
       })
 
       bindHistoryItemEvents(t)
-
-      // In-place toggle for Steps & Sources panels ABOVE the answer
-      root.querySelectorAll('[data-toggle-steps]').forEach(b => b.addEventListener('click', () => {
-        const idx = Number(b.dataset.toggleSteps)
-        const panel = root.querySelector(`[data-steps-panel="${idx}"]`)
-        const open = !state.openSteps.has(idx)
-        if (open) state.openSteps.add(idx)
-        else state.openSteps.delete(idx)
-        b.setAttribute('aria-expanded', String(open))
-        if (panel) panel.hidden = !open
-      }))
-      root.querySelectorAll('[data-toggle-sources]').forEach(b => b.addEventListener('click', () => {
-        const idx = Number(b.dataset.toggleSources)
-        const panel = root.querySelector(`[data-sources-panel="${idx}"]`)
-        const open = !state.openSources.has(idx)
-        if (open) state.openSources.add(idx)
-        else state.openSources.delete(idx)
-        b.setAttribute('aria-expanded', String(open))
-        if (panel) panel.hidden = !open
-      }))
-
+      bindMetaToggleEvents(root)
       bindQuickPromptEvents()
 
       // Composer in-place handlers (ZERO full re-renders -> zero jumping headings!)
@@ -2173,13 +2399,18 @@
         lb.onclick = () => lb.remove()
         document.body.appendChild(lb)
       }))
-      root.querySelectorAll('[data-copy-msg]').forEach(b => b.addEventListener('click', async () => {
+      bindAssistantActionEvents(root, t)
+      bindPlanCardEvents(root)
+    }
+
+    function bindAssistantActionEvents(scope, t) {
+      scope.querySelectorAll('[data-copy-msg]').forEach(b => b.addEventListener('click', async () => {
         const msg = state.messages[Number(b.dataset.copyMsg)]
         if (!msg) return
         await navigator.clipboard?.writeText(msg.content || '').catch(() => {})
         bridge.toast(t.copied)
       }))
-      root.querySelectorAll('[data-vote-msg]').forEach(b => b.addEventListener('click', async () => {
+      scope.querySelectorAll('[data-vote-msg]').forEach(b => b.addEventListener('click', async () => {
         const [idxStr, valStr] = b.dataset.voteMsg.split(':')
         const idx = Number(idxStr)
         const val = Number(valStr)
@@ -2203,17 +2434,19 @@
           await apiFetch(bridge, 'ai-sessions', { method: 'POST', body: { op: 'vote', id: state.currentSessionId, messageId: msg.id, value: nextVal } }).catch(() => {})
         }
       }))
-      root.querySelectorAll('[data-feedback-box]').forEach(box => {
+      scope.querySelectorAll('[data-feedback-box]').forEach(box => {
         bindFeedbackBoxEvents(box, Number(box.dataset.feedbackBox), t)
       })
-      root.querySelectorAll('[data-regen-msg]').forEach(b => b.addEventListener('click', () => {
+      scope.querySelectorAll('[data-regen-msg]').forEach(b => b.addEventListener('click', () => {
         const idx = Number(b.dataset.regenMsg)
         const prevUser = state.messages.slice(0, idx).reverse().find(m => m.role === 'user')
         if (prevUser?.content && !state.busy) sendMessage(prevUser.content)
       }))
+    }
 
-      // Editable plan draft actions
-      root.querySelectorAll('[data-remove-plan-course]').forEach(b => b.addEventListener('click', () => {
+    function bindPlanCardEvents(scope) {
+      const t = tr(isEn())
+      scope.querySelectorAll('[data-remove-plan-course]').forEach(b => b.addEventListener('click', () => {
         const [mi, ci, ti, pi] = b.dataset.removePlanCourse.split(':').map(Number)
         const term = state.messages[mi]?.cards?.[ci]?.terms?.[ti]
         if (!term) return
@@ -2221,7 +2454,7 @@
         term.totalCredits = term.courses.reduce((s, c) => s + (Number(c.credits) || 0), 0)
         render()
       }))
-      root.querySelectorAll('[data-apply-plan]').forEach(b => b.addEventListener('click', async () => {
+      scope.querySelectorAll('[data-apply-plan]').forEach(b => b.addEventListener('click', async () => {
         const [mi, ci] = b.dataset.applyPlan.split(':').map(Number)
         const card = state.messages[mi]?.cards?.[ci]
         if (!card) return
@@ -2238,7 +2471,7 @@
         bridge.toast(t.savePlanOk)
         render()
       }))
-      root.querySelectorAll('[data-undo-plan]').forEach(b => b.addEventListener('click', async () => {
+      scope.querySelectorAll('[data-undo-plan]').forEach(b => b.addEventListener('click', async () => {
         const [mi, ci] = b.dataset.msgCard.split(':').map(Number)
         const r = await apiFetch(bridge, 'ai-plan-apply', { method: 'POST', body: { op: 'undo', snapshotId: b.dataset.undoPlan } })
         const d = await r.json().catch(() => ({}))
@@ -2280,6 +2513,7 @@
       const t = tr(isEn())
       const text = String(rawText || '').trim()
       if (!text || state.busy || !state.consentValid) return
+      const wasEmpty = state.activeView !== 'chat' || !state.messages.length
       state.activeView = 'chat'
       const sentAtts = state.attachments.filter(a => a.id)
       const prevDraft = state.drafts.get(currentDraftKey()) || ''
@@ -2289,10 +2523,71 @@
       closeAllPopovers()
       state.abortCtrl = new AbortController()
 
-      state.messages.push({ role: 'user', content: text, attachments: sentAtts })
+      const userMsg = { role: 'user', content: text, attachments: sentAtts }
       const assistantMsg = { role: 'assistant', content: '', steps: [], cards: [], sources: [], streaming: true }
+      state.messages.push(userMsg)
       state.messages.push(assistantMsg)
-      render()
+      const assistantIdx = state.messages.length - 1
+
+      if (wasEmpty) {
+        const prevComposerTop = root.querySelector('.gp-ai-composer-wrap')?.getBoundingClientRect().top ?? null
+        render()
+        const newComposerWrap = root.querySelector('.gp-ai-composer-wrap')
+        if (newComposerWrap && prevComposerTop !== null && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+          const nextTop = newComposerWrap.getBoundingClientRect().top
+          const deltaY = prevComposerTop - nextTop
+          if (Math.abs(deltaY) > 12) {
+            newComposerWrap.style.transform = `translateY(${deltaY}px)`
+            newComposerWrap.style.transition = 'none'
+            requestAnimationFrame(() => {
+              newComposerWrap.style.transition = 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)'
+              newComposerWrap.style.transform = 'translateY(0)'
+              setTimeout(() => { newComposerWrap.style.transition = ''; newComposerWrap.style.transform = '' }, 360)
+            })
+          }
+        }
+      } else {
+        const logEl = root.querySelector('.gp-ai-log')
+        if (logEl) {
+          const uWrap = document.createElement('div')
+          uWrap.innerHTML = renderSingleUserMsgHtml(userMsg)
+          const uEl = uWrap.firstElementChild
+          if (uEl) {
+            logEl.appendChild(uEl)
+            uEl.querySelectorAll('[data-lightbox]').forEach(img => img.addEventListener('click', () => {
+              const lb = document.createElement('div')
+              lb.className = 'gp-ai-lightbox'
+              lb.innerHTML = `<img src="${esc(img.dataset.lightbox)}" alt="Preview">`
+              lb.onclick = () => lb.remove()
+              document.body.appendChild(lb)
+            }))
+          }
+          const aWrap = document.createElement('div')
+          aWrap.innerHTML = renderSingleAssistantMsgHtml(assistantMsg, assistantIdx, t)
+          const aEl = aWrap.firstElementChild
+          if (aEl) {
+            logEl.appendChild(aEl)
+            bindMetaToggleEvents(aEl)
+          }
+        }
+        const ta = root.querySelector('[data-composer-input]')
+        if (ta) { ta.value = ''; autosizeTextarea() }
+        root.querySelector('.gp-ai-attach-strip')?.remove()
+        syncSendButtonInPlace()
+      }
+
+      const scroller = root.querySelector('.gp-ai-scroll')
+      let autoFollow = true
+      const onScroll = () => {
+        if (!scroller) return
+        const distFromBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
+        if (distFromBottom > 110) autoFollow = false
+        else if (distFromBottom < 48) autoFollow = true
+      }
+      if (scroller) {
+        scroller.scrollTop = scroller.scrollHeight
+        scroller.addEventListener('scroll', onScroll, { passive: true })
+      }
 
       try {
         await bridge.flushNow?.().catch(() => null)
@@ -2327,14 +2622,13 @@
         let buf = ''
         let evtName = 'message'
         let rafPending = false
-        const scheduleRender = () => {
+        const schedulePatch = () => {
           if (rafPending) return
           rafPending = true
           requestAnimationFrame(() => {
             rafPending = false
-            render()
-            const scroller = root.querySelector('.gp-ai-scroll')
-            if (scroller) scroller.scrollTop = scroller.scrollHeight
+            updateStreamingAssistantInPlace(assistantIdx, assistantMsg, t)
+            if (scroller && autoFollow) scroller.scrollTop = scroller.scrollHeight
           })
         }
 
@@ -2349,12 +2643,21 @@
             if (!line.startsWith('data:')) continue
             let data
             try { data = JSON.parse(line.slice(5).trim()) } catch { continue }
-            if (evtName === 'meta' && data.sessionId) state.currentSessionId = data.sessionId
-            else if (evtName === 'progress') { assistantMsg.steps = data.steps || []; scheduleRender() }
-            else if (evtName === 'delta') { assistantMsg.content += data.text || ''; scheduleRender() }
-            else if (evtName === 'card' && data.card) { assistantMsg.cards.push(data.card); scheduleRender() }
-            else if (evtName === 'sources' && data.sources) { assistantMsg.sources = data.sources; scheduleRender() }
-            else if (evtName === 'fallback') { assistantMsg.fallbackInfo = data; scheduleRender() }
+            if (evtName === 'meta' && data.sessionId) {
+              if (!state.currentSessionId) {
+                const pendingDraft = state.drafts.get('__new__')
+                if (pendingDraft) {
+                  state.drafts.set(data.sessionId, pendingDraft)
+                  state.drafts.delete('__new__')
+                }
+              }
+              state.currentSessionId = data.sessionId
+              root.dataset.sessionKey = data.sessionId
+            } else if (evtName === 'progress') { assistantMsg.steps = data.steps || []; schedulePatch() }
+            else if (evtName === 'delta') { assistantMsg.content += data.text || ''; schedulePatch() }
+            else if (evtName === 'card' && data.card) { assistantMsg.cards.push(data.card); schedulePatch() }
+            else if (evtName === 'sources' && data.sources) { assistantMsg.sources = data.sources; schedulePatch() }
+            else if (evtName === 'fallback') { assistantMsg.fallbackInfo = data; schedulePatch() }
             else if (evtName === 'done') {
               assistantMsg.id = data.messageId
               assistantMsg.fallbackInfo = data.fallbackInfo || assistantMsg.fallbackInfo
@@ -2375,17 +2678,22 @@
         if (err?.name === 'AbortError') {
           assistantMsg.content = assistantMsg.content || t.stopped
         } else {
-          state.drafts.set(currentDraftKey(), prevDraft || text)
+          if (!state.drafts.get(currentDraftKey())) {
+            state.drafts.set(currentDraftKey(), prevDraft || text)
+          }
           state.attachments = sentAtts
           assistantMsg.isError = true
           assistantMsg.content = t.sendFailed(err?.message)
         }
       } finally {
+        if (scroller) scroller.removeEventListener('scroll', onScroll)
         assistantMsg.streaming = false
         state.busy = false
         state.abortCtrl = null
+        finalizeStreamingAssistantInPlace(assistantIdx, assistantMsg, t)
+        if (scroller && autoFollow) scroller.scrollTop = scroller.scrollHeight
         loadSessions()
-        render()
+        if (!state.consentValid) render()
       }
     }
 
@@ -2410,12 +2718,15 @@
         state.messages = d.messages || []
         state.attachments = []
         state.openSteps.clear()
+        state.userToggledSteps.clear()
         state.openSources.clear()
         state.openFeedbackIdx = null
         state.openHistMenuId = null
         state.editingSessionId = null
         if (window.innerWidth <= 960) state.sidebarOpen = false
         render()
+        const scroller = root.querySelector('.gp-ai-scroll')
+        if (scroller) scroller.scrollTop = scroller.scrollHeight
       } catch {}
     }
 
