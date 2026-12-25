@@ -132,8 +132,7 @@ async function discoverScnetModels(env, { force = false } = {}) {
       const res = await fetch(SCNET_BASE_URL + '/models', {
         headers: {
           Authorization: 'Bearer ' + apiKey,
-          Accept: 'application/json',
-          'Content-Type': 'application/json'
+          Accept: 'application/json'
         },
         redirect: 'follow',
         signal: AbortSignal.timeout(15000)

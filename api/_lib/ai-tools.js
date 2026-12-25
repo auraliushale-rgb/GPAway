@@ -255,8 +255,10 @@ async function executeTool(name, args, { auth, online = false, question = '', em
       side: c[0], status: ['', '在修', '已修', '计划'][c[1]] || '未知', code: c[2],
       grade: c[3], credits: c[4], countsCredits: c[5], countsGpa: c[6], term: c[7]
     }))
-    const usSummary = snap.summaries.find(s => s.system === 'US') || null
-    const cnSummary = snap.summaries.find(s => s.system === 'China') || null
+    const rawUs = snap.summaries.find(s => s.system === 'US') || null
+    const rawCn = snap.summaries.find(s => s.system === 'China') || null
+    const usSummary = rawUs ? (({ system: _, ...rest }) => ({ track: '美方', ...rest }))(rawUs) : null
+    const cnSummary = rawCn ? (({ system: _, ...rest }) => ({ track: '中方', ...rest }))(rawCn) : null
     emitStep?.({ stage: 'academic_profile', label: `已读取 ${courses.length} 条课程记录`, status: 'done' })
     return {
       result: {

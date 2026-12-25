@@ -1,6 +1,8 @@
 'use strict'
 const { createHash } = require('node:crypto')
-const { supabaseRest, getClientIp } = require('./supabase')
+const { supabaseRest, getClientIp, formatBeijingTime } = require('./supabase')
+const { sendAutomatedEmail } = require('./email')
+const { requestLang } = require('./mail-locale')
 
 const CURRENT_AI_CONSENT_VERSION = 'ai-v1.0'
 
@@ -157,6 +159,21 @@ async function handleConsent(req, res, auth) {
         ip_hash: ipHash
       }
     }).catch(() => {})
+    if (auth.user?.email) {
+      await sendAutomatedEmail(auth.env, {
+        eventKey: `ai_consent_granted:${auth.user.id}:${CURRENT_AI_CONSENT_VERSION}:${nowIso}`,
+        eventType: 'ai_consent_granted',
+        to: auth.user.email,
+        lang: requestLang(req),
+        variables: {
+          email: auth.user.email,
+          consented_at: formatBeijingTime(nowIso),
+          vision_mode: allowVisionRawImage ? '支持视觉识别时发送原图' : '仅文字与脱敏处理',
+          allow_vision_raw_image: Boolean(allowVisionRawImage),
+          portal_url: 'https://privacy.gpaway.cn/portal/ai'
+        }
+      }).catch(() => {})
+    }
     return res.json(await getConsentStatus(auth.env, auth.user.id))
   }
 
