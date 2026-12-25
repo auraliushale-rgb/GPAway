@@ -140,8 +140,12 @@ function patchCoreApp() {
         }
       }
       window.GPAwayAiWorkspace.mount(host, owner, {
-        getAccessToken: () => window.__gpawayCloud?.getAccessToken?.() || Promise.resolve(''),
-        getUserId: () => window.__gpawayCloud?.getUser?.()?.id || owner.replace(/^cloud-/, ''),
+        getAccessToken: async () => {
+          try { await window.__gpawayCloudReady } catch {}
+          return (await window.__gpawayGetAccessToken?.()) || ''
+        },
+        getUserId: () => window.__gpawayActiveAccount?.id || owner.replace(/^cloud-/, ''),
+        flushNow: () => window.__gpawayCloud?.flushNow?.() || Promise.resolve({ synced: true }),
         getAcademicOverview: computeAcademicOverview,
         getSnapshot: () => {
           const ov = computeAcademicOverview()
@@ -186,13 +190,33 @@ function patchCoreApp() {
     'core-app reset default page'
   )
 
+  src = replaceOnce(
+    src,
+`  if (window.__gpawayActiveAccount) {
+    $('app-shell').hidden = false
+    enter($('home-page'))
+  }`,
+`  if (window.__gpawayActiveAccount) {
+    for (const name of ['home', 'courses', 'analysis', 'settings']) {
+      $(name + '-page').hidden = name !== page
+    }
+    for (const button of document.querySelectorAll('nav [data-page]')) {
+      if (button.dataset.page === page) button.setAttribute('aria-current', 'page')
+      else button.removeAttribute('aria-current')
+    }
+    $('app-shell').hidden = false
+    enter($(page + '-page'))
+  }`,
+    'core-app initial active page mount'
+  )
+
   fs.writeFileSync(file, src)
 }
 
 function patchIndexHtml() {
   const file = 'index.html'
   let html = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-  if (html.includes('/assets/ai-workspace.js') && html.includes('profile-ai-withdraw-btn') && !html.includes('data-page="home"') && !html.includes('data-m-tab="home"')) return
+  if (html.includes('/assets/ai-workspace.js') && html.includes('profile-ai-withdraw-btn') && !html.includes('data-page="home"') && !html.includes('data-m-tab="home"') && html.includes('<section id="analysis-page" aria-labelledby="study-title"></section>')) return
 
   if (!html.includes('/assets/ai-workspace.css')) {
     html = html.replace(
@@ -254,6 +278,24 @@ function patchIndexHtml() {
       '    <button type="button" class="mobile-dock-tab" data-m-tab="home" aria-current="page">\n      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.5l8.5 7v9a1.5 1.5 0 0 1-1.5 1.5h-4.5v-6.5h-5V21H5a1.5 1.5 0 0 1-1.5-1.5z"/></svg>\n      <span>首页</span>\n    </button>',
       '    <button type="button" class="mobile-dock-tab" data-m-tab="analysis" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9H3l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 14v-2m4 2V8m4 6v-4"/></svg><span>AI</span></button>',
       'index mobile dock replace home with analysis'
+    )
+  }
+
+  // Show GPAway AI section immediately on initial load; keep legacy #home-page hidden
+  if (html.includes('<section id="home-page" aria-labelledby="home-title">')) {
+    html = replaceOnce(
+      html,
+      '<section id="home-page" aria-labelledby="home-title">',
+      '<section id="home-page" aria-labelledby="home-title" hidden>',
+      'index hide home-page initially'
+    )
+  }
+  if (html.includes('<section id="analysis-page" aria-labelledby="study-title" hidden></section>')) {
+    html = replaceOnce(
+      html,
+      '<section id="analysis-page" aria-labelledby="study-title" hidden></section>',
+      '<section id="analysis-page" aria-labelledby="study-title"></section>',
+      'index show analysis-page initially'
     )
   }
 
@@ -361,7 +403,7 @@ function patchPrivacyHtml() {
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || '无法读取授权状态');
           if (data.consentValid) {
-            statusEl.innerHTML = '<strong>当前状态：已授权启用</strong>（版本 ' + (data.record?.consentVersion || data.currentVersion) + ' · 授权时间 ' + (data.record?.grantedAt ? new Date(data.record.grantedAt).toLocaleString('zh-CN') : '—') + '）';
+            statusEl.innerHTML = '<strong>当前状态：已授权启用</strong>' + (data.record?.grantedAt ? '（授权时间 ' + new Date(data.record.grantedAt).toLocaleString('zh-CN') + '）' : '');
             visionWrap.hidden = false;
             visionCheck.checked = data.record?.allowVisionRawImage !== false;
             withdrawBtn.hidden = false;

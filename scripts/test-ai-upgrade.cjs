@@ -196,4 +196,16 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.ok(!wsJs.includes('<details class="gp-ai'), 'AI workspace must avoid <details>/<summary> hijacked by core-app.js')
   assert.ok(wsCss.includes('--desktop-height'), 'AI workspace CSS must honor desktop-scale.js --desktop-height')
   assert.ok(wsCss.includes('.gp-ai-shell.is-onboarding'), 'AI workspace CSS must define onboarding full-canvas grid')
+
+  // Default entry visibility, real auth token helper, official copy & zero version/logo/not-now
+  assert.ok(indexHtml.includes('<section id="home-page" aria-labelledby="home-title" hidden>'), 'legacy home-page must start hidden')
+  assert.ok(indexHtml.includes('<section id="analysis-page" aria-labelledby="study-title"></section>'), 'analysis-page must start visible on load')
+  assert.ok(coreApp.includes('window.__gpawayGetAccessToken'), 'bridge must use window.__gpawayGetAccessToken')
+  assert.equal(coreApp.includes('__gpawayCloud?.getAccessToken'), false, 'must not call nonexistent __gpawayCloud.getAccessToken')
+  assert.equal(wsJs.includes('gp-ai-brand-mark'), false, 'onboarding must not duplicate GPAway logo')
+  assert.equal(wsJs.includes('data-decline-ai'), false, 'onboarding must not include Not-Now decline fallback')
+  assert.equal(wsJs.includes('当前有效授权版本'), false, 'must not show consent version label to students')
+  assert.equal(wsJs.includes('不再强制灰度转换'), false, 'must not expose internal migration phrasing')
+  assert.ok(wsJs.includes("credentials: 'include'"), 'apiFetch must include credentials')
+  assert.ok(!/[✎↺📎⚠\uFFFD]/.test(wsJs), 'must not use rare Unicode symbol glyphs or replacement chars')
 })
