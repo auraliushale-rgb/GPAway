@@ -121,9 +121,23 @@
     const month = ai?.month || {};
     const today = ai?.today || {};
     const bal = ai?.balance || {};
+    const scnet = ai?.scnet || {};
     const byModel = Array.isArray(ai?.by_model) ? ai.by_model : [];
+    const byTask = Array.isArray(ai?.by_task_type) ? ai.by_task_type : [];
 
+    // SCNet cumulative budget progress (100 USD stage cap, NOT monthly reset)
+    const scLimit = Number(scnet.budgetLimit || 100);
+    const scSpent = Number(scnet.spentUsd || 0);
+    const scReserved = Number(scnet.reservedUsd || 0);
+    const scTotalUsed = scSpent + scReserved;
+    const scPct = scLimit > 0 ? fmtPct(scTotalUsed, scLimit) : 0;
+    const scDotCls = !scnet.configured ? 'ad-dot-amber' : (!scnet.available ? 'ad-dot-red' : (scPct >= 85 ? 'ad-dot-red' : (scPct >= 65 ? 'ad-dot-amber' : 'ad-dot-green')));
+    const scStatusTxt = !scnet.configured ? '未配置' : (scnet.voucherStatus === 'exhausted' ? '代金券已耗尽' : scnet.voucherStatus === 'expired' ? '代金券已到期' : (scnet.available ? '连接正常' : '连接异常'));
+    const scVoucherNote = scnet.voucherStatus === 'unverified' ? '估算控制（代金券待核实）' : scnet.voucherStatus === 'active' ? '代金券有效' : scStatusTxt;
+
+    // DeepSeek official balance
     const totalCostCny = Number(total.cost_nano_cny || 0) / 1_000_000_000;
+    const totalCostUsd = Number(total.cost_usd_micros || 0) / 1_000_000;
     let balanceNum = 0;
     let balanceAvailable = false;
     let balanceText = '未读取';
@@ -142,6 +156,15 @@
       balDotCls = 'ad-dot-red';
     }
 
+    const scnetBarBlock = `
+      <div class="cost-quota-item">
+        <div class="cost-quota-label">
+          <span>SCNet 累计预算（${esc(scVoucherNote)}）</span>
+          <span class="cost-quota-right"><strong>$${scTotalUsed.toFixed(4)} / $${scLimit.toFixed(0)} ${esc(scnet.budgetCurrency || 'USD')}</strong><span class="cost-pct">${fmtPctText(scPct)}</span></span>
+        </div>
+        ${barHtml(scTotalUsed, scLimit || 1, scPct >= 85 ? 'is-danger' : (scPct >= 65 ? 'is-warn' : 'is-blue'))}
+      </div>`;
+
     const totalPool = balanceAvailable ? (balanceNum + totalCostCny) : 0;
     const balancePct = totalPool > 0 ? fmtPct(balanceNum, totalPool) : 0;
     const balanceTone = balanceAvailable
@@ -151,7 +174,7 @@
     const balanceBarBlock = balanceAvailable
       ? `<div class="cost-quota-item">
            <div class="cost-quota-label">
-             <span>DeepSeek 余额余量</span>
+             <span>DeepSeek 官方余额余量</span>
              <span class="cost-quota-right"><strong>${esc(balanceText)}</strong><span class="cost-pct">${fmtPctText(balancePct)}</span></span>
            </div>
            ${barHtml(balanceNum, totalPool, balanceTone)}
@@ -163,10 +186,11 @@
       ? byModel.map(m => {
           const mCost = Math.max(0, Number(m.cost_nano_cny || 0));
           const mPct = totalModelCost > 0 ? fmtPct(mCost, totalModelCost) : 0;
-          const tone = m.model === 'deepseek-v4-pro' ? 'is-warn' : 'is-blue';
+          const tone = String(m.model || '').includes('pro') ? 'is-warn' : (m.provider === 'scnet' ? 'is-blue' : '');
+          const provTag = m.provider ? `[${String(m.provider).toUpperCase()}] ` : '';
           return `<div class="cost-quota-item">
             <div class="cost-quota-label">
-              <span>${esc(modelDisplayName(m.model))}</span>
+              <span>${esc(provTag + modelDisplayName(m.model))}</span>
               <span class="cost-quota-right"><span>${fmtInt(m.calls)} 次 · ${fmtCny(mCost, true)}</span><span class="cost-pct">${fmtPctText(mPct)}</span></span>
             </div>
             ${barHtml(mCost, totalModelCost || 1, tone)}
@@ -174,10 +198,15 @@
         }).join('')
       : '';
 
+    const taskLabelMap = { student_chat: '学生聊天', admin_archive: '管理员归档', kb_embedding: '知识库索引', admin_test: '连通测试' };
+    const taskSummary = byTask.length
+      ? byTask.map(t => `${esc(taskLabelMap[t.task_type] || t.task_type)} ${fmtCny(t.cost_nano_cny, true)}`).join(' · ')
+      : '暂无任务分项费用';
+
     return `
       <section class="cost-card">
         <div class="cost-card-head">
-          <h2>AI 成本与 DeepSeek 余额</h2>
+          <h2>AI 成本与服务额度</h2>
           <div style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
             <a class="ad-btn ad-btn-sm" href="https://platform.deepseek.com/usage" target="_blank" rel="noopener noreferrer">DeepSeek 官网</a>
             <button type="button" class="ad-btn ad-btn-sm" data-dash-jump="ai">AI 管理</button>
@@ -185,23 +214,30 @@
         </div>
         <div class="cost-metrics-row">
           <div class="cost-metric">
-            <small><span class="ad-dot ${balDotCls}"></span>DeepSeek 账户余额</small>
+            <small><span class="ad-dot ${scDotCls}"></span>SCNet 服务状态 · ${esc(scStatusTxt)}</small>
+            <strong class="cost-value">$${scSpent.toFixed(4)}</strong>
+            <span class="cost-sub">预留 $${scReserved.toFixed(4)} · 上限 $${scLimit.toFixed(0)} ${esc(scnet.budgetCurrency || 'USD')} · 汇率 ${esc(scnet.fxRate || 7.0)}</span>
+          </div>
+          <div class="cost-metric">
+            <small><span class="ad-dot ${balDotCls}"></span>DeepSeek 官方余额</small>
             <strong class="cost-value">${esc(balanceText)}</strong>
             <span class="cost-sub">${esc(balanceSub)}</span>
           </div>
           <div class="cost-metric">
-            <small>累计调用成本</small>
+            <small>全部模型累计成本</small>
             <strong class="cost-value">${fmtCny(total.cost_nano_cny, true)}</strong>
-            <span class="cost-sub">本月 ${fmtCny(month.cost_nano_cny, true)} · 今日 ${fmtCny(today.cost_nano_cny, true)}</span>
+            <span class="cost-sub">折合 ≈ $${totalCostUsd.toFixed(4)} · 本月 ${fmtCny(month.cost_nano_cny, true)} · 今日 ${fmtCny(today.cost_nano_cny, true)}</span>
           </div>
         </div>
         <div class="cost-quota-list">
+          ${scnetBarBlock}
           ${balanceBarBlock}
           ${modelBars}
         </div>
         <div class="cost-kv-list">
           <div class="cost-kv-row"><span>累计调用（总 / 今日 / 异常）</span><span><strong>${fmtInt(total.calls)}</strong> / ${fmtInt(today.calls)} / ${fmtInt(total.error_calls)}</span></div>
           <div class="cost-kv-row"><span>Token 总量</span><span>${fmtInt(total.total_tokens)}（入 ${fmtInt(total.prompt_tokens)} · 出 ${fmtInt(total.completion_tokens)} · 缓存 ${fmtInt(total.cache_hit_tokens)}）</span></div>
+          <div class="cost-kv-row"><span>用途费用分布</span><span>${taskSummary}</span></div>
         </div>
       </section>`;
   }
