@@ -3,10 +3,10 @@ const {supabaseRest}=require('./supabase')
 const base='/rest/v1/gpaway_ai_'
 async function archive(env,uid,read=supabaseRest){
   const data={}
-  for(const table of ['sessions','messages','attachments','consents','consent_audit','shortcuts','prompt_presets','course_notes','plan_snapshots']){
+  for(const table of ['sessions','messages','attachments','consents','consent_audit','shortcuts','prompt_presets','course_notes','plan_snapshots','memories']){
     const rows=data[table]=[]
     for(;;){
-      const order=table==='consents'?'user_id':'id'
+      const order=(table==='consents'||table==='memories')?'user_id':'id'
       const r=await read(env,base+table+'?user_id=eq.'+encodeURIComponent(uid)+'&order='+order+'.asc&limit=200&offset='+rows.length)
       if(!r.ok)throw Error('Incomplete AI export')
       const page=await r.json()
