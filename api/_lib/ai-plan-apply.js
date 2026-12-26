@@ -9,13 +9,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
  * Stores an immutable snapshot so the student can undo immediately.
  */
 // 处理学业方案应用请求。
-async function handlePlanApply(req, res, auth, {manual=false}={}) {
+async function handlePlanApply(req, res, auth) {
   res.setHeader('Cache-Control', 'private, no-store')
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
     return res.status(405).end()
   }
-  const consentCheck = manual ? {ok:true} : await assertAiConsent(auth)
+  const consentCheck = await assertAiConsent(auth)
   if (!consentCheck.ok) return res.status(consentCheck.status).json(consentCheck.body)
 
   const uid = auth.user.id

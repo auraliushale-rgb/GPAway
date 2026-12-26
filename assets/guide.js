@@ -149,75 +149,100 @@ const nonCredit=x=>x.subject==='ESL'&&/仅为校内学分/.test((x.w||x.u).credi
 function displayTitle(r,en){
  return en?(cleanEn(r.en)||r.cn):(loc(r.cn)||r.en)
 }
-function personalCourse(body,code){
- const account=window.__gpawayActiveAccount?.keyId
- if(!account?.startsWith('cloud-'))return
- const uid=account.slice(6), section=add(body,'section','','cg-detail')
- const label=(zh,en)=>isEn()?en:loc(zh)
- const status=add(section,'p','','muted')
- status.setAttribute('role','status')
- const failed=label('操作失败，请刷新重试','Could not save. Refresh and try again.')
- async function request(op,fields={}){
-  const token=await window.__gpawayGetAccessToken()
-  if(!token||window.__gpawayActiveAccount?.keyId!==account)throw Error()
-  const r=await fetch('/api/account-status?action=course-notes',{method:'POST',
-   headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-GPAway-Account':uid},
-   body:JSON.stringify({code,op,...fields}),signal:AbortSignal.timeout(15000)})
-  const d=await r.json()
-  if(window.__gpawayActiveAccount?.keyId!==account)throw Error()
-  if(!r.ok){
-   status.textContent=r.status===403?label('需要 Plus 或 Pro','Requires Plus or Pro'):r.status===422?d.error:failed
-   throw Error()
+
+const starsNav=document.getElementById('course-stars')
+const translate=(zh,en)=>isEn()?en:loc(zh)
+const starsTitle=()=>translate('课程收藏','Course favorites')
+const accountKey=()=>window.__gpawayActiveAccount?.keyId
+let starsOwner, stars=new Set(), loaded=false
+async function starRequest(op,fields={}){
+ const owner=accountKey()
+ if(!owner?.startsWith('cloud-'))throw Error('membership')
+ const token=await window.__gpawayGetAccessToken()
+ if(!token||owner!==accountKey())throw Error()
+ const r=await fetch('/api/account-status?action=course-notes',{method:'POST',
+  headers:{Authorization:'Bearer '+token,'X-GPAway-Account':owner.slice(6),'Content-Type':'application/json'},
+  body:JSON.stringify({op,...fields}),signal:AbortSignal.timeout(12000)})
+ if(r.status===403)throw Error('membership')
+ if(!r.ok)throw Error()
+ const data=await r.json()
+ if(owner!==accountKey())throw Error()
+ return data
+}
+function showStarError(e){
+ window.alert(e.message==='membership'?translate('课程收藏需要 Plus 或 Pro 会员。','Course favorites require Plus or Pro.'):translate('无法读取或更新收藏，请重试。','Could not update favorites. Try again.'))
+}
+function paintStars(){
+ document.querySelectorAll('[data-star-code]').forEach(el=>{
+  const on=starsOwner===accountKey()&&stars.has(el.dataset.starCode)
+  el.classList.toggle('is-starred',on)
+  if(el.classList.contains('cg-star')){
+   el.setAttribute('aria-pressed',String(on))
+   el.title=on?translate('取消收藏','Remove favorite'):translate('收藏课程','Save course')
+   el.setAttribute('aria-label',el.title)
   }
-  return d
- }
- function action(text,fn){
-  const b=btn(section,text,async()=>{
-   b.disabled=true
-   status.textContent=label('处理中…','Working…')
-   try{await fn()}catch{if(status.textContent===label('处理中…','Working…'))status.textContent=failed}
-   finally{b.disabled=false}
-  })
-  return b
- }
- const open=action(label('收藏、备注与选课 · Plus','Favorites, notes and planning · Plus'),async()=>{
-  const d=await request('get')
-  open.hidden=true
-  status.textContent=''
-  const field=add(section,'label',label('收藏课程','Favorite course'))
-  const check=add(field,'input')
-  check.type='checkbox'
-  check.checked=d.favorite
-  const area=add(section,'textarea')
-  area.maxLength=1000
-  area.placeholder=label('个人备注','Personal notes')
-  area.setAttribute('aria-label',area.placeholder)
-  area.value=d.note
-  area.style.cssText='display:block;width:100%;margin:12px 0;font:inherit;color:inherit;background:transparent;border-radius:12px;padding:10px;box-sizing:border-box'
-  action(label('保存','Save'),async()=>{
-   await request('save',{note:area.value,favorite:check.checked})
-   status.textContent=label('已保存','Saved')
-  })
-  if(!d.terms.length)return
-  const select=add(section,'select')
-  select.setAttribute('aria-label',label('学期','Term'))
-  for(const term of d.terms){
-   const names={春季:'Spring',夏季:'Summer',秋季:'Fall',冬季:'Winter'}
-   add(select,'option',label('大'+('一二三四'[term[0]])+' · '+term.slice(2),'Year '+(+term[0]+1)+' · '+names[term.slice(2)])).value=term
-  }
-  action(label('加入计划','Add to plan'),async()=>{
-   const term=select.value
-   const sync=await window.__gpawayCloud.flushNow()
-   if(!sync.synced)throw Error()
-   const review=await request('preview',{term})
-   if(sync.revision!==review.revision)throw Error()
-   if(!confirm([code,term,...review.warnings,label('请自行核实开课与许可。确认加入个人计划？','Verify availability and permissions. Add to your personal plan?')].join('\n'))){
-    status.textContent='';return
-   }
-   const saved=await request('apply',{term,revision:review.revision,confirmed:true,reviewed:true})
-   status.textContent=window.__gpawayAcceptPlan(uid,saved)?label('已加入计划','Added to plan'):label('请刷新以同步','Reload to sync')
-  })
  })
+}
+async function loadStars(){
+ if(starsOwner!==accountKey()){loaded=false;stars.clear();starsOwner=accountKey()}
+ const data=await starRequest('list')
+ stars=new Set(data.codes)
+ loaded=true
+ paintStars()
+}
+function personalCourse(header,code,close){
+ const star=btn(header,'',async()=>{
+  star.disabled=true
+  try{
+   if(!loaded||starsOwner!==accountKey())await loadStars()
+   const favorite=!stars.has(code)
+   await starRequest('save',{code,favorite})
+   if(favorite)stars.add(code)
+   else stars.delete(code)
+   paintStars()
+   document.querySelector('[data-stars-list]')?.dispatchEvent(new Event('refresh'))
+  }catch(e){showStarError(e)}finally{star.disabled=false}
+ })
+ star.className='cg-star'
+ star.dataset.starCode=code
+ star.innerHTML=starsNav.querySelector('svg').outerHTML
+ header.insertBefore(star,close)
+ paintStars()
+}
+if(starsNav){
+ const localize=()=>{starsNav.querySelector('span').textContent=starsTitle()}
+ localize()
+ window.addEventListener('gpaway:langchange',localize)
+ starsNav.onclick=async()=>{
+  starsNav.disabled=true
+  try{
+   await loadStars()
+   const rows=await load()
+   if(starsOwner!==accountKey())return
+   const dialog=add(document.getElementById('app-shell'),'dialog','','cg-dialog')
+   dialog.setAttribute('aria-label',starsTitle())
+   const head=add(dialog,'header','','dialog-head')
+   add(head,'h2',starsTitle())
+   const close=btn(head,'×',()=>window.__gpawayCloseDialog(dialog))
+   close.className='close'
+   close.setAttribute('aria-label',translate('关闭','Close'))
+   dialog.onclose=()=>dialog.remove()
+   const body=add(dialog,'div','','dialog-body')
+   body.dataset.starsList=''
+   function draw(){
+    body.replaceChildren()
+    for(const x of rows.filter(x=>stars.has(x.id))){
+     const cs=['w','u'].filter(c=>x[c])
+     const card=btn(body,x.id+' · '+displayTitle(x[cs[0]],isEn()),()=>openCourse(x,cs,false))
+     card.className='ge-entry cg-tile is-starred'
+    }
+    if(!body.childElementCount)add(body,'p',translate('还没有收藏课程。点击课程详情中的星标即可收藏。','No favorites yet. Select the star in course details to save a course.'),'muted')
+   }
+   body.addEventListener('refresh',draw)
+   draw()
+   window.__gpawayOpenDialog(dialog)
+  }catch(e){showStarError(e)}finally{starsNav.disabled=false}
+ }
 }
 // 打开课程详情。
 function openCourse(x,cs,china){
@@ -256,7 +281,7 @@ function openCourse(x,cs,china){
   }
   line(en?'Recent Terms':loc('排课学期'),r.terms?(en?r.terms:loc(r.terms)):(en?'Not listed':loc('未收录')))
  }
- if(!china&&x.id)personalCourse(body,x.id)
+ if(!china&&x.id)personalCourse(header,x.id,close)
  // 处理关闭事件。
  dialog.onclose=()=>dialog.remove()
  // 处理课程指南弹窗点击。
@@ -277,6 +302,7 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
  list.replaceChildren(root)
  root.textContent=en?'Loading course guide…':loc('正在载入课程导览…')
  let rows
+ if(!china)loadStars().catch(()=>{})
  try{rows=china?chinaRows:await load()}catch{
   root.textContent=en?'Failed to load course catalog.':loc('课程资料载入失败。')
   btn(root,en?'Retry':loc('重新载入'),()=>window.renderCourseGuide(list,china,query));return
@@ -390,6 +416,10 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
    inGroup++
    const r=x[cs[0]],card=btn(li,'',()=>openCourse(x,cs,china))
    card.className='ge-entry cg-tile'
+   if(!china){
+    card.dataset.starCode=x.id
+    card.classList.toggle('is-starred',starsOwner===accountKey()&&stars.has(x.id))
+   }
    card.setAttribute('aria-haspopup','dialog')
    add(card,'strong',displayTitle(r,en))
    if(china&&international.has(x.id))add(card,'span',en?'International':loc('国际学生'),'cg-intl')

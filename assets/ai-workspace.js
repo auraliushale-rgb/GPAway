@@ -851,7 +851,7 @@
           models: state.models,
           defaultChatSlug: state.defaultChatSlug,
           selectedModel: state.selectedModel,
-          sessions: state.sessions,
+          sessions: state.showArchive?[]:state.sessions,
           shortcuts: state.shortcuts,
           shortcutLimit: state.shortcutLimit,
           meter: state.meter
@@ -1296,10 +1296,14 @@
       return isEn()?en:/hant|tw|hk/i.test(document.documentElement.dataset.lang||document.documentElement.lang)?hant:zh
     }
     function renderHistoryListHtml(t) {
-      const groups = groupSessionsByTime(state.sessions, t)
+      const rows=state.sessions.filter(x=>!!x.archived===!!state.showArchive)
+      const groups=groupSessionsByTime(rows.filter(x=>!x.pinned),t)
+      if(groups.length&&!state.showArchive)groups.splice(0,groups.length,{label:t.recent,items:groups.flatMap(g=>g.items)})
+      const pins=rows.filter(x=>x.pinned)
+      if(pins.length)groups.unshift({label:archiveText('置顶','置頂','Pinned'),items:pins})
       const search=archiveText('搜索对话正文','搜尋對話內文','Search conversations')
-      const controls=state.tier==='pro' ? `<form data-archive-search><input class="gp-ai-input" style="width:100%;box-sizing:border-box" type="search" maxlength="120" aria-label="${search}" placeholder="${search}" value="${esc(state.archiveQuery||'')}"></form>`:''
-      const more=state.tier==='pro'&&state.hasMore?`<button class="gp-ai-btn" data-more-history>${archiveText('加载更多','載入更多','Load more')}</button>`:''
+      const controls=!state.showArchive&&state.tier==='pro' ? `<form data-archive-search><input class="gp-ai-input" style="width:100%;box-sizing:border-box" type="search" maxlength="120" aria-label="${search}" placeholder="${search}" value="${esc(state.archiveQuery||'')}"></form>`:''
+      const more=state.hasMore?`<button class="gp-ai-btn" data-more-history>${archiveText('加载更多','載入更多','Load more')}</button>`:''
       return controls+(groups.length
         ? groups.map(g => `
             <div class="gp-ai-hist-group">${esc(g.label)}</div>
@@ -1312,7 +1316,7 @@
               }
               const menuOpen = state.openHistMenuId === s.id
               return `<div class="gp-ai-hist-item ${activeCls} ${menuOpen ? 'is-menu-open' : ''}" data-hist-row="${esc(s.id)}">
-                <button type="button" class="gp-ai-hist-title" data-open-session="${esc(s.id)}" title="${esc(s.title)}">${s.pinned?'↑ ':''}${s.favorite?'★ ':''}${esc(s.title || t.newChatTitle)}</button>
+                <button type="button" class="gp-ai-hist-title" data-open-session="${esc(s.id)}" title="${esc(s.title)}">${esc(s.title || t.newChatTitle)}</button>
                 <button type="button" class="gp-ai-hist-more" data-hist-menu-toggle="${esc(s.id)}" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-label="${esc(t.moreActions)}" title="${esc(t.moreActions)}">${ICONS.more}</button>
               </div>`
             }).join('')}
@@ -1338,8 +1342,12 @@
               ${ICONS.overview}
               <span class="gp-ai-nav-label">${esc(t.overview)}</span>
             </button>
+            <button type="button" class="gp-ai-nav-item" data-chat-archive aria-expanded="${!!state.showArchive}">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v4H3zM5 8v12h14V8M9 12h6"/></svg>
+              <span class="gp-ai-nav-label">${archiveText('归档聊天','歸檔聊天','Archived chats')}</span>
+              <span aria-hidden="true">${state.showArchive?'⌄':'›'}</span>
+            </button>
           </div>
-          <div class="gp-ai-hist-head"><span>${esc(t.recent)}</span></div>
           <div class="gp-ai-hist-list">${listHtml}</div>
           <div class="gp-ai-sidebar-foot">
             <button type="button" class="gp-ai-user-chip" data-open-settings title="${esc(prof.label)}">
@@ -2306,6 +2314,7 @@
 
     // 渲染消息输入区。
     function renderComposer(t) {
+      if(state.readOnly)return '<p class="gp-ai-hist-empty">'+archiveText('已归档 · 仅供查看','已歸檔 · 僅供查看','Archived · Read only')+'</p>'
       const en = isEn()
       const selected = currentModel()
       const exhausted = isQuotaExhausted()
@@ -2558,7 +2567,7 @@
       }
       stopBubbleCycle()
 
-      const isNew = !state.messages.length
+      const isNew = !state.readOnly && !state.messages.length
       const enterCls = state.enteringWorkspace ? ' is-entering' : ''
       state.enteringWorkspace = false
       root.className = 'gp-ai-shell' + (state.sidebarOpen ? ' sidebar-open' : '')
@@ -2573,7 +2582,7 @@
               ${renderComposer(t)}
               ${renderQuickPrompts(t)}
             </div>`
-          : `<div class="gp-ai-stage${enterCls}">
+          : `<div class="gp-ai-stage${enterCls}" data-readonly="${!!state.readOnly}">
               <div class="gp-ai-scroll" role="log">
                 <div class="gp-ai-log">${renderMessages(t)}</div>
               </div>
@@ -2644,6 +2653,7 @@
       state.sessions = state.sessions.filter(s => s.id !== id)
       if (state.currentSessionId === id) {
         state.currentSessionId = null
+        state.readOnly=false
         state.messages = []
         render()
       } else {
@@ -2678,14 +2688,15 @@
       btn.setAttribute('aria-expanded', 'true')
 
       const item=state.sessions.find(x=>x.id===id)
-      const actions={pinned:item?.pinned?archiveText('取消置顶','取消置頂','Unpin'):archiveText('置顶','置頂','Pin'),
-        favorite:item?.favorite?archiveText('取消收藏','取消收藏','Unfavorite'):archiveText('收藏','收藏','Favorite'),
-        export:archiveText('导出 JSON','匯出 JSON','Export JSON')}
+      const actions={}
+      if(!item.archived&&state.tier==='pro')actions.pinned=item.pinned?archiveText('取消置顶','取消置頂','Unpin'):archiveText('置顶','置頂','Pin')
+      actions.archived=item.archived?archiveText('取消归档','取消歸檔','Unarchive'):archiveText('归档','歸檔','Archive')
       menu.innerHTML = `
-        ${state.tier==='pro'?Object.entries(actions).map(([op,label])=>`<button type="button" role="menuitem" class="gp-ai-hist-menu-item" data-archive="${op}">${label}</button>`).join(''):''}
+        ${Object.entries(actions).map(([op,label])=>`<button type="button" role="menuitem" class="gp-ai-hist-menu-item" data-archive="${op}">${label}</button>`).join('')}
         <button type="button" role="menuitem" class="gp-ai-hist-menu-item" data-menu-rename="${esc(id)}">${ICONS.edit}<span>${esc(t.rename)}</span></button>
         <button type="button" role="menuitem" class="gp-ai-hist-menu-item is-danger" data-menu-delete="${esc(id)}">${ICONS.trash}<span>${esc(t.del)}</span></button>
       `
+      if(item.archived)menu.querySelector('[data-menu-rename]').hidden=true
       menu.hidden = false
       const menuH = menu.offsetHeight || 84
       const rowTop = (row.offsetParent === list ? list.offsetTop + row.offsetTop : row.offsetTop) - list.scrollTop
@@ -2699,14 +2710,12 @@
         closeHistMenu()
         const op=b.dataset.archive
         try{
-          const r=await apiFetch(bridge,'ai-sessions',op==='export'?{query:{op,id}}:{method:'POST',body:{op,id,value:!item[op]}})
+          if(state.busy) return bridge.toast(t.sessionErr)
+          const r=await apiFetch(bridge,'ai-sessions',{method:'POST',body:{op,id,value:!item[op]}})
           if(!r.ok)throw Error()
-          if(op!=='export')return loadSessions()
-          const a=document.createElement('a')
-          a.href=URL.createObjectURL(await r.blob())
-          a.download='Lauds-'+id+'.json'
-          a.click()
-          setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+          if(op==='archived'&&state.currentSessionId===id)state.readOnly=!item.archived
+          await loadSessions()
+          render()
         }catch{bridge.toast(t.sessionErr)}
       })
       menu.querySelector('[data-menu-rename]')?.addEventListener('click', e => {
@@ -2779,6 +2788,14 @@
 
     // 绑定交互事件。
     function bindEvents(t) {
+      root.querySelector('[data-chat-archive]')?.addEventListener('click',async()=>{
+        state.showArchive=!state.showArchive
+        state.archiveQuery=''
+        state.hasMore=false
+        render()
+        await loadSessions()
+        updateHistoryListInPlace()
+      })
       root.querySelector('[data-toggle-sidebar]')?.addEventListener('click', () => {
         state.sidebarOpen = !state.sidebarOpen
         closeAllPopovers()
@@ -2797,6 +2814,7 @@
       const startNewChat = () => {
         state.activeView = 'chat'
         state.currentSessionId = null
+        state.readOnly=false
         state.messages = []
         state.attachments = []
         state.openSteps.clear()
@@ -2841,6 +2859,7 @@
         const q = t.analyzeOverviewPrompt(b.dataset.analyzeOverview)
         state.activeView = 'chat'
         state.currentSessionId = null
+        state.readOnly=false
         state.messages = []
         if (window.innerWidth <= 960) state.sidebarOpen = false
         sendMessage(q)
@@ -2924,6 +2943,30 @@
         syncComposerControlsInPlace()
         syncModelPopView()
       }))
+      const range=root.querySelector('[data-effort-slider]')
+      if(range){
+        const track=range.closest('.gp-ai-track')
+        const drag=e=>{
+          const rect=track.getBoundingClientRect()
+          const fraction=Math.max(0,Math.min(1,(e.clientX-rect.left-15)/(rect.width-30)))
+          track.style.setProperty('--study-progress',fraction)
+          const next=String(Math.round(fraction*Number(range.max)))
+          if(range.value!==next){range.value=next;range.dispatchEvent(new Event('input'))}
+        }
+        range.onpointerdown=e=>{
+          if(range.disabled||e.button!==0)return
+          e.preventDefault()
+          range.focus({preventScroll:true})
+          range.setPointerCapture(e.pointerId)
+          track.classList.add('dragging')
+          drag(e)
+        }
+        range.onpointermove=e=>{if(range.hasPointerCapture(e.pointerId))drag(e)}
+        range.onlostpointercapture=()=>{
+          track.classList.remove('dragging')
+          track.style.removeProperty('--study-progress')
+        }
+      }
       root.querySelector('[data-effort-slider]')?.addEventListener('input', e => {
         const sel = currentModel()
         const levels = sel?.capabilities?.reasoning_levels || ['off']
@@ -3094,6 +3137,7 @@
 
     // 发送对话消息。
     async function sendMessage(rawText) {
+      if(state.readOnly)return
       const t = tr(isEn())
       const text = String(rawText || '').trim()
       if (!text || state.busy || !state.consentValid) return
@@ -3306,7 +3350,7 @@
     async function loadSessions(append=false) {
       const token=++historyRequest
       try {
-        const query={op:'list',offset:append?state.sessions.length:0,q:state.archiveQuery||''}
+        const query={op:'list',archived:state.showArchive?'1':'0',offset:append?state.sessions.length:0,q:state.archiveQuery||''}
         const r = await apiFetch(bridge, 'ai-sessions', { query })
         if(token!==historyRequest)return
         if(r.status===403 && (query.q||query.offset)){state.archiveQuery='';return loadSessions()}
@@ -3329,6 +3373,7 @@
         const d = await r.json()
         state.activeView = 'chat'
         state.currentSessionId = id
+        state.readOnly=!!d.session.archived
         state.messages = d.messages || []
         state.attachments = []
         state.openSteps.clear()

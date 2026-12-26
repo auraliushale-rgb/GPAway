@@ -38,10 +38,12 @@ async function handleSessions(req, res, auth) {
     const q = String(req.query?.q || '').trim().toLowerCase()
     const offset=Number(req.query.offset||0)
     if(!Number.isSafeInteger(offset)||offset<0||offset>2147483647||q.length>120)return res.status(400).json({error:'无效查询'})
-    if((q||offset)&&tier!=='pro')return res.status(403).json({error:'需要 Pro'})
+    if((q||(offset&&req.query?.archived!=='1'))&&tier!=='pro')return res.status(403).json({error:'需要 Pro'})
+    const archived=req.query?.archived==='1'
     const includeDeleted = req.query?.includeDeleted === '1'
     const nowIso = new Date().toISOString()
     const filter = [
+      "archived=eq."+archived,
       `user_id=eq.${encodeURIComponent(uid)}`,
       includeDeleted ? 'deleted_at=not.is.null' : 'deleted_at=is.null',
       `or=(expires_at.is.null,expires_at.gt.${encodeURIComponent(nowIso)})`
@@ -50,17 +52,16 @@ async function handleSessions(req, res, auth) {
       method:'POST',body:{p_user:uid,p_query:q,p_offset:offset}
     }) : await supabaseRest(
       auth.env,
-      `/rest/v1/gpaway_ai_sessions?${filter}&order=pinned.desc,updated_at.desc,id.asc&limit=${tier==="pro"?51:100}&offset=${offset}`
+      `/rest/v1/gpaway_ai_sessions?${filter}&order=pinned.desc,updated_at.desc,id.asc&limit=${tier==="pro"||archived?51:100}&offset=${offset}`
     )
     if (!r.ok) return res.status(503).json({ error: '无法读取历史对话。' })
     let sessions = await r.json()
-    const hasMore=tier==='pro' && sessions.length>50
+    const hasMore=(tier==='pro'||archived) && sessions.length>50
     if(hasMore)sessions=sessions.slice(0,50)
     return res.json({ sessions, hasMore, tier, retentionDays: tier === 'pro' ? null : tier === 'plus' ? 365 : 1 })
   }
 
-  if (req.method === 'GET' && ['get','export'].includes(op)) {
-    if(op==='export'&&tier!=='pro')return res.status(403).json({error:'需要 Pro'})
+  if (req.method === 'GET' && op==='get') {
     const sessionId = String(req.query?.id || '').trim()
     if (!UUID_RE.test(sessionId)) return res.status(400).json({ error: '无效会话 ID。' })
     const nowIso = new Date().toISOString()
@@ -111,12 +112,12 @@ async function handleSessions(req, res, auth) {
   const sessionId = String(req.body?.id || '').trim()
   if (!UUID_RE.test(sessionId)) return res.status(400).json({ error: '无效会话 ID。' })
 
-  if(['favorite','pinned'].includes(op)){
-    if(tier!=='pro')return res.status(403).json({error:'需要 Pro'})
+  if(['archived','pinned'].includes(op)){
+    if(op==='pinned'&&tier!=='pro')return res.status(403).json({error:'需要 Pro'})
     if(typeof req.body.value!=='boolean')return res.status(400).json({error:'无效参数'})
     const r=await supabaseRest(auth.env,'/rest/v1/gpaway_ai_sessions?id=eq.'+sessionId+'&user_id=eq.'+uid+
       '&deleted_at=is.null&or=(expires_at.is.null,expires_at.gt.'+encodeURIComponent(new Date().toISOString())+')',
-      {method:'PATCH',headers:{Prefer:'return=representation'},body:{[op]:req.body.value}})
+      {method:'PATCH',headers:{Prefer:'return=representation'},body:op==='archived'?{archived:req.body.value,pinned:false}:{pinned:req.body.value}})
     if(!r.ok)return res.status(503).json({error:'保存失败'})
     const [session]=await r.json()
     return session?res.json({session}):res.status(404).json({error:'会话不存在'})
@@ -126,7 +127,7 @@ async function handleSessions(req, res, auth) {
     if (!title) return res.status(400).json({ error: '请输入有效的对话标题。' })
     const r = await supabaseRest(
       auth.env,
-      `/rest/v1/gpaway_ai_sessions?id=eq.${encodeURIComponent(sessionId)}&user_id=eq.${encodeURIComponent(uid)}`,
+      `/rest/v1/gpaway_ai_sessions?id=eq.${encodeURIComponent(sessionId)}&user_id=eq.${encodeURIComponent(uid)}&archived=eq.false`,
       { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { title, updated_at: new Date().toISOString() } }
     )
     if (!r.ok) return res.status(503).json({ error: '重命名失败。' })

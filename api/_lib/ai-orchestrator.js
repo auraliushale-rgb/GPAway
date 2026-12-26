@@ -164,7 +164,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
   try {
     if(tier==='free' && ['high','max'].includes(effort))throw Object.assign(Error('此推理档位需要 Plus'),{status:403})
     if(sessionId){
-      const own=await supabaseRest(auth.env,'/rest/v1/gpaway_ai_sessions?select=id&id=eq.'+sessionId+'&user_id=eq.'+encodeURIComponent(auth.user.id)+'&deleted_at=is.null&or=(expires_at.is.null,expires_at.gt.'+encodeURIComponent(new Date().toISOString())+')')
+      const own=await supabaseRest(auth.env,'/rest/v1/gpaway_ai_sessions?select=id&id=eq.'+sessionId+'&user_id=eq.'+encodeURIComponent(auth.user.id)+'&archived=eq.false&deleted_at=is.null&or=(expires_at.is.null,expires_at.gt.'+encodeURIComponent(new Date().toISOString())+')')
       if(!own.ok||!(await own.json()).length)throw Object.assign(Error('会话不存在或已过期'),{status:404})
     }
     // Ensure persistent session exists
@@ -214,7 +214,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
 
     // Persist user message immediately
     if (sessionId) {
-      await supabaseRest(auth.env, '/rest/v1/gpaway_ai_messages', {
+      const stored=await supabaseRest(auth.env, '/rest/v1/gpaway_ai_messages', {
         method: 'POST',
         body: {
           session_id: sessionId,
@@ -223,7 +223,8 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
           content: question,
           attachments: att.metadata
         }
-      }).catch(() => {})
+      })
+      if(!stored.ok)throw Error("会话已归档或不可用")
     }
 
     // Assemble user message content (raw images passed directly to vision-capable models!)

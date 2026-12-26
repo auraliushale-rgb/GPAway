@@ -14,6 +14,7 @@ try{
   await db.exec(sql('202612250002'))
   await db.exec(sql('202612250006'))
   await db.exec(sql('202612260001'))
+  await db.exec(sql('202612260002'))
   const uid=crypto.randomUUID(),sid=crypto.randomUUID()
   await db.exec(`insert into auth.users values('${uid}');
     insert into gpaway_account_state(user_id,state) values('${uid}','{}');
@@ -30,6 +31,12 @@ try{
   assert.deepEqual((await change(2,saved.snapshotId)).state,{})
   assert.equal(await change(3,saved.snapshotId),null)
   assert.equal((await db.query("select * from gpaway_archive_search($1,'finance',0)",[uid])).rows.length,1)
+  await db.query('update gpaway_ai_sessions set archived=true where id=$1',[sid])
+  assert.equal((await db.query("select * from gpaway_archive_search($1,'finance',0)",[uid])).rows.length,0)
+  const send="insert into gpaway_ai_messages(user_id,session_id,role,content) values($1,$2,'user','Next')"
+  await assert.rejects(db.query(send,[uid,sid]),/session unavailable/)
+  await db.query('update gpaway_ai_sessions set archived=false where id=$1',[sid])
+  await db.query(send,[uid,sid])
   await db.exec("reset role;update gpaway_subscriptions set tier='plus';set role service_role")
   assert.equal((await db.query("select * from gpaway_archive_search($1,'finance',0)",[uid])).rows.length,0)
   const insert="insert into gpaway_ai_shortcuts(user_id,title,prompt) values($1,'a','b')"

@@ -58,8 +58,8 @@
     dayHistory:['AI 对话保存 24 小时，到期自动删除','AI 對話保留 24 小時，到期自動刪除','AI chats are deleted automatically after 24 hours'],
     yearHistory:['AI 对话保存 1 年','AI 對話保留 1 年','AI chats saved for 1 year'],
     permanent:['AI 对话永久保存','AI 對話永久保留','Unlimited chat retention'],
-    archive:['历史对话搜索、收藏与导出','歷史對話搜尋、收藏與匯出','Search, favorite and export past chats'],
-    savedCourses:['收藏课程并添加备注，一键加入选课方案','收藏課程並新增備註，一鍵加入選課方案','Save courses with notes and add them to your plan in one click'],
+    archive:['历史对话搜索、置顶与归档','歷史對話搜尋、置頂與歸檔','Search, pin and archive chats'],
+    savedCourses:['课程收藏','課程收藏','Course favorites'],
     shortcuts:['收藏 # 个 AI 快捷指令，一键提问','收藏 # 個 AI 快捷指令，一鍵提問','Save up to # AI prompts for one-click use'],
     unlimitedShortcuts:['AI 快捷指令收藏不限数量','AI 快捷指令收藏不限數量','Unlimited saved AI prompts'],
     images:['图片识别次数提高','圖片辨識次數提高','More image recognition requests'],
@@ -132,8 +132,7 @@
   // 生成权益说明。
   function feature(key,p){
     if(key==='shortcuts')return p.shortcutLimit===null?t('unlimitedShortcuts'):t(key,p.shortcutLimit)
-    const pending=['alerts','early','beta','priority','support'].includes(key)
-    return t(key)+(pending?['（开发中）','（開發中）',' (in development)'][index()]:'')
+    return t(key).replace(/[（(][^（）()]*[）)]/g,'').trim()
   }
   const icons={
     courses:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',

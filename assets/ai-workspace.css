@@ -3261,3 +3261,11 @@
     border: 1px solid rgba(46, 48, 54, 0.14);
   }
 }
+
+.gp-ai-track.dragging{transition:none}
+.gp-ai-track input[type=range]{touch-action:none}
+.gp-ai-track .gp-ai-thumb-knob{top:50%;margin-top:-15px;width:30px;height:30px;left:0;box-shadow:0 1px 5px #0003,inset 0 0 0 1px #0000000c}
+.gp-ai-track.dragging .gp-ai-thumb-knob{box-shadow:0 2px 8px #0004}
+.gp-ai-track-ticks i{width:3px;height:3px;background:#fff9}
+.gp-ai-stage[data-readonly=true] .gp-ai-log button:not([data-copy]):not([aria-expanded]){display:none}
+.gp-ai-hist-menu [hidden]{display:none}
