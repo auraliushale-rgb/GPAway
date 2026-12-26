@@ -234,7 +234,7 @@
     // Intro (#features): preserve see-beyond-cn.svg calligraphy untouched
     setHtml(
       qs('#features > p'),
-      'Plan four years at Wenzhou-Kean University and track your GPA<sup class="fn"><a href="#fn-1" aria-label="Note 1">1</a></sup>. Compare minors, sync courses across campuses and explore options with Lauds.'
+      'Plan four years at Wenzhou-Kean University and track your GPA<sup class="fn"><a href="#fn-1" aria-label="Note 1">1</a></sup>. Compare minors, sync courses across campuses and explore options with your academic assistant Lauds.'
     );
     const metrics = qsa('#features .metric');
     if (metrics[0]) {
@@ -403,28 +403,29 @@
 
     // Section 01: Lauds (#ai)
     setAttr(qs('#ai figure'), 'aria-label', 'Lauds sample conversations');
+    setText(qs('#ai .ai-id-text span'), 'Your personal academic assistant');
     setAttr(qs('#ai .ai-tabs'), 'aria-label', 'Switch AI example scenario');
     const aiTabs = qsa('#ai .ai-tab');
-    setText(aiTabs[0], 'Planning');
+    setText(aiTabs[0], 'Course Planning');
     setText(aiTabs[1], 'Minors');
     setText(aiTabs[2], 'Grad Prep');
-    setText(qs('#ai .ai-bar .gpa-delta'), 'Multi-Model AI');
+    setText(qs('#ai .gpa-delta'), 'Multi-Model AI');
 
     const aiCopy = {
       '#ai-progress': {
         q: 'How can I balance Finance, a Math minor and graduate applications?',
-        a: 'Planning example\n01  Read your record (72 credits earned)\n02  Check major, minor and prerequisite rules\n03  Verify requirements on the graduate program website\n04  Build next semester’s course plan',
-        tags: ['Example: Calculus I, then Calculus II. Confirm availability and credit rules.']
+        a: 'Completed analysis from your academic record:\n01  Read 72 earned credits and current GPA snapshot\n02  Check Finance major, Math minor, and prerequisites\n03  Verify current graduate program requirements online\n04  Draft next semester course plan and credit load',
+        tags: ['Suggested order: finish Calculus I before Calculus II. Confirm availability and credit rules with your school.']
       },
       '#ai-minor': {
         q: 'I am a Finance major considering a Wenzhou-Kean Mathematics minor. Which required courses am I still missing?',
         a: 'Cross-checking your Finance plan against the Wenzhou-Kean Mathematics minor (20 credits): Calculus I is already in your major plan. You still need Calculus II plus 12 credits of MATH 2000+ electives (at least 6 credits at the 3000+ level). Confirm double-counting rules with your department.',
-        tags: ['Mathematics Minor Plan', 'Dual-Campus Catalog', 'DeepSeek V4.1 Flash']
+        tags: ['Mathematics Minor Plan', 'Dual-Campus Catalog', 'Personal Academic Snapshot']
       },
       '#ai-grad': {
         q: 'I am targeting a Master’s in Finance or Data Science. What Wenzhou-Kean courses should I take to cover prerequisites?',
         a: 'Based on your completed and in-progress courses, prioritize calculus, linear algebra, probability and statistics, econometrics, and programming coursework to cover common quantitative prerequisites. Enable web search to check specific program admission thresholds.',
-        tags: ['Graduate Prerequisite Mapping', 'Public Web Search', 'Qwen, Kimi, GLM']
+        tags: ['Graduate Prerequisite Mapping', 'Public Web Search', 'DeepSeek, Qwen, Kimi, GLM']
       }
     };
     for (const [sel, d] of Object.entries(aiCopy)) {
@@ -444,19 +445,19 @@
     }
 
     setText(qs('#ai .eyebrow'), '01  Lauds');
-    setHtml(qs('#ai .copy-col h2'), 'Multiple leading models,<br>built around your degree');
+    setHtml(qs('#ai .copy-col h2'), 'Lauds,<br>your personal academic assistant');
     setHtml(
       qs('#ai .copy-col > p'),
-      'Lauds lets you switch freely across DeepSeek, Qwen, Kimi, and GLM<sup class="fn"><a href="#fn-3" aria-label="Note 3">3</a></sup> with four reasoning levels and optional public web search. Grounded in your degree plan, transcript, course catalog, and minors, it checks credit gaps, compares majors and minors, and maps graduate-program prerequisites to Wenzhou-Kean courses<sup class="fn"><a href="#fn-4" aria-label="Note 4">4</a></sup>.'
+      'Built for Wenzhou-Kean students, Lauds lets you switch freely across DeepSeek, Qwen, Kimi, and GLM with four reasoning levels<sup class="fn"><a href="#fn-3" aria-label="Note 3">3</a></sup>. Grounded in your transcript, degree plan, and dual-campus catalog, it calculates GPA, checks major and minor gaps, plans upcoming terms, and maps graduate prerequisites to Wenzhou-Kean courses with optional web search<sup class="fn"><a href="#fn-4" aria-label="Note 4">4</a></sup>.'
     );
     const aList = qsa('#ai .feature-list li');
     if (aList[0]) {
-      setText(qs('strong', aList[0]), 'Grounded Facts and Graduate Planning');
-      setText(qs('span', aList[0]), 'GPA and credit figures come strictly from your server-side academic snapshot and site catalog, clearly separating official grades from what-if simulations.');
+      setText(qs('strong', aList[0]), 'Grounded Calculations');
+      setText(qs('span', aList[0]), 'GPA, credits, and graduation progress are computed directly from your server-side academic snapshot and site catalog, clearly separating official grades from what-if simulations.');
     }
     if (aList[1]) {
-      setText(qs('strong', aList[1]), 'Privacy Isolation');
-      setText(qs('span', aList[1]), 'Reads your academic records only after explicit consent, with independent control over original image analysis.');
+      setText(qs('strong', aList[1]), 'Privacy Under Your Control');
+      setText(qs('span', aList[1]), 'Off by default and reads your records only after explicit consent. Manage original image and file analysis or withdraw consent anytime in the Privacy Portal.');
     }
 
     // Section 06: Cloud Sync and Privacy (#privacy)
@@ -609,7 +610,7 @@
       applyEnglish();
     } else if (isZhHant()) {
       applyTraditional();
-      setText(qs('#ai-progress .ai-a p'), '規劃示例\n01　讀取學業快照（已修 72 學分）\n02　核對主輔修規則與先修條件\n03　連網核對目標碩士課程官網要求\n04　產生下學期選課方案');
+      setText(qs('#ai-progress .ai-a p'), '已結合你的學業記錄完成梳理：\n01　讀取已修 72 學分與目前績點快照\n02　核對金融主修、數學輔修與先修條件\n03　連網核對目標碩士課程當期先修要求\n04　產生下學期建議選課與學分安排');
     } else {
       restoreAll();
       document.title = origTitle;

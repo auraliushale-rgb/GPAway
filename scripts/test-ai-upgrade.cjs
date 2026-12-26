@@ -333,6 +333,9 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   const welcomeI18n = fs.readFileSync('assets/welcome-i18n.js', 'utf8')
   assert.ok(welcomeHtml.includes('多模型驱动') && !welcomeHtml.includes('SCNet'), 'welcome.html must highlight multiple models without mentioning SCNet')
   assert.ok(welcomeI18n.includes('Multi-Model AI') && !welcomeI18n.includes('SCNet'), 'welcome-i18n.js must highlight multiple models without mentioning SCNet')
+  assert.ok(welcomeHtml.includes('Lauds，<br>你的专属学业助手') && welcomeHtml.includes('class="ai-head"'), 'welcome.html must spotlight Lauds as the user academic assistant')
+  assert.equal(welcomeHtml.includes('DeepSeek V4.1 Flash') || welcomeI18n.includes('DeepSeek V4.1 Flash'), false, 'welcome page must not show fictional DeepSeek V4.1 Flash tag')
+  assert.ok(welcomeI18n.includes('Lauds,<br>your personal academic assistant'), 'welcome-i18n.js must spotlight Lauds as personal academic assistant')
 
   // Round-6: unified Noto Serif SC font, sequential footnotes 1..9, Passkey security copy, zero GPU blur/mask lag, continuous-morph onboarding
   assert.ok(welcomeHtml.includes('fonts.loli.net') && welcomeHtml.includes('Noto+Serif+SC:wght@400;600;700'), 'welcome.html must load Noto Serif SC 400/600/700')
