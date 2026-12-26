@@ -2981,37 +2981,21 @@
 .gp-ai-quick-prompts{width:100%}
 .gp-ai-quick-prompts [data-edit-key] svg{width:14px;height:14px;fill:none;stroke:currentColor}
 .gp-ai-quick-prompts .gp-ai-quick-btn{max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.gp-ai-stage.is-empty:has([data-sc-form]){justify-content:safe center;padding-bottom:16px}
-.gp-inline-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.gp-inline-actions [data-remove-key]{margin-right:auto;color:#c23c38}
-.gp-ai-sc-form {
-  flex:1 1 100%;min-width:0;
-  display: grid;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(46, 48, 54, 0.08);
+.gp-ai-quick-prompts:has(.gp-key-chip){gap:14px 12px}
+.gp-key-chip{position:relative;display:inline-flex;min-width:0;max-width:100%}
+.gp-key-chip [data-remove-key]{
+ position:absolute;z-index:2;right:-5px;top:-7px;display:grid;place-items:center;
+ width:20px;height:20px;padding:0;border:1px solid #858b982b;border-radius:50%;
+ color:var(--ink-secondary,#666);background:var(--glass-solid,#fff);
+ box-shadow:0 2px 6px #16233414;font:16px/1 system-ui;cursor:pointer
 }
-#analysis-page .gp-ai-sc-form input,
-#analysis-page .gp-ai-sc-form textarea {
-  width: 100%;
-  border-radius: 12px;
-  border: 1px solid rgba(46, 48, 54, 0.14);
-  background: #ffffff;
-  padding: 9px 12px;
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--ink-strong, #22242A);
-  box-sizing: border-box;
-  outline: none;
+.gp-key-chip [data-remove-key]:hover,.gp-key-chip [data-remove-key]:focus-visible{color:#fff;background:#d44340}
+.gp-ai-quick-prompts .is-writing{min-width:0;cursor:text;box-shadow:0 0 0 1.5px #588ade99}
+#analysis-page .gp-ai-quick-prompts input[data-key-input]{
+ field-sizing:content;width:auto;min-width:7em;max-width:min(32em,65vw);height:auto;
+ padding:0;margin:0;border:0;outline:0;box-shadow:none;background:transparent;color:inherit;font:inherit
 }
-#analysis-page .gp-ai-sc-form textarea {
-  resize: vertical;
-  min-height: 68px;
-}
-#analysis-page .gp-ai-sc-form input:focus,
-#analysis-page .gp-ai-sc-form textarea:focus {
-  border-color: rgba(46, 48, 54, 0.36);
-}
+@media(pointer:coarse){.gp-key-chip [data-remove-key]{width:24px;height:24px;top:-9px}}
 /* Loading spinner */
 .gp-ai-spinner {
   width: 22px;

@@ -2245,25 +2245,26 @@
       const free=state.tier==='free'
       const edit=state.customizing&&!free
       const draft=state.editingShortcut
-      const buttons=items.map((p,i)=>edit?
-        `<button type="button" class="gp-ai-quick-btn" data-edit-key="${i}">${ICONS.edit}${esc(p.title)}</button>`:
-        `<button type="button" class="gp-ai-quick-btn" data-quick="${esc(p.prompt)}" title="${esc(p.prompt)}">${esc(p.title)}</button>`).join('')
+      const label=archiveText('快捷词','快捷詞','Quick prompt')
       const add=archiveText('新增关键词','新增關鍵詞','Add keyword')
-      const form=edit&&draft?`<form class="gp-ai-sc-form" data-sc-form>
-        <input required name="title" maxlength="40" aria-label="${esc(t.scLabelPh)}" placeholder="${esc(t.scLabelPh)}" value="${esc(draft.title.slice(0,40))}">
-        <textarea name="prompt" maxlength="500" aria-label="${esc(t.scPromptPh)}" placeholder="${esc(t.scPromptPh)}">${esc(draft.prompt)}</textarea>
-        <div class="gp-inline-actions">
-          ${draft.id||draft.position!=null?`<button type="button" class="gp-ai-quick-btn" data-remove-key>${esc(t.del)}</button>`:''}
-          <button type="button" class="gp-ai-quick-btn" data-cancel-key>${esc(t.scCancel)}</button>
-          <button class="gp-ai-btn gp-ai-btn-primary" type="submit">${esc(t.scSave)}</button>
-        </div></form>`:''
+      function input(){
+        return `<input data-key-input maxlength="40" autocomplete="off" aria-label="${label}" placeholder="${label}" value="${esc(draft.title)}">`
+      }
+      const buttons=items.map((p,i)=>{
+        if(!edit)return `<button type="button" class="gp-ai-quick-btn" data-quick="${esc(p.prompt)}" title="${esc(p.prompt)}">${esc(p.title)}</button>`
+        const active=draft?.index===i
+        return `<span class="gp-key-chip">
+          ${active?`<span class="gp-ai-quick-btn is-writing">${input()}</span>`:
+            `<button type="button" class="gp-ai-quick-btn" data-edit-key="${i}">${ICONS.edit}${esc(p.title)}</button>`}
+          <button type="button" data-remove-key="${i}" aria-label="${esc(t.del+' '+p.title)}">×</button>
+        </span>`
+      }).join('')
       return `<div class="gp-ai-quick-prompts">${buttons}
-        ${edit?`<button type="button" class="gp-ai-quick-btn" data-add-key>＋ ${add}</button>`:''}
+        ${edit?(draft?.index===-1?`<span class="gp-ai-quick-btn is-writing">${input()}</span>`:`<button type="button" class="gp-ai-quick-btn" data-add-key>＋ ${add}</button>`):''}
         <button type="button" class="gp-ai-quick-btn is-custom-manage" data-open-shortcuts aria-expanded="${!!state.customizing}">
           ${ICONS.sliders}${edit?archiveText('完成','完成','Done'):esc(t.customize)}
         </button>
-        ${free&&state.customizing?`<p role="status">${esc(t.scFreeMsg)}</p>`:''}
-        ${form}</div>`
+        ${free&&state.customizing?`<p role="status">${esc(t.scFreeMsg)}</p>`:''}</div>`
     }
 
     // 生成模型列表。
@@ -2533,43 +2534,62 @@
     function bindQuickPromptEvents() {
       root.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => sendMessage(b.dataset.quick)))
       const t=tr(isEn())
-      function choose(draft){
-        state.editingShortcut=draft
-        updateQuickPromptsInPlace()
-        root.querySelector('[data-sc-form] input')?.focus()
-      }
-      root.querySelector('[data-open-shortcuts]')?.addEventListener('click',()=>{
-        state.customizing=!state.customizing
-        choose(null)
-      })
-      root.querySelectorAll('[data-edit-key]').forEach(b=>b.onclick=()=>choose({...promptItems(t)[Number(b.dataset.editKey)]}))
-      root.querySelector('[data-add-key]')?.addEventListener('click',()=>choose({title:'',prompt:''}))
-      root.querySelector('[data-cancel-key]')?.addEventListener('click',()=>choose(null))
-      const form=root.querySelector('[data-sc-form]')
-      if(!form)return
+      const wrap=root.querySelector('.gp-ai-quick-prompts')
+      if(!wrap)return
+      const input=wrap.querySelector('[data-key-input]')
+      const items=promptItems(t)
       const draft=state.editingShortcut
-      form.oninput=()=>{draft.title=form.elements.title.value;draft.prompt=form.elements.prompt.value}
-      async function persist(hidden){
-        if(state.savingKey)return
-        const title=form.elements.title.value.trim(), prompt=form.elements.prompt.value.trim()||title
-        if(!hidden&&!title)return form.elements.title.focus()
-        const body=draft.position!=null?{op:'preset',position:draft.position,hidden,title,prompt}:
-          {op:hidden?'delete':draft.id?'update':'create',id:draft.id,title,prompt}
-        state.savingKey=true
-        try{
-          const r=await apiFetch(bridge,'ai-shortcuts',{method:'POST',body})
-          const data=await r.json()
-          if(!r.ok)throw Error(data.error||t.reqFailed)
-          if(data.preset)state.presets=[...state.presets.filter(x=>x.position!==draft.position),data.preset]
-          else state.shortcuts=data.shortcuts
-          if(state.editingShortcut===draft)state.editingShortcut=null
-          writeBootCache()
-          updateQuickPromptsInPlace()
-        }catch(e){bridge.toast(e.message||t.reqFailed)}
-        finally{state.savingKey=false}
+      function choose(index){
+        state.editingShortcut=index==null?null:{...items[index],index,title:items[index]?.title||''}
+        updateQuickPromptsInPlace()
+        root.querySelector('[data-key-input]')?.select()
       }
-      form.onsubmit=e=>{e.preventDefault();persist(false)}
-      form.querySelector('[data-remove-key]')?.addEventListener('click',()=>persist(true))
+      async function persist(item,hidden=false){
+        const title=item.title.trim()
+        if(!hidden&&(!title||title===items[item.index]?.title))return true
+        const prompt=title
+        const body=item.position!=null?{op:'preset',position:item.position,hidden,title,prompt}:
+          {op:hidden?'delete':item.id?'update':'create',id:item.id,title,prompt}
+        const r=await apiFetch(bridge,'ai-shortcuts',{method:'POST',body})
+        const data=await r.json()
+        if(!r.ok)throw Error(data.error||t.reqFailed)
+        if(data.preset)state.presets=[...state.presets.filter(x=>x.position!==item.position),data.preset]
+        else state.shortcuts=data.shortcuts
+        writeBootCache()
+      }
+      async function commit(next=null,remove=null,done=false){
+        if(state.savingKey)return
+        state.savingKey=true
+        if(input)input.readOnly=true
+        try{
+          if(draft&&draft.index!==remove)await persist(draft)
+          if(remove!=null)await persist(items[remove],true)
+          if(done)state.customizing=!state.customizing
+          if(next!=null&&next>=0){
+            const selected=items[next]
+            next=promptItems(t).findIndex(p=>selected.id?p.id===selected.id:p.position===selected.position)
+          }
+          choose(next)
+        }catch(e){bridge.toast(e.message||t.reqFailed);input?.focus()}
+        finally{state.savingKey=false;if(input)input.readOnly=false}
+      }
+      wrap.querySelector('[data-open-shortcuts]').onclick=()=>commit(null,null,true)
+      wrap.querySelectorAll('[data-edit-key]').forEach(b=>b.onclick=()=>commit(Number(b.dataset.editKey)))
+      wrap.querySelectorAll('[data-remove-key]').forEach(b=>b.onclick=()=>commit(null,Number(b.dataset.removeKey)))
+      wrap.querySelector('[data-add-key]')?.addEventListener('click',()=>commit(-1))
+      if(!input)return
+      input.oninput=()=>{draft.title=input.value}
+      input.onkeydown=e=>{
+        if(e.isComposing||e.keyCode===229)return
+        if(e.key==='Enter'||e.key==='Escape'){
+          e.preventDefault()
+          e.stopPropagation()
+          if(e.key==='Enter')commit()
+          else choose(null)
+        }
+      }
+      wrap.onpointerdown=e=>{if(e.target.closest('button'))e.preventDefault()}
+      input.onblur=e=>{if(!wrap.contains(e.relatedTarget)&&input.isConnected&&state.editingShortcut===draft)commit()}
     }
 
     // 按编号删除会话。

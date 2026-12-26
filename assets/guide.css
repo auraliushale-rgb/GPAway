@@ -107,6 +107,8 @@
 .cg-tile.is-starred::after{content:'★';position:absolute;top:8px;right:9px;color:#f5b400;font-size:17px}
 [data-stars-list]{display:grid;gap:8px}
 
-#favorites-page [data-stars-list]{grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:14px;margin-top:24px}
-#favorites-page [data-stars-list] p{grid-column:1/-1}
+#favorites-page [data-stars-list]{grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:14px;margin-top:0}
+#favorites-page{padding-bottom:44px;min-width:0}
+#favorites-page .page-heading{margin-bottom:22px}
+#favorites-page [data-stars-list] p{grid-column:1/-1;margin:0;line-height:1.65}
 #favorites-page .cg-tile{text-align:left;min-height:80px;white-space:normal}
