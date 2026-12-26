@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <script defer src="/assets/i18n-core.js?v=5f3d49dc5eb3"></script>
-  <script defer src="/assets/i18n-zh-hant.js?v=6117431a468e"></script>
+  <script defer src="/assets/i18n-core.js?v=af72b3aedaff"></script>
+  <script defer src="/assets/i18n-zh-hant.js?v=87a0ea2a353f"></script>
 
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <script defer src="/assets/desktop-scale.js?v=7034d7521018"></script>
+  <script defer src="/assets/desktop-scale.js?v=acd5bdecb985"></script>
 <script>
 (function(){
   if (/[?#&](code|state|error|error_description|access_token|token_hash|refresh_token|type)=/.test(location.search+location.hash)) {
@@ -757,12 +757,54 @@ small{display:block;font-size:13px}
 .glass-panel--ai{
   padding:clamp(24px,3vw,34px);
 }
+.ai-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:14px;
+}
+.ai-identity{
+  display:inline-flex;
+  align-items:center;
+  gap:11px;
+  min-width:0;
+}
+.ai-orb{
+  flex:none;
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.94) 0%,rgba(228,211,188,.86) 52%,rgba(146,125,98,.68) 100%);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 6px 16px -6px rgba(0,0,0,.6);
+}
+.ai-id-text{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  min-width:0;
+}
+.ai-id-text strong{
+  font-family:var(--font-serif);
+  font-size:18px;
+  font-weight:600;
+  line-height:1.15;
+  color:#fff;
+  letter-spacing:.01em;
+}
+.ai-id-text span{
+  font-size:12px;
+  line-height:1.3;
+  color:var(--ink-dark-muted);
+}
 .ai-bar{
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:12px;
-  padding-bottom:18px;
+  padding-bottom:14px;
   border-bottom:1px solid rgba(255,255,255,.1);
   flex-wrap:wrap;
 }
@@ -1035,6 +1077,7 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
   .glass-panel--dark.kn .total,
   .glass-panel--dark.kn .grade,
   .glass-panel--dark.kn .calc-foot,
+  .glass-panel--ai.kn .ai-head,
   .glass-panel--ai.kn .ai-bar,
   .glass-panel--ai.kn .ai-panel,
   .glass-panel--ai.kn .calc-foot{
@@ -1062,6 +1105,7 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
   .glass-panel--dark.kn.kn-below .total,
   .glass-panel--dark.kn.kn-below .grade,
   .glass-panel--dark.kn.kn-below .calc-foot,
+  .glass-panel--ai.kn.kn-below .ai-head,
   .glass-panel--ai.kn.kn-below .ai-bar,
   .glass-panel--ai.kn.kn-below .ai-panel,
   .glass-panel--ai.kn.kn-below .calc-foot{
@@ -1085,6 +1129,7 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
   .glass-panel--dark.kn.kn-above .total,
   .glass-panel--dark.kn.kn-above .grade,
   .glass-panel--dark.kn.kn-above .calc-foot,
+  .glass-panel--ai.kn.kn-above .ai-head,
   .glass-panel--ai.kn.kn-above .ai-bar,
   .glass-panel--ai.kn.kn-above .ai-panel,
   .glass-panel--ai.kn.kn-above .calc-foot{
@@ -1108,6 +1153,7 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
   .glass-panel--dark.kn.kn-in .total,
   .glass-panel--dark.kn.kn-in .grade,
   .glass-panel--dark.kn.kn-in .calc-foot,
+  .glass-panel--ai.kn.kn-in .ai-head,
   .glass-panel--ai.kn.kn-in .ai-bar,
   .glass-panel--ai.kn.kn-in .ai-panel,
   .glass-panel--ai.kn.kn-in .calc-foot{
@@ -1148,9 +1194,10 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
   .glass-panel--dark.kn .grade:nth-of-type(3){--stagger:calc(var(--step) * 3)}
   .glass-panel--dark.kn .grade:nth-of-type(4){--stagger:calc(var(--step) * 4)}
   .glass-panel--dark.kn .calc-foot{--stagger:calc(var(--step) * 5)}
-  .glass-panel--ai.kn .ai-bar{--stagger:calc(var(--step) * 1)}
-  .glass-panel--ai.kn .ai-panel{--stagger:calc(var(--step) * 2)}
-  .glass-panel--ai.kn .calc-foot{--stagger:calc(var(--step) * 3)}
+  .glass-panel--ai.kn .ai-head{--stagger:calc(var(--step) * 1)}
+  .glass-panel--ai.kn .ai-bar{--stagger:calc(var(--step) * 2)}
+  .glass-panel--ai.kn .ai-panel{--stagger:calc(var(--step) * 3)}
+  .glass-panel--ai.kn .calc-foot{--stagger:calc(var(--step) * 4)}
   /* Desktop: 2x2 trust grid rises row by row vertically below trust-head */
   .trust-grid .trust-card.kn:nth-child(1),
   .trust-grid .trust-card.kn:nth-child(2){--kn-delay:calc(var(--step) * 3)!important}
@@ -1180,9 +1227,10 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
     .glass-panel--dark.kn .grade:nth-of-type(3){--stagger:calc(var(--step) * 5)}
     .glass-panel--dark.kn .grade:nth-of-type(4){--stagger:calc(var(--step) * 6)}
     .glass-panel--dark.kn .calc-foot{--stagger:calc(var(--step) * 7)}
-    .glass-panel--ai.kn .ai-bar{--stagger:calc(var(--step) * 3)}
-    .glass-panel--ai.kn .ai-panel{--stagger:calc(var(--step) * 4)}
-    .glass-panel--ai.kn .calc-foot{--stagger:calc(var(--step) * 5)}
+    .glass-panel--ai.kn .ai-head{--stagger:calc(var(--step) * 3)}
+    .glass-panel--ai.kn .ai-bar{--stagger:calc(var(--step) * 4)}
+    .glass-panel--ai.kn .ai-panel{--stagger:calc(var(--step) * 5)}
+    .glass-panel--ai.kn .calc-foot{--stagger:calc(var(--step) * 6)}
     .trust-grid .trust-card.kn:nth-child(1){--kn-delay:calc(var(--step) * 3)!important}
     .trust-grid .trust-card.kn:nth-child(2){--kn-delay:calc(var(--step) * 4)!important}
     .trust-grid .trust-card.kn:nth-child(3){--kn-delay:calc(var(--step) * 5)!important}
@@ -1214,7 +1262,7 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
 <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap">
   <link rel="canonical" href="https://gpaway.cn/">
-  <link rel="stylesheet" href="/assets/i18n-en.css?v=2f5f8468a560">
+  <link rel="stylesheet" href="/assets/i18n-en.css?v=c27e74fe36b7">
 </head>
 <body>
 <header class="site-header">
@@ -1264,7 +1312,7 @@ footer{padding:24px max(7%,calc((100% - 1120px)/2));color:#b4b4b4;font-size:13px
   </div>
   <p class="hero-note">现阶段仅面向温州肯恩大学推出，后续也将与更多院校见面</p>
 </div>
-<div class="hero-sketch" id="auth-scene-sketch" aria-hidden="true" data-src="/assets/auth-sketch.js?v=64a2e84f24cf">
+<div class="hero-sketch" id="auth-scene-sketch" aria-hidden="true" data-src="/assets/auth-sketch.js?v=a7e0f6f26af9">
   <canvas id="auth-sketch-canvas" width="468" height="210"></canvas>
 </div>
 <div class="shell-scene" lang="en">
@@ -1349,7 +1397,7 @@ still.addEventListener('change',updateFilm);
 
 <section class="intro wrap" id="features">
   <h1 class="kn"><img class="intro-calligraphy" src="/assets/see-beyond-cn.svg" width="937" height="196" alt="看见成绩之外"></h1>
-  <p class="kn" style="--kn-delay:calc(var(--step) * 1)">为温州肯恩大学学生打造的四年学业规划与 GPA 管理工具<sup class="fn"><a href="#fn-1" aria-label="注释 1">1</a></sup>。把培养方案、两校课程、辅修要求、插件同步、绩点试算与 Lauds 放在一处，从选课到毕业掌握每一学分的去向。</p>
+  <p class="kn" style="--kn-delay:calc(var(--step) * 1)">为温州肯恩大学学生打造的四年学业规划与 GPA 管理工具<sup class="fn"><a href="#fn-1" aria-label="注释 1">1</a></sup>。把培养方案、两校课程、辅修要求、插件同步、绩点试算与你的学业助手 Lauds 放在一处，从选课到毕业掌握每一学分的去向。</p>
   <div class="metrics-bar lg kn" style="--kn-delay:calc(var(--step) * 2)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.05">
     <div class="lg-body metrics-grid">
       <div class="metric"><strong>21</strong><span>本科专业与方向</span><small>内置四年培养方案与原始 PDF<sup class="fn"><a href="#fn-2" aria-label="注释 2">2</a></sup></small></div>
@@ -1363,33 +1411,42 @@ still.addEventListener('change',updateFilm);
   <section class="wrap split split--reverse" id="ai">
     <figure class="glass-panel glass-panel--dark glass-panel--ai lg lg--dark kn" style="--kn-delay:calc(var(--step) * 2)" data-lg="card" data-lg-blur="12" data-lg-dispersion="0.06" aria-label="Lauds 问答示例">
       <div class="lg-body">
-        <div class="ai-bar">
-          <div class="ai-tabs" role="tablist" aria-label="切换 Lauds 示例场景">
-            <span class="ai-thumb" id="ai-thumb" aria-hidden="true"></span>
-            <button type="button" class="ai-tab" role="tab" aria-selected="true" data-ai="progress">规划演示</button>
-            <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="minor">主辅修对照</button>
-            <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="grad">申研先修</button>
+        <div class="ai-head">
+          <div class="ai-identity">
+            <span class="ai-orb" aria-hidden="true"><svg viewBox="0 0 32 32" width="32" height="32" fill="none"><rect x="11.2" y="12.2" width="3.1" height="6.8" rx="1.55" fill="#18191c"/><rect x="17.7" y="12.2" width="3.1" height="6.8" rx="1.55" fill="#18191c"/></svg></span>
+            <div class="ai-id-text">
+              <strong>Lauds</strong>
+              <span>你的专属学业助手</span>
+            </div>
           </div>
           <span class="gpa-delta">多模型驱动</span>
         </div>
+        <div class="ai-bar">
+          <div class="ai-tabs" role="tablist" aria-label="切换 Lauds 示例场景">
+            <span class="ai-thumb" id="ai-thumb" aria-hidden="true"></span>
+            <button type="button" class="ai-tab" role="tab" aria-selected="true" data-ai="progress">选课规划</button>
+            <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="minor">主辅修对照</button>
+            <button type="button" class="ai-tab" role="tab" aria-selected="false" data-ai="grad">申研先修</button>
+          </div>
+        </div>
         <div class="ai-panel" id="ai-progress">
           <div class="ai-q"><span class="ai-role">提问</span><p>金融主修兼顾数学辅修和申研，下学期怎么选课？</p></div>
-          <div class="ai-a"><span class="ai-role">Lauds</span><p>规划示例
-01　读取学业快照（已修 72 学分）
-02　校验主辅修规则与先修链
-03　联网核对目标硕士项目官网要求
-04　生成下学期选课方案</p></div>
-          <div class="ai-tags"><span class="ai-tag">示例方案：先完成微积分 I，再安排微积分 II。开课与认定需确认。</span></div>
+          <div class="ai-a"><span class="ai-role">Lauds</span><p>已结合你的学业记录完成梳理：
+01　读取已修 72 学分与当前绩点快照
+02　校验金融主修、数学辅修与先修链
+03　联网核对目标硕士项目当期先修要求
+04　生成下学期建议选课与学分安排</p></div>
+          <div class="ai-tags"><span class="ai-tag">建议优先完成微积分 I，再衔接微积分 II；具体开课与认定请以学校为准。</span></div>
         </div>
         <div class="ai-panel" id="ai-minor" hidden>
           <div class="ai-q"><span class="ai-role">提问</span><p>金融学主修想加修温肯数学辅修，还差哪些必修课？</p></div>
           <div class="ai-a"><span class="ai-role">Lauds</span><p>已对照金融学四年方案与温肯数学辅修（20 学分）：微积分 I 已在主修计划中，尚需补修微积分 II 与 12 学分 MATH 2000+ 选修（其中至少 6 学分为 3000 级及以上）。课程是否可重复计入请以院系核定为准。</p></div>
-          <div class="ai-tags"><span class="ai-tag">温肯数学辅修方案</span><span class="ai-tag">两校课程导览</span><span class="ai-tag">DeepSeek V4.1 Flash</span></div>
+          <div class="ai-tags"><span class="ai-tag">温肯数学辅修方案</span><span class="ai-tag">两校课程导览</span><span class="ai-tag">基于个人学业快照</span></div>
         </div>
         <div class="ai-panel" id="ai-grad" hidden>
           <div class="ai-q"><span class="ai-role">提问</span><p>我想申请金融或数据科学硕士，对照目标项目的先修要求，在温肯应该提前补哪些课？</p></div>
           <div class="ai-a"><span class="ai-role">Lauds</span><p>结合你已修与在修记录，建议优先修读微积分、线性代数、概率统计、计量经济学与编程相关课程，以覆盖常见的量化与数理先修方向；具体院校项目的硬性门槛可开启联网检索核对当期官网要求。</p></div>
-          <div class="ai-tags"><span class="ai-tag">申研先修对照</span><span class="ai-tag">公开联网检索</span><span class="ai-tag">Qwen · Kimi · GLM</span></div>
+          <div class="ai-tags"><span class="ai-tag">申研先修对照</span><span class="ai-tag">公开联网检索</span><span class="ai-tag">DeepSeek · Qwen · Kimi · GLM</span></div>
         </div>
         <div class="calc-foot">
           <small>支持四档推理强度、联网检索与图片文档分析。</small>
@@ -1399,11 +1456,11 @@ still.addEventListener('change',updateFilm);
     </figure>
     <div class="copy-col kn">
       <span class="eyebrow">01　Lauds</span>
-      <h2>汇聚多款前沿模型，<br>懂你课表的学业顾问</h2>
-      <p>内置 Lauds，支持 DeepSeek、Qwen、Kimi、GLM 等多款模型自由切换<sup class="fn"><a href="#fn-3" aria-label="注释 3">3</a></sup>，提供四档推理强度与公开联网检索。结合你的专业培养方案、已修与在修课程、两校课程导览与辅修要求，帮你核对学分缺口、对照主辅修、规划选课，并可将目标研究生项目的先修条件对应到本校课程<sup class="fn"><a href="#fn-4" aria-label="注释 4">4</a></sup>。</p>
+      <h2>Lauds，<br>你的专属学业助手</h2>
+      <p>专为温肯学生打造的智能学业助手，支持 DeepSeek、Qwen、Kimi、GLM 等多款前沿模型自由切换与四档推理强度<sup class="fn"><a href="#fn-3" aria-label="注释 3">3</a></sup>。基于你的个人课表、专业培养方案与两校课程导览，帮你测算绩点、核对主辅修缺口、规划下学期选课，并结合公开联网检索将申研先修条件对应到本校课程<sup class="fn"><a href="#fn-4" aria-label="注释 4">4</a></sup>。</p>
       <ul class="feature-list">
-        <li><strong>事实与申研</strong><span>GPA 与学分结论均以服务端个人学业快照和站内目录为依据，严格区分实际成绩与预设模拟；面向申研规划可梳理目标项目先修方向并对应本校课程。</span></li>
-        <li><strong>隐私隔离</strong><span>仅在获得明确授权后按需读取你的学业记录，并可自主控制原图视觉分析权限。</span></li>
+        <li><strong>精准核对</strong><span>GPA、学分与毕业进度均以服务端个人学业快照和站内目录为依据，严格区分正式成绩与预设模拟，减少凭空估算。</span></li>
+        <li><strong>隐私可控</strong><span>默认关闭，仅在获得明确授权后按需读取你的学业记录，并可随时在隐私门户管理图片与文件原件分析权限或撤回授权。</span></li>
       </ul>
     </div>
   </section>
@@ -2192,6 +2249,6 @@ still.addEventListener('change',updateFilm);
  calculate();
 })();
 </script>
-  <script defer src="/assets/welcome-i18n.js?v=516786f79eff"></script>
+  <script defer src="/assets/welcome-i18n.js?v=e48df78b6ba3"></script>
 </body>
 </html>
