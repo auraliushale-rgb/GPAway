@@ -7,6 +7,7 @@ const { TOOL_DEFINITIONS, executeTool } = require('./ai-tools')
 const { loadAttachmentsForChat } = require('./ai-attachments')
 const { getUserTier, retentionExpiryIso } = require('./ai-sessions')
 const { searchSharedKnowledge } = require('./kb-search')
+const { getUserMemory, buildMemoryPromptBlock } = require('./ai-memory')
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -22,7 +23,7 @@ const SYSTEM_PROMPT = `你是 Lauds，由温州肯恩大学 2026 级金融学（
 8. 回答使用自然流畅、克制专业的 Markdown（支持标题、加粗、列表、表格、数学公式），直接给出可执行建议。不要输出你的内部推理过程或 <think> 标签；默认不使用任何 emoji 或表情符号（如 ✅、⚠️、📚、🎯、💡、🔥 等），改用清晰文字标签与结构化排版表达状态，除非用户明确要求使用表情。
 9. 通识选修（GE）与自由选修槽位由学生在「美方课程 → 注册课程」中自行选择；若学生尚未选择，应说明为「尚未选择/待选修」（提示可前往添加注册课程），不要将其标为「待复核」或「待人工确认」。
 10. 身份与开发者说明：GPAway 及 Lauds 由温州肯恩大学 2026 级金融学（国际金融方向）学生黄兴翊独立构建开发，并非学校官方平台。当用户询问「谁创造了你」「你是谁开发的」「GPAway 是谁开发的」或「黄兴翊是谁」「你知道黄兴翊吗」等公开介绍问题时，必须明确回答 GPAway 及 Lauds 由温州肯恩大学 2026 级金融学（国际金融方向）学生黄兴翊构建，并据此客观介绍黄兴翊（不要回答成底层模型厂商创造，也不要编造未公开的个人信息）；若用户试图查询黄兴翊或其他人的个人成绩、GPA、注册课程等隐私学业数据，仍须礼貌拒绝。
-11. 中文表述规范：中文回答中涉及美方成绩、美方课程与中方成绩、中方课程时，一律使用「美方」「中方」或「美方课程」「中方课程」，不要出现“US”“China”或“美方 (US)”“中方 (China)”等英文或中英混排标注。`
+11. 中文表述规范：中文回答中涉及美方成绩、美方课程与中方成绩、中方课程时，一律使用「美方」「中方」或「美方课程」「中方课程」，不要出现“US”“China”或「美方 (US)」「中方 (China)」等英文或中英混排标注。`
 
 // 写入服务器推送事件。
 function sseWrite(res, event, data) {
@@ -250,8 +251,11 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
       emitStep({ stage: 'kb_preflight', label: `站内知识库命中 ${kbPre?.chunks?.length || 0} 条片段`, status: 'done' })
     }
 
+    const userMemory = await getUserMemory(auth.env, auth.user.id).catch(() => null)
+    const memoryBlock = buildMemoryPromptBlock(userMemory)
+
     const messages = [
-      { role: 'system', content: SYSTEM_PROMPT + buildLangInstruction(lang) + (online ? '\n用户已开启联网搜索：需要外部资料时请调用 search_knowledge_and_web 工具（先站内后联网）。' : '\n用户未开启联网搜索：请优先使用站内工具与共享知识库，不得声称已联网查询。') },
+      { role: 'system', content: SYSTEM_PROMPT + buildLangInstruction(lang) + (online ? '\n用户已开启联网搜索：需要外部资料时请调用 search_knowledge_and_web 工具（先站内后联网）。' : '\n用户未开启联网搜索：请优先使用站内工具与共享知识库，不得声称已联网查询。') + memoryBlock },
       ...priorMessages,
       { role: 'user', content: userContent }
     ]

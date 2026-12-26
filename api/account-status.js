@@ -96,7 +96,7 @@ module.exports = async function accountStatus(request, response) {
   }
 
   if (request.query?.action === 'analysis') return require('./_lib/analysis').handle(request,response)
-  if (['course-notes','ai-consent','ai-models','ai-sessions','ai-attachments','ai-plan-apply','ai-risks','ai-shortcuts'].includes(request.query?.action)) {
+  if (['course-notes','ai-consent','ai-models','ai-sessions','ai-attachments','ai-plan-apply','ai-risks','ai-shortcuts','ai-memory'].includes(request.query?.action)) {
     const portalUser = require('./_lib/portal-user')
     if (request.query.action !== 'ai-consent' && !request.headers.authorization?.startsWith('Bearer ')) return response.status(401).json({ error: '请先登录' })
     const auth = await portalUser(request)
@@ -109,6 +109,7 @@ module.exports = async function accountStatus(request, response) {
     if (a === 'ai-attachments') return require('./_lib/ai-attachments').handleAttachments(request, response, auth)
     if (a === 'ai-plan-apply') return require('./_lib/ai-plan-apply').handlePlanApply(request, response, auth)
     if (a === 'ai-shortcuts') return require('./_lib/ai-shortcuts').handleShortcuts(request, response, auth)
+    if (a === 'ai-memory') return require('./_lib/ai-memory').handleMemory(request, response, auth)
     if (a === 'ai-risks') {
       try {
         return response.json(await require('./_lib/ai-risks').detectAcademicRisks(auth))

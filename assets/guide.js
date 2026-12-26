@@ -209,6 +209,22 @@ function personalCourse(header,code,close){
  header.insertBefore(star,close)
  paintStars()
 }
+// 渲染课程卡片（导览与收藏复用同一结构）。
+function renderCourseTile(li,x,cs,china,en){
+ const r=x[cs[0]],card=btn(li,'',()=>openCourse(x,cs,china))
+ card.className='ge-entry cg-tile'
+ if(!china){
+  card.dataset.starCode=x.id
+  card.classList.toggle('is-starred',starsOwner===accountKey()&&stars.has(x.id))
+ }
+ card.setAttribute('aria-haspopup','dialog')
+ add(card,'strong',displayTitle(r,en))
+ if(china&&international.has(x.id))add(card,'span',en?'International':loc('国际学生'),'cg-intl')
+ const meta=add(card,'span','','ge-course-meta')
+ add(meta,'span',x.id||(en?'Not listed':loc('未收录')),'course-code-block')
+ if(!nonCredit(x))add(meta,'span',r.credit?(en?r.credit+(r.credit==='1'?' credit':' credits'):loc(r.credit+' 学分')):(en?'Credits not listed':loc('学分未收录')))
+ return card
+}
 if(starsNav){
  const body=document.querySelector('[data-stars-list]')
  let generation=0
@@ -231,12 +247,19 @@ if(starsNav){
    if(request!==generation||starsOwner!==accountKey())return
    function draw(){
     body.replaceChildren()
-    for(const x of rows.filter(x=>stars.has(x.id))){
-     const cs=['w','u'].filter(c=>x[c])
-     const card=btn(body,x.id+' · '+displayTitle(x[cs[0]],isEn()),()=>openCourse(x,cs,false))
-     card.className='ge-entry cg-tile is-starred'
+    const items=rows.filter(x=>stars.has(x.id))
+    if(!items.length){
+     add(body,'p',translate('还没有收藏课程。点击课程详情中的星标即可收藏。','No favorites yet. Select the star in course details to save a course.'),'muted')
+     return
     }
-    if(!body.childElementCount)add(body,'p',translate('还没有收藏课程。点击课程详情中的星标即可收藏。','No favorites yet. Select the star in course details to save a course.'),'muted')
+    const wrap=add(body,'div','','cg')
+    const grid=add(wrap,'ul','','ge-grid')
+    const en=isEn()
+    for(const x of items){
+     const cs=['w','u'].filter(c=>x[c])
+     const li=add(grid,'li')
+     renderCourseTile(li,x,cs,false,en).classList.add('is-starred')
+    }
    }
    body.onrefresh=draw
    draw()
@@ -419,18 +442,7 @@ window.renderCourseGuide=async (list,china=false,query='')=>{
    const li=add(grid,'li')
    li.style.setProperty('--cg-delay',(base+Math.min(vRow+Math.floor(inGroup/cols),9)*22)+'ms')
    inGroup++
-   const r=x[cs[0]],card=btn(li,'',()=>openCourse(x,cs,china))
-   card.className='ge-entry cg-tile'
-   if(!china){
-    card.dataset.starCode=x.id
-    card.classList.toggle('is-starred',starsOwner===accountKey()&&stars.has(x.id))
-   }
-   card.setAttribute('aria-haspopup','dialog')
-   add(card,'strong',displayTitle(r,en))
-   if(china&&international.has(x.id))add(card,'span',en?'International':loc('国际学生'),'cg-intl')
-   const meta=add(card,'span','','ge-course-meta')
-   add(meta,'span',x.id||(en?'Not listed':loc('未收录')),'course-code-block')
-   if(!nonCredit(x))add(meta,'span',r.credit?(en?r.credit+(r.credit==='1'?' credit':' credits'):loc(r.credit+' 学分')):(en?'Credits not listed':loc('学分未收录')))
+   renderCourseTile(li,x,cs,china,en)
   }
   // 移动当前项。
   const move=n=>{state.page+=n;draw();root.scrollIntoView({block:'start'})}
