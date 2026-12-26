@@ -1,31 +1,31 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="dark">
 <head>
-  <script src="/assets/i18n-core.js?v=5f3d49dc5eb3"></script>
-  <script src="/assets/i18n-zh-hant.js?v=6117431a468e"></script>
-  <script defer src="/assets/action-feedback.js?v=ebe286d2e20c"></script>
+  <script src="/assets/i18n-core.js?v=af72b3aedaff"></script>
+  <script src="/assets/i18n-zh-hant.js?v=87a0ea2a353f"></script>
+  <script defer src="/assets/action-feedback.js?v=928d04a6aa08"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <script src="/assets/desktop-scale.js?v=7034d7521018"></script>
+  <script src="/assets/desktop-scale.js?v=acd5bdecb985"></script>
   <title>GPAway 隐私门户</title>
   <link rel="preload" href="/assets/fonts/tinos-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/tinos-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/png" href="/favicon.png?v=20261204-brand">
-  <link rel="stylesheet" href="/assets/styles.css?v=eda2e6f768df">
-  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=d8994a29c533">
-  <link rel="stylesheet" href="/assets/public-terms.css?v=c90127a45e5f">
-  <link rel="stylesheet" href="/assets/subpages.css?v=ba21524ab478">
-  <script src="/assets/auth-sketch.js?v=64a2e84f24cf" defer></script>
-  <script src="/assets/oauth-request.js?v=7bdc758dd557" defer></script>
-  <script src="/assets/subpage-auth.js?v=ab4545125e53" defer></script>
-  <script src="/assets/user-totp.js?v=05732191f4d4" defer></script>
-  <link rel="stylesheet" href="/assets/privacy-portal.css?v=ffceec1d313f">
+  <link rel="stylesheet" href="/assets/styles.css?v=e8574978ed09">
+  <link rel="stylesheet" href="/assets/compliance-overrides.css?v=001642a3a7b6">
+  <link rel="stylesheet" href="/assets/public-terms.css?v=da4d5bd9085d">
+  <link rel="stylesheet" href="/assets/subpages.css?v=1600e4f8ef34">
+  <script src="/assets/auth-sketch.js?v=a7e0f6f26af9" defer></script>
+  <script src="/assets/oauth-request.js?v=abe12c104a17" defer></script>
+  <script src="/assets/subpage-auth.js?v=20ba130ee12f" defer></script>
+  <script src="/assets/user-totp.js?v=267d9c25fb56" defer></script>
+  <link rel="stylesheet" href="/assets/privacy-portal.css?v=dcd1b14a9aab">
   <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
   <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap">
   <noscript><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;600;700&display=swap"></noscript>
-  <script defer src="/assets/legal-reader.js?v=c9112f11cf94"></script>
-<link rel="stylesheet" href="/assets/action-feedback.css?v=a8ac1b913774">
+  <script defer src="/assets/legal-reader.js?v=b8d8d1d7d24a"></script>
+<link rel="stylesheet" href="/assets/action-feedback.css?v=e3ffae3974c4">
 <style id="gp-policy-links">html:has(#gp-policy-links) body a:is([href="/legal/privacy"],[href="/legal/terms"],[href="https://gpaway.cn/legal/privacy"],[href="https://gpaway.cn/legal/terms"],.privacy-login-policy):not(.terms-nav-item):not([role="tab"]){color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:none!important;background-image:none!important;box-shadow:none!important}html[data-theme="dark"]{--gp-policy-blue:#93c5fd}</style>
 <style>html[data-theme=dark],html[data-theme=dark] body.privacy-portal,#privacy-boot{background:#141415!important;color-scheme:dark}</style><style>html body :is(.auth-bottom-disclaimer,.subpage-footer,p) a[href^="https://privacy.gpaway.cn/"]{color:var(--gp-policy-blue,#1d4ed8)!important;text-decoration:none!important;border-bottom:0!important;box-shadow:none!important;background-image:none!important}html body .auth-bottom-disclaimer a[href^="https://privacy.gpaway.cn/"]::after{content:none!important}</style><style id="gp-code-geometry">
 html body :is(.gp-totp-code-row,.delete-code-row,.admin-code-row,.gp-email-pair){
@@ -147,13 +147,13 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
     }
     </style>
   <link rel="canonical" href="https://privacy.gpaway.cn/">
-  <link rel="stylesheet" href="/assets/i18n-en.css?v=2f5f8468a560">
-  <script src="/assets/i18n-legal-en.js?v=fc51412b767a"></script>
-  <script src="/assets/i18n-dict-en.js?v=8b359cf36efb"></script>
+  <link rel="stylesheet" href="/assets/i18n-en.css?v=c27e74fe36b7">
+  <script src="/assets/i18n-legal-en.js?v=84beae484da2"></script>
+  <script src="/assets/i18n-dict-en.js?v=2711416edb1f"></script>
 </head>
 <body class="terms-center-body privacy-portal" data-privacy-view="policy">
   <script>
-    if (/^\/(?:login|portal(?:\/(?:export|delete|history|account-log|ai))?)\/?$/.test(location.pathname)) {
+    if (/^\/(?:login|portal(?:\/(?:export|delete|history|account-log|authenticator|passkeys|ai))?)\/?$/.test(location.pathname)) {
       document.body.dataset.privacyView = 'checking';
       document.documentElement.dataset.theme = 'dark';
     }
@@ -185,11 +185,22 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         <img src="/assets/gpaway-logo.svg" alt="GPAway" class="terms-logo-img">
       </span>
       <nav class="privacy-topbar-actions" aria-label="隐私门户页面">
-        <a href="/portal/export" id="btn-nav-submit" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h5l4 4v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1m5 0v5h4M11 10v6m-3-2 3 3 3-3"/></svg><span>导出数据</span></a>
-        <a href="/portal/delete" id="btn-nav-delete" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"/></svg><span>删除账号</span></a>
-        <a href="/portal/history" id="btn-nav-history" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 2 6m-2-6V6m0 5h5m3-4v5l3 2"/></svg><span>历史记录</span></a>
-        <a href="/portal/account-log" id="btn-nav-log" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h4"/></svg><span>账号日志</span></a>
-        <a href="/portal/ai" id="btn-nav-ai" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg><span>Lauds 授权</span></a>
+        <div class="privacy-nav-group" data-nav-group hidden>
+          <p class="privacy-nav-heading">隐私与数据</p>
+          <a href="/portal/export" id="btn-nav-submit" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h5l4 4v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h1m5 0v5h4M11 10v6m-3-2 3 3 3-3"/></svg><span>导出数据</span></a>
+          <a href="/portal/history" id="btn-nav-history" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 2 6m-2-6V6m0 5h5m3-4v5l3 2"/></svg><span>历史记录</span></a>
+          <a href="/portal/delete" id="btn-nav-delete" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v6m4-6v6"/></svg><span>删除账号</span></a>
+        </div>
+        <div class="privacy-nav-group" data-nav-group hidden>
+          <p class="privacy-nav-heading">账号安全</p>
+          <a href="/portal/authenticator" id="btn-nav-authenticator" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.8-3 8.4-7 10-4-1.6-7-5.2-7-10V6l7-3z"/><circle cx="12" cy="11" r="1.7"/><path d="M12 12.7v2.8"/></svg><span>动态验证器</span></a>
+          <a href="/portal/passkeys" id="btn-nav-passkeys" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5 1.1 0 2.1.3 3 .8"/><circle cx="17" cy="14" r="2.4"/><path d="M17 16.4V20m0-1.8h2"/></svg><span>通行密钥</span></a>
+          <a href="/portal/account-log" id="btn-nav-log" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18H6zM9 8h6m-6 4h6m-6 4h4"/></svg><span>账号日志</span></a>
+        </div>
+        <div class="privacy-nav-group" data-nav-group hidden>
+          <p class="privacy-nav-heading">智能助手</p>
+          <a href="/portal/ai" id="btn-nav-ai" class="privacy-topbar-btn" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg><span>Lauds 授权</span></a>
+        </div>
       </nav>
       <button type="button" id="btn-nav-logout" class="privacy-topbar-btn" hidden>退出登录</button>
     </aside>
@@ -346,15 +357,79 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
       </div>
     </main>
 
+    <main id="view-authenticator" class="subpage-main privacy-view" hidden>
+      <h1 class="subpage-title">动态验证器</h1>
+      <p class="subpage-lead">管理你的动态口令两步验证，兼容 Okta Verify、Microsoft Authenticator 与 Google Authenticator。支持绑定、重置、开启、关闭或删除验证器。</p>
+      <div class="portal-sec-stack">
+        <div class="subpage-box portal-sec-card">
+          <dl class="portal-sec-list">
+            <div><dt>当前状态</dt><dd id="totp-portal-status"><span class="subpage-badge subpage-badge-pending">正在读取…</span></dd></div>
+            <div><dt>已绑定数量</dt><dd id="totp-portal-count">—</dd></div>
+            <div><dt>可用备用恢复码</dt><dd id="totp-portal-recovery-count">—</dd></div>
+          </dl>
+          <div class="portal-sec-actions">
+            <button type="button" id="btn-totp-setup" class="subpage-btn-black" hidden>绑定动态验证器</button>
+            <button type="button" id="btn-totp-reset" class="subpage-btn-outline" hidden>重置验证器</button>
+            <button type="button" id="btn-totp-enable" class="subpage-btn-black" hidden>开启动态验证</button>
+            <button type="button" id="btn-totp-disable" class="subpage-btn-outline" hidden>关闭动态验证</button>
+            <button type="button" id="btn-totp-delete-top" class="subpage-btn-black subpage-btn-danger" hidden>删除验证器</button>
+          </div>
+        </div>
+        <section>
+          <h2 class="subpage-section-title">已绑定的验证器</h2>
+          <div id="totp-portal-list" class="subpage-box portal-sec-items">
+            <p class="portal-sec-empty">正在读取…</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <main id="view-passkeys" class="subpage-main privacy-view" hidden>
+      <h1 class="subpage-title">通行密钥</h1>
+      <p class="subpage-lead">管理你的通行密钥（Passkey）免密登录凭据。支持设置、重置、开启、关闭或永久删除通行密钥。</p>
+      <div class="portal-sec-stack">
+        <div class="subpage-box portal-sec-card">
+          <dl class="portal-sec-list">
+            <div><dt>当前状态</dt><dd id="passkey-portal-status"><span class="subpage-badge subpage-badge-pending">正在读取…</span></dd></div>
+            <div><dt>已设置数量</dt><dd id="passkey-portal-count">—</dd></div>
+            <div><dt>可用备用恢复码</dt><dd id="passkey-portal-recovery-count">—</dd></div>
+          </dl>
+          <div class="portal-sec-actions">
+            <button type="button" id="btn-pk-setup" class="subpage-btn-black" hidden>设置通行密钥</button>
+            <button type="button" id="btn-pk-reset" class="subpage-btn-outline" hidden>重置通行密钥</button>
+            <button type="button" id="btn-pk-enable" class="subpage-btn-black" hidden>开启通行密钥</button>
+            <button type="button" id="btn-pk-disable" class="subpage-btn-outline" hidden>关闭通行密钥</button>
+            <button type="button" id="btn-pk-delete-top" class="subpage-btn-black subpage-btn-danger" hidden>删除通行密钥</button>
+          </div>
+        </div>
+        <section>
+          <h2 class="subpage-section-title">已设置的通行密钥</h2>
+          <div id="passkey-portal-list" class="subpage-box portal-sec-items">
+            <p class="portal-sec-empty">正在读取…</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
     <main id="view-account-log" class="subpage-main privacy-view" hidden>
       <header class="login-log-header">
-        <h1 class="subpage-title">登录日志</h1>
-        <p class="subpage-lead">普通登录日志仅在此显示最近 7 天。涉及疑似敏感操作的安全日志可能保留 30 天或更久，以供安全核查。</p>
+        <h1 class="subpage-title">账号日志</h1>
+        <p class="subpage-lead">记录最近 30 天内的主站与隐私门户登录、动态验证器与通行密钥变更、Lauds 授权及隐私数据操作，均附带完整精确时间戳。</p>
       </header>
+      <div class="log-toolbar">
+        <div class="privacy-seg" role="tablist" aria-label="日志分类筛选">
+          <button type="button" class="privacy-seg-btn is-active" data-log-filter="all" role="tab" aria-selected="true">全部</button>
+          <button type="button" class="privacy-seg-btn" data-log-filter="login" role="tab" aria-selected="false">登录</button>
+          <button type="button" class="privacy-seg-btn" data-log-filter="security" role="tab" aria-selected="false">安全验证</button>
+          <button type="button" class="privacy-seg-btn" data-log-filter="ai" role="tab" aria-selected="false">Lauds 授权</button>
+          <button type="button" class="privacy-seg-btn" data-log-filter="privacy" role="tab" aria-selected="false">隐私与数据</button>
+        </div>
+        <button type="button" id="btn-log-refresh" class="subpage-btn-outline log-toolbar-refresh">刷新</button>
+      </div>
       <p id="account-log-status" role="status"></p>
-      <div class="login-log-scroll" tabindex="0" aria-label="登录日志表格" hidden>
+      <div class="login-log-scroll" tabindex="0" aria-label="账号日志表格" hidden>
         <table class="login-log-table">
-          <thead><tr><th scope="col">时间</th><th scope="col">方式</th><th scope="col">设备与浏览器</th><th scope="col">IP 与城市</th></tr></thead>
+          <thead><tr><th scope="col">时间戳</th><th scope="col">操作与来源</th><th scope="col">设备与浏览器</th><th scope="col">IP 与城市</th></tr></thead>
           <tbody id="account-log-list"></tbody>
         </table>
       </div>
@@ -424,6 +499,22 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
     </div>
   </dialog>
 
+  <dialog id="portal-totp-dialog" class="portal-sec-dialog" aria-labelledby="portal-totp-dialog-title">
+    <h2 id="portal-totp-dialog-title">管理动态验证器</h2>
+    <p id="portal-totp-dialog-desc" class="portal-sec-dialog-desc"></p>
+    <div id="portal-totp-dialog-body" class="portal-sec-dialog-body"></div>
+    <p id="portal-totp-dialog-error" class="portal-dialog-error" role="alert"></p>
+    <div id="portal-totp-dialog-actions" class="portal-dialog-actions"></div>
+  </dialog>
+
+  <dialog id="portal-passkey-dialog" class="portal-sec-dialog" aria-labelledby="portal-passkey-dialog-title">
+    <h2 id="portal-passkey-dialog-title">管理通行密钥</h2>
+    <p id="portal-passkey-dialog-desc" class="portal-sec-dialog-desc"></p>
+    <div id="portal-passkey-dialog-body" class="portal-sec-dialog-body"></div>
+    <p id="portal-passkey-dialog-error" class="portal-dialog-error" role="alert"></p>
+    <div id="portal-passkey-dialog-actions" class="portal-dialog-actions"></div>
+  </dialog>
+
   <script>
     window.addEventListener('DOMContentLoaded', async function () {
       const fromAuth = new URLSearchParams(location.search).get('_from_auth') === '1';
@@ -439,6 +530,8 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         if (/^\/api\/(?:delete-account|export-data|account-login-log)$/.test(url.pathname)) {
           if (!owner) throw Error('请重新登录');
           headers.set('X-GPAway-Account',owner);
+        } else if (url.pathname === '/api/user-totp' && owner) {
+          headers.set('X-GPAway-Account', owner);
         }
         const token = passwordToken;
         if (token) headers.set('Authorization', 'Bearer ' + token);
@@ -459,13 +552,35 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
       const btnNavDelete = document.getElementById('btn-nav-delete');
       const btnNavLog = document.getElementById('btn-nav-log');
       const btnNavAi = document.getElementById('btn-nav-ai');
+      const btnNavAuthenticator = document.getElementById('btn-nav-authenticator');
+      const btnNavPasskeys = document.getElementById('btn-nav-passkeys');
+      const navGroups = Array.from(document.querySelectorAll('[data-nav-group]'));
       const viewLog = document.getElementById('view-account-log');
       const viewAiConsent = document.getElementById('view-ai-consent');
+      const viewAuthenticator = document.getElementById('view-authenticator');
+      const viewPasskeys = document.getElementById('view-passkeys');
       let logRequest;
       let logLoaded = false;
+      let allLogEntries = [];
+      let activeLogFilter = 'all';
       let historyLoaded = false;
       let historyRequest;
+      let securityState = null;
+      let lastPortalLoginMethod = '';
+      let totpCooldownTimer = 0;
+      let pkCooldownTimer = 0;
       const btnNavLogout = document.getElementById('btn-nav-logout');
+
+      function recordPortalLogin(loginMethod) {
+        if (!currentUser?.id && !passwordToken) return;
+        const method = loginMethod || 'sso';
+        portalFetch('/api/account-status', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ eventType: 'login', loginMethod: method })
+        }).catch(() => {});
+      }
 
       let currentUser = null;
       let verifiedUntil = 0;
@@ -559,11 +674,16 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         viewHistory.hidden = true;
         viewLog.hidden = true;
         viewAiConsent.hidden = true;
+        viewAuthenticator.hidden = true;
+        viewPasskeys.hidden = true;
         viewSubmit.hidden = true;
+        navGroups.forEach(g => { g.hidden = true; });
         btnNavEnter.hidden = false;
         btnNavHistory.hidden = true;
         btnNavLog.hidden = true;
         btnNavAi.hidden = true;
+        btnNavAuthenticator.hidden = true;
+        btnNavPasskeys.hidden = true;
         btnNavSubmit.hidden = true;
         btnNavDelete.hidden = true;
         btnNavLogout.hidden = true;
@@ -575,7 +695,15 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
       function setCurrentNavigation(view) {
         document.body.dataset.privacyView = view;
         document.documentElement.dataset.theme = 'dark';
-        const links = { history: btnNavHistory, "account-log": btnNavLog, ai: btnNavAi, export: btnNavSubmit, delete: btnNavDelete };
+        const links = {
+          history: btnNavHistory,
+          'account-log': btnNavLog,
+          authenticator: btnNavAuthenticator,
+          passkeys: btnNavPasskeys,
+          ai: btnNavAi,
+          export: btnNavSubmit,
+          delete: btnNavDelete
+        };
         for (const [page, link] of Object.entries(links)) {
           if (page === view) link.setAttribute('aria-current', 'page');
           else link.removeAttribute('aria-current');
@@ -618,11 +746,13 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         const destPath = targetView === 'history'
           ? '/portal/history'
           : targetView === 'ai' ? '/portal/ai'
+          : targetView === 'authenticator' ? '/portal/authenticator'
+          : targetView === 'passkeys' ? '/portal/passkeys'
           : targetView === 'account-log' ? '/portal/account-log'
           : ('/portal/' + (targetTab === 'delete' ? 'delete' : 'export'));
         const returnUrl = location.origin + destPath;
         passwordToken = ''; activeView = 'login';
-        verifiedUntil=0; currentUser=null; historyLoaded=false; logLoaded=false;
+        verifiedUntil=0; currentUser=null; historyLoaded=false; logLoaded=false; allLogEntries=[];
         setCurrentNavigation(activeView);
         bootEl.hidden = true;
         portalShell.hidden = true;
@@ -635,7 +765,9 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           returnTo: returnUrl,
           logoHref: '/',
           // 处理成功结果。
-          onSuccess: token => { passwordToken = token;
+          onSuccess: (token, loginMethod) => {
+            passwordToken = token;
+            lastPortalLoginMethod = loginMethod || 'password';
             return openProtectedView(targetView, targetTab, false, true);
           }
         });
@@ -754,42 +886,84 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         return list;
       }
 
+      function renderAccountLogRows() {
+        const status = document.getElementById('account-log-status');
+        const list = document.getElementById('account-log-list');
+        const table = list.closest('.login-log-scroll');
+        list.replaceChildren();
+        const filtered = activeLogFilter === 'all'
+          ? allLogEntries
+          : allLogEntries.filter(entry => entry.category === activeLogFilter);
+        for (const entry of filtered) {
+          const row = list.insertRow();
+          const timeCell = row.insertCell();
+          timeCell.className = 'log-time-cell';
+          const rawTime = String(entry.time || '');
+          const tzMatch = rawTime.match(/^(.*?)\s*\((UTC[+-]\d+)\)$/);
+          const timeMain = document.createElement('span');
+          timeMain.className = 'log-time-main';
+          timeMain.textContent = tzMatch ? tzMatch[1] : (rawTime || '未知时间');
+          timeCell.append(timeMain);
+          if (tzMatch) {
+            const tzEl = document.createElement('span');
+            tzEl.className = 'log-time-tz';
+            tzEl.textContent = tzMatch[2];
+            timeCell.append(tzEl);
+          }
+
+          const eventCell = row.insertCell();
+          const eventHead = document.createElement('div');
+          eventHead.className = 'log-event-head';
+          const primary = document.createElement('strong');
+          primary.textContent = entry.event || '账号操作';
+          eventHead.append(primary);
+          if (entry.sourceLabel) {
+            const pill = document.createElement('span');
+            pill.className = 'log-source-pill';
+            pill.dataset.source = entry.source || 'main';
+            pill.textContent = entry.sourceLabel;
+            eventHead.append(pill);
+          }
+          const detail = document.createElement('span');
+          detail.className = 'log-event-detail';
+          detail.textContent = entry.provider || '—';
+          eventCell.append(eventHead, detail);
+
+          for (const [main, sub] of [[entry.device, entry.browser], [entry.ip, entry.city]]) {
+            const cell = row.insertCell();
+            const cellPrimary = document.createElement('strong');
+            const cellSecondary = document.createElement('span');
+            cellPrimary.textContent = main || '未记录';
+            cellSecondary.textContent = sub || '—';
+            cell.append(cellPrimary, cellSecondary);
+          }
+        }
+        table.hidden = filtered.length === 0;
+        status.textContent = filtered.length ? '' : (allLogEntries.length ? '当前分类下暂无记录。' : '暂无账号操作记录。');
+      }
+
       // 加载账号日志。
       async function loadAccountLog() {
         const owner=currentUser?.id;
         const status = document.getElementById('account-log-status');
         const list = document.getElementById('account-log-list');
         const table = list.closest('.login-log-scroll');
-        status.textContent = '正在加载登录日志';
+        status.textContent = '正在加载账号日志…';
         table.hidden = true;
         list.replaceChildren();
         try {
           const res = await portalFetch('/api/account-login-log', { method: 'POST', credentials: 'include' });
           if (owner!==currentUser?.id) return;
           if (res.status===401 || res.status===403) { openLoginGate(activeView,activeReqTab,false); return; }
-          if (!res.ok) throw new Error('Login log unavailable');
+          if (!res.ok) throw new Error('Account log unavailable');
           const data = await res.json();
           if (!owner || owner!==currentUser?.id) return;
-          for (const entry of data.entries) {
-            const row = list.insertRow();
-            row.insertCell().textContent = entry.time;
-            for (const [main, detail] of [
-              [entry.event, entry.provider], [entry.device, entry.browser], [entry.ip, entry.city]
-            ]) {
-              const cell = row.insertCell();
-              const primary = document.createElement('strong');
-              const secondary = document.createElement('span');
-              primary.textContent = main || '未知';
-              secondary.textContent = detail || '未知';
-              cell.append(primary, secondary);
-            }
-          }
-          table.hidden = data.entries.length === 0;
-          status.textContent = data.entries.length ? '' : '暂无登录记录。';
+          allLogEntries = Array.isArray(data.entries) ? data.entries : [];
+          renderAccountLogRows();
           logLoaded = true;
         } catch {
           if (owner!==currentUser?.id) return;
-          status.textContent = '暂时无法读取登录日志。';
+          status.textContent = '暂时无法读取账号日志。';
           const retry = document.createElement('button');
           retry.type = 'button';
           retry.className = 'subpage-btn-outline';
@@ -841,11 +1015,24 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           openLoginGate(targetView, targetTab, push);
           return;
         }
+        if (justSignedIn && lastPortalLoginMethod) {
+          const method = lastPortalLoginMethod;
+          lastPortalLoginMethod = '';
+          recordPortalLogin(method);
+        } else if (user.id) {
+          try {
+            if (sessionStorage.getItem('gpaway_portal_sso_logged') !== user.id) {
+              sessionStorage.setItem('gpaway_portal_sso_logged', user.id);
+              recordPortalLogin('sso');
+            }
+          } catch {}
+        }
         bootEl.hidden = true;
         loginHost.hidden = true;
         loginHost.innerHTML = '';
         portalShell.hidden = false;
         viewPolicy.hidden = true;
+        navGroups.forEach(g => { g.hidden = false; });
         btnNavEnter.hidden = true;
         btnNavHistory.hidden = false;
         btnNavSubmit.hidden = false;
@@ -853,10 +1040,16 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         btnNavLogout.hidden = false;
         btnNavLog.hidden = false;
         btnNavAi.hidden = false;
+        btnNavAuthenticator.hidden = false;
+        btnNavPasskeys.hidden = false;
         viewLog.hidden = targetView !== 'account-log';
         viewAiConsent.hidden = targetView !== 'ai';
+        viewAuthenticator.hidden = targetView !== 'authenticator';
+        viewPasskeys.hidden = targetView !== 'passkeys';
         if (targetView === 'account-log' && !logLoaded) refreshAccountLog();
         if (targetView === 'ai') loadAiConsentPortal();
+        if (targetView === 'authenticator') loadAuthenticatorPortal();
+        if (targetView === 'passkeys') loadPasskeyPortal();
 
         if (targetView === 'ai') {
           activeView = targetView;
@@ -864,6 +1057,18 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           viewHistory.hidden = true;
           viewSubmit.hidden = true;
           syncUrl('/portal/ai', push);
+        } else if (targetView === 'authenticator') {
+          activeView = targetView;
+          setCurrentNavigation(activeView);
+          viewHistory.hidden = true;
+          viewSubmit.hidden = true;
+          syncUrl('/portal/authenticator', push);
+        } else if (targetView === 'passkeys') {
+          activeView = targetView;
+          setCurrentNavigation(activeView);
+          viewHistory.hidden = true;
+          viewSubmit.hidden = true;
+          syncUrl('/portal/passkeys', push);
         } else if (targetView === 'account-log') {
           activeView = targetView;
           setCurrentNavigation(activeView);
@@ -909,6 +1114,760 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         event.preventDefault();
         return openProtectedView('ai', null, true);
       }));
+      btnNavAuthenticator.addEventListener('click', window.gpAction(event => {
+        event.preventDefault();
+        return openProtectedView('authenticator', null, true);
+      }));
+      btnNavPasskeys.addEventListener('click', window.gpAction(event => {
+        event.preventDefault();
+        return openProtectedView('passkeys', null, true);
+      }));
+      document.querySelectorAll('[data-log-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeLogFilter = btn.dataset.logFilter || 'all';
+          document.querySelectorAll('[data-log-filter]').forEach(el => {
+            const on = el === btn;
+            el.classList.toggle('is-active', on);
+            el.setAttribute('aria-selected', String(on));
+          });
+          if (logLoaded) renderAccountLogRows();
+        });
+      });
+      document.getElementById('btn-log-refresh')?.addEventListener('click', () => {
+        logLoaded = false;
+        refreshAccountLog();
+      });
+
+      function b64uToBytes(str) {
+        const pad = '='.repeat((4 - (str.length % 4)) % 4);
+        const raw = atob((String(str || '').replace(/-/g, '+').replace(/_/g, '/')) + pad);
+        const out = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+        return out;
+      }
+      function bytesToB64u(buf) {
+        const bytes = new Uint8Array(buf);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+      }
+      function startCodeCooldown(btn, timerRefName, idleLabel) {
+        let left = 60;
+        const setTimer = id => { if (timerRefName === 'totp') totpCooldownTimer = id; else pkCooldownTimer = id; };
+        const clearPrev = () => {
+          const prev = timerRefName === 'totp' ? totpCooldownTimer : pkCooldownTimer;
+          if (prev) clearInterval(prev);
+        };
+        clearPrev();
+        btn.disabled = true;
+        btn.textContent = left + ' 秒后重发';
+        setTimer(setInterval(() => {
+          left--;
+          if (left <= 0) {
+            clearPrev();
+            setTimer(0);
+            btn.disabled = false;
+            btn.textContent = idleLabel;
+          } else {
+            btn.textContent = left + ' 秒后重发';
+          }
+        }, 1000));
+      }
+      function transportSummary(transports) {
+        const labels = {
+          internal: '本机设备',
+          hybrid: '跨设备',
+          usb: 'USB 安全密钥',
+          nfc: 'NFC',
+          ble: '蓝牙',
+          'smart-card': '智能卡'
+        };
+        if (!Array.isArray(transports) || !transports.length) return '通行密钥凭据';
+        return transports.map(t => labels[t] || t).join(' · ');
+      }
+      async function fetchSecurityStatus() {
+        const res = await portalFetch('/api/user-totp?action=status', { credentials: 'include' });
+        if (res.status === 401 || res.status === 403) {
+          openLoginGate(activeView, activeReqTab, false);
+          return null;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.ok) throw new Error(data.error || '暂时无法读取安全设置。');
+        securityState = data;
+        return data;
+      }
+      function renderRecoveryCodesBlock(container, codes) {
+        container.replaceChildren();
+        const grid = document.createElement('div');
+        grid.className = 'portal-recovery-grid';
+        for (const code of codes) {
+          const el = document.createElement('code');
+          el.textContent = code;
+          grid.append(el);
+        }
+        const note = document.createElement('p');
+        note.className = 'portal-sec-note';
+        note.textContent = '请立即复制并妥善离线保存以上恢复码，关闭弹窗后将无法再次查看。';
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'subpage-btn-outline';
+        copyBtn.textContent = '复制恢复码';
+        copyBtn.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(codes.join('\n'));
+            copyBtn.textContent = '已复制';
+          } catch {
+            copyBtn.textContent = '请手动复制';
+          }
+        };
+        container.append(note, grid, copyBtn);
+      }
+
+      const totpDialog = document.getElementById('portal-totp-dialog');
+      const totpDlgTitle = document.getElementById('portal-totp-dialog-title');
+      const totpDlgDesc = document.getElementById('portal-totp-dialog-desc');
+      const totpDlgBody = document.getElementById('portal-totp-dialog-body');
+      const totpDlgErr = document.getElementById('portal-totp-dialog-error');
+      const totpDlgActions = document.getElementById('portal-totp-dialog-actions');
+      totpDialog?.addEventListener('click', e => { if (e.target === totpDialog) totpDialog.close(); });
+
+      function openTotpDialog(title, desc) {
+        totpDlgTitle.textContent = title;
+        totpDlgDesc.textContent = desc || '';
+        totpDlgBody.replaceChildren();
+        totpDlgErr.textContent = '';
+        totpDlgActions.replaceChildren();
+        if (!totpDialog.open) totpDialog.showModal();
+      }
+      function makeDialogBtn(label, cls, onClick) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = cls;
+        b.textContent = label;
+        b.onclick = onClick;
+        return b;
+      }
+      function makeEmailCodeField(id, purpose, errEl, timerRefName) {
+        const wrap = document.createElement('div');
+        wrap.className = 'subpage-field';
+        const label = document.createElement('label');
+        label.htmlFor = id;
+        label.textContent = '邮箱验证码';
+        const row = document.createElement('div');
+        row.className = 'portal-code-row';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = id;
+        input.inputMode = 'numeric';
+        input.maxLength = 6;
+        input.placeholder = '6 位数字验证码';
+        input.autocomplete = 'one-time-code';
+        const sendBtn = document.createElement('button');
+        sendBtn.type = 'button';
+        sendBtn.className = 'subpage-btn-outline';
+        sendBtn.textContent = '发送验证码';
+        sendBtn.onclick = async () => {
+          errEl.textContent = '';
+          sendBtn.disabled = true;
+          try {
+            const res = await portalFetch('/api/user-totp', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'send-code', purpose })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || '发送验证码失败。');
+            startCodeCooldown(sendBtn, timerRefName, '重新发送');
+          } catch (err) {
+            sendBtn.disabled = false;
+            errEl.textContent = err.message || '发送验证码失败。';
+          }
+        };
+        row.append(input, sendBtn);
+        wrap.append(label, row);
+        return { wrap, input, sendBtn };
+      }
+
+      async function loadAuthenticatorPortal() {
+        const statusEl = document.getElementById('totp-portal-status');
+        const countEl = document.getElementById('totp-portal-count');
+        const recEl = document.getElementById('totp-portal-recovery-count');
+        const listEl = document.getElementById('totp-portal-list');
+        const btnSetup = document.getElementById('btn-totp-setup');
+        const btnReset = document.getElementById('btn-totp-reset');
+        const btnEnable = document.getElementById('btn-totp-enable');
+        const btnDisable = document.getElementById('btn-totp-disable');
+        const btnDelTop = document.getElementById('btn-totp-delete-top');
+        try {
+          const st = await fetchSecurityStatus();
+          if (!st) return;
+          const entries = Array.isArray(st.authenticators) ? st.authenticators : [];
+          const hasAny = entries.length > 0;
+          statusEl.innerHTML = st.enabled
+            ? '<span class="subpage-badge subpage-badge-done">已开启</span>'
+            : hasAny
+              ? '<span class="subpage-badge subpage-badge-pending">已关闭</span>'
+              : '<span class="subpage-badge subpage-badge-pending">未绑定</span>';
+          countEl.textContent = entries.length + ' 个';
+          recEl.textContent = (st.recoveryCodeCount ?? 0) + ' 个';
+          btnSetup.hidden = hasAny;
+          btnReset.hidden = !hasAny;
+          btnEnable.hidden = !hasAny || st.enabled;
+          btnDisable.hidden = !st.enabled;
+          btnDelTop.hidden = !hasAny;
+          listEl.replaceChildren();
+          if (!hasAny) {
+            const p = document.createElement('p');
+            p.className = 'portal-sec-empty';
+            p.textContent = '尚未绑定动态验证器。绑定后登录时将额外校验 6 位动态口令。';
+            listEl.append(p);
+          } else {
+            for (const item of entries) {
+              const row = document.createElement('div');
+              row.className = 'portal-sec-item';
+              const main = document.createElement('div');
+              main.className = 'portal-sec-item-main';
+              const head = document.createElement('div');
+              head.className = 'portal-sec-item-head';
+              const title = document.createElement('span');
+              title.className = 'portal-sec-item-title';
+              title.textContent = item.label || '动态验证器';
+              head.append(title);
+              const meta = document.createElement('span');
+              meta.className = 'portal-sec-item-meta';
+              meta.textContent = '绑定时间：' + (item.createdAtFormatted || '已绑定');
+              main.append(head, meta);
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'subpage-btn-outline';
+              delBtn.textContent = '删除';
+              delBtn.onclick = () => openTotpDeleteFlow(item, entries.length === 1 && st.enabled);
+              row.append(main, delBtn);
+              listEl.append(row);
+            }
+          }
+        } catch (err) {
+          statusEl.innerHTML = '<span class="subpage-badge subpage-badge-fail">读取失败</span>';
+          listEl.innerHTML = '';
+          const p = document.createElement('p');
+          p.className = 'portal-sec-empty';
+          p.textContent = err.message || '暂时无法读取动态验证器信息。';
+          listEl.append(p);
+        }
+      }
+
+      function openTotpBindFlow(isReset) {
+        openTotpDialog(
+          isReset ? '重置动态验证器' : '绑定动态验证器',
+          isReset
+            ? '重置后原有验证器将立即失效，并重新签发备用恢复码。请先验证你的注册邮箱。'
+            : '请先验证你的注册邮箱，随后使用验证器应用扫描二维码完成绑定。'
+        );
+        const nameWrap = document.createElement('div');
+        nameWrap.className = 'subpage-field';
+        const nameLabel = document.createElement('label');
+        nameLabel.htmlFor = 'portal-totp-name';
+        nameLabel.textContent = '验证器名称（可选）';
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.id = 'portal-totp-name';
+        nameInput.maxLength = 32;
+        nameInput.placeholder = '例如：我的手机';
+        nameWrap.append(nameLabel, nameInput);
+        const emailField = makeEmailCodeField('portal-totp-email-code', 'bind', totpDlgErr, 'totp');
+        totpDlgBody.append(nameWrap, emailField.wrap);
+
+        const nextBtn = makeDialogBtn('验证并生成二维码', 'subpage-btn-black', async () => {
+          const emailCode = emailField.input.value.trim();
+          const deviceName = nameInput.value.trim() || '动态验证器';
+          if (!/^\d{6}$/.test(emailCode)) {
+            totpDlgErr.textContent = '请输入 6 位数字邮箱验证码。';
+            return;
+          }
+          totpDlgErr.textContent = '';
+          nextBtn.disabled = true;
+          try {
+            const res = await portalFetch('/api/user-totp', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'init-bind', emailCode, deviceName })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data?.qrSvg) throw new Error(data.error || '生成二维码失败。');
+
+            totpDlgTitle.textContent = isReset ? '扫码完成重置' : '扫码完成绑定';
+            totpDlgDesc.textContent = '使用验证器应用扫描下方二维码，然后输入应用显示的 6 位动态口令。';
+            totpDlgBody.replaceChildren();
+            const qrTile = document.createElement('div');
+            qrTile.className = 'portal-qr-tile';
+            qrTile.innerHTML = data.qrSvg;
+            const secBox = document.createElement('div');
+            secBox.className = 'portal-secret-box';
+            const secCode = document.createElement('code');
+            secCode.textContent = data.secret || '';
+            const copySec = makeDialogBtn('复制密钥', 'subpage-btn-outline', async () => {
+              try { await navigator.clipboard.writeText(data.secret || ''); copySec.textContent = '已复制'; } catch {}
+            });
+            secBox.append(secCode, copySec);
+            const codeWrap = document.createElement('div');
+            codeWrap.className = 'subpage-field';
+            const codeLabel = document.createElement('label');
+            codeLabel.htmlFor = 'portal-totp-confirm-code';
+            codeLabel.textContent = '6 位动态验证码';
+            const codeInput = document.createElement('input');
+            codeInput.type = 'text';
+            codeInput.id = 'portal-totp-confirm-code';
+            codeInput.inputMode = 'numeric';
+            codeInput.maxLength = 6;
+            codeInput.placeholder = '请输入 6 位动态口令';
+            codeWrap.append(codeLabel, codeInput);
+            totpDlgBody.append(qrTile, secBox, codeWrap);
+
+            totpDlgActions.replaceChildren();
+            const confirmBtn = makeDialogBtn(isReset ? '确认重置' : '确认绑定', 'subpage-btn-black', async () => {
+              const totpCode = codeInput.value.trim();
+              if (!/^\d{6}$/.test(totpCode)) {
+                totpDlgErr.textContent = '请输入 6 位数字动态验证码。';
+                return;
+              }
+              totpDlgErr.textContent = '';
+              confirmBtn.disabled = true;
+              try {
+                const cRes = await portalFetch('/api/user-totp', {
+                  method: 'POST',
+                  credentials: 'include',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ action: 'confirm-bind', totpCode, deviceName })
+                });
+                const cData = await cRes.json().catch(() => ({}));
+                if (!cRes.ok || !cData?.ok) throw new Error(cData.error || '动态验证码校验失败。');
+                logLoaded = false;
+                loadAuthenticatorPortal();
+                if (Array.isArray(cData.recoveryCodes) && cData.recoveryCodes.length) {
+                  totpDlgTitle.textContent = '保存备用恢复码';
+                  totpDlgDesc.textContent = isReset ? '动态验证器已重置，旧恢复码已失效。' : '动态验证器已绑定并开启。';
+                  renderRecoveryCodesBlock(totpDlgBody, cData.recoveryCodes);
+                  totpDlgActions.replaceChildren(makeDialogBtn('我已妥善保存', 'subpage-btn-black', () => totpDialog.close()));
+                } else {
+                  totpDialog.close();
+                  showAlert(null, 'success', isReset ? '动态验证器已重置。' : '动态验证器已绑定。');
+                }
+              } catch (err) {
+                confirmBtn.disabled = false;
+                totpDlgErr.textContent = err.message || '确认失败，请重试。';
+              }
+            });
+            totpDlgActions.append(makeDialogBtn('取消', 'subpage-btn-outline', () => totpDialog.close()), confirmBtn);
+          } catch (err) {
+            nextBtn.disabled = false;
+            totpDlgErr.textContent = err.message || '校验失败，请重试。';
+          }
+        });
+        totpDlgActions.append(makeDialogBtn('取消', 'subpage-btn-outline', () => totpDialog.close()), nextBtn);
+      }
+
+      function openTotpDisableFlow() {
+        openTotpDialog('关闭登录动态验证', '关闭后登录将不再校验动态验证码，已绑定的验证器仍会保留。');
+        let mode = 'totp';
+        const tabs = document.createElement('div');
+        tabs.className = 'privacy-seg portal-sec-mode-tabs';
+        const tabTotp = document.createElement('button');
+        tabTotp.type = 'button';
+        tabTotp.className = 'privacy-seg-btn is-active';
+        tabTotp.textContent = '使用动态口令';
+        const tabEmail = document.createElement('button');
+        tabEmail.type = 'button';
+        tabEmail.className = 'privacy-seg-btn';
+        tabEmail.textContent = '使用邮箱验证码';
+        tabs.append(tabTotp, tabEmail);
+
+        const totpWrap = document.createElement('div');
+        totpWrap.className = 'subpage-field';
+        const totpLabel = document.createElement('label');
+        totpLabel.htmlFor = 'portal-totp-disable-code';
+        totpLabel.textContent = '6 位动态验证码';
+        const totpInput = document.createElement('input');
+        totpInput.type = 'text';
+        totpInput.id = 'portal-totp-disable-code';
+        totpInput.inputMode = 'numeric';
+        totpInput.maxLength = 6;
+        totpInput.placeholder = '输入验证器当前 6 位口令';
+        totpWrap.append(totpLabel, totpInput);
+
+        const emailField = makeEmailCodeField('portal-totp-disable-email', 'disable', totpDlgErr, 'totp');
+        emailField.wrap.hidden = true;
+
+        const setMode = next => {
+          mode = next;
+          totpDlgErr.textContent = '';
+          tabTotp.classList.toggle('is-active', mode === 'totp');
+          tabEmail.classList.toggle('is-active', mode === 'email');
+          totpWrap.hidden = mode !== 'totp';
+          emailField.wrap.hidden = mode !== 'email';
+        };
+        tabTotp.onclick = () => setMode('totp');
+        tabEmail.onclick = () => setMode('email');
+        totpDlgBody.append(tabs, totpWrap, emailField.wrap);
+
+        const okBtn = makeDialogBtn('确认关闭', 'subpage-btn-black subpage-btn-danger', async () => {
+          const payload = { action: 'disable' };
+          if (mode === 'totp') {
+            const code = totpInput.value.trim();
+            if (!/^\d{6}$/.test(code)) { totpDlgErr.textContent = '请输入 6 位数字动态验证码。'; return; }
+            payload.totpCode = code;
+          } else {
+            const code = emailField.input.value.trim();
+            if (!/^\d{6}$/.test(code)) { totpDlgErr.textContent = '请输入 6 位数字邮箱验证码。'; return; }
+            payload.emailCode = code;
+          }
+          totpDlgErr.textContent = '';
+          okBtn.disabled = true;
+          try {
+            const res = await portalFetch('/api/user-totp', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data?.ok) throw new Error(data.error || '关闭失败。');
+            totpDialog.close();
+            logLoaded = false;
+            loadAuthenticatorPortal();
+            showAlert(null, 'success', '已关闭登录动态验证。');
+          } catch (err) {
+            okBtn.disabled = false;
+            totpDlgErr.textContent = err.message || '关闭失败，请重试。';
+          }
+        });
+        totpDlgActions.append(makeDialogBtn('取消', 'subpage-btn-outline', () => totpDialog.close()), okBtn);
+      }
+
+      function openTotpDeleteFlow(item, needsEmailCode) {
+        openTotpDialog(
+          '删除动态验证器',
+          needsEmailCode
+            ? `「${item.label || '动态验证器'}」是最后一个已开启的验证器。删除后将同步关闭登录动态验证，请先验证注册邮箱。`
+            : `确定删除「${item.label || '动态验证器'}」吗？删除后该验证器将立即失效。`
+        );
+        const emailField = needsEmailCode ? makeEmailCodeField('portal-totp-del-email', 'disable', totpDlgErr, 'totp') : null;
+        if (emailField) totpDlgBody.append(emailField.wrap);
+        const okBtn = makeDialogBtn('确认删除', 'subpage-btn-black subpage-btn-danger', async () => {
+          const payload = { action: 'remove', id: item.id };
+          if (emailField) {
+            const code = emailField.input.value.trim();
+            if (!/^\d{6}$/.test(code)) { totpDlgErr.textContent = '请输入 6 位数字邮箱验证码。'; return; }
+            payload.emailCode = code;
+          }
+          totpDlgErr.textContent = '';
+          okBtn.disabled = true;
+          try {
+            const res = await portalFetch('/api/user-totp', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data?.ok) throw new Error(data.error || '删除失败。');
+            totpDialog.close();
+            logLoaded = false;
+            loadAuthenticatorPortal();
+            showAlert(null, 'success', '动态验证器已删除。');
+          } catch (err) {
+            okBtn.disabled = false;
+            totpDlgErr.textContent = err.message || '删除失败，请重试。';
+          }
+        });
+        totpDlgActions.append(makeDialogBtn('取消', 'subpage-btn-outline', () => totpDialog.close()), okBtn);
+      }
+
+      document.getElementById('btn-totp-setup')?.addEventListener('click', () => openTotpBindFlow(false));
+      document.getElementById('btn-totp-reset')?.addEventListener('click', () => openTotpBindFlow(true));
+      document.getElementById('btn-totp-disable')?.addEventListener('click', openTotpDisableFlow);
+      document.getElementById('btn-totp-delete-top')?.addEventListener('click', () => {
+        const list = Array.isArray(securityState?.authenticators) ? securityState.authenticators : [];
+        if (list[0]) openTotpDeleteFlow(list[0], list.length === 1 && securityState.enabled);
+      });
+      document.getElementById('btn-totp-enable')?.addEventListener('click', async () => {
+        try {
+          const res = await portalFetch('/api/user-totp', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'enable' })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data?.ok) throw new Error(data.error || '开启失败。');
+          logLoaded = false;
+          loadAuthenticatorPortal();
+          showAlert(null, 'success', '已开启登录动态验证。');
+        } catch (err) {
+          showAlert(null, 'error', err.message || '开启失败，请重试。');
+        }
+      });
+
+      const pkDialog = document.getElementById('portal-passkey-dialog');
+      const pkDlgTitle = document.getElementById('portal-passkey-dialog-title');
+      const pkDlgDesc = document.getElementById('portal-passkey-dialog-desc');
+      const pkDlgBody = document.getElementById('portal-passkey-dialog-body');
+      const pkDlgErr = document.getElementById('portal-passkey-dialog-error');
+      const pkDlgActions = document.getElementById('portal-passkey-dialog-actions');
+      pkDialog?.addEventListener('click', e => { if (e.target === pkDialog) pkDialog.close(); });
+
+      function openPkDialog(title, desc) {
+        pkDlgTitle.textContent = title;
+        pkDlgDesc.textContent = desc || '';
+        pkDlgBody.replaceChildren();
+        pkDlgErr.textContent = '';
+        pkDlgActions.replaceChildren();
+        if (!pkDialog.open) pkDialog.showModal();
+      }
+
+      async function loadPasskeyPortal() {
+        const statusEl = document.getElementById('passkey-portal-status');
+        const countEl = document.getElementById('passkey-portal-count');
+        const recEl = document.getElementById('passkey-portal-recovery-count');
+        const listEl = document.getElementById('passkey-portal-list');
+        const btnSetup = document.getElementById('btn-pk-setup');
+        const btnReset = document.getElementById('btn-pk-reset');
+        const btnEnable = document.getElementById('btn-pk-enable');
+        const btnDisable = document.getElementById('btn-pk-disable');
+        const btnDelTop = document.getElementById('btn-pk-delete-top');
+        try {
+          const st = await fetchSecurityStatus();
+          if (!st) return;
+          const items = Array.isArray(st.passkeys) ? st.passkeys : [];
+          const hasAny = Boolean(st.hasPasskey || items.length);
+          statusEl.innerHTML = st.passkeyEnabled
+            ? '<span class="subpage-badge subpage-badge-done">已开启</span>'
+            : hasAny
+              ? '<span class="subpage-badge subpage-badge-pending">已关闭</span>'
+              : '<span class="subpage-badge subpage-badge-pending">未设置</span>';
+          countEl.textContent = (st.passkeyCount ?? items.length) + ' 个';
+          recEl.textContent = (st.recoveryCodeCount ?? 0) + ' 个';
+          btnSetup.hidden = hasAny;
+          btnReset.hidden = !hasAny;
+          btnEnable.hidden = !hasAny || st.passkeyEnabled;
+          btnDisable.hidden = !st.passkeyEnabled;
+          btnDelTop.hidden = !hasAny;
+          listEl.replaceChildren();
+          if (!hasAny) {
+            const p = document.createElement('p');
+            p.className = 'portal-sec-empty';
+            p.textContent = '尚未设置通行密钥。设置后可使用指纹、面容或设备锁快速安全登录。';
+            listEl.append(p);
+          } else {
+            for (const item of items) {
+              const row = document.createElement('div');
+              row.className = 'portal-sec-item';
+              const main = document.createElement('div');
+              main.className = 'portal-sec-item-main';
+              const head = document.createElement('div');
+              head.className = 'portal-sec-item-head';
+              const title = document.createElement('span');
+              title.className = 'portal-sec-item-title';
+              title.textContent = item.label || '通行密钥';
+              const badge = document.createElement('span');
+              badge.className = item.enabled ? 'subpage-badge subpage-badge-done' : 'subpage-badge subpage-badge-pending';
+              badge.textContent = item.enabled ? '已启用' : '已关闭';
+              head.append(title, badge);
+              const meta = document.createElement('span');
+              meta.className = 'portal-sec-item-meta';
+              meta.textContent = `${transportSummary(item.transports)} · 创建时间：${item.createdAtFormatted || '已设置'}` +
+                (item.lastUsedAtFormatted ? ` · 最近使用：${item.lastUsedAtFormatted}` : '');
+              main.append(head, meta);
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'subpage-btn-outline';
+              delBtn.textContent = '删除';
+              delBtn.onclick = () => openPasskeyDeleteFlow(item);
+              row.append(main, delBtn);
+              listEl.append(row);
+            }
+          }
+        } catch (err) {
+          statusEl.innerHTML = '<span class="subpage-badge subpage-badge-fail">读取失败</span>';
+          listEl.innerHTML = '';
+          const p = document.createElement('p');
+          p.className = 'portal-sec-empty';
+          p.textContent = err.message || '暂时无法读取通行密钥信息。';
+          listEl.append(p);
+        }
+      }
+
+      function openPasskeyRegisterFlow(isReset) {
+        if (!window.PublicKeyCredential || !navigator.credentials?.create) {
+          showAlert(null, 'error', '当前浏览器不支持通行密钥，请更换支持的设备或浏览器。');
+          return;
+        }
+        openPkDialog(
+          isReset ? '重置通行密钥' : '设置通行密钥',
+          isReset
+            ? '重置后原有通行密钥将立即失效，并重新签发备用恢复码。请先验证注册邮箱。'
+            : '请先验证注册邮箱，随后在当前设备创建通行密钥。'
+        );
+        const emailField = makeEmailCodeField('portal-pk-email-code', 'passkey_bind', pkDlgErr, 'pk');
+        pkDlgBody.append(emailField.wrap);
+
+        const goBtn = makeDialogBtn(isReset ? '验证并重置通行密钥' : '验证并创建通行密钥', 'subpage-btn-black', async () => {
+          const emailCode = emailField.input.value.trim();
+          if (!/^\d{6}$/.test(emailCode)) {
+            pkDlgErr.textContent = '请输入 6 位数字邮箱验证码。';
+            return;
+          }
+          pkDlgErr.textContent = '';
+          goBtn.disabled = true;
+          try {
+            const optRes = await portalFetch('/api/user-totp', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'passkey-register-options', emailCode })
+            });
+            const optData = await optRes.json().catch(() => ({}));
+            if (!optRes.ok || !optData?.options) throw new Error(optData.error || '无法启动通行密钥创建。');
+            const opts = optData.options;
+            const cred = await navigator.credentials.create({
+              publicKey: {
+                challenge: b64uToBytes(opts.challenge),
+                rp: opts.rp,
+                user: { ...opts.user, id: b64uToBytes(opts.user.id) },
+                pubKeyCredParams: opts.pubKeyCredParams,
+                authenticatorSelection: opts.authenticatorSelection,
+                timeout: opts.timeout || 60000,
+                attestation: opts.attestation || 'none'
+              }
+            });
+            if (!cred) throw new Error('已取消创建通行密钥。');
+            const verRes = await portalFetch('/api/user-totp', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'passkey-register-verify',
+                challengeId: optData.challengeId,
+                credential: {
+                  id: cred.id,
+                  rawId: bytesToB64u(cred.rawId),
+                  type: cred.type,
+                  response: {
+                    clientDataJSON: bytesToB64u(cred.response.clientDataJSON),
+                    attestationObject: bytesToB64u(cred.response.attestationObject),
+                    transports: typeof cred.response.getTransports === 'function' ? cred.response.getTransports() : []
+                  }
+                }
+              })
+            });
+            const verData = await verRes.json().catch(() => ({}));
+            if (!verRes.ok || !verData?.ok) throw new Error(verData.error || '通行密钥校验失败。');
+            logLoaded = false;
+            loadPasskeyPortal();
+            if (Array.isArray(verData.recoveryCodes) && verData.recoveryCodes.length) {
+              pkDlgTitle.textContent = '保存备用恢复码';
+              pkDlgDesc.textContent = isReset ? '通行密钥已重置，旧恢复码已失效。' : '通行密钥已设置并开启。';
+              renderRecoveryCodesBlock(pkDlgBody, verData.recoveryCodes);
+              pkDlgActions.replaceChildren(makeDialogBtn('我已妥善保存', 'subpage-btn-black', () => pkDialog.close()));
+            } else {
+              pkDialog.close();
+              showAlert(null, 'success', isReset ? '通行密钥已重置。' : '通行密钥已设置。');
+            }
+          } catch (err) {
+            goBtn.disabled = false;
+            pkDlgErr.textContent = err?.name === 'NotAllowedError' ? '已取消通行密钥创建。' : (err.message || '创建失败，请重试。');
+          }
+        });
+        pkDlgActions.append(makeDialogBtn('取消', 'subpage-btn-outline', () => pkDialog.close()), goBtn);
+      }
+
+      function openPasskeyDisableFlow() {
+        openPkDialog('关闭通行密钥登录', '关闭后暂不可使用通行密钥登录，凭据仍会保留，可随时重新开启。请先验证注册邮箱。');
+        const emailField = makeEmailCodeField('portal-pk-disable-email', 'passkey_disable', pkDlgErr, 'pk');
+        pkDlgBody.append(emailField.wrap);
+        const okBtn = makeDialogBtn('确认关闭', 'subpage-btn-black subpage-btn-danger', async () => {
+          const emailCode = emailField.input.value.trim();
+          if (!/^\d{6}$/.test(emailCode)) { pkDlgErr.textContent = '请输入 6 位数字邮箱验证码。'; return; }
+          pkDlgErr.textContent = '';
+          okBtn.disabled = true;
+          try {
+            const res = await portalFetch('/api/user-totp', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'passkey-disable', emailCode })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data?.ok) throw new Error(data.error || '关闭失败。');
+            pkDialog.close();
+            logLoaded = false;
+            loadPasskeyPortal();
+            showAlert(null, 'success', '已关闭通行密钥登录。');
+          } catch (err) {
+            okBtn.disabled = false;
+            pkDlgErr.textContent = err.message || '关闭失败，请重试。';
+          }
+        });
+        pkDlgActions.append(makeDialogBtn('取消', 'subpage-btn-outline', () => pkDialog.close()), okBtn);
+      }
+
+      function openPasskeyDeleteFlow(item) {
+        openPkDialog(
+          '删除通行密钥',
+          item
+            ? `删除后「${item.label || '通行密钥'}」将永久失效，无法再用于登录。请先验证注册邮箱。`
+            : '删除后当前账号下的通行密钥将永久失效，无法再用于登录。请先验证注册邮箱。'
+        );
+        const emailField = makeEmailCodeField('portal-pk-delete-email', 'passkey_delete', pkDlgErr, 'pk');
+        pkDlgBody.append(emailField.wrap);
+        const okBtn = makeDialogBtn('确认永久删除', 'subpage-btn-black subpage-btn-danger', async () => {
+          const emailCode = emailField.input.value.trim();
+          if (!/^\d{6}$/.test(emailCode)) { pkDlgErr.textContent = '请输入 6 位数字邮箱验证码。'; return; }
+          pkDlgErr.textContent = '';
+          okBtn.disabled = true;
+          try {
+            const res = await portalFetch('/api/user-totp', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'passkey-delete', emailCode, ...(item?.id ? { id: item.id } : {}) })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data?.ok) throw new Error(data.error || '删除失败。');
+            pkDialog.close();
+            logLoaded = false;
+            loadPasskeyPortal();
+            showAlert(null, 'success', '通行密钥已永久删除。');
+          } catch (err) {
+            okBtn.disabled = false;
+            pkDlgErr.textContent = err.message || '删除失败，请重试。';
+          }
+        });
+        pkDlgActions.append(makeDialogBtn('取消', 'subpage-btn-outline', () => pkDialog.close()), okBtn);
+      }
+
+      document.getElementById('btn-pk-setup')?.addEventListener('click', () => openPasskeyRegisterFlow(false));
+      document.getElementById('btn-pk-reset')?.addEventListener('click', () => openPasskeyRegisterFlow(true));
+      document.getElementById('btn-pk-disable')?.addEventListener('click', openPasskeyDisableFlow);
+      document.getElementById('btn-pk-delete-top')?.addEventListener('click', () => openPasskeyDeleteFlow(null));
+      document.getElementById('btn-pk-enable')?.addEventListener('click', async () => {
+        try {
+          const res = await portalFetch('/api/user-totp', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'passkey-enable' })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data?.ok) throw new Error(data.error || '开启失败。');
+          logLoaded = false;
+          loadPasskeyPortal();
+          showAlert(null, 'success', '已开启通行密钥登录。');
+        } catch (err) {
+          showAlert(null, 'error', err.message || '开启失败，请重试。');
+        }
+      });
       // 加载Lauds授权管理。
       async function loadAiConsentPortal() {
         const statusEl = document.getElementById('ai-consent-status-text');
@@ -1126,6 +2085,10 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
 
         if (path === '/portal/ai') {
           await openProtectedView('ai', null, false);
+        } else if (path === '/portal/authenticator') {
+          await openProtectedView('authenticator', null, false);
+        } else if (path === '/portal/passkeys') {
+          await openProtectedView('passkeys', null, false);
         } else if (path === '/portal/account-log') {
           await openProtectedView('account-log', null, false);
         } else if (path === '/portal/history' || initView === 'history') {
@@ -1137,6 +2100,8 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         } else if (path === '/login') {
           const destination = params.get('next');
           if (destination === '/portal/ai') await openProtectedView('ai', null, false);
+          else if (destination === '/portal/authenticator') await openProtectedView('authenticator', null, false);
+          else if (destination === '/portal/passkeys') await openProtectedView('passkeys', null, false);
           else if (destination === '/portal/account-log') await openProtectedView('account-log', null, false);
           else if (destination === '/portal/history') await openProtectedView('history', null, false);
           else await openProtectedView('submit', destination === '/portal/delete' ? 'delete' : 'export', false);
@@ -1150,13 +2115,14 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
         const callback=new URLSearchParams(location.hash.slice(1));
         history.replaceState(null,'','/login');
         let next='/portal/export';
+        let oauthMethod='microsoft';
         try {
           const pkceCookie=document.cookie.match(/(?:^|; )gpaway_portal_pkce=([^;]+)/)?.[1];
           const pending=JSON.parse(sessionStorage.getItem('portal.pkce')||(pkceCookie?decodeURIComponent(pkceCookie):'null'));
           document.cookie='gpaway_portal_pkce=; Domain=.gpaway.cn; Path=/; Secure; SameSite=Lax; Max-Age=0';
           if(!pending || pending.state!==callback.get('state') || Date.now()-pending.time>600000) throw Error();
           sessionStorage.removeItem('portal.pkce');
-          if(/^\/portal\/(export|delete|history|account-log|ai)$/.test(pending.next))next=pending.next;
+          if(/^\/portal\/(export|delete|history|account-log|authenticator|passkeys|ai)$/.test(pending.next))next=pending.next;
           const code=callback.get('code');
           if(!code)throw Error();
           const cfg=await window.GPAwaySubpageLogin.getCloudConfig();
@@ -1167,6 +2133,7 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
             return res.json();
           };
           const grant=pending.google?'id_token':'pkce';
+          oauthMethod=pending.google?'google':'microsoft';
           let body={auth_code:code,code_verifier:pending.verifier};
           if(pending.google){
             const result=await post('/api/google-exchange',{code,verifier:pending.verifier});
@@ -1175,17 +2142,18 @@ html body .gp-device-name input{margin:0!important;width:100%;box-sizing:border-
           const session=await post(new URL('/auth/v1/token?grant_type='+grant,cfg.url),body,{apikey:cfg.key});
           if(!session.access_token || !session.user?.identities?.some(i=>i.provider===(pending.google?'google':'azure')))throw Error();
           passwordToken=session.access_token;
+          lastPortalLoginMethod=oauthMethod;
         } catch {
-          openLoginGate(next.endsWith('/ai')?'ai':next.endsWith('history')?'history':next.endsWith('account-log')?'account-log':'submit',next.endsWith('delete')?'delete':'export',false);
+          openLoginGate(next.endsWith('/ai')?'ai':next.endsWith('/authenticator')?'authenticator':next.endsWith('/passkeys')?'passkeys':next.endsWith('history')?'history':next.endsWith('account-log')?'account-log':'submit',next.endsWith('delete')?'delete':'export',false);
           const msg=loginHost.querySelector('#sub-login-error');
           msg.textContent='第三方登录未完成，请重试。';
           msg.classList.add('is-visible');
           return;
         }
-        await openProtectedView(next.endsWith('/ai')?'ai':next.endsWith('history')?'history':next.endsWith('account-log')?'account-log':'submit',next.endsWith('delete')?'delete':'export',false,true);
+        await openProtectedView(next.endsWith('/ai')?'ai':next.endsWith('/authenticator')?'authenticator':next.endsWith('/passkeys')?'passkeys':next.endsWith('history')?'history':next.endsWith('account-log')?'account-log':'submit',next.endsWith('delete')?'delete':'export',false,true);
       }else await syncRouteFromLocation();
     });
   </script>
-  <script defer src="/assets/site-i18n.js?v=de78330f8a75"></script>
+  <script defer src="/assets/site-i18n.js?v=0c3bbf5d6f32"></script>
 </body>
 </html>
