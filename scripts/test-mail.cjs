@@ -11,7 +11,7 @@ process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_ID = 'dummy';
 process.env.GPAWAY_ALIYUN_DM_ACCESS_KEY_SECRET = 'dummy';
 delete process.env.GPAWAY_RESEND_API_KEY;
 
-test('all 35 split business and 5 auth layouts use brand chrome and bulletproof no-underline buttons', () => {
+test('all 39 split business and 5 auth layouts use brand chrome and bulletproof no-underline buttons', () => {
   const bodies = Object.values(mail.DEFAULT_TEMPLATES).map(t => t.html_body);
   for (const [name, render] of Object.entries({ ...mail, ...totp, ...passkey })) {
     if (/^render.*Email$/.test(name)) {
@@ -20,7 +20,7 @@ test('all 35 split business and 5 auth layouts use brand chrome and bulletproof 
       bodies.push(body);
     }
   }
-  assert.equal(bodies.length, 37);
+  assert.equal(bodies.length, 39);
   assert.doesNotMatch(mail.DEFAULT_TEMPLATES.account_suspended_manual.html_body, /自动化/);
   assert.match(mail.DEFAULT_TEMPLATES.account_suspended_manual.html_body, /人工核查/);
   assert.match(mail.DEFAULT_TEMPLATES.account_suspended_manual.html_body, /gp-cta-btn/);
@@ -45,7 +45,7 @@ test('all 35 split business and 5 auth layouts use brand chrome and bulletproof 
     assert.doesNotMatch(html, /GPAway 登录验证码|重置 GPAway 密码|确认注册 GPAway/);
     bodies.push(html);
   }
-  assert.equal(bodies.length, 42);
+  assert.equal(bodies.length, 44);
   for (const html of bodies) {
     assert.match(html, /#fcf9f2/);
     assert.match(html, /no-reply@gpaway\.cn/);
