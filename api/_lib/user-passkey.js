@@ -1,5 +1,5 @@
 const { createHash, createHmac, createPublicKey, randomBytes, timingSafeEqual, verify } = require('node:crypto');
-const { isAllowedOrigin, supabaseRest } = require('./supabase');
+const { isAllowedOrigin, supabaseRest, formatBeijingTime } = require('./supabase');
 const {
   sha256Hex,
   decodeCbor,
@@ -213,15 +213,25 @@ async function countUnusedRecoveryCodes(env, userId) {
 async function getUserPasskeyStatus(env, userId) {
   const res = await supabaseRest(
     env,
-    `/rest/v1/gpaway_user_passkeys?select=id,enabled&user_id=eq.${encodeURIComponent(userId)}&revoked_at=is.null`
+    `/rest/v1/gpaway_user_passkeys?select=id,enabled,transports,created_at,last_used_at,algorithm&user_id=eq.${encodeURIComponent(userId)}&revoked_at=is.null&order=created_at.desc`
   );
-  if (!res.ok) return { passkeyCount: 0, hasPasskey: false, passkeyEnabled: false };
+  if (!res.ok) return { passkeyCount: 0, hasPasskey: false, passkeyEnabled: false, passkeys: [] };
   const rows = await res.json();
   const list = Array.isArray(rows) ? rows : [];
   return {
     passkeyCount: list.length,
     hasPasskey: list.length > 0,
-    passkeyEnabled: list.some(r => r.enabled === true)
+    passkeyEnabled: list.some(r => r.enabled === true),
+    passkeys: list.map((r, idx) => ({
+      id: r.id,
+      label: list.length > 1 ? `通行密钥 ${idx + 1}` : '通行密钥',
+      enabled: r.enabled !== false,
+      transports: Array.isArray(r.transports) ? r.transports : [],
+      createdAt: r.created_at || null,
+      createdAtFormatted: r.created_at ? formatBeijingTime(r.created_at) : '已设置',
+      lastUsedAt: r.last_used_at || null,
+      lastUsedAtFormatted: r.last_used_at ? formatBeijingTime(r.last_used_at) : null
+    }))
   };
 }
 
