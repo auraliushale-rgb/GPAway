@@ -99,6 +99,37 @@ function renderUserPasskeyDisabledNoticeEmail(email, timeStr) {
   );
 }
 
+// 生成删除通行密钥验证码邮件。
+function renderUserPasskeyDeleteCodeEmail(email, token) {
+  return wrapEmailLayout(
+    '确认删除通行密钥',
+    `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您正在申请永久删除 GPAway 账号下的通行密钥凭据。账号邮箱：</td></tr>
+    <tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">${escapeHtml(email)}</td></tr>
+    <tr><td align="left" style="padding:0 0 36px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">删除后该通行密钥将永久失效，无法再用于登录。如确认由您本人操作，请输入下方验证码：</td></tr>
+    <tr><td align="left" style="padding:0 0 4px 0; font-family:${SERIF_FONT}; font-size:12px; line-height:20px; color:#8f7d5a; letter-spacing:4px;">验证码</td></tr>
+    <tr><td align="left" style="padding:0; font-family:${SERIF_FONT}; font-size:38px; line-height:54px; color:#7a2a25; letter-spacing:6px;">${escapeHtml(token)}</td></tr>`,
+    {
+      preheader: '请回到 GPAway 输入验证码以确认永久删除通行密钥。',
+      securityNote: '验证码 5 分钟内有效，请勿将验证码转发或告知任何人。如果这不是您本人发起的请求，请勿输入验证码并尽快修改登录密码，同时联系 support@gpaway.cn。'
+    }
+  );
+}
+
+// 通知用户已删除通行密钥。
+function renderUserPasskeyRemovedNoticeEmail(email, timeStr) {
+  return wrapEmailLayout(
+    '通行密钥已删除',
+    `<tr><td align="left" style="padding:0 0 6px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#4a3f32;">您的 GPAway 账号已删除通行密钥凭据。账号邮箱：</td></tr>
+    <tr><td align="left" style="padding:0 0 22px 0; font-family:${SERIF_FONT}; font-size:16px; line-height:28px; color:#2a2118; word-break:break-all;">${escapeHtml(email)}</td></tr>
+    <tr><td align="left" style="padding:14px 18px; font-family:${SERIF_FONT}; font-size:14px; line-height:24px; color:#7a2a25; background-color:#f4efe3; border-left:3px solid #7a2a25;">操作时间：${escapeHtml(timeStr)}<br>变更内容：已删除通行密钥</td></tr>
+    <tr><td align="left" style="padding:20px 0 0 0; font-family:${SERIF_FONT}; font-size:15px; line-height:26px; color:#4a3f32;">被删除的通行密钥已永久失效。如需继续使用通行密钥快捷登录，您可随时在 GPAway 隐私门户或设置中重新添加。</td></tr>`,
+    {
+      preheader: '您的 GPAway 账号已删除通行密钥凭据。',
+      securityNote: '如果这不是您本人进行的操作，请立即修改登录密码并检查账号安全，同时联系 support@gpaway.cn。'
+    }
+  );
+}
+
 // 生成管理员移除密钥通知。
 function renderAdminPasskeyRemovedNoticeEmail(email, timeStr, reason) {
   const safeReason = escapeHtml(reason || '经 GPAway 团队人工核查处理');
@@ -135,9 +166,11 @@ module.exports = {
   renderUserPasskeyBindCodeEmail,
   renderUserPasskeyResetCodeEmail,
   renderUserPasskeyDisableCodeEmail,
+  renderUserPasskeyDeleteCodeEmail,
   renderUserPasskeyBoundNoticeEmail,
   renderUserPasskeyResetNoticeEmail,
   renderUserPasskeyDisabledNoticeEmail,
+  renderUserPasskeyRemovedNoticeEmail,
   renderAdminPasskeyRemovedNoticeEmail,
   renderAdminPasskeyDisabledNoticeEmail
 };

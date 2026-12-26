@@ -389,7 +389,7 @@
         if (stopSketch) { stopSketch(); stopSketch = null; }
         host.hidden = true;
         host.innerHTML = '';
-        if (typeof onSuccess === 'function') await onSuccess(sessionData.access_token);
+        if (typeof onSuccess === 'function') await onSuccess(sessionData.access_token, 'passkey');
       } catch (err) {
         oauthInFlightBtn = null;
         oauthSavedHtml = '';
@@ -436,7 +436,7 @@
         if (stopSketch) { stopSketch(); stopSketch = null; }
         host.hidden = true;
         host.innerHTML = '';
-        if (typeof onSuccess === 'function') await onSuccess(data.access_token);
+        if (typeof onSuccess === 'function') await onSuccess(data.access_token, 'password');
       } catch (error) {
         showErr(error.name === 'TimeoutError' ? '登录请求超时，请重试。' : '登录失败，请检查邮箱、密码和网络。');
         setBtnSpinner(submitBtn, false, currentSubmitLabel);
