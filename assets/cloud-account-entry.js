@@ -62,7 +62,7 @@ function syncSessionCookie(session) {
 }
 
 /** 向 /api/account-status 上报登录或注册审计事件（同会话去重）。 */
-function recordLoginEvent(user, explicitType, accessToken) {
+function recordLoginEvent(user, explicitType, accessToken, loginMethod) {
   try {
     const token = accessToken || '';
     if (!token) return;
@@ -73,7 +73,7 @@ function recordLoginEvent(user, explicitType, accessToken) {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify({ eventType })
+      body: JSON.stringify({ eventType, ...(loginMethod ? { loginMethod } : {}) })
     }).catch(() => {});
   } catch {}
 }
@@ -233,7 +233,7 @@ async function enforceTotpIfEnabled(user, session) {
 
 /** 完成登录后核验暂停状态与协议版本，并并行加载云端个人资料与学业数据（TOTP 状态后台静默预热，不阻塞首屏）。 */
 
-async function attach(user, session, consentBeforeRegistration = false, oauthProvider) {
+async function attach(user, session, consentBeforeRegistration = false, oauthProvider, loginMethod) {
   if (!user || active?.id === user.id) return;
   let activeSession = session;
   if (!activeSession) {
@@ -243,7 +243,7 @@ async function attach(user, session, consentBeforeRegistration = false, oauthPro
   if (!await enforceTotpIfEnabled(user,activeSession)) throw Error('请完成动态验证')
   if (!oauthProvider) {
     if (activeSession) syncSessionCookie(activeSession);
-    recordLoginEvent(user, undefined, activeSession?.access_token);
+    recordLoginEvent(user, undefined, activeSession?.access_token, loginMethod);
   }
 
   const consent = await client.from('gpaway_agreement_consents').select('user_id')
@@ -303,7 +303,7 @@ async function attach(user, session, consentBeforeRegistration = false, oauthPro
 
   if (oauthProvider) {
     if (activeSession) syncSessionCookie(activeSession);
-    recordLoginEvent(user, undefined, activeSession?.access_token);
+    recordLoginEvent(user, undefined, activeSession?.access_token, loginMethod || oauthProvider);
   }
   const keyId = 'cloud-' + user.id;
   const profileKey = 'gpaway.profile.v1:' + keyId;
@@ -445,14 +445,14 @@ async function finishGoogleLogin(callback) {
 
   if (callback.returnTo) {
     if (data.session) syncSessionCookie(data.session);
-    recordLoginEvent(data.user, undefined, data.session?.access_token);
+    recordLoginEvent(data.user, undefined, data.session?.access_token, 'google');
     const sep = callback.returnTo.includes('?') ? '&' : '?';
     location.replace(callback.returnTo + sep + '_from_auth=1');
     return;
   }
   sessionStorage.setItem(pending2faKey, '1');
   try {
-    await attach(data.user, data.session, false, 'google');
+    await attach(data.user, data.session, false, 'google', 'google');
   } finally {
     sessionStorage.removeItem(pending2faKey);
   }
@@ -608,7 +608,7 @@ async function initialize() {
       if (recoveryClient) throw Error('请先设置密码');
       const user = pendingUser;
       if (!user) throw new Error('Missing verified user');
-      await attach(user, undefined, consentBeforeRegistration);
+      await attach(user, undefined, consentBeforeRegistration, undefined, 'email_code');
       pendingUser = undefined;
       sessionStorage.removeItem(pendingKey);
     },
@@ -649,7 +649,7 @@ async function initialize() {
       const passed = await enforceTotpIfEnabled(data.user, data.session);
       if (!passed) return;
       try {
-        await attach(data.user, data.session);
+        await attach(data.user, data.session, false, undefined, 'password');
       } finally {
         window.__gpawayFinishTotpPanel?.();
       }
@@ -817,7 +817,7 @@ async function initialize() {
           throw error || new Error('登录会话创建失败。');
         }
         // attach checks the server's TOTP status before opening the app.
-        await attach(data.user, data.session);
+        await attach(data.user, data.session, false, undefined, 'passkey');
       } catch (err) {
         await client.auth.signOut({ scope: 'local' }).catch(() => {});
         clearSharedCookie('gpaway_at');
@@ -844,7 +844,7 @@ async function initialize() {
           body: JSON.stringify({ action: 'prove-auth-session', proofToken })
         });
         if (!pr.ok) throw new Error('安全会话确认失败。');
-        await attach(data.user, data.session);
+        await attach(data.user, data.session, false, undefined, 'recovery_code');
       } catch (err) {
         await client.auth.signOut({ scope: 'local' }).catch(() => {});
         clearSharedCookie('gpaway_at');
@@ -982,7 +982,7 @@ async function initialize() {
         if (error || !data?.user?.identities?.some(identity => identity.provider === 'azure')) {
           throw new Error('Microsoft identity unavailable');
         }
-        await attach(data.user, session, false, 'microsoft');
+        await attach(data.user, session, false, 'microsoft', 'microsoft');
       } catch {
         await client.auth.signOut({ scope: 'local' }).catch(() => {});
         clearSharedCookie('gpaway_at');
