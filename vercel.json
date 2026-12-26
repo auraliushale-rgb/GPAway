@@ -135,7 +135,7 @@
       }
     },
     {
-      "src": "^/(export|delete|history|account-log)$",
+      "src": "^/(export|delete|history|account-log|authenticator|passkeys)$",
       "has": [
         {
           "type": "host",
@@ -148,7 +148,7 @@
       }
     },
     {
-      "src": "^/(?:login|portal(?:/(?:export|delete|history|account-log|ai))?)?$",
+      "src": "^/(?:login|portal(?:/(?:export|delete|history|account-log|authenticator|passkeys|ai))?)?$",
       "has": [
         {
           "type": "host",
