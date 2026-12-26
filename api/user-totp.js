@@ -33,10 +33,13 @@ const {
   renderUserPasskeyBindCodeEmail,
   renderUserPasskeyResetCodeEmail,
   renderUserPasskeyDisableCodeEmail,
+  renderUserPasskeyDeleteCodeEmail,
   renderUserPasskeyBoundNoticeEmail,
   renderUserPasskeyResetNoticeEmail,
-  renderUserPasskeyDisabledNoticeEmail
+  renderUserPasskeyDisabledNoticeEmail,
+  renderUserPasskeyRemovedNoticeEmail
 } = require('./_lib/user-passkey-email');
+const { recordAccountActivity } = require('./_lib/account-activity');
 const {
   getUserWebAuthnContext,
   verifyUserRegistrationResponse,
@@ -56,7 +59,7 @@ const {
   generateMagicLinkTokenHash
 } = require('./_lib/user-passkey');
 
-const ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable']);
+const ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable', 'passkey_delete']);
 const MAX_AUTHENTICATORS = 10;
 const LOGIN_FALLBACK_BLOCKED_MSG = '登录验证不支持通过邮箱恢复，请使用恢复码验证或发送邮件至 support@gpaway.cn 说明情况。';
 
@@ -348,6 +351,12 @@ module.exports = async function userTotpHandler(request, response) {
         }
 
         await Promise.all([clearFailedLogin(env, recIpKey), clearFailedLogin(env, recKey)]);
+        await recordAccountActivity(env, request, {
+          userId: target.id,
+          category: 'security',
+          action: 'recovery_login',
+          method: 'recovery_code'
+        }).catch(() => {});
         const recoveryResetToken = await createRecoveryResetSession(env, target.id, ip);
         const [totpRow, pkStatus] = await Promise.all([
           getUserTotpRow(env, target.id).catch(() => null),
@@ -464,6 +473,14 @@ module.exports = async function userTotpHandler(request, response) {
           clearFailedLogin(env, resetKey),
           clearFailedLogin(env, `user-totp:${session.userId}`)
         ]);
+        await recordAccountActivity(env, request, {
+          userId: session.userId,
+          category: 'security',
+          action: 'totp_reset',
+          method: 'recovery_code',
+          detail: { label: '动态验证器' },
+          createdAt: nowIso
+        }).catch(() => {});
 
         if (request.headers.authorization?.startsWith('Bearer ')) {
           const authCheck = await baseAuth(request, { challenge: true, allowSuspended: true });
@@ -607,6 +624,13 @@ module.exports = async function userTotpHandler(request, response) {
           clearFailedLogin(env, resetKey),
           clearFailedLogin(env, `user-totp:${session.userId}`)
         ]);
+        await recordAccountActivity(env, request, {
+          userId: session.userId,
+          category: 'security',
+          action: 'passkey_reset',
+          method: 'recovery_code',
+          createdAt: nowIso
+        }).catch(() => {});
 
         if (request.headers.authorization?.startsWith('Bearer ')) {
           const authCheck = await baseAuth(request, { challenge: true, allowSuspended: true });
@@ -672,6 +696,7 @@ module.exports = async function userTotpHandler(request, response) {
         hasPasskey: pkStatus.hasPasskey,
         passkeyEnabled: pkStatus.passkeyEnabled,
         passkeyCount: pkStatus.passkeyCount,
+        passkeys: pkStatus.passkeys || [],
         recoveryCodeCount,
         authenticators: toPublicAuthenticators(entries)
       });
@@ -679,6 +704,15 @@ module.exports = async function userTotpHandler(request, response) {
 
     if (request.method !== 'POST') {
       return response.status(400).json({ error: '无效的请求操作。' });
+    }
+
+    if (
+      request.headers?.host === 'privacy.gpaway.cn' &&
+      !['verify-login', 'verify-login-recovery', 'prove-auth-session'].includes(action)
+    ) {
+      if (await privacyVerificationRequired(request, authResult)) {
+        return response.status(403).json({ code: 'totp_required', error: '请先完成动态验证。' });
+      }
     }
 
     if (action === 'prove-auth-session') {
@@ -760,6 +794,13 @@ module.exports = async function userTotpHandler(request, response) {
               ? renderUserPasskeyResetCodeEmail(user.email, token)
               : renderUserPasskeyBindCodeEmail(user.email, token),
             ...require('./_lib/mail-copy').localized(isPasskeyReset ? 'UserPasskeyResetCode' : 'UserPasskeyBindCode', lang, { email: user.email, code: token })
+          });
+        } else if (purpose === 'passkey_delete') {
+          await sendUserTotpEmail({
+            to: user.email,
+            subject: '确认删除通行密钥',
+            html: renderUserPasskeyDeleteCodeEmail(user.email, token),
+            ...require('./_lib/mail-copy').localized('UserPasskeyDeleteCode', lang, { email: user.email, code: token })
           });
         } else {
           await sendUserTotpEmail({
@@ -877,6 +918,14 @@ module.exports = async function userTotpHandler(request, response) {
           : renderUserTotpBoundNoticeEmail(user.email, finalLabel, formatBeijingTime(nowIso)),
         ...require('./_lib/mail-copy').localized(hadExistingTotp ? 'UserTotpResetNotice' : 'UserTotpBoundNotice', require('./_lib/mail-locale').requestLang(request), {email:user.email, time:formatBeijingTime(nowIso), label:finalLabel})
       }).catch(() => {});
+      await recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'security',
+        action: hadExistingTotp ? 'totp_reset' : 'totp_bind',
+        method: 'email_code',
+        detail: { label: finalLabel },
+        createdAt: nowIso
+      }).catch(() => {});
 
       return response.json({
         ok: true,
@@ -987,12 +1036,21 @@ module.exports = async function userTotpHandler(request, response) {
           : renderUserPasskeyBoundNoticeEmail(user.email, formatBeijingTime(nowIso)),
         ...require('./_lib/mail-copy').localized(pkBefore.hasPasskey ? 'UserPasskeyResetNotice' : 'UserPasskeyBoundNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
       }).catch(() => {});
+      await recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'security',
+        action: pkBefore.hasPasskey ? 'passkey_reset' : 'passkey_bind',
+        method: 'passkey',
+        createdAt: nowIso
+      }).catch(() => {});
+      const pkAfter = await getUserPasskeyStatus(env, user.id);
 
       return response.json({
         ok: true,
         hasPasskey: true,
         passkeyEnabled: true,
-        passkeyCount: 1,
+        passkeyCount: pkAfter.passkeyCount || 1,
+        passkeys: pkAfter.passkeys || [],
         recoveryCodes,
         recoveryCodeCount: recoveryCodes.length
       });
@@ -1009,11 +1067,19 @@ module.exports = async function userTotpHandler(request, response) {
         { method: 'PATCH', body: { enabled: true } }
       );
       if (!patchRes.ok) throw new Error('Failed to enable passkey');
+      await recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'security',
+        action: 'passkey_enable',
+        method: 'passkey'
+      }).catch(() => {});
+      const pkAfter = await getUserPasskeyStatus(env, user.id);
       return response.json({
         ok: true,
         hasPasskey: true,
         passkeyEnabled: true,
-        passkeyCount: pkStatus.passkeyCount
+        passkeyCount: pkAfter.passkeyCount,
+        passkeys: pkAfter.passkeys || []
       });
     }
 
@@ -1039,11 +1105,73 @@ module.exports = async function userTotpHandler(request, response) {
         html: renderUserPasskeyDisabledNoticeEmail(user.email, formatBeijingTime(nowIso)),
         ...require('./_lib/mail-copy').localized('UserPasskeyDisabledNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
       }).catch(() => {});
+      await recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'security',
+        action: 'passkey_disable',
+        method: 'email_code',
+        createdAt: nowIso
+      }).catch(() => {});
+      const pkAfter = await getUserPasskeyStatus(env, user.id);
       return response.json({
         ok: true,
-        hasPasskey: pkStatus.hasPasskey,
+        hasPasskey: pkAfter.hasPasskey,
         passkeyEnabled: false,
-        passkeyCount: pkStatus.passkeyCount
+        passkeyCount: pkAfter.passkeyCount,
+        passkeys: pkAfter.passkeys || []
+      });
+    }
+
+    if (action === 'passkey-delete') {
+      const { id, emailCode } = request.body || {};
+      if (id !== undefined && id !== null && id !== '') {
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id))) {
+          return response.status(400).json({ error: '通行密钥编号无效。' });
+        }
+      }
+      const codeCheck = await verifyUserEmailCode(env, user.id, 'passkey_delete', emailCode);
+      if (!codeCheck.ok) {
+        return response.status(codeCheck.status).json({ error: codeCheck.error });
+      }
+      const nowIso = new Date().toISOString();
+      const targetFilter = id
+        ? `&id=eq.${encodeURIComponent(String(id))}`
+        : '';
+      const delRes = await supabaseRest(
+        env,
+        `/rest/v1/gpaway_user_passkeys?user_id=eq.${encodeURIComponent(user.id)}&revoked_at=is.null${targetFilter}`,
+        {
+          method: 'PATCH',
+          headers: { Prefer: 'return=representation' },
+          body: { revoked_at: nowIso, enabled: false }
+        }
+      );
+      if (!delRes.ok) throw new Error('Failed to delete passkey');
+      const deletedRows = await delRes.json();
+      if (!Array.isArray(deletedRows) || deletedRows.length === 0) {
+        return response.status(404).json({ error: '未找到有效的通行密钥记录。' });
+      }
+      await sendUserTotpEmail({
+        to: user.email,
+        subject: '通行密钥已删除',
+        html: renderUserPasskeyRemovedNoticeEmail(user.email, formatBeijingTime(nowIso)),
+        ...require('./_lib/mail-copy').localized('UserPasskeyRemovedNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
+      }).catch(() => {});
+      await recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'security',
+        action: 'passkey_delete',
+        method: 'email_code',
+        detail: { deletedCount: deletedRows.length },
+        createdAt: nowIso
+      }).catch(() => {});
+      const pkAfter = await getUserPasskeyStatus(env, user.id);
+      return response.json({
+        ok: true,
+        hasPasskey: pkAfter.hasPasskey,
+        passkeyEnabled: pkAfter.passkeyEnabled,
+        passkeyCount: pkAfter.passkeyCount,
+        passkeys: pkAfter.passkeys || []
       });
     }
 
@@ -1054,6 +1182,12 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(400).json({ error: '请先添加至少一个动态验证器后再开启登录动态验证。' });
       }
       await saveAuthenticator(env,user.id,row,{enabled:true})
+      await recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'security',
+        action: 'totp_enable',
+        method: 'totp'
+      }).catch(() => {});
       return response.json({ ok: true, enabled: true, count: entries.length, authenticators: toPublicAuthenticators(entries) });
     }
 
@@ -1086,11 +1220,19 @@ module.exports = async function userTotpHandler(request, response) {
       if (row) {
         await saveAuthenticator(env,user.id,row,{enabled:false,totp_secrets:entries,pending_secret:null,pending_label:null,pending_expires_at:null})
       }
+      const usedMethod = typeof totpCode === 'string' && totpCode.trim() ? 'totp' : 'email_code';
       await sendUserTotpEmail({
         to: user.email,
         subject: '登录动态验证已关闭',
         html: renderUserTotpDisabledNoticeEmail(user.email, formatBeijingTime(nowIso)),
         ...require('./_lib/mail-copy').localized('UserTotpDisabledNotice', require('./_lib/mail-locale').requestLang(request), {email:user.email, time:formatBeijingTime(nowIso)})
+      }).catch(() => {});
+      await recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'security',
+        action: 'totp_disable',
+        method: usedMethod,
+        createdAt: nowIso
       }).catch(() => {});
       return response.json({ ok: true, enabled: false, count: entries.length, authenticators: toPublicAuthenticators(entries) });
     }
@@ -1116,11 +1258,20 @@ module.exports = async function userTotpHandler(request, response) {
       }
       const nowIso = new Date().toISOString();
       await saveAuthenticator(env,user.id,row,{totp_secrets:nextEntries,enabled:nextEnabled,pending_secret:null,pending_label:null,pending_expires_at:null});
+      const removedEntry = entries.find(e => e.id === id);
       await sendUserTotpEmail({
         to: user.email,
         subject: '动态验证器已移除',
         html: renderUserTotpRemovedNoticeEmail(user.email, formatBeijingTime(nowIso)),
         ...require('./_lib/mail-copy').localized('UserTotpRemovedNotice', require('./_lib/mail-locale').requestLang(request), { email: user.email, time: formatBeijingTime(nowIso) })
+      }).catch(() => {});
+      await recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'security',
+        action: 'totp_remove',
+        method: emailCode ? 'email_code' : 'totp',
+        detail: removedEntry?.label ? { label: removedEntry.label } : {},
+        createdAt: nowIso
       }).catch(() => {});
       return response.json({
         ok: true,
@@ -1160,6 +1311,12 @@ module.exports = async function userTotpHandler(request, response) {
       await clearFailedLogin(env, bfKey);
       await proveSession(authResult)
       setPrivacyProof(request, response, authResult);
+      await recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'security',
+        action: 'totp_verify',
+        method: 'totp'
+      }).catch(() => {});
       return response.json({ ok: true });
     }
 
@@ -1175,6 +1332,12 @@ module.exports = async function userTotpHandler(request, response) {
         return response.status(401).json({ error: '恢复码不正确或已被使用。如无法验证，请发送邮件至 support@gpaway.cn 说明情况。' });
       }
       await clearFailedLogin(env, bfKey);
+      await recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'security',
+        action: 'recovery_login',
+        method: 'recovery_code'
+      }).catch(() => {});
       const recoveryResetToken = await createRecoveryResetSession(env, user.id, getClientIp(request));
       const [row, pkStatus] = await Promise.all([
         getUserTotpRow(env, user.id).catch(() => null),
