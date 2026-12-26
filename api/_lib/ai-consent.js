@@ -171,6 +171,13 @@ async function handleConsent(req, res, auth) {
         ip_hash: ipHash
       }
     }).catch(() => {})
+    await require('./account-activity').recordAccountActivity(auth.env, req, {
+      userId: auth.user.id,
+      category: 'ai',
+      action: auditAction === 'reconfirm' ? 'ai_consent_reconfirm' : 'ai_consent_grant',
+      detail: { allowVisionRawImage: Boolean(allowVisionRawImage) },
+      createdAt: nowIso
+    }).catch(() => {})
     if (auth.user?.email) {
       await sendAutomatedEmail(auth.env, {
         eventKey: `ai_consent_granted:${auth.user.id}:${CURRENT_AI_CONSENT_VERSION}:${nowIso}`,
@@ -211,6 +218,12 @@ async function handleConsent(req, res, auth) {
         ip_hash: ipHash
       }
     }).catch(() => {})
+    await require('./account-activity').recordAccountActivity(auth.env, req, {
+      userId: auth.user.id,
+      category: 'ai',
+      action: 'ai_consent_withdraw',
+      createdAt: nowIso
+    }).catch(() => {})
     if (auth.user?.email) {
       await sendAutomatedEmail(auth.env, {
         eventKey: `ai_consent_withdrawn:${auth.user.id}:${nowIso}`,
@@ -236,6 +249,13 @@ async function handleConsent(req, res, auth) {
       method: 'PATCH',
       body: { allow_vision_raw_image: allowVisionRawImage, scopes: nextScopes, updated_at: nowIso }
     })
+    await require('./account-activity').recordAccountActivity(auth.env, req, {
+      userId: auth.user.id,
+      category: 'ai',
+      action: 'ai_consent_update',
+      detail: { allowVisionRawImage },
+      createdAt: nowIso
+    }).catch(() => {})
     return res.json(await getConsentStatus(auth.env, auth.user.id))
   }
 

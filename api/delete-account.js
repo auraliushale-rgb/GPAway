@@ -180,6 +180,13 @@ module.exports = async function deleteAccountHandler(request, response) {
         ...require('./_lib/mail-copy').localized('DeleteAccountCode', require('./_lib/mail-locale').requestLang(request), {email:user.email, code:token})
       });
 
+      await require('./_lib/account-activity').recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'privacy',
+        action: 'delete_code_sent',
+        method: 'email_code'
+      }).catch(() => {});
+
       return response.json({ ok: true });
     }
 

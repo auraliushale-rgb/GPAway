@@ -162,6 +162,14 @@ module.exports = async function accountStatus(request, response) {
     const result=await require('./_lib/email').sendAutomatedEmail(env,{
       lang, eventType:'password_changed',eventKey:'password_changed:'+user.id+':'+changed,to:user.email
     })
+    const { recordAccountActivity, detectRequestSource } = require('./_lib/account-activity')
+    await recordAccountActivity(env, request, {
+      userId: user.id,
+      category: 'security',
+      action: 'password_changed',
+      source: detectRequestSource(request),
+      method: 'password'
+    }).catch(() => {})
     return response.status(result.sent || result.skipped?200:503).json({ok:result.sent || result.skipped})
   }
   if (ticket === 'issue') {
@@ -182,6 +190,10 @@ module.exports = async function accountStatus(request, response) {
       const ipAddress = getClientIp(request);
       const userAgent = String(request.headers['user-agent'] || '').slice(0, 300);
       const location = await resolveCityLocation(ipAddress, request);
+      const { ALLOWED_LOGIN_METHODS, detectRequestSource, recordAccountActivity } = require('./_lib/account-activity');
+      const source = detectRequestSource(request);
+      const rawMethod = typeof request.body?.loginMethod === 'string' ? request.body.loginMethod.trim().toLowerCase() : '';
+      const loginMethod = ALLOWED_LOGIN_METHODS.has(rawMethod) ? rawMethod : detectProvider(user);
 
       const rpcRes = await supabaseRest(env, '/rest/v1/rpc/gpaway_record_login_log', {
         method: 'POST',
@@ -192,13 +204,24 @@ module.exports = async function accountStatus(request, response) {
           p_provider: detectProvider(user),
           p_ip_address: ipAddress,
           p_location: location,
-          p_user_agent: userAgent
+          p_user_agent: userAgent,
+          p_source: source,
+          p_login_method: loginMethod
         }
       });
       if (!rpcRes.ok) throw new Error('Login log unavailable');
       const inserted = await rpcRes.json();
       if (typeof inserted !== 'boolean') throw new Error('Invalid login log response');
-      if (inserted) await notifyTerms(env, user, lang).catch(() => console.warn('terms notice unavailable'));
+      if (inserted) {
+        await recordAccountActivity(env, request, {
+          userId: user.id,
+          category: 'login',
+          action: requested,
+          source,
+          method: loginMethod
+        }).catch(() => {});
+        await notifyTerms(env, user, lang).catch(() => console.warn('terms notice unavailable'));
+      }
       return response.json({ ok: true, deduped: !inserted });
     } catch {
       console.warn('login log unavailable');
