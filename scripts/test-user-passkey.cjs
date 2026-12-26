@@ -165,9 +165,11 @@ test('trilingual passkey and authenticator removal/disable automated emails rend
     passkeyEmails.renderUserPasskeyBindCodeEmail('u@example.invalid', '654321'),
     passkeyEmails.renderUserPasskeyResetCodeEmail('u@example.invalid', '654321'),
     passkeyEmails.renderUserPasskeyDisableCodeEmail('u@example.invalid', '654321'),
+    passkeyEmails.renderUserPasskeyDeleteCodeEmail('u@example.invalid', '654321'),
     passkeyEmails.renderUserPasskeyBoundNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)'),
     passkeyEmails.renderUserPasskeyResetNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)'),
     passkeyEmails.renderUserPasskeyDisabledNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)'),
+    passkeyEmails.renderUserPasskeyRemovedNoticeEmail('u@example.invalid', '2026/12/21 20:30:00 (UTC+8)'),
     passkeyEmails.renderAdminPasskeyRemovedNoticeEmail('u@example.invalid', '2026/12/22 01:00:00 (UTC+8)', '用户申请重置'),
     passkeyEmails.renderAdminPasskeyDisabledNoticeEmail('u@example.invalid', '2026/12/22 01:00:00 (UTC+8)', '用户申请协助'),
     totpEmails.renderUserTotpRemovedNoticeEmail('u@example.invalid', '2026/12/22 01:00:00 (UTC+8)'),
@@ -180,16 +182,18 @@ test('trilingual passkey and authenticator removal/disable automated emails rend
   }
   assert.match(zhBodies[0], /首次设置/);
   assert.match(zhBodies[1], /重置/);
-  assert.match(zhBodies[4], /已重置/);
-  assert.match(zhBodies[6], /人工处理/);
-  assert.match(zhBodies[7], /人工处理/);
-  assert.match(zhBodies[8], /已移除/);
+  assert.match(zhBodies[3], /永久删除/);
+  assert.match(zhBodies[5], /已重置/);
+  assert.match(zhBodies[7], /已删除通行密钥/);
+  assert.match(zhBodies[8], /人工处理/);
   assert.match(zhBodies[9], /人工处理/);
-  assert.match(zhBodies[10], /人工处理/);
+  assert.match(zhBodies[10], /已移除/);
+  assert.match(zhBodies[11], /人工处理/);
+  assert.match(zhBodies[12], /人工处理/);
 
   const pkKinds = [
-    'UserPasskeyBindCode', 'UserPasskeyResetCode', 'UserPasskeyDisableCode',
-    'UserPasskeyBoundNotice', 'UserPasskeyResetNotice', 'UserPasskeyDisabledNotice',
+    'UserPasskeyBindCode', 'UserPasskeyResetCode', 'UserPasskeyDisableCode', 'UserPasskeyDeleteCode',
+    'UserPasskeyBoundNotice', 'UserPasskeyResetNotice', 'UserPasskeyDisabledNotice', 'UserPasskeyRemovedNotice',
     'AdminPasskeyRemovedNotice', 'AdminPasskeyDisabledNotice'
   ];
   const totpKinds = [
@@ -253,9 +257,11 @@ test('frosted glass modal rendering preserved, true lag fixes applied, CTA renam
   assert.ok(migrationSql.includes("'passkey_disable'"));
 
   const userTotpApi = fs.readFileSync('api/user-totp.js', 'utf8');
-  assert.ok(userTotpApi.includes("ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable'])"));
+  assert.ok(userTotpApi.includes("ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable', 'passkey_delete'])"));
   assert.ok(userTotpApi.includes("verifyUserEmailCode(env, user.id, 'passkey_bind', emailCode)"));
   assert.ok(userTotpApi.includes("verifyUserEmailCode(env, user.id, 'passkey_disable', emailCode)"));
+  assert.ok(userTotpApi.includes("verifyUserEmailCode(env, user.id, 'passkey_delete', emailCode)"));
+  assert.ok(userTotpApi.includes("action === 'passkey-delete'"));
   assert.ok(userTotpApi.includes("action === 'passkey-enable'"));
   assert.ok(userTotpApi.includes("action === 'passkey-disable'"));
   assert.ok(userTotpApi.includes('storedKey.enabled === false'));
