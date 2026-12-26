@@ -304,7 +304,7 @@
           try { sessionStorage.setItem('portal.pkce', payload); } catch {}
           const secure = location.protocol === 'https:' ? '; Secure' : '';
           const domain = isGpawayHost() ? '; Domain=.gpaway.cn' : '';
-          document.cookie = `gpaway_portal_pkce=${encodeURIComponent(payload)}; Path=/${domain}${secure}; SameSite=Lax; Max-Age=600`;
+          await window.gpawayOAuthState('gpaway_portal_pkce',state,payload).catch(()=>null);
           if (!google) {
             document.cookie = `gpaway_portal_ms=${state}; Path=/${domain}${secure}; SameSite=Lax; Max-Age=600`;
           }
@@ -419,6 +419,9 @@
       setBtnSpinner(submitBtn, true, currentSubmitLabel);
       try {
         const cfg = await getCloudConfig();
+        const gate=await fetch('/api/account-status?action=auth-attempt',{method:'POST',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'signin',email}),signal:AbortSignal.timeout(8000)});
+        if(!gate.ok)throw Error('验证请求失败');
         const res = await fetch(`${cfg.url.replace(/\/$/, '')}/auth/v1/token?grant_type=password`, {
           signal: AbortSignal.timeout(20000),
           method: 'POST',

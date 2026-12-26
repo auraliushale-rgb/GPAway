@@ -50,7 +50,7 @@ function applyCors(request, response, methods = 'GET, POST, OPTIONS') {
  * @returns {Record<string, string>} 解析后的 Cookie 映射表
  */
 function parseCookies(cookieHeader) {
-  const result = {};
+  const result = Object.create(null);
   if (!cookieHeader || typeof cookieHeader !== 'string') return result;
   for (const part of cookieHeader.split(';')) {
     const idx = part.indexOf('=');
@@ -122,12 +122,24 @@ async function getAuthenticatedUser(request, {challenge = false, allowSuspended 
     const verified = await gate.json()
     if (typeof verified !== 'boolean') throw Error('Invalid session response')
     if (!verified && !challenge) return {error:'请先完成动态验证。',status:403}
-    if (!allowSuspended) {
+    // 只有待完成二次验证的有效登录会话才能进入挑战流程。
+    if (!verified) {
+      const live=await supabaseRest(env,'/rest/v1/rpc/gpaway_session_live',{
+        method:'POST',body:{},headers:{apikey:env.publicKey,Authorization:bearer}
+      })
+      if (!live.ok) throw Error('Session unavailable')
+      if (await live.json() !== true) return {status:401,error:'登录会话已失效，请重新登录。'}
+    }
+    let suspended=false
+    {
       const check = await supabaseRest(env, '/rest/v1/gpaway_account_suspensions?select=id&released_at=is.null&user_id=eq.'+encodeURIComponent(user.id)+'&limit=1')
       if (!check.ok) throw Error('Suspension check unavailable')
-      if ((await check.json()).length) return {status:403,error:'账号当前不可用'}
+      const rows=await check.json()
+      if (!Array.isArray(rows)) throw Error('Invalid suspension status')
+      suspended=rows.length>0
+      if (suspended && !allowSuspended) return {status:403,error:'账号当前不可用'}
     }
-    return { user, env, bearer, verified };
+    return { user, env, bearer, verified, suspended };
   } catch {
     return { error: '身份验证服务暂不可用，请稍后重试。', status: 503 };
   }

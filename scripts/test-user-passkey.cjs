@@ -257,14 +257,16 @@ test('frosted glass modal rendering preserved, true lag fixes applied, CTA renam
   assert.ok(migrationSql.includes("'passkey_disable'"));
 
   const userTotpApi = fs.readFileSync('api/user-totp.js', 'utf8');
-  assert.ok(userTotpApi.includes("ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable', 'passkey_delete'])"));
+  assert.ok(userTotpApi.includes("ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable', 'passkey_delete', 'export'])"));
   assert.ok(userTotpApi.includes("verifyUserEmailCode(env, user.id, 'passkey_bind', emailCode)"));
   assert.ok(userTotpApi.includes("verifyUserEmailCode(env, user.id, 'passkey_disable', emailCode)"));
   assert.ok(userTotpApi.includes("verifyUserEmailCode(env, user.id, 'passkey_delete', emailCode)"));
   assert.ok(userTotpApi.includes("action === 'passkey-delete'"));
   assert.ok(userTotpApi.includes("action === 'passkey-enable'"));
   assert.ok(userTotpApi.includes("action === 'passkey-disable'"));
-  assert.ok(userTotpApi.includes('storedKey.enabled === false'));
+  assert.ok(userTotpApi.includes('storedKey.enabled !== true'));
+  assert.ok(userTotpApi.includes('enabled=eq.true&revoked_at=is.null&sign_count=eq.'));
+  assert.ok(userTotpApi.includes('!touched.ok || (await touched.json()).length!==1'));
   assert.ok(userTotpApi.includes('UserPasskeyBoundNotice'));
   assert.ok(userTotpApi.includes('UserPasskeyResetNotice'));
   assert.ok(userTotpApi.includes('UserPasskeyDisabledNotice'));

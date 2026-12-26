@@ -34,7 +34,7 @@ async function handlePlanApply(req, res, auth) {
   if(!undo){
     let result
     try { result=require('./plan-rules').validate(state,req.body.terms,lookupCourseInfo) }
-    catch(e){ return res.status(400).json({error:e.message}) }
+    catch(e){ return res.status(400).json({error:'请核对课程和学期信息。'}) }
     const {warnings,errors}=result
     added=result.added
     if(errors.length)return res.status(422).json({error:errors.join('；'),warnings})

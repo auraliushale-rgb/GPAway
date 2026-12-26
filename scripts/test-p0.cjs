@@ -51,7 +51,7 @@ test('Open chat omits records, respects two turns, advice retries at most once p
      const {p_action,p_tokens}=JSON.parse(opts.body)
      events.push(p_action)
      if(p_action==='finish')charges.push(p_tokens)
-     return Response.json({status:'ok',limit:5,remaining:4})
+     return Response.json({status:'ok',limit:150000,remaining:140000,availableTokens:140000})
    }
    if(url.includes('gpaway_account_state')){events.push('read');return Response.json([{state,revision:1}])}
    if(url.includes('gpaway_ai_quality')||url.includes('gpaway_analysis_logs'))return Response.json({})

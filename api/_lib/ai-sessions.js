@@ -138,9 +138,10 @@ async function handleSessions(req, res, auth) {
     const r = await supabaseRest(
       auth.env,
       `/rest/v1/gpaway_ai_sessions?id=eq.${encodeURIComponent(sessionId)}&user_id=eq.${encodeURIComponent(uid)}`,
-      { method: 'PATCH', body: { deleted_at: new Date().toISOString() } }
+      { method: 'PATCH', headers:{Prefer:'return=representation'},body: { deleted_at: new Date().toISOString() } }
     )
     if (!r.ok) return res.status(503).json({ error: '删除失败。' })
+    if ((await r.json()).length!==1)return res.status(404).json({error:'会话不存在。'})
     return res.json({ ok: true })
   }
 
@@ -184,8 +185,9 @@ async function handleSessions(req, res, auth) {
     )
     if (!r.ok) return res.status(503).json({ error: '反馈保存失败。' })
     const [msg] = await r.json()
-    if (msg?.feedback_id) {
-      await supabaseRest(auth.env, `/rest/v1/gpaway_ai_quality?id=eq.${encodeURIComponent(msg.feedback_id)}`, {
+    if (!msg) return res.status(404).json({error:'消息不存在。'})
+    if (msg.feedback_id) {
+      await supabaseRest(auth.env, `/rest/v1/gpaway_ai_quality?id=eq.${encodeURIComponent(msg.feedback_id)}&session_id=eq.${encodeURIComponent(msg.session_id)}`, {
         method: 'PATCH',
         body: { voted: voteVal !== null, vote_value: voteVal }
       }).catch(() => {})

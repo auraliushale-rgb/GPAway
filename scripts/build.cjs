@@ -26,8 +26,19 @@ function stamp(url,path){
   if(!hashes.has(file))hashes.set(file,createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0,12))
   return path+'?v='+hashes.get(file)
 }
+// 从最终 HTML 生成当前页专属的脚本白名单，保留已有内联动效和事件。
+function scriptPolicy(html){
+  const clean=html.replace(/<meta id="gp-script-policy"[^>]*>\s*/,'')
+  // 浏览器解析 HTML 时把换行统一为 LF。
+  const hash=source=>"'sha256-"+createHash('sha256').update(source.replace(/\r\n?/g,'\n')).digest('base64')+"'"
+  const scripts=[...clean.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>hash(m[1]))
+  const attrs=[...clean.matchAll(/\s+on\w+\s*=\s*"([^"]*)"/gi)].map(m=>hash(m[1]))
+  const rules="script-src 'self' "+scripts.join(' ')+"; script-src-attr "+(attrs.length?"'unsafe-hashes' "+attrs.join(' '):"'none'")
+  return clean.replace('<head>','<head><meta id="gp-script-policy" http-equiv="Content-Security-Policy" content="'+rules+'">')
+}
 for(const page of fs.readdirSync('.').filter(file=>file.endsWith('.html'))){
   const html=fs.readFileSync(page,'utf8')
-  const updated=html.replace(/(?<=(?:src|href)=["'])(\.?\/assets\/[\w./-]+\.(?:css|js|zip))(?:\?v=[\w.-]+)?(?=["'])/g,stamp)
+  const stamped=html.replace(/(?<=(?:src|href)=["'])(\.?\/assets\/[\w./-]+\.(?:css|js|zip))(?:\?v=[\w.-]+)?(?=["'])/g,stamp)
+  const updated=scriptPolicy(stamped)
   if(html!==updated)fs.writeFileSync(page,updated)
 }

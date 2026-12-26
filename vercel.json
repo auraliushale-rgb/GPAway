@@ -20,13 +20,22 @@
       "src": "/assets/plugin-ui/(.*)",
       "headers": {
         "Cache-Control": "no-cache, no-store, must-revalidate",
-        "Content-Security-Policy": "frame-ancestors chrome-extension://* moz-extension://* https://gpaway.cn"
+        "Content-Security-Policy": "object-src 'none'; base-uri 'self'; script-src 'self'; frame-ancestors chrome-extension://* moz-extension://* https://gpaway.cn"
       },
       "continue": true
     },
     {
-      "src": "^/(?!assets/plugin-ui/).*",
+      "src": "^/assets/account-cleanup[.]html$",
       "headers": {
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; script-src 'self'; connect-src 'self'; frame-ancestors https://privacy.gpaway.cn"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/(?!assets/plugin-ui/|assets/account-cleanup[.]html$).*",
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.loli.net; font-src 'self' data: https://gstatic.loli.net https://fonts.loli.net; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src 'self' https://gpaway.cn; img-src 'self' data: blob: https:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests",
         "X-Frame-Options": "DENY"
       },
       "continue": true
@@ -35,7 +44,7 @@
       "src": "/(.*)",
       "headers": {
         "X-Content-Type-Options": "nosniff",
-        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Referrer-Policy": "no-referrer",
         "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
       },

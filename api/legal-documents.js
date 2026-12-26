@@ -59,6 +59,7 @@ module.exports = async function legalDocuments(request, response) {
       return response.status(401).json({ error: '请重新登录管理员后台。' });
     }
 
+    await require('./_lib/access-controls').auditAdmin(env,session.admin_id,'publish-legal');
     const { key, blocks, revision } = request.body || {};
     if (typeof key !== 'string' || !Object.hasOwn(defaults, key) ||
         !Number.isInteger(revision) || revision < 0 || !blocks || typeof blocks !== 'object') {

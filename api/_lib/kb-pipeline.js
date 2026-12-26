@@ -359,7 +359,8 @@ async function processDocumentJob(env, { documentId, versionNo, buffer = null, r
     })
     return { ok: true, documentId, versionNo, published: shouldAutoPublish, chunkCount: chunks.length, conflicts }
   } catch (err) {
-    const msg = String(err?.message || '处理失败').slice(0, 300)
+    // 后台记录固定提示，避免导入文件内容或底层结构进入任务日志。
+    const msg = '文档处理失败，请检查文件格式和大小后重试。'
     await supabaseRest(env, `/rest/v1/gpaway_kb_documents?id=eq.${encodeURIComponent(documentId)}`, {
       method: 'PATCH',
       body: { status: 'failed', metadata: { lastError: msg }, updated_at: new Date().toISOString() }

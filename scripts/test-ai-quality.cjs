@@ -28,15 +28,19 @@ test('quality writes only allowlisted metadata; votes never send free text',asyn
   let sent
   // 发起网络请求。
   global.fetch=async(_,opts)=>{sent=JSON.parse(opts.body);return Response.json({})}
+  process.env.GPAWAY_AI_FEEDBACK_KEY='synthetic-feedback-test'
   const q=require('../api/_lib/ai-quality')
   const env={url:'https://db.invalid'}
   const body={answer:'FAKE_TEXT'}
-  await q.record(env,{kind:'course',called:true,model:'flash',fallback:'invalid',question:'FAKE_TEXT',usage:{total_tokens:17},start:Date.now()},body)
+  await q.record(env,{kind:'course',called:true,model:'flash',fallback:'invalid',question:'FAKE_TEXT',usage:{total_tokens:17},start:Date.now()},body,'owner')
   assert.equal(sent.tokens,17)
   assert.equal(sent.fallback,true)
   assert.doesNotMatch(JSON.stringify(sent),/FAKE_TEXT|question|answer|user_id/)
   const res={/* 设置响应状态 */ status(n){this.code=n;return this},/* 返回JSON数据 */ json(x){return x}}
-  await q.vote(env,body.feedbackId,res)
+  await q.vote(env,body.feedbackId,res,'other')
+  assert.equal(res.code,403)
+  assert.equal(sent.tokens,17)
+  await q.vote(env,body.feedbackId,res,'owner')
   assert.deepEqual(sent,{voted:true})
   await q.vote(env,'not-an-id',res)
   assert.equal(res.code,400)

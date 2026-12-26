@@ -423,7 +423,10 @@ test('Local serif assets, scoped legal styling and release consent fingerprint',
 })
 
 test('Suspended portal can establish a ticket but business actions remain gated, old plugin prompts update',()=>{
- assert.ok(source('api/account-status.js').includes("allowSuspended:!ticket || ticket === 'issue'"))
+ const handler=source('api/account-status.js')
+ assert.ok(handler.includes("allowSuspended:ticket === 'issue' || (request.method==='GET' && request.query?.view==='suspension')"))
+ assert.ok(handler.includes('!authResult.suspended && authResult.verified === true'))
+ assert.ok(!handler.includes("challenge:ticket === 'issue'"))
  assert.ok(source('assets/plugin-ui/popup.js').includes('请重新下载'))
  assert.ok(source('vercel.json').includes('package'))
 })
@@ -967,7 +970,7 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
          held=null
          if(a==='finish'){assert.equal(JSON.parse(options.body).p_tokens,123);used++}
        }
-       return Response.json({status:'ok',used,limit:5,remaining:5-used,monthlyPercent:82,tier:'plus'})
+       return Response.json({status:'ok',used,limit:150000,remaining:(5-used)*30000,availableTokens:(5-used)*30000,monthlyPercent:82,tier:'plus'})
      }
      if(path.endsWith('/gpaway_analysis_logs')) return Response.json({})
      if(path.endsWith('/gpaway_account_state')){
@@ -1015,7 +1018,11 @@ test('AI boundary: fake owner, forged summary, missing data, injection, timeout 
      assert.equal(context.当前专业,'金融学（国际金融方向）')
      assert.equal(context.当前年级,'大一')
    }
-   assert.equal((await send(q)).code,429)
+   const limited=await send(q)
+   assert.equal(limited.code,200)
+   assert.equal(limited.degraded,true)
+   assert.match(limited.answer,/额度/)
+   assert.ok(!limited.error)
    assert.equal(calls,6)
    used=0
    mode='unsafe'

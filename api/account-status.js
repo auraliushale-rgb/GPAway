@@ -88,6 +88,16 @@ async function notifyTerms(env, user, lang) {
 
 // 处理账号状态请求。
 module.exports = async function accountStatus(request, response) {
+  try {
+    return await routeAccount(request,response);
+  } catch {
+    if (response.headersSent) return response.end();
+    return response.status(503).json({error:'服务暂不可用，请稍后再试。'});
+  }
+};
+
+// 进入子路由前统一校验来源，所有异常由上层转换成安全响应。
+async function routeAccount(request, response) {
   applyCors(request, response, 'GET, POST, OPTIONS');
   if (request.method === 'OPTIONS') return response.status(204).end();
   if (!['GET', 'POST'].includes(request.method)) {
@@ -95,6 +105,18 @@ module.exports = async function accountStatus(request, response) {
     return response.status(405).end();
   }
 
+  // 独立于登录票据的注销回执，不接受调用方传入的账号标识。
+  if (request.method==='GET' && request.query?.action==='deletion-receipt') {
+    if(request.headers.host!=='gpaway.cn' || (request.headers.origin && request.headers.origin!=='https://gpaway.cn'))
+      return response.status(403).end()
+    const receipt=require('./_lib/supabase').parseCookies(request.headers.cookie)['__Secure-gpaway-deleted']
+    const id=receipt && require('./_lib/ticket').openSso(receipt,require('./_lib/keys')('DELETION_RECEIPT'))
+    if(!id)return response.status(404).end()
+    response.setHeader('Clear-Site-Data','"cache"')
+    return response.json({id})
+  }
+  if (request.query?.action==='oauth-state')return require('./_lib/access-controls').oauthState(request,response)
+  if (request.query?.action==='auth-attempt')return require('./_lib/access-controls').reserveAuth(request,response)
   if (request.query?.action === 'analysis') return require('./_lib/analysis').handle(request,response)
   if (['course-notes','ai-consent','ai-models','ai-sessions','ai-attachments','ai-plan-apply','ai-risks','ai-shortcuts','ai-memory'].includes(request.query?.action)) {
     const portalUser = require('./_lib/portal-user')
@@ -126,7 +148,7 @@ module.exports = async function accountStatus(request, response) {
           ...m,capabilities:{...m.capabilities,reasoning_levels:(m.capabilities.reasoning_levels||['off']).filter(x=>['off','low'].includes(x))}
         }),
         defaults: reg.defaults,
-        discovery: reg.discovery,
+        discovery: {scnetSource:reg.discovery?.scnetSource,scnetCount:reg.discovery?.scnetCount},
         tier,
         consentValid: consent.consentValid,
         requiresReconsent: consent.requiresReconsent,
@@ -142,7 +164,7 @@ module.exports = async function accountStatus(request, response) {
     ])
     return response.json({ok:true})
   }
-  const authResult = await getAuthenticatedUser(request,{allowSuspended:!ticket || ticket === 'issue',challenge:ticket === 'issue'});
+  const authResult = await getAuthenticatedUser(request,{allowSuspended:ticket === 'issue' || (request.method==='GET' && request.query?.view==='suspension')});
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   if (ticket === 'subscription') return require('./_lib/subscriptions').handle(request,response,authResult);
   const { user, env } = authResult;
@@ -178,7 +200,7 @@ module.exports = async function accountStatus(request, response) {
       return response.status(403).json({ok:false})
     const ticketLib = require('./_lib/ticket');
     const cookies = ['__Host-gpaway='+ticketLib.issue(authResult.bearer.slice(7),request.headers.host)+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=600'];
-    if (authResult.verified === true && ['gpaway.cn','privacy.gpaway.cn'].includes(request.headers.host)) {
+    if (!authResult.suspended && authResult.verified === true && ['gpaway.cn','privacy.gpaway.cn'].includes(request.headers.host)) {
       cookies.push('gpaway_sso='+ticketLib.issueSso(authResult.bearer.slice(7))+'; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=3600');
     }
     response.setHeader('Set-Cookie', cookies.length === 1 ? cookies[0] : cookies);
@@ -244,7 +266,8 @@ module.exports = async function accountStatus(request, response) {
 
     if (!suspRes.ok) return response.status(503).json({ error: '暂时无法查询账号状态。' });
     const suspensions = await suspRes.json();
-    const activeSuspension = Array.isArray(suspensions) ? suspensions[0] || null : null;
+    if (!Array.isArray(suspensions)) throw Error('Invalid account status');
+    const activeSuspension = suspensions[0] || null;
     const appeals = appealRes?.ok ? await appealRes.json() : [];
     const latestAppeal = Array.isArray(appeals) ? appeals[0] || null : null;
     const googleLinked = Boolean(user.identities?.some(item => item.provider === 'google'));

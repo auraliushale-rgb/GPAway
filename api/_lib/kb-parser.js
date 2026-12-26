@@ -47,28 +47,33 @@ async function parseDocumentBuffer(buffer, { fileName = '', mimeType = '' } = {}
   let warnings = []
 
   if (info.kind === 'pdf') {
-    // Require inner module directly to avoid pdf-parse's debug file read bug
-    const pdfParse = require('pdf-parse/lib/pdf-parse.js')
-    const pageTexts = []
-    const parsed = await pdfParse(buffer, {
-      // 逐页提取PDF文本。
-      pagerender: async pageData => {
-        const tc = await pageData.getTextContent()
-        const t = tc.items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim()
-        pageTexts.push(t)
-        return t
+    // 只读取 PDF 文字，不运行脚本、不取外部资源，限制页数与文本量。
+    const pdf=await import('pdfjs-dist/legacy/build/pdf.mjs')
+    await import('pdfjs-dist/legacy/build/pdf.worker.mjs')
+    const task=pdf.getDocument({data:new Uint8Array(buffer),isEvalSupported:false,useSystemFonts:false,
+      standardFontDataUrl:path.join(path.dirname(require.resolve('pdfjs-dist/package.json')),'standard_fonts')+'/',
+      disableFontFace:true,disableAutoFetch:true,disableStream:true,maxImageSize:16000000,stopAtErrors:true})
+    try{
+      const doc=await task.promise
+      let size=0
+      for(let page=1;page<=Math.min(doc.numPages,300)&&size<MAX_EXTRACT_CHARS;page++){
+        const src=await doc.getPage(page)
+        const tc=await src.getTextContent()
+        const text=tc.items.map(i=>i.str||'').join(' ').replace(/\s+/g,' ').trim().slice(0,MAX_EXTRACT_CHARS-size)
+        pages.push({page,text})
+        size+=text.length
+        src.cleanup()
       }
-    })
-    pages = pageTexts.map((text, idx) => ({ page: idx + 1, text }))
-    rawText = parsed.text || pageTexts.join('\n\n')
+      rawText=pages.map(item=>item.text).join('\n\n')
+    }finally{await task.destroy()}
     const totalLen = rawText.replace(/\s+/g, '').length
-    if ((parsed.numpages || 1) >= 1 && totalLen < 40 * (parsed.numpages || 1)) {
+    if (totalLen < 40 * Math.max(1,pages.length)) {
       needsOcr = true
       warnings.push('检测到 PDF 文本密度极低，可能是扫描件；请在后台配置支持视觉识别的模型或人工补充文本。')
     }
   } else if (info.kind === 'docx') {
     const mammoth = require('mammoth')
-    const result = await mammoth.extractRawText({ buffer })
+    const result = await mammoth.extractRawText({ buffer },{externalFileAccess:false})
     rawText = result.value || ''
     pages = [{ page: 1, text: rawText }]
     if (result.messages?.length) warnings.push(...result.messages.slice(0, 3).map(m => m.message))
@@ -76,7 +81,7 @@ async function parseDocumentBuffer(buffer, { fileName = '', mimeType = '' } = {}
     const XLSX = require('xlsx')
     const wb = info.kind === 'csv'
       ? XLSX.read(buffer.toString('utf8').replace(/^\uFEFF/, ''), { type: 'string' })
-      : XLSX.read(buffer, { type: 'buffer' })
+      : XLSX.read(buffer, { type:'buffer',cellFormula:false,cellHTML:false,bookVBA:false,sheetRows:500 })
     const sheetParts = []
     for (const sheetName of wb.SheetNames.slice(0, 12)) {
       const sheet = wb.Sheets[sheetName]

@@ -358,6 +358,9 @@ module.exports = async function adminHandler(request, response) {
       return response.status(401).json({ error: '请先使用通行密钥和动态验证码登录。' });
     }
 
+    if (request.method==='POST' || ['user-detail','inbox-detail'].includes(action))
+      await require('./_lib/access-controls').auditAdmin(env,session.admin_id,action,request.method==='POST'?request.body:request.query);
+
     if (request.method === 'GET' && action === 'me') {
       return response.json({ ok: true, admin: { username: session.username } });
     }

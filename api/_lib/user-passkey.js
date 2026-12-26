@@ -299,7 +299,7 @@ async function consumeChallengeRow(env, { challengeId, purpose, userId = null })
   if (!res.ok) return null;
   const rows = await res.json();
   const row = rows?.[0];
-  if (!row || Date.parse(row.expires_at) <= Date.now()) return null;
+  if (!row || !(Date.parse(row.expires_at) > Date.now())) return null;
   return row;
 }
 
@@ -338,7 +338,7 @@ async function peekRecoveryResetSession(env, rawToken) {
   );
   if (!res.ok) return null;
   const row = (await res.json())?.[0];
-  if (!row || !row.user_id || Date.parse(row.expires_at) <= Date.now()) return null;
+  if (!row || !row.user_id || !(Date.parse(row.expires_at) > Date.now())) return null;
   if (!safeEqualStr(row.challenge, parsed.hash)) return null;
   return { id: row.id, userId: row.user_id, challenge: row.challenge };
 }
@@ -358,7 +358,7 @@ async function consumeRecoveryResetSession(env, rawToken) {
   );
   if (!res.ok) return null;
   const row = (await res.json())?.[0];
-  if (!row || !row.user_id || Date.parse(row.expires_at) <= Date.now()) return null;
+  if (!row || !row.user_id || !(Date.parse(row.expires_at) > Date.now())) return null;
   return { id: row.id, userId: row.user_id };
 }
 

@@ -169,9 +169,15 @@ module.exports = async function exportDataHandler(request, response) {
   const authResult = await getAuthenticatedUser(request);
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   const { user, env } = authResult;
+  const download=request.query?.action==='download';
+  if (download && request.method!=='POST') return response.status(405).end();
   try {
     if (await privacyVerificationRequired(request, authResult)) {
       return response.status(403).json({ code: 'totp_required', error: '请先完成动态验证。' });
+    }
+    if (request.method==='POST') {
+      const verified=await require('./user-totp').consumeExportCode(env,user.id,request.body?.emailCode);
+      if (!verified.ok) return response.status(verified.status).json({error:verified.error});
     }
   } catch {
     return response.status(503).json({ error: '动态验证服务暂不可用，请稍后重试。' });
@@ -179,7 +185,7 @@ module.exports = async function exportDataHandler(request, response) {
 
 
   try {
-    if (request.method === 'GET') {
+    if (request.method === 'GET' || download) {
       const action = request.query?.action;
       if (action === 'download') {
         const exportId = request.query?.id;

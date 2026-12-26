@@ -41,6 +41,7 @@ async function run(input,quota,ask) {
     if(typeof answer!=='string'||!answer.trim()) throw Error('Empty response')
   } catch (error) {
     await quota('cancel').catch(()=>{})
+    if(error?.code==='quota')return {status:'limit'}
     if(error?.message==='filtered') return {status:'filtered',reason:error.reason}
     if(error?.status===402) return {status:'funds',remaining:slot.remaining}
     return {status:['TimeoutError','AbortError'].includes(error?.name)?'timeout':'unavailable',remaining:slot.remaining}
@@ -142,10 +143,13 @@ async function ask(input,options,online,sources,meta=null) {
     const left=deadline-Date.now()
     if(left<=0) throw Object.assign(Error('AI deadline exceeded'),{name:'TimeoutError'})
     const signal=AbortSignal.timeout(Math.min(left,pro||options.thinking?.type==='enabled'?65000:35000))
+    const {allowedOutput}=require('./ai-guard')
+    const maxTokens=allowedOutput(meta.reserved||{remaining:meta.remaining},meta.usage?.total_tokens||0,messages,null,Math.max(cap,options.max_tokens))
+    if(maxTokens<128)throw Object.assign(Error('quota'),{code:'quota'})
     const res=await fetch('https://api.deepseek.com/chat/completions',{
       method:'POST',redirect:'error',signal,
       headers:{Authorization:'Bearer '+process.env.DEEPSEEK_API_KEY,'Content-Type':'application/json'},
-      body:JSON.stringify({...options,max_tokens:Math.max(cap,options.max_tokens),safety_check:{level:'high'},messages})
+      body:JSON.stringify({...options,max_tokens:maxTokens,safety_check:{level:'high'},messages})
     })
     const previous=meta.usage
     const choice=await require('./analysis-safety').review(res,ctx.问题,null,fetch,meta)
@@ -156,7 +160,11 @@ async function ask(input,options,online,sources,meta=null) {
       for(const k of ['prompt_tokens','completion_tokens','total_tokens','prompt_cache_hit_tokens'])meta.usage[k]=(previous[k]||0)+(meta.usage[k]||0)
     }
     if(choice?.finish_reason!=='stop')throw Error('Incomplete response')
-    const answer=cleanAnswer(choice.message?.content,input.question)
+    let guarded=''
+    const output=require('./ai-guard').guardStream(messages.filter(m=>m.role==='system').map(m=>m.content).join('\n'),chunk=>{guarded+=chunk})
+    output.push(String(choice.message?.content||''))
+    output.finish()
+    const answer=cleanAnswer(guarded,input.question)
     if(!answer)throw Error('Empty response')
     return answer
   }
@@ -195,7 +203,7 @@ async function handle(req,res) {
   if(auth.error) return res.status(auth.status).json({error:auth.error})
   if(req.headers['x-gpaway-account']!==auth.user.id) return res.status(409).json({error:'请刷新页面后确认当前登录账号。'})
   const quality=require('./ai-quality')
-  if(req.method==='POST'&&req.body?.feedbackId) return quality.vote(auth.env,req.body.feedbackId,res)
+  if(req.method==='POST'&&req.body?.feedbackId) return quality.vote(auth.env,req.body.feedbackId,res,auth.user.id)
   const startedAt=Date.now()
   const meta={start:startedAt,called:false,usage:null}
   // 完成收尾并返回结果。
@@ -203,8 +211,9 @@ async function handle(req,res) {
     if(meta.layer) Object.assign(body,{layer:meta.layer,privacyMode:!!meta.privacyMode,rewrites:meta.rewrites||0,fallback:meta.fallback||null})
     if(!body.preview&&auth.env?.serviceKey){
       meta.rule=rule
-      try{await quality.record(auth.env,meta,body)}catch{console.warn('ai_quality_write_failed')}
+      try{await quality.record(auth.env,meta,body,auth.user.id)}catch{console.warn('ai_quality_write_failed')}
     }
+    delete body.availableTokens
     delete body.remaining
     delete body.limit
     delete body.used
@@ -218,6 +227,8 @@ async function handle(req,res) {
     const body={p_user:auth.user.id,p_action:action,p_request:requestId}
     const usage=meta.usage||{}
     body.p_tokens=action==='finish'?(Number.isSafeInteger(explicitTokens)&&explicitTokens>0?explicitTokens:(Number(usage.total_tokens)||Number(usage.prompt_tokens||0)+Number(usage.completion_tokens||0))):0
+    if(action==='cancel'&&Number.isSafeInteger(usage.total_tokens)&&usage.total_tokens>0)
+      return quota('finish',modelKind,usage.total_tokens)
     if(action==='finish'&&(!Number.isSafeInteger(body.p_tokens)||body.p_tokens<=0)){
       await quota('cancel',modelKind)
       return {status:'unavailable'}
@@ -231,6 +242,7 @@ async function handle(req,res) {
     const unlimited=state?.unlimited===true
     const maxLimit=Number.isInteger(state?.limit)?state.limit:0
     if(!unlimited && (!Number.isInteger(state?.remaining)||state.remaining<0||state.remaining>maxLimit)) throw Error('Invalid quota')
+    if(action==='reserve')meta.reserved=state
     meta.remaining=state.remaining;meta.unlimited=state.unlimited
     const remainingPercent=unlimited?100:state.remaining===0?0:Math.max(0.1,Math.floor(1000*state.remaining/maxLimit)/10)
     meta.meter={remainingPercent,monthlyPercent:state.monthlyPercent,
@@ -370,7 +382,7 @@ async function handle(req,res) {
     }
     if(result.status==='timeout') return finish({...result,error:'AI 响应超时，未扣额度。可先查看首页学业进度，稍后再试。'},result.status,504)
     if(result.status==='funds') return finish({...result,error:'平台分析额度不足，未扣个人额度'},result.status,503)
-    if(result.status==='limit') return finish({...result,error:result.monthlyPercent===0?'已达到每月使用限额':'已达到 24 小时使用限额'},result.status,429)
+    if(result.status==='limit') return finish({answer:require('./ai-guard').limitedAnswer(input.lang),sources:[],degraded:true},result.status)
     if(result.status==='busy') return finish({...result,error:'正在分析，请稍后再试'},result.status,409)
     return finish({...result,error:'暂时无法完成分析，未扣额度'},result.status,503)
   } catch {return meta.kind?finish({error:'暂时无法确认分析状态，请稍后刷新'},'error',503):res.status(503).json({error:'暂时无法确认分析状态，请稍后刷新'})}

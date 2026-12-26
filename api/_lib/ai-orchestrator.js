@@ -1,4 +1,5 @@
 'use strict'
+const {allowedOutput,limitedAnswer,guardStream}=require('./ai-guard')
 const { randomUUID } = require('node:crypto')
 const { supabaseRest } = require('./supabase')
 const { assertAiConsent } = require('./ai-consent')
@@ -111,16 +112,26 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
   }
 
   // Reserve quota slot once per request (prevent double billing on tool loops or fallback!)
+  // 达到限额时沿用正常事件流，不向前端抛出网络错误。
+  function degraded(meter){
+    if(!res.headersSent){
+      res.setHeader('Content-Type','text/event-stream; charset=utf-8')
+      res.setHeader('Cache-Control','private, no-store, no-transform')
+    }
+    sseWrite(res,'delta',{text:limitedAnswer(lang)})
+    sseWrite(res,'done',{degraded:true,meter})
+    return res.end()
+  }
   const slot = await quota('reserve', requestedModel.includes('pro') ? 'pro' : 'flash')
   if (slot.status !== 'ok') {
-    if (slot.status === 'limit') return res.status(429).json({ error: slot.monthlyPercent === 0 ? '已达到每月使用限额' : '已达到 24 小时使用限额' })
+    if (slot.status === 'limit') return degraded(slot.meter)
     if (slot.status === 'busy') return res.status(409).json({ error: '正在分析中，请稍候或先停止当前生成。' })
     return res.status(503).json({ error: '暂时无法确认分析额度，请重试。' })
   }
 
   // Set up SSE headers
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
-  res.setHeader('Cache-Control', 'no-cache, no-transform')
+  res.setHeader('Cache-Control', 'private, no-store, no-transform')
   res.setHeader('Connection', 'keep-alive')
   res.setHeader('X-Accel-Buffering', 'no')
   res.flushHeaders?.()
@@ -193,7 +204,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
       )
       if (mr.ok) {
         const rows = await mr.json()
-        priorMessages = rows.reverse().map(m => ({ role: m.role, content: String(m.content || '').slice(0, 4000) }))
+        priorMessages = rows.filter(m=>['user','assistant'].includes(m.role)&&m.user_id===auth.user.id).reverse().map(m => ({ role: m.role, content: String(m.content || '').slice(0, 4000) }))
       }
     }
 
@@ -255,12 +266,18 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
     const memoryBlock = buildMemoryPromptBlock(userMemory)
 
     const messages = [
-      { role: 'system', content: SYSTEM_PROMPT + buildLangInstruction(lang) + (online ? '\n用户已开启联网搜索：需要外部资料时请调用 search_knowledge_and_web 工具（先站内后联网）。' : '\n用户未开启联网搜索：请优先使用站内工具与共享知识库，不得声称已联网查询。') + memoryBlock },
+      { role: 'system', content: SYSTEM_PROMPT + buildLangInstruction(lang) + (online ? '\n用户已开启联网搜索：需要外部资料时请调用 search_knowledge_and_web 工具（先站内后联网）。' : '\n用户未开启联网搜索：请优先使用站内工具与共享知识库，不得声称已联网查询。') },
+      ...(memoryBlock?[{role:'user',content:memoryBlock}]:[]),
       ...priorMessages,
       { role: 'user', content: userContent }
     ]
 
-    // Autonomous tool-calling loop (up to 4 tool rounds)
+    // 回复原文在离开服务器前逐块检查，数据库只保存已过滤的内容。
+    const output=guardStream(messages[0].content,text=>{
+      finalAnswer+=text
+      sseWrite(res,'delta',{text})
+    })
+    // 汇总工具调用及模型切换的全部已报告用量。
     function accumulate(result){
       if (result.usage) {
         for (const k of ['prompt_tokens', 'completion_tokens', 'reasoning_tokens', 'prompt_cache_hit_tokens', 'total_tokens']) {
@@ -280,23 +297,24 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
     for (let round = 0; round < 5; round++) {
       if (abortCtrl.signal.aborted) break
       const isFinalRound = round === 4
+      const tools=isFinalRound?null:TOOL_DEFINITIONS
+      // 每次实际调用（包括切换模型）都要重新核算余额。
+      const tokenCap=()=>allowedOutput(slot,Math.max(totalUsage.total_tokens,totalUsage.prompt_tokens+totalUsage.completion_tokens),messages,tools,effort==='max'?4096:2600)
       const result = await invokeChatModel(auth.env, {
+        tokenCap,
         authorizedProviders,
         onEmptyUsage:(usage,costInfo)=>accumulate({usage,costInfo}),
         requestedSlug: activeSlug,
         useCase: 'chat',
         taskType: 'student_chat',
         messages,
-        tools: isFinalRound ? null : TOOL_DEFINITIONS,
+        tools,
         effort,
         maxTokens: effort === 'max' ? 4096 : 2600,
         requireVision: hasImages,
         stream: true,
         // 处理增量回复。
-        onDelta: delta => {
-          finalAnswer += delta
-          sseWrite(res, 'delta', { text: delta })
-        },
+        onDelta: output.push,
         signal: abortCtrl.signal,
         userId: auth.user.id,
         requestId: round === 0 ? requestId : randomUUID()
@@ -315,9 +333,10 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
       accumulate(result)
 
       if (!result.toolCalls?.length || isFinalRound) {
+        output.finish()
         if (!finalAnswer && result.content) {
-          finalAnswer = result.content
-          sseWrite(res, 'delta', { text: result.content })
+          output.push(result.content)
+          output.finish()
         }
         break
       }
@@ -348,12 +367,14 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
       }
     }
 
+    output.finish()
     // Settle student token quota once
     const usedTokens = Math.max(1, totalUsage.total_tokens, (totalUsage.prompt_tokens + totalUsage.completion_tokens) || Math.ceil((question.length + finalAnswer.length) / 2))
     totalUsage.total_tokens = usedTokens
     settling=true
     const doneQuota = await quota('finish', finalModel?.includes('pro') ? 'pro' : 'flash', usedTokens)
 
+    if(doneQuota?.status!=='ok')throw Error('Settlement unavailable')
     // Record quality & usage log
     const feedbackId = randomUUID()
     let assistantMsgId = null
@@ -468,8 +489,9 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
   } catch (err) {
     const consumed=Math.max(totalUsage.total_tokens,totalUsage.prompt_tokens+totalUsage.completion_tokens)
     if(!settling)await (consumed ? quota('finish',finalModel?.includes('pro')?'pro':'flash',consumed) : quota('cancel')).catch(()=>{})
-    const msg = err?.name === 'AbortError' ? '已停止生成' : String(err?.message || '暂时无法完成分析。')
-    sseWrite(res, 'error', { error: msg, code: err?.code || null, status: err?.status || 503 })
+    if(err?.code==='quota'||err?.status===402)return degraded(slot.meter)
+    const msg=err?.name==='AbortError'?'已停止生成':err?.status===403?'请检查当前账号的授权、权限及附件。':err?.status===404?'会话不存在或已过期。':'暂时无法完成分析，请稍后重试。'
+    sseWrite(res,'error',{error:msg,status:[400,403,404,409].includes(err?.status)?err.status:503})
     res.end()
   }
 }

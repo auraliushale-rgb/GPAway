@@ -1,6 +1,7 @@
 'use strict'
 const {supabaseRest}=require('./supabase')
 const base='/rest/v1/gpaway_ai_'
+// 按已验证账号分页导出，排除内部存储路径。
 async function archive(env,uid,read=supabaseRest){
   const data={}
   for(const table of ['sessions','messages','attachments','consents','consent_audit','shortcuts','prompt_presets','course_notes','plan_snapshots','memories']){
@@ -21,6 +22,7 @@ async function archive(env,uid,read=supabaseRest){
   }
   return data
 }
+// 删除本人附件，定时任务只清理已过期或已删除的记录。
 async function cleanup(env,uid=null,read=supabaseRest,remove=fetch){
   const cutoff=encodeURIComponent(new Date().toISOString())
   const filter=uid?'user_id=eq.'+encodeURIComponent(uid):'or=(deleted_at.not.is.null,expires_at.lte.'+cutoff+')'
@@ -40,7 +42,7 @@ async function cleanup(env,uid=null,read=supabaseRest,remove=fetch){
     }
     for(const row of rows){
       const path=row.storage_path
-      if((uid&&uid!==row.user_id)||!path.startsWith(row.user_id+'/'+row.id)||path.split('/').length!==2)
+      if((uid&&uid!==row.user_id)||path!==row.user_id+'/'+row.id||path.split('/').length!==2)
         throw Error('Unsafe attachment path')
     }
     const del=await remove(new URL('/storage/v1/object/gpaway-ai-attachments',env.url),{

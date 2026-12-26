@@ -9,7 +9,7 @@ const { parseCookies, supabaseRest } = require('./supabase');
 const ADMIN_APPROVER_EMAIL = process.env.GPAWAY_ADMIN_APPROVER_EMAIL?.trim();
 if (!ADMIN_APPROVER_EMAIL) throw new Error('GPAWAY_ADMIN_APPROVER_EMAIL is required');
 const SESSION_COOKIE = 'gpaway_admin_session';
-const SESSION_TTL_SECONDS = 60 * 60 * 24;
+const SESSION_TTL_SECONDS = 60 * 60 * 8;
 const MAX_LOGIN_ATTEMPTS = 5;
 
 /**
@@ -41,7 +41,7 @@ function generateNumericCode() {
 }
 
 /**
- * 下发管理员持久化 HttpOnly + Secure + SameSite=Strict 会话 Cookie（除非主动退出登录否则保持登录）。
+ * 下发管理员 HttpOnly + Secure + SameSite=Strict 会话 Cookie，空闲 30 分钟或累计 8 小时后失效。
  * @param {object} response HTTP 响应对象
  * @param {string} token 会话令牌原文
  */
@@ -103,7 +103,7 @@ async function getAdminSession(env, request) {
   const adminRes = await supabaseRest(env, '/rest/v1/gpaway_admins?select=id&id=eq.' + encodeURIComponent(session.admin_id) + '&totp_enabled=eq.true')
   if (!adminRes.ok || !(await adminRes.json()).length) return null
   if (!(Date.parse(session.last_seen_at) > Date.now()-30*60000) ||
-      !(Date.parse(session.created_at)>Date.now()-SESSION_TTL_SECONDS*1000) || new Date(session.expires_at).getTime() <= Date.now()) {
+      !(Date.parse(session.created_at)>Date.now()-SESSION_TTL_SECONDS*1000) || !(Date.parse(session.expires_at)>Date.now())) {
     await supabaseRest(env, `/rest/v1/gpaway_admin_sessions?token_hash=eq.${encodeURIComponent(tokenHash)}`, {
       method: 'DELETE'
     }).catch(() => {});

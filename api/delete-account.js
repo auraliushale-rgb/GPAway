@@ -88,6 +88,7 @@ async function cleanupUserExportFiles(env, userId) {
     const files = await listRes.json();
     if (!Array.isArray(files)) throw Error('Invalid export listing')
     if (!files.length) return;
+    if (files.some(f=>!f?.name || /[\\/]/.test(f.name) || f.name==='.' || f.name==='..')) throw Error('Invalid export path');
     const paths = files.map(f => `${userId}/${f.name}`);
     const deleted = await fetch(new URL(`/storage/v1/object/${BUCKET}`, env.url), {
       method: 'DELETE',
@@ -206,7 +207,7 @@ module.exports = async function deleteAccountHandler(request, response) {
     );
     const challenge = codeRes.ok ? (await codeRes.json())?.[0] : null;
     if (!challenge || challenge.consumed || challenge.attempts >= 5 ||
-        now - new Date(challenge.issued_at).getTime() > 5 * 60_000) {
+        !(Date.parse(challenge.issued_at)>now-300000 && Date.parse(challenge.issued_at)<=now+5000)) {
       return response.status(400).json({ error: '验证码无效或已过期，请重新发送。' });
     }
 
@@ -253,7 +254,13 @@ module.exports = async function deleteAccountHandler(request, response) {
       }
     }).catch(() => {});
 
+    // 注销确认后由主域验证加密回执，清理该账号跨子域的缓存。
+    const receipt=require('./_lib/ticket').issueSso(user.id,require('./_lib/keys')('DELETION_RECEIPT'),Date.now(),604800000);
     response.setHeader('Set-Cookie', [
+      '__Secure-gpaway-deleted='+receipt+'; Path=/; Domain=gpaway.cn; HttpOnly; Secure; SameSite=Strict; Max-Age=604800',
+      'gpaway_cleanup=1; Path=/; Domain=gpaway.cn; Secure; SameSite=Strict; Max-Age=604800',
+      '__Host-gpaway-privacy=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0',
+      'gpaway_sso=; Path=/; Domain=gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0',
       grant.cookie(''),
       '__Host-gpaway=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0',
       'gpaway_google_at=; Path=/; Domain=.gpaway.cn; HttpOnly; Secure; SameSite=Lax; Max-Age=0',

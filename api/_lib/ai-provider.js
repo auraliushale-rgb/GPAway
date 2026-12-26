@@ -130,6 +130,7 @@ async function parseSseCompletionStream(res, { onDelta, signal }) {
 async function invokeChatModel(env, {
   authorizedProviders = null,
   onEmptyUsage = null,
+  tokenCap = null,
   requestedSlug,
   useCase = 'chat',
   taskType = 'student_chat',
@@ -183,6 +184,8 @@ async function invokeChatModel(env, {
 
   // 尝试单次模型请求。
   async function attemptCall(modelEntry, attemptRequestId, stripOptional = null) {
+    const callLimit=tokenCap?Math.min(maxTokens,tokenCap()):maxTokens
+    if(!Number.isSafeInteger(callLimit)||callLimit<128)throw Object.assign(Error('quota'),{code:'quota'})
     const creds = resolveCredentials(modelEntry)
     if (!creds) throw Object.assign(new Error('provider_key_missing'), { status: 503, canFallback: true })
     if (modelEntry.provider === 'custom') {
@@ -195,7 +198,7 @@ async function invokeChatModel(env, {
         requestId: attemptRequestId,
         taskType,
         model: modelEntry.model_id,
-        maxTokens,
+        maxTokens:callLimit,
         userId,
         admin
       })
@@ -212,7 +215,7 @@ async function invokeChatModel(env, {
     const body = {
       model: modelEntry.model_id,
       messages,
-      max_tokens: maxTokens,
+      max_tokens: callLimit,
       ...reasoningParams,
       ...(allowTools ? { tools, ...(toolChoice ? { tool_choice: toolChoice } : {}) } : {}),
       ...(useStream ? {stream:true,...(stripOptional?.has('usage')?{}:{stream_options:{include_usage:true}})} : {})
@@ -319,7 +322,7 @@ async function invokeChatModel(env, {
     }
 
     if(!result.content?.trim()&&!result.toolCalls?.length){
-      if(result.usage)onEmptyUsage?.(usage,costInfo)
+      onEmptyUsage?.(usage,costInfo)
       throw Object.assign(Error('模型未返回有效内容'),{status:502,canFallback:true})
     }
     return {

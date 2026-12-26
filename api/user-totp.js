@@ -59,7 +59,7 @@ const {
   generateMagicLinkTokenHash
 } = require('./_lib/user-passkey');
 
-const ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable', 'passkey_delete']);
+const ALLOWED_PURPOSES = new Set(['bind', 'disable', 'passkey_bind', 'passkey_disable', 'passkey_delete', 'export']);
 const MAX_AUTHENTICATORS = 10;
 const LOGIN_FALLBACK_BLOCKED_MSG = '登录验证不支持通过邮箱恢复，请使用恢复码验证或发送邮件至 support@gpaway.cn 说明情况。';
 
@@ -95,12 +95,12 @@ async function saveAuthenticator(env,id,row,values) {
 }
 
 // 记录会话验证结果。
-async function proveSession({bearer,env,user}) {
+async function proveSession({bearer,env,user},proofKind='recovery') {
   const claims = JSON.parse(Buffer.from(bearer.split('.')[1],'base64url').toString())
   if (claims.sub !== user.id || !claims.session_id) throw Error('Invalid session')
   const result = await supabaseRest(env,'/rest/v1/gpaway_session_proofs',{
     method:'POST',headers:{Prefer:'resolution=merge-duplicates'},
-    body:{user_id:user.id,session_id:claims.session_id,verified_at:new Date().toISOString()}
+    body:{user_id:user.id,session_id:claims.session_id,proof_kind:proofKind,verified_at:new Date().toISOString()}
   })
   if (!result.ok) throw Error('Cannot confirm session')
 }
@@ -166,10 +166,11 @@ async function verifyUserEmailCode(env, userId, purpose, rawCode) {
   }
   const res = await supabaseRest(
     env,
-    `/rest/v1/gpaway_user_totp_codes?user_id=eq.${encodeURIComponent(userId)}&purpose=eq.${encodeURIComponent(purpose)}&consumed=eq.false&order=issued_at.desc&limit=1`
+    `/rest/v1/gpaway_user_totp_codes?user_id=eq.${encodeURIComponent(userId)}&purpose=eq.${encodeURIComponent(purpose)}&order=issued_at.desc&limit=1`
   );
-  const latest = res.ok ? (await res.json())?.[0] : null;
-  if (!latest || latest.attempts >= 5 || Date.now() - new Date(latest.issued_at).getTime() > 5 * 60_000) {
+  if (!res.ok) throw Error('Code check unavailable');
+  const latest = (await res.json())?.[0];
+  if (!latest || latest.consumed!==false || latest.attempts >= 5 || !(Date.parse(latest.issued_at) > Date.now()-300000 && Date.parse(latest.issued_at)<=Date.now()+5000)) {
     return { ok: false, status: 400, error: '邮箱验证码无效或已过期，请重新发送。' };
   }
   const digest = hashUserTotpEmailCode(userId, purpose, cleanCode);
@@ -282,7 +283,7 @@ module.exports = async function userTotpHandler(request, response) {
           await recordFailedLogin(env, pkLoginKey, pkLoginBf.row);
           return response.status(401).json({ error: '未找到有效的通行密钥，请使用恢复码验证或联系 support@gpaway.cn。' });
         }
-        if (storedKey.enabled === false) {
+        if (storedKey.enabled !== true) {
           await recordFailedLogin(env, pkLoginKey, pkLoginBf.row);
           return response.status(401).json({ error: '该账号已关闭通行密钥登录，请使用其他方式登录或开启通行密钥。' });
         }
@@ -301,11 +302,13 @@ module.exports = async function userTotpHandler(request, response) {
         }
 
         const nowIso = new Date().toISOString();
-        await supabaseRest(
+        // 只确认仍属于该用户且尚未撤销、计数未变化的密钥。
+        const touched = await supabaseRest(
           env,
-          `/rest/v1/gpaway_user_passkeys?id=eq.${encodeURIComponent(storedKey.id)}`,
-          { method: 'PATCH', body: { sign_count: verified.signCount, last_used_at: nowIso } }
+          `/rest/v1/gpaway_user_passkeys?id=eq.${encodeURIComponent(storedKey.id)}&user_id=eq.${encodeURIComponent(storedKey.user_id)}&enabled=eq.true&revoked_at=is.null&sign_count=eq.${Number(storedKey.sign_count)}`,
+          { method:'PATCH', headers:{Prefer:'return=representation'}, body:{sign_count:verified.signCount,last_used_at:nowIso} }
         );
+        if (!touched.ok || (await touched.json()).length!==1) throw Error('Passkey state changed');
         const user = await getAuthUserById(env, storedKey.user_id);
         if (!user) throw new Error('User unavailable');
         const tokenHash = await generateMagicLinkTokenHash(env, user.email);
@@ -359,7 +362,7 @@ module.exports = async function userTotpHandler(request, response) {
         }).catch(() => {});
         const recoveryResetToken = await createRecoveryResetSession(env, target.id, ip);
         const [totpRow, pkStatus] = await Promise.all([
-          getUserTotpRow(env, target.id).catch(() => null),
+          getUserTotpRow(env, target.id),
           getUserPasskeyStatus(env, target.id)
         ]);
         const hasTotp = Boolean(totpRow?.enabled || getNormalizedEntries(totpRow).length > 0);
@@ -483,7 +486,7 @@ module.exports = async function userTotpHandler(request, response) {
         }).catch(() => {});
 
         if (request.headers.authorization?.startsWith('Bearer ')) {
-          const authCheck = await baseAuth(request, { challenge: true, allowSuspended: true });
+          const authCheck = await baseAuth(request, { challenge: true });
           if (!authCheck.error && authCheck.user?.id === session.userId) {
             await proveSession(authCheck);
             setPrivacyProof(request, response, authCheck);
@@ -633,7 +636,7 @@ module.exports = async function userTotpHandler(request, response) {
         }).catch(() => {});
 
         if (request.headers.authorization?.startsWith('Bearer ')) {
-          const authCheck = await baseAuth(request, { challenge: true, allowSuspended: true });
+          const authCheck = await baseAuth(request, { challenge: true });
           if (!authCheck.error && authCheck.user?.id === session.userId) {
             await proveSession(authCheck);
             setPrivacyProof(request, response, authCheck);
@@ -668,7 +671,7 @@ module.exports = async function userTotpHandler(request, response) {
 
   const challenge = request.method === 'GET' ? ['status','privacy-status'].includes(request.query?.action || 'status') :
     ['verify-login','verify-login-recovery','prove-auth-session'].includes(request.body?.action)
-  const authResult = await getAuthenticatedUser(request,{challenge,allowSuspended:challenge});
+  const authResult = await getAuthenticatedUser(request,{challenge,allowSuspended:challenge && action!=='privacy-status'});
   if (authResult.error) return response.status(authResult.status).json({ error: authResult.error });
   const { user, env } = authResult;
 
@@ -684,6 +687,7 @@ module.exports = async function userTotpHandler(request, response) {
       if (enabled && !entries.length) throw Error('Missing authenticators')
       if (!enabled && !authResult.verified) return response.status(401).json({error:'请重新登录'})
       if (!authResult.verified) return response.json({ok:true,enabled,verified:false})
+      if (authResult.suspended) return response.json({ok:true,enabled,verified:true,suspended:true})
       const [pkStatus, recoveryCodeCount] = await Promise.all([
         getUserPasskeyStatus(env, user.id),
         countUnusedRecoveryCodes(env, user.id)
@@ -720,6 +724,11 @@ module.exports = async function userTotpHandler(request, response) {
       if (!verifyAuthProofToken(proofToken, user.id)) {
         return response.status(401).json({ error: '安全会话凭证无效或已过期。' });
       }
+      // 恢复凭据通过唯一摘要兑换一次，重复提交和写入失败均拒绝。
+      const claimed=await supabaseRest(env,'/rest/v1/gpaway_link_claims',{
+        method:'POST',body:{digest:sha256Hex('recovery-proof:'+proofToken)}
+      });
+      if (!claimed.ok) return response.status(claimed.status===409?401:503).json({error:'安全会话凭证已使用或不可用。'});
       await proveSession(authResult);
       setPrivacyProof(request, response, authResult);
       return response.json({ ok: true });
@@ -738,7 +747,9 @@ module.exports = async function userTotpHandler(request, response) {
         env,
         `/rest/v1/gpaway_user_totp_codes?user_id=eq.${encodeURIComponent(user.id)}&purpose=eq.${encodeURIComponent(purpose)}&order=issued_at.desc&limit=15`
       );
-      const recentList = recentRes.ok ? await recentRes.json() : [];
+      if (!recentRes.ok) throw Error('Rate check unavailable');
+      const recentList = await recentRes.json();
+      if (!Array.isArray(recentList)) throw Error('Invalid rate data');
       const now = Date.now();
       if (recentList[0] && now - new Date(recentList[0].issued_at).getTime() < 60_000) {
         return response.status(429).json({ error: '验证码发送过于频繁，请 60 秒后再试。' });
@@ -766,7 +777,12 @@ module.exports = async function userTotpHandler(request, response) {
 
       const lang = require('./_lib/mail-locale').requestLang(request);
       try {
-        if (purpose === 'bind') {
+        if (purpose === 'export') {
+          const subject=lang==='en'?'Verify your GPAway data export':lang==='zh-Hant'?'確認匯出個人學業資料':'确认导出个人学业数据';
+          const note=lang==='en'?'This code expires in 5 minutes. Do not share it.':'验证码 5 分钟内有效。请勿转发，非本人操作请忽略。';
+          await sendUserTotpEmail({to:user.email,subject,html:require('./_lib/email').wrapEmailLayout(subject,
+            '<tr><td><strong>'+token+'</strong><p>'+note+'</p></td></tr>',{lang})});
+        } else if (purpose === 'bind') {
           const existingTotpRow = await getUserTotpRow(env, user.id);
           const isTotpReset = getNormalizedEntries(existingTotpRow).length > 0;
           await sendUserTotpEmail({
@@ -904,7 +920,7 @@ module.exports = async function userTotpHandler(request, response) {
       });
       if (!patchRes.ok || (await patchRes.json()).length!==1) throw new Error('Failed to save bound TOTP');
       await clearFailedLogin(env, totpSetKey);
-      await proveSession(authResult)
+      await proveSession(authResult,'totp')
       const [recoveryCodes, pkStatus] = await Promise.all([
         issueUserRecoveryCodes(env, user.id, 'totp'),
         getUserPasskeyStatus(env, user.id)
@@ -1309,7 +1325,7 @@ module.exports = async function userTotpHandler(request, response) {
       })
       if (!used.ok || (await used.json()).length!==1) throw Error('Authenticator changed')
       await clearFailedLogin(env, bfKey);
-      await proveSession(authResult)
+      await proveSession(authResult,'totp')
       setPrivacyProof(request, response, authResult);
       await recordAccountActivity(env, request, {
         userId: user.id,
@@ -1340,7 +1356,7 @@ module.exports = async function userTotpHandler(request, response) {
       }).catch(() => {});
       const recoveryResetToken = await createRecoveryResetSession(env, user.id, getClientIp(request));
       const [row, pkStatus] = await Promise.all([
-        getUserTotpRow(env, user.id).catch(() => null),
+        getUserTotpRow(env, user.id),
         getUserPasskeyStatus(env, user.id)
       ]);
       const hasTotp = Boolean(row?.enabled || getNormalizedEntries(row).length > 0);
@@ -1364,3 +1380,6 @@ module.exports = async function userTotpHandler(request, response) {
     });
   }
 };
+
+// 限定导出操作只能消费本人的导出专用邮件码。
+module.exports.consumeExportCode=(env,id,code)=>verifyUserEmailCode(env,id,'export',code);

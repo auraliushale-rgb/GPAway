@@ -25,7 +25,7 @@ const {
 } = require('./admin-passkey');
 
 const SESSION_COOKIE = 'gpaway_admin_session';
-const SESSION_TTL_SECONDS = 60 * 60 * 24;
+const SESSION_TTL_SECONDS = 60 * 60 * 8;
 const STAGE_COOKIE = 'gpaway_admin_stage';
 const STAGE_TTL_SECONDS = 120;
 const RECOVERY_COOKIE = 'gpaway_admin_recovery';
@@ -124,7 +124,7 @@ async function updateChallengePayload(env, id, payload) {
       body: { payload }
     }
   );
-  return res.ok;
+  return res.ok && (await res.json()).length===1;
 }
 
 // 构造通行密钥注册选项。
@@ -358,13 +358,14 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, g
 
     await clearFailedLogin(env, bfKey);
     await clearFailedLogin(env, 'admin-account:passkey-auth');
-    await supabaseRest(env, `/rest/v1/gpaway_admin_passkeys?id=eq.${encodeURIComponent(storedKey.id)}`, {
-      method: 'PATCH',
+    const touched=await supabaseRest(env, `/rest/v1/gpaway_admin_passkeys?id=eq.${encodeURIComponent(storedKey.id)}&admin_id=eq.${encodeURIComponent(admin.id)}&revoked_at=is.null&sign_count=eq.${Number(storedKey.sign_count)}`, {
+      method:'PATCH',headers:{Prefer:'return=representation'},
       body: {
         sign_count: verified.signCount,
         last_used_at: new Date().toISOString()
       }
-    }).catch(() => {});
+    });
+    if(!touched.ok || (await touched.json()).length!==1)throw Error('Passkey changed');
 
     const stageToken = await issueChallenge(env, admin.id, 'totp_stage', STAGE_TTL_SECONDS * 1000, {
       auth_revision: Number(admin.auth_revision || 0),
@@ -454,6 +455,7 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, g
     );
     if (!used.ok || (await used.json()).length !== 1) throw new Error('Authenticator changed');
 
+    await require('./access-controls').auditAdmin(env,admin.id,'login-totp-step2');
     const sessionToken = await createAdminSession(env, admin);
     setCookies(response, [
       buildCookie(SESSION_COOKIE, sessionToken, SESSION_TTL_SECONDS),
@@ -512,7 +514,7 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, g
     if (!recRow || !admin || recRow.admin_id !== admin.id) {
       return response.status(401).json({ error: '恢复会话已过期，请重新输入恢复码。' });
     }
-    const challenge = await issueChallenge(env, admin.id, 'passkey_reg', CHALLENGE_TTL_MS, { forRecovery: true });
+    const challenge = await issueChallenge(env, admin.id, 'passkey_reg', CHALLENGE_TTL_MS, { forRecovery: true, recoveryId:recRow.id });
     return response.json({ ok: true, publicKey: buildCreationOptions(admin, challenge, []) });
   }
 
@@ -524,7 +526,7 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, g
     }
     const { challenge, credential } = request.body || {};
     const chRow = await consumeChallenge(env, challenge, 'passkey_reg', admin.id);
-    if (!chRow || chRow.payload?.forRecovery !== true) {
+    if (!chRow || chRow.payload?.forRecovery !== true || chRow.payload.recoveryId!==recRow.id) {
       return response.status(401).json({ error: '注册会话已过期，请重试。' });
     }
     let verified;
@@ -533,7 +535,7 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, g
     } catch {
       return response.status(400).json({ error: '通行密钥验证失败，请重试。' });
     }
-    await updateChallengePayload(env, recRow.id, { ...recRow.payload, newPasskey: verified });
+    if(!await updateChallengePayload(env, recRow.id, { ...recRow.payload, newPasskey: verified })) throw Error('Recovery changed');
     return response.json({ ok: true, step: 'totp' });
   }
 
@@ -544,6 +546,7 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, g
       return response.status(401).json({ error: '请先完成新通行密钥绑定。' });
     }
     const staged = await stageNewTotp(env, admin);
+    if(!await updateChallengePayload(env,recRow.id,{...recRow.payload,pendingRevision:Number(admin.auth_revision)+1}))throw Error('Recovery changed');
     return response.json({ ok: true, qrSvg: staged.qrSvg, secret: staged.secret });
   }
 
@@ -554,6 +557,9 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, g
     if (!recRow || !admin || recRow.admin_id !== admin.id || !recRow.payload?.newPasskey) {
       return response.status(401).json({ error: '恢复会话无效，请重新开始。' });
     }
+    if(recRow.payload.pendingRevision!==Number(admin.auth_revision))return response.status(401).json({error:'请重新验证。'});
+    const limit=await checkBruteForce(env,'admin-recovery-totp:'+recRow.id);
+    if(limit.blocked)return response.status(429).json({error:'验证尝试次数过多。'});
     const candidateEncrypted = Date.parse(admin.totp_pending_expires_at) > Date.now() ? admin.totp_pending_secret : null;
     if (!candidateEncrypted) {
       return response.status(403).json({ error: '请先生成新的动态验证器二维码。' });
@@ -566,6 +572,7 @@ async function handleAdminSecurity(request, response, env, { action, clientIp, g
     const consumed = await consumeChallenge(env, recToken, 'recovery_stage', admin.id);
     if (!consumed) return response.status(401).json({ error: '恢复会话已过期。' });
 
+    await require('./access-controls').auditAdmin(env,admin.id,'recovery-complete');
     const recoveryCodes = await replaceTotpAndIssueRecovery(env, admin, candidateEncrypted, check.step, {
       revokeOldPasskeys: true,
       newPasskey: recRow.payload.newPasskey

@@ -1,6 +1,6 @@
 'use strict'
 const {supabaseRest}=require('./supabase')
-const {randomUUID}=require('node:crypto')
+const {randomUUID,createHmac,timingSafeEqual}=require('node:crypto')
 const path='/rest/v1/gpaway_ai_quality'
 const templates={
  planning:['我准备交换还想兼顾申研，四年排课怎么留出余地？',['先修','大三|高年级'],[]],
@@ -18,14 +18,21 @@ function category(q,body){
  if(/申请|申研|规划|安排|四年|辅修/.test(q)) return 'planning'
  return /绩点|GPA|进度|学分|成绩/i.test(q)?'progress':'course'
 }
-// 处理用户评价。
-async function vote(env,id,res){
+// 签名绑定当前用户与反馈记录，统计表不存储用户标识。
+function feedbackTag(uid,id){
+ return createHmac('sha256',require('./keys')('AI_FEEDBACK')).update(JSON.stringify([uid,id])).digest('hex')
+}
+// 只有生成该回答的账号可以使用其反馈凭据。
+async function vote(env,token,res,uid){
+ const [id,tag,...extra]=typeof token==='string'?token.split('.'):[]
+ if(!uid||extra.length||!/^[a-f0-9]{64}$/.test(tag||''))return res.status(400).json({error:'反馈无效'})
+ if(!timingSafeEqual(Buffer.from(tag),Buffer.from(feedbackTag(uid,id))))return res.status(403).json({error:'反馈无效'})
  if(typeof id!=='string'||!/^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(id)) return res.status(400).json({error:'反馈无效'})
  const r=await supabaseRest(env,path+'?id=eq.'+id+'&voted=is.false',{method:'PATCH',body:{voted:true}})
  return res.status(r.ok?200:503).json({ok:r.ok})
 }
 // 整理记录。
-async function record(env,m,body){
+async function record(env,m,body,uid){
  const id=randomUUID()
  const usage=m.usage||{}
  const rule=m.fallback||m.rule||(m.called?'model':'notice')
@@ -35,7 +42,7 @@ async function record(env,m,body){
    tokens:Math.max(0,Math.trunc(usage.total_tokens||((usage.prompt_tokens||0)+(usage.completion_tokens||0))))}
  const r=await supabaseRest(env,path,{method:'POST',body:row})
  if(!r.ok) throw Error('quality insert')
- if(body.answer) body.feedbackId=id
+ if(body.answer&&uid)body.feedbackId=id+'.'+feedbackTag(uid,id)
 }
 // 处理管理端查询。
 async function admin(req,res,env){

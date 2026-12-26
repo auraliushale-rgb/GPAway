@@ -10,14 +10,56 @@ const IMAGE_MIMES = new Set(['image/png', 'image/jpeg', 'image/webp'])
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 
+// 校验 Office 压缩目录与解压总量，拒绝宏、加密、路径跳转及超大容器。
+function safeOffice(buf,mime){
+  const end=buf.lastIndexOf(Buffer.from([80,75,5,6]))
+  if(end<0||end+22>buf.length||buf.readUInt32LE(0)!==0x04034b50)return false
+  const entries=buf.readUInt16LE(end+10)
+  if(!entries||entries>1024)return false
+  let index=buf.readUInt32LE(end+16),size=0,hasMain=false
+  const main=mime.includes('wordprocessingml')?'word/document.xml':'xl/workbook.xml'
+  for(let i=0;i<entries;i++){
+    if(index+46>end||buf.readUInt32LE(index)!==0x02014b50||(buf.readUInt16LE(index+8)&1))return false
+    size+=buf.readUInt32LE(index+24)
+    if(size>32*1024*1024)return false
+    const len=buf.readUInt16LE(index+28)
+    const name=buf.toString('utf8',index+46,index+46+len)
+    if(/(?:^\/|\\|\.\.\/|vbaProject|activeX|embeddings\/)/i.test(name))return false
+    if(name===main)hasMain=true
+    index+=46+len+buf.readUInt16LE(index+30)+buf.readUInt16LE(index+32)
+  }
+  return hasMain&&index===end
+}
+
+// 私有对象的实际长度、声明类型、文件头必须同时吻合。
+async function readVerified(response,size,mime){
+  const limit=IMAGE_MIMES.has(mime)?MAX_IMAGE_BYTES:MAX_FILE_BYTES
+  const type=response.headers.get('content-type')?.split(';')[0]?.toLowerCase()
+  if(!response.ok||!Number.isSafeInteger(size)||size<1||size>limit||
+    (type!==mime&&type!=='application/octet-stream')||
+    (response.headers.has('content-length')&&Number(response.headers.get('content-length'))!==size)){
+    await response.body?.cancel()
+    return null
+  }
+  const chunks=[]
+  let total=0
+  for await(const part of response.body){
+    total+=part.length
+    if(total>size)return null
+    chunks.push(part)
+  }
+  const buf=Buffer.concat(chunks)
+  return total===size&&verifyMagicBytes(buf,mime)?buf:null
+}
+
 // 核对文件头与声明类型。
 function verifyMagicBytes(buf, mime) {
   if (!buf || buf.length < 4) return false
-  if (mime === 'image/png') return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47
-  if (mime === 'image/jpeg') return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff
+  if (mime === 'image/png') return buf.length>=33&&buf.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&buf.toString('ascii',12,16)==='IHDR'&&buf.readUInt32BE(16)*buf.readUInt32BE(20)<=32000000
+  if (mime === 'image/jpeg') return buf.length>=16&&buf[0]===255&&buf[1]===216&&buf[2]===255&&buf.readUInt16BE(buf.length-2)===0xffd9
   if (mime === 'image/webp') return buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP'
   if (mime === 'application/pdf') return buf.slice(0, 4).toString('ascii') === '%PDF'
-  if (mime.includes('openxmlformats')) return buf.readUInt32LE(0)===0x04034b50
+  if (mime.includes('openxmlformats')) return safeOffice(buf,mime)
   if(!['text/plain','text/csv','text/markdown','application/json'].includes(mime)||buf.includes(0))return false
   try{
     const text=new TextDecoder('utf8',{fatal:true}).decode(buf)
@@ -43,11 +85,11 @@ async function handleAttachments(req, res, auth) {
     if (!UUID_RE.test(id)) return res.status(400).json({ error: '无效附件 ID。' })
     const r = await supabaseRest(
       auth.env,
-      `/rest/v1/gpaway_ai_attachments?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(uid)}${live()}&parse_status=neq.pending&limit=1`
+      `/rest/v1/gpaway_ai_attachments?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(uid)}${live()}&parse_status=eq.ready&limit=1`
     )
     const [att] = r.ok ? await r.json() : []
     if (!att) return res.status(404).json({ error: '附件不存在或已删除。' })
-    if(!att.storage_path.startsWith(uid+'/'+att.id))return res.status(404).json({error:'附件不存在'})
+    if(att.storage_path!==uid+'/'+att.id)return res.status(404).json({error:'附件不存在'})
     const expiresIn=att.expires_at?Math.min(300,Math.floor((Date.parse(att.expires_at)-Date.now())/1000)):300
     if(!(expiresIn>0))return res.status(410).json({error:'附件已过期'})
     const signRes = await fetch(new URL(`/storage/v1/object/sign/gpaway-ai-attachments/${att.storage_path}`, auth.env.url), {
@@ -59,7 +101,11 @@ async function handleAttachments(req, res, auth) {
     if (!signRes.ok) return res.status(503).json({ error: '无法生成附件预览链接。' })
     const signed = await signRes.json()
     const signedPath = signed.signedURL || signed.signedUrl || ''
-    const url = signedPath.startsWith('http') ? signedPath : new URL('/storage/v1' + signedPath, auth.env.url).href
+    const target=new URL(signedPath.startsWith('http')?signedPath:'/storage/v1'+signedPath,auth.env.url)
+    if(target.origin!==new URL(auth.env.url).origin||target.pathname!=='/storage/v1/object/sign/gpaway-ai-attachments/'+att.storage_path)
+      return res.status(503).json({error:'附件链接无效。'})
+    if(att.kind==='file')target.searchParams.set('download',att.file_name)
+    const url=target.href
     return res.json({ url, expiresIn, attachment: { id: att.id, kind: att.kind, fileName: att.file_name, mimeType: att.mime_type } })
   }
 
@@ -102,6 +148,8 @@ async function handleAttachments(req, res, auth) {
     const safeName=String(fileName||'').replace(/[^\w.\-\u4e00-\u9fff ]/g,'_').slice(0,180)
     const ext=safeName.split('.').pop().toLowerCase()
     const cleanMime=kind==='image'?mimeType:Object.hasOwn(docs,ext)?docs[ext]:null
+    const imageTypes={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'}
+    if(kind==='image'&&(!Object.hasOwn(imageTypes,ext)||imageTypes[ext]!==mimeType))return res.status(400).json({error:'图片类型不匹配'})
     if(!safeName||!cleanMime||(kind==='image'&&!IMAGE_MIMES.has(cleanMime))||!Number.isInteger(fileSize)||fileSize<1||fileSize>maxBytes)
       return res.status(400).json({error:'附件类型或大小不符合要求'})
     const attId=op==='prepare'?randomUUID():String(id)
@@ -120,7 +168,7 @@ async function handleAttachments(req, res, auth) {
       if(!sign.ok)return res.status(503).json({error:'无法签发上传地址'})
       const {url}=await sign.json()
       if(!url?.startsWith('/object/upload/sign/'))return res.status(503).json({error:'上传地址无效'})
-      return res.json({id:attId,url:new URL('/storage/v1'+url,auth.env.url).href})
+      return res.json({id:attId,mimeType:cleanMime,url:new URL('/storage/v1'+url,auth.env.url).href})
     }
     const filter=table+'?id=eq.'+attId+'&user_id=eq.'+uid+'&parse_status=eq.pending'+live()
     const pending=await supabaseRest(auth.env,filter)
@@ -129,8 +177,8 @@ async function handleAttachments(req, res, auth) {
       return res.status(409).json({error:'上传信息已失效'})
     const dl=await fetch(new URL('/storage/v1/object/gpaway-ai-attachments/'+storagePath,auth.env.url),{headers,signal:AbortSignal.timeout(20000)})
     if(!dl.ok)return res.status(503).json({error:'无法读取附件'})
-    const buffer=Buffer.from(await dl.arrayBuffer())
-    if(buffer.length!==fileSize||!verifyMagicBytes(buffer,cleanMime))return res.status(400).json({error:'文件内容与声明不一致'})
+    const buffer=await readVerified(dl,fileSize,cleanMime)
+    if(!buffer)return res.status(400).json({error:'文件内容与声明不一致'})
     let extractedText = null
     let parseStatus = 'ready'
     let parseError = null
@@ -140,11 +188,11 @@ async function handleAttachments(req, res, auth) {
         extractedText = parsed.rawText.slice(0, 40_000)
         if (!extractedText) {
           parseStatus = 'failed'
-          parseError = parsed.warnings?.[0] || '未能提取到文本内容'
+          parseError = '未能提取到文本内容'
         }
       } catch (err) {
         parseStatus = 'failed'
-        parseError = String(err?.message || '文件解析失败').slice(0, 200)
+        parseError = '文件解析失败，请核对格式或转换为纯文本。'
       }
     }
 
@@ -185,7 +233,7 @@ async function loadAttachmentsForChat(auth, attachmentIds = [], tier = 'free') {
   )
   if (!r.ok) throw Error('附件读取失败')
   const rows = await r.json()
-  if(rows.length!==validIds.length||rows.some(a=>!a.storage_path.startsWith(auth.user.id+'/'+a.id)||
+  if(rows.length!==validIds.length||rows.some(a=>a.storage_path!==auth.user.id+'/'+a.id||
     (a.kind==='image'?!['plus','pro'].includes(tier):tier!=='pro')))throw Object.assign(Error('附件已过期或无权使用'),{status:403})
   const images = []
   const files = []
@@ -200,7 +248,8 @@ async function loadAttachmentsForChat(auth, attachmentIds = [], tier = 'free') {
           signal: AbortSignal.timeout(10_000)
         })
         if (dl.ok) {
-          const buf = Buffer.from(await dl.arrayBuffer())
+          const buf=await readVerified(dl,att.file_size,att.mime_type)
+          if(!buf)throw Error('Invalid attachment')
           images.push({ id: att.id, fileName: att.file_name, mimeType: att.mime_type, dataUrl: `data:${att.mime_type};base64,${buf.toString('base64')}` })
         }
       } catch {}
@@ -212,4 +261,4 @@ async function loadAttachmentsForChat(auth, attachmentIds = [], tier = 'free') {
   return { images, files, metadata }
 }
 
-module.exports = { handleAttachments, loadAttachmentsForChat }
+module.exports = { handleAttachments, loadAttachmentsForChat, readVerified }

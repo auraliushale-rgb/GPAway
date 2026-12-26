@@ -1,11 +1,10 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
-<head>
-  <script defer src="/assets/i18n-core.js?v=5f3d49dc5eb3"></script>
+<head><meta id="gp-script-policy" http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-yQI79+C4QCDSatn3IlgOUAZz1veWZEMmOaqFwV9PoSI=' 'sha256-c8qGYUJbJL+T5/KCyhRWSrpeKBM4l5Y73EsX6YoPVWs=' 'sha256-cfsadkGE/IloAUw6vevUbKbi61yWGvVKe0b5elwSMaw=' 'sha256-yGBV99t1TrtgTLAlmJTvSBIpXsAv8D+LZyXIMDYOtfE=' 'sha256-7RlKz5k/Iy1j2meNHq8nTNffqP8XvcN7ZaYyNLKFQjA='; script-src-attr 'unsafe-hashes' 'sha256-8guZlR6emjx8CmiHedjoWzM1GCaa9YexiYeiTmdSQf8='"><script defer src="/assets/i18n-core.js?v=5f3d49dc5eb3"></script>
   <script defer src="/assets/i18n-zh-hant.js?v=6117431a468e"></script>
   <script defer src="/assets/i18n-catalog-en.js?v=1775eb9e54f8"></script>
   <script defer src="/assets/i18n-legal-en.js?v=fc51412b767a"></script>
-  <script defer src="/assets/i18n-dict-en.js?v=8b359cf36efb"></script>
+  <script defer src="/assets/i18n-dict-en.js?v=fc7df93de524"></script>
 
 
 
@@ -46,9 +45,7 @@ window.addEventListener('error',function(event){
   try {
     const state = new URLSearchParams(location.search).get('state')
     if (!state?.startsWith('gpaway-google-')) return
-    const raw = document.cookie.split('; ').find(c => c.startsWith('gpaway_oauth_req='))
-    if (!raw) return
-    const req = JSON.parse(decodeURIComponent(raw.slice(raw.indexOf('=')+1)))
+    const req = JSON.parse(sessionStorage.getItem('gpaway.google-login')||'null')
     if (req.state === state && new URL(req.returnTo).origin === 'https://privacy.gpaway.cn')
       document.documentElement.classList.add('portal-callback')
   } catch {}
@@ -146,7 +143,7 @@ html body .tabbar>button[aria-current="page"]{
 #toast[popover]::backdrop{background:transparent;pointer-events:none}
 </style>
 <script src="/assets/settings-notice.js?v=0ac49940a682" defer></script>
-<link rel="stylesheet" href="/assets/guide.css?v=d3bc4416904e"><link rel="stylesheet" href="/assets/ai-workspace.css?v=9110cfe95e6c">  <link rel="stylesheet" href="/assets/i18n-en.css?v=2f5f8468a560">
+<link rel="stylesheet" href="/assets/guide.css?v=4d968f73193e"><link rel="stylesheet" href="/assets/ai-workspace.css?v=497e18d84292">  <link rel="stylesheet" href="/assets/i18n-en.css?v=2f5f8468a560">
 
 
 </head>
@@ -1210,7 +1207,7 @@ html body .tabbar>button[aria-current="page"]{
       <div id="plan-feedback" role="status"></div>
     </div>
   </dialog>
-  <script defer src="/assets/subscription.js?v=9568168dd1c2"></script>
+  <script defer src="/assets/subscription.js?v=83c6b0c90fe1"></script>
   <dialog id="export-dialog" aria-labelledby="export-title">
     <header class="dialog-head">
       <div><p class="kicker">数据备份</p><h2 id="export-title">导出备份</h2></div>
@@ -1720,16 +1717,17 @@ html body .tabbar>button[aria-current="page"]{
     }
   })();
   </script>
-  <script src="/assets/ai-workspace.js?v=517182d3718e" defer></script>
+  <script src="/assets/ai-workspace.js?v=53b07d1ec3ae" defer></script>
   <script src="/assets/ge-catalog.js?v=bb52efea045a" defer></script>
   <script src="/assets/major-plans.js?v=7f40f8314e12" defer></script>
   <script src="/assets/minor-plans.js?v=6edbd8e4ab8d" defer></script>
-  <script src="/assets/guide.js?v=c590d737f80f" defer></script><script src="/assets/core-bundle.js?v=d059c09e0f66" defer></script>
+  <script src="/assets/guide.js?v=a07e0d472788" defer></script><script src="/assets/core-bundle.js?v=6c6bf8636969" defer></script>
   <script src="/assets/liquid-glass-auth.js?v=7eeadb6057bd" defer></script>
   <script src="/assets/compliance-auth-patch.js?v=d4d6de124f8c" defer></script>
   <script src="/assets/user-totp.js?v=05732191f4d4" defer></script>
-  <script src="/assets/oauth-request.js?v=7bdc758dd557" defer></script>
-  <script src="/assets/cloud-account.js?v=37ea2bf846bb" defer></script>
+  <script src="/assets/oauth-request.js?v=8164cb0bd60c" defer></script>
+  <script src="/assets/account-cleanup.js?v=5a4eb1b4b757" defer></script>
+  <script src="/assets/cloud-account.js?v=a45cc76c6697" defer></script>
   <script src="/assets/glisse-ui.js?v=c93820d85ec8" defer fetchpriority="low"></script>
   <script defer src="/assets/site-i18n.js?v=de78330f8a75"></script>
 </body>

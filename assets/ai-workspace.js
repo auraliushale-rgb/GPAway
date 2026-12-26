@@ -3278,7 +3278,7 @@
           const pre=await apiFetch(bridge,'ai-attachments',{method:'POST',body:{...info,op:'prepare'}})
           const ticket=await pre.json()
           if(!pre.ok)throw Error(ticket.error||t.uploadErr)
-          const up=await fetch(ticket.url,{method:'PUT',body:file,credentials:'omit',headers:{'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}})
+          const up=await fetch(ticket.url,{method:'PUT',body:file,credentials:'omit',headers:{'Content-Type':ticket.mimeType||file.type||'application/octet-stream','x-upsert':'false'}})
           if(!up.ok)throw Error(t.uploadErr)
           const r=await apiFetch(bridge,'ai-attachments',{method:'POST',body:{...info,op:'complete',id:ticket.id}})
           const d = await r.json().catch(() => ({}))

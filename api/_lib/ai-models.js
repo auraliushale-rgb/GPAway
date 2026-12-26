@@ -186,7 +186,7 @@ async function persistScnetCache(env, { models, error }) {
       }
     })
   } catch (err) {
-    console.warn('[scnet-discovery] cache_persist_failed:', String(err?.message || err).slice(0, 120))
+    console.warn('[scnet-discovery] cache_persist_failed')
   }
 }
 
@@ -280,7 +280,7 @@ async function discoverScnetModels(env, { force = false } = {}) {
     }
   }
 
-  const errMsg = String(lastErr?.message || 'discovery_failed').slice(0, 240)
+  const errMsg = lastErr?.name==='TimeoutError'?'discovery_timeout':'discovery_failed'
   console.warn('[scnet-discovery]', errMsg)
   memoryModelsCache.error = errMsg
 
@@ -597,14 +597,14 @@ async function testModelConfig({ provider, baseUrl, modelId, apiKey, useCase = '
       body: JSON.stringify({ model: modelId, max_tokens: 16, messages: [{ role: 'user', content: 'Reply OK' }] })
     })
     if (!r.ok) {
-      const txt = await r.text().catch(() => '')
-      return { ok: false, error: `上游返回 HTTP ${r.status}${txt ? ': ' + txt.slice(0, 120) : ''}` }
+      await r.body?.cancel()
+      return { ok: false, error: '上游服务返回 HTTP '+r.status }
     }
     const d = await r.json()
     if (!d?.choices?.[0]?.message) return { ok: false, error: '上游响应格式不符合 OpenAI 兼容规范' }
     return { ok: true, latencyMs: Date.now() - start, modelVersion: d?.model || modelId }
   } catch (err) {
-    return { ok: false, error: '连接测试失败：' + String(err?.message || 'timeout').slice(0, 140) }
+    return { ok: false, error: '连接测试失败，请检查提供商配置。' }
   }
 }
 

@@ -238,7 +238,6 @@ async function fetchScnetOfficialStatus() {
     ? [process.env.SCNET_BASE_URL.trim().replace(/\/+$/, '')]
     : ['https://api.scnet.ai/api/llm/v1', 'https://api.scnet.cn/api/llm/v1']
   let lastStatus = null
-  let lastErr = null
   for (const baseUrl of candidates) {
     try {
       const res = await fetch(baseUrl + '/models', {
@@ -257,8 +256,8 @@ async function fetchScnetOfficialStatus() {
         }
       }
       lastStatus = res.status
-    } catch (err) {
-      lastErr = err
+    } catch {
+      // 仅报告连通性，服务端异常可能包含请求地址或凭据。
     }
   }
   return {
@@ -269,7 +268,7 @@ async function fetchScnetOfficialStatus() {
     voucherStatus: 'unverified',
     note: lastStatus !== null
       ? `SCNet API 响应异常 (HTTP ${lastStatus})`
-      : 'SCNet 连接超时或网络不可用：' + String(lastErr?.message || 'timeout').slice(0, 80)
+      : 'SCNet 连接超时或网络不可用。'
   }
 }
 

@@ -1,3 +1,11 @@
+// 用同源 HttpOnly 票据保留跨标签页回调，禁止把 PKCE 校验串放进共享明文 Cookie。
+window.gpawayOAuthState=async function(scope,state,payload){
+  const res=await fetch('/api/account-status?action=oauth-state',{method:'POST',credentials:'same-origin',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({scope,state,payload}),
+    redirect:'error',signal:AbortSignal.timeout(8000)});
+  if(!res.ok)return null
+  return (await res.json()).payload||null
+}
 // 构造授权请求。
 window.gpawayOAuthRequest=async function(cfg,google,prefix){
   // 生成随机十六进制串。
