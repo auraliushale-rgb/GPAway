@@ -200,6 +200,12 @@ module.exports = async function exportDataHandler(request, response) {
           return response.status(status).json({ error: message });
         }
         const { signedUrl, expiresIn } = await createSignedDownloadUrl(env, item);
+        await require('./_lib/account-activity').recordAccountActivity(env, request, {
+          userId: user.id,
+          category: 'privacy',
+          action: 'export_download',
+          detail: { exportId: item.id.slice(0, 8) }
+        }).catch(() => {});
         return response.json({ ok: true, downloadUrl: signedUrl, expiresInSeconds: expiresIn });
       }
 
@@ -260,6 +266,12 @@ module.exports = async function exportDataHandler(request, response) {
 
     try {
       await generateExportArchive(env, exportRow, user);
+      await require('./_lib/account-activity').recordAccountActivity(env, request, {
+        userId: user.id,
+        category: 'privacy',
+        action: 'export_request',
+        detail: { exportId: exportRow?.id?.slice(0, 8) || '' }
+      }).catch(() => {});
       return response.status(201).json({
         ok: true,
         export: {
