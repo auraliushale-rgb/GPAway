@@ -114,6 +114,7 @@ test('stream redacts internal text across deltas while preserving ordinary answe
 // 验证附件类型和长度，拒绝内容不符与被截断的压缩文件。
 test('attachment parser checks actual length, content type and structure',async()=>{
   const text=Buffer.from('course summary')
+  // 同一文件只变更响应类型，排除内容差异对校验结果的影响。
   const build=type=>new Response(text,{headers:{'content-type':type}})
   assert.deepEqual(await readVerified(build('text/plain'),text.length,'text/plain'),text)
   assert.equal(await readVerified(build('text/html'),text.length,'text/plain'),null)
