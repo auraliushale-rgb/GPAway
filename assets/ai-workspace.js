@@ -34,6 +34,9 @@
     book: '<svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>',
     more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>',
     sparkle: '<svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>',
+    archive: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M9 12h6"/></svg>',
+    memory: '<svg viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/></svg>',
     trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m-9 0 1 14a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-14M10 11v6m4-6v6"/></svg>',
     // 生成额度环。
     quotaRing: (dPct, mPct) => {
@@ -279,17 +282,41 @@
           'Check gaps for my target graduate programs.'
         ],
         customize: 'Customize',
-        scTitle: 'Custom quick prompts',
-        scAddTitle: 'Add quick prompt',
-        scEditTitle: 'Edit quick prompt',
+        scTitle: 'Custom quick commands',
+        scAddTitle: 'Add quick command',
+        scEditTitle: 'Edit quick command',
         scLabelPh: 'Short label (e.g. Target GPA)',
         scPromptPh: 'Question to send when clicked...',
         scSave: 'Save',
         scCancel: 'Cancel',
-        scFreeMsg: 'Custom quick prompts are available on Plus (up to 10) and Pro (unlimited).',
-        scEmpty: 'No custom prompts yet.',
+        scFreeMsg: 'Custom quick commands are available on Plus (up to 10) and Pro (unlimited).',
+        scEmpty: 'No custom quick commands yet.',
         // 判断算力额度是否超限。
-        scLimitHit: n => `Plus supports up to ${n} custom prompts. Upgrade to Pro for unlimited prompts.`,
+        scLimitHit: n => `Plus supports up to ${n} custom quick commands. Upgrade to Pro for unlimited commands.`,
+        memoryNav: 'Memory',
+        memoryTitle: 'Memory',
+        memorySub: 'Let Lauds remember your lasting study preferences, goals, and background across conversations.',
+        memoryToggleTitle: 'Enable Memory',
+        memoryToggleSub: 'Off by default. When enabled, your saved summary below is included as context in new replies.',
+        memoryStatusOn: 'Enabled',
+        memoryStatusOff: 'Off',
+        memoryLegalHtml: 'Turning on or editing memory means you understand how data is processed under the <a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy\u00a0Policy</a>. Manage consent anytime in the <a class="gp-ai-inline-link" href="https://privacy.gpaway.cn/portal/ai" target="_blank" rel="noopener noreferrer" data-privacy-sso-link>Privacy Portal</a>.',
+        memorySummaryTitle: 'Memory Summary',
+        memorySummaryHint: 'Record preferences such as target graduate programs, preferred language, credit load habits, or planning priorities. Authoritative GPA and transcript data always come from your server records.',
+        memoryPlaceholder: 'For example: Finance major planning a Math minor, aiming for Fall 2028 quantitative finance programs, prefer concise tables and step-by-step advice.',
+        memorySave: 'Save summary',
+        memorySaving: 'Saving…',
+        memoryClear: 'Clear summary',
+        memoryClearTitle: 'Clear memory summary',
+        memoryClearConfirm: 'Clear your saved memory summary? This cannot be undone.',
+        memoryClearOk: 'Memory summary cleared',
+        memorySaveOk: 'Memory summary saved',
+        memoryEnableOk: 'Memory enabled',
+        memoryDisableOk: 'Memory turned off',
+        memoryErr: 'Unable to save memory settings. Please try again.',
+        memoryUpdated: dt => `Updated ${dt}`,
+        memoryNotSaved: 'Not saved yet',
+        memoryLoading: 'Loading memory settings…',
         composerPlaceholder: 'Ask an academic question',
         addAttachment: 'Add attachment',
         uploadImage: 'Upload image',
@@ -524,6 +551,30 @@
       scEmpty: '还没有自定义快捷指令。',
       // 判断算力额度是否超限。
       scLimitHit: n => `Plus 方案最多可保存 ${n} 条快捷指令，升级 Pro 不限数量。`,
+      memoryNav: '记忆',
+      memoryTitle: '记忆',
+      memorySub: '让 Lauds 在跨对话时记住你的长期学习偏好、目标与背景。',
+      memoryToggleTitle: '开启记忆功能',
+      memoryToggleSub: '默认关闭。开启后，下方保存的记忆摘要会作为参考上下文参与后续回答。',
+      memoryStatusOn: '已启用',
+      memoryStatusOff: '未开启',
+      memoryLegalHtml: '开启或使用记忆功能前，请查阅<a class="gp-ai-inline-link" href="/legal/terms" target="_blank" rel="noopener noreferrer">《服务条款》</a>和<a class="gp-ai-inline-link" href="/legal/privacy" target="_blank" rel="noopener noreferrer">《隐私权政策》</a>。你可随时在<a class="gp-ai-inline-link" href="https://privacy.gpaway.cn/portal/ai" target="_blank" rel="noopener noreferrer" data-privacy-sso-link>隐私门户</a>管理授权。',
+      memorySummaryTitle: '记忆摘要',
+      memorySummaryHint: '可记录目标申请方向、选课节奏偏好、期望回复风格等信息；正式 GPA、学分与成绩始终以系统记录为准。',
+      memoryPlaceholder: '例如：金融学主修兼修数学辅修，计划申请 2028 秋季金融工程或量化金融硕士，偏好用简洁表格整理选课方案。',
+      memorySave: '保存摘要',
+      memorySaving: '保存中…',
+      memoryClear: '清空摘要',
+      memoryClearTitle: '清空记忆摘要',
+      memoryClearConfirm: '确认清空当前保存的记忆摘要吗？清空后无法恢复。',
+      memoryClearOk: '已清空记忆摘要',
+      memorySaveOk: '已保存记忆摘要',
+      memoryEnableOk: '已开启记忆功能',
+      memoryDisableOk: '已关闭记忆功能',
+      memoryErr: '保存记忆设置失败，请稍后重试。',
+      memoryUpdated: dt => `更新于 ${dt}`,
+      memoryNotSaved: '尚未保存',
+      memoryLoading: '正在读取记忆设置…',
       composerPlaceholder: '输入你的学业问题',
       addAttachment: '添加附件',
       uploadImage: '上传图片',
@@ -882,7 +933,16 @@
       openHistMenuId: null,
       editingSessionId: null,
       openFeedbackIdx: null,
-      feedbackDraft: { reason: '', note: '' }
+      feedbackDraft: { reason: '', note: '' },
+      memory: {
+        loaded: false,
+        enabled: false,
+        summary: '',
+        draft: '',
+        updatedAt: null,
+        saving: false,
+        maxLength: 1500
+      }
     }
 
     const root = document.createElement('div')
@@ -1267,6 +1327,56 @@
       </div>`
     }
 
+    // 渲染记忆设置与摘要页。
+    function renderMemoryView(t, en) {
+      const mem = state.memory
+      const maxLen = Number(mem.maxLength) || 1500
+      const curLen = String(mem.draft || '').length
+      const updatedLabel = mem.updatedAt ? t.memoryUpdated(formatResetDate(mem.updatedAt, en)) : t.memoryNotSaved
+      const dirty = mem.draft !== mem.summary
+      return `<div class="gp-ai-overview-view">
+        <div class="gp-ai-memory-inner">
+          <div class="gp-ai-ov-head">
+            <div>
+              <h1>${esc(t.memoryTitle)}</h1>
+              <p>${esc(t.memorySub)}</p>
+            </div>
+          </div>
+          <section class="gp-ai-ov-card gp-ai-memory-card">
+            <label class="gp-ai-switch-row gp-ai-memory-toggle-row">
+              <div class="gp-ai-switch-copy">
+                <strong>${esc(t.memoryToggleTitle)}</strong>
+                <span>${esc(t.memoryToggleSub)}</span>
+              </div>
+              <span class="gp-ai-switch">
+                <input type="checkbox" data-memory-toggle ${mem.enabled ? 'checked' : ''} ${mem.saving ? 'disabled' : ''}>
+                <span class="gp-ai-switch-track" aria-hidden="true"></span>
+              </span>
+            </label>
+            <p class="gp-ai-memory-legal">${t.memoryLegalHtml}</p>
+          </section>
+          <section class="gp-ai-ov-card gp-ai-memory-card">
+            <div class="gp-ai-memory-head">
+              <h2>${esc(t.memorySummaryTitle)}</h2>
+              <span class="gp-ai-memory-badge ${mem.enabled ? 'is-on' : 'is-off'}">${esc(mem.enabled ? t.memoryStatusOn : t.memoryStatusOff)}</span>
+            </div>
+            <p class="gp-ai-memory-hint">${esc(t.memorySummaryHint)}</p>
+            ${mem.loaded ? `<textarea class="gp-ai-memory-textarea" data-memory-input maxlength="${maxLen}" placeholder="${esc(t.memoryPlaceholder)}" ${mem.saving ? 'disabled' : ''}>${esc(mem.draft)}</textarea>` : `<p class="gp-ai-memory-hint">${esc(t.memoryLoading)}</p>`}
+            <div class="gp-ai-memory-foot">
+              <div class="gp-ai-memory-meta">
+                <span data-memory-count>${curLen} / ${maxLen}</span>
+                <span>${esc(updatedLabel)}</span>
+              </div>
+              <div class="gp-ai-memory-actions">
+                <button type="button" class="gp-ai-btn gp-ai-btn-secondary" data-memory-clear ${mem.saving || (!mem.summary && !mem.draft) ? 'disabled' : ''}>${esc(t.memoryClear)}</button>
+                <button type="button" class="gp-ai-btn gp-ai-btn-primary" data-memory-save ${mem.saving || !mem.loaded || !dirty ? 'disabled' : ''}>${esc(mem.saving ? t.memorySaving : t.memorySave)}</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>`
+    }
+
     // 生成历史会话列表。
     function archiveText(zh,hant,en){
       return isEn()?en:/hant|tw|hk/i.test(document.documentElement.dataset.lang||document.documentElement.lang)?hant:zh
@@ -1319,9 +1429,13 @@
               <span class="gp-ai-nav-label">${esc(t.overview)}</span>
             </button>
             <button type="button" class="gp-ai-nav-item" data-chat-archive aria-expanded="${!!state.showArchive}">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v4H3zM5 8v12h14V8M9 12h6"/></svg>
+              ${ICONS.archive}
               <span class="gp-ai-nav-label">${archiveText('归档聊天','歸檔聊天','Archived chats')}</span>
               <span aria-hidden="true">${state.showArchive?'⌄':'›'}</span>
+            </button>
+            <button type="button" class="gp-ai-nav-item ${state.activeView === 'memory' ? 'is-active' : ''}" data-nav-memory>
+              ${ICONS.memory}
+              <span class="gp-ai-nav-label">${esc(t.memoryNav)}</span>
             </button>
           </div>
           <div class="gp-ai-hist-list">${listHtml}</div>
@@ -2245,8 +2359,8 @@
       const free=state.tier==='free'
       const edit=state.customizing&&!free
       const draft=state.editingShortcut
-      const label=archiveText('快捷词','快捷詞','Quick prompt')
-      const add=archiveText('新增关键词','新增關鍵詞','Add keyword')
+      const label=archiveText('快捷指令','快捷指令','Quick command')
+      const add=archiveText('新增快捷指令','新增快捷指令','Add quick command')
       function input(){
         return `<input data-key-input maxlength="40" autocomplete="off" aria-label="${label}" placeholder="${label}" value="${esc(draft.title)}">`
       }
@@ -2426,7 +2540,7 @@
       const t = tr(en)
       const prevScroller = root.querySelector('.gp-ai-scroll')
       const prevSessionKey = root.dataset.sessionKey || ''
-      const nextSessionKey = state.activeView === 'chat' ? (state.currentSessionId || '__new__') : '__overview__'
+      const nextSessionKey = state.activeView === 'chat' ? (state.currentSessionId || '__new__') : state.activeView === 'memory' ? '__memory__' : '__overview__'
       const prevScrollTop = (prevScroller && prevSessionKey === nextSessionKey) ? prevScroller.scrollTop : null
       state.quotaPopOpen = false
       state.quotaPlacement = null
@@ -2469,7 +2583,9 @@
 
       const mainBodyHtml = state.activeView === 'overview'
         ? renderOverviewView(t, en)
-        : isNew
+        : state.activeView === 'memory'
+          ? renderMemoryView(t, en)
+          : isNew
           ? `<div class="gp-ai-stage is-empty${enterCls}">
               <div class="gp-ai-greeting">
                 <h1>${esc(t.greetTitle)}</h1>
@@ -2637,7 +2753,7 @@
       if(!item.archived&&state.tier==='pro')actions.pinned=item.pinned?archiveText('取消置顶','取消置頂','Unpin'):archiveText('置顶','置頂','Pin')
       actions.archived=item.archived?archiveText('取消归档','取消歸檔','Unarchive'):archiveText('归档','歸檔','Archive')
       menu.innerHTML = `
-        ${Object.entries(actions).map(([op,label])=>`<button type="button" role="menuitem" class="gp-ai-hist-menu-item" data-archive="${op}">${label}</button>`).join('')}
+        ${Object.entries(actions).map(([op,label])=>`<button type="button" role="menuitem" class="gp-ai-hist-menu-item" data-archive="${op}">${op === 'pinned' ? ICONS.pin : ICONS.archive}<span>${esc(label)}</span></button>`).join('')}
         <button type="button" role="menuitem" class="gp-ai-hist-menu-item" data-menu-rename="${esc(id)}">${ICONS.edit}<span>${esc(t.rename)}</span></button>
         <button type="button" role="menuitem" class="gp-ai-hist-menu-item is-danger" data-menu-delete="${esc(id)}">${ICONS.trash}<span>${esc(t.del)}</span></button>
       `
@@ -2781,6 +2897,99 @@
         if (window.innerWidth <= 960) state.sidebarOpen = false
         render()
       })
+      root.querySelector('[data-nav-memory]')?.addEventListener('click', () => {
+        state.activeView = 'memory'
+        if (window.innerWidth <= 960) state.sidebarOpen = false
+        warmSsoCookie()
+        render()
+        if (!state.memory.loaded) loadMemory().then(() => { if (state.activeView === 'memory') render() })
+      })
+      root.querySelectorAll('[data-privacy-sso-link]').forEach(a => a.addEventListener('pointerdown', warmSsoCookie))
+      root.querySelector('[data-memory-toggle]')?.addEventListener('change', async e => {
+        const nextEnabled = Boolean(e.currentTarget.checked)
+        const prev = state.memory.enabled
+        const prevSummary = state.memory.summary
+        state.memory.enabled = nextEnabled
+        state.memory.saving = true
+        render()
+        try {
+          const r = await apiFetch(bridge, 'ai-memory', { method: 'POST', body: { enabled: nextEnabled } })
+          const d = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(d.error || t.memoryErr)
+          const wasDirty = state.memory.draft !== prevSummary
+          state.memory.enabled = Boolean(d.enabled)
+          state.memory.summary = String(d.summary || '')
+          if (!wasDirty) state.memory.draft = state.memory.summary
+          state.memory.updatedAt = d.updatedAt || state.memory.updatedAt
+          state.memory.maxLength = Number(d.maxLength) || state.memory.maxLength
+          state.memory.loaded = true
+          bridge.toast(state.memory.enabled ? t.memoryEnableOk : t.memoryDisableOk)
+        } catch (err) {
+          state.memory.enabled = prev
+          bridge.toast(err?.message || t.memoryErr)
+        } finally {
+          state.memory.saving = false
+          if (state.activeView === 'memory') render()
+        }
+      })
+      root.querySelector('[data-memory-input]')?.addEventListener('input', e => {
+        const val = e.currentTarget.value
+        state.memory.draft = val
+        const countEl = root.querySelector('[data-memory-count]')
+        if (countEl) countEl.textContent = `${val.length} / ${state.memory.maxLength || 1500}`
+        const saveBtn = root.querySelector('[data-memory-save]')
+        if (saveBtn) saveBtn.disabled = state.memory.saving || !state.memory.loaded || val === state.memory.summary
+        const clearBtn = root.querySelector('[data-memory-clear]')
+        if (clearBtn) clearBtn.disabled = state.memory.saving || (!state.memory.summary && !val)
+      })
+      root.querySelector('[data-memory-save]')?.addEventListener('click', async () => {
+        if (state.memory.saving) return
+        state.memory.saving = true
+        render()
+        try {
+          const r = await apiFetch(bridge, 'ai-memory', { method: 'POST', body: { summary: state.memory.draft } })
+          const d = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(d.error || t.memoryErr)
+          state.memory.enabled = Boolean(d.enabled)
+          state.memory.summary = String(d.summary || '')
+          state.memory.draft = state.memory.summary
+          state.memory.updatedAt = d.updatedAt || new Date().toISOString()
+          state.memory.maxLength = Number(d.maxLength) || state.memory.maxLength
+          state.memory.loaded = true
+          bridge.toast(t.memorySaveOk)
+        } catch (err) {
+          bridge.toast(err?.message || t.memoryErr)
+        } finally {
+          state.memory.saving = false
+          if (state.activeView === 'memory') render()
+        }
+      })
+      root.querySelector('[data-memory-clear]')?.addEventListener('click', async () => {
+        if (state.memory.saving) return
+        const ok = await openConfirmModal({
+          title: t.memoryClearTitle,
+          message: t.memoryClearConfirm,
+          confirmText: t.confirmBtn,
+          cancelText: t.cancel
+        })
+        if (!ok) return
+        state.memory.saving = true
+        render()
+        try {
+          const r = await apiFetch(bridge, 'ai-memory', { method: 'POST', body: { op: 'clear' } })
+          const d = await r.json().catch(() => ({}))
+          if (!r.ok) throw new Error(d.error || t.memoryErr)
+          state.memory.summary = ''
+          state.memory.draft = ''
+          state.memory.updatedAt = d.updatedAt || new Date().toISOString()
+          bridge.toast(t.memoryClearOk)
+        } catch (err) {
+          bridge.toast(err?.message || t.memoryErr)
+        } finally {
+          state.memory.saving = false
+          if (state.activeView === 'memory') render()
+        }
+      })
 
       // Quota triggers (sidebar footer & collapsed topbar)
       root.querySelectorAll('[data-quota-toggle]').forEach(btn => btn.addEventListener('click', e => {
@@ -2794,7 +3003,7 @@
       root.querySelector('[data-model-upgrade]')?.addEventListener('click', () => {
         closeModelPop()
         bridge.openSubscription?.()
-      })
+      }))
       root.querySelector('.gp-ai-hist-list')?.addEventListener('scroll', () => {
         if (state.openHistMenuId) closeHistMenu()
       })
@@ -3373,15 +3582,34 @@
       writeBootCache()
     }
 
+    // 读取用户记忆设置与摘要。
+    async function loadMemory() {
+      try {
+        const r = await apiFetch(bridge, 'ai-memory')
+        if (!r.ok) throw new Error('memory_load_failed')
+        const d = await r.json()
+        const wasDirty = state.memory.loaded && state.memory.draft !== state.memory.summary
+        state.memory.enabled = Boolean(d.enabled)
+        state.memory.summary = String(d.summary || '')
+        if (!wasDirty) state.memory.draft = state.memory.summary
+        state.memory.updatedAt = d.updatedAt || null
+        state.memory.maxLength = Number(d.maxLength) || 1500
+        state.memory.loaded = true
+      } catch {
+        state.memory.loaded = true
+      }
+    }
+
     // 初始化工作区。
     async function bootstrap() {
       try {
-        // Fire consent + models + quota + shortcuts + sessions in parallel (no serial waterfall!)
+        // Fire consent + models + quota + shortcuts + sessions + memory in parallel (no serial waterfall!)
         const cPromise = apiFetch(bridge, 'ai-consent').catch(() => null)
         const mPromise = apiFetch(bridge, 'ai-models').catch(() => null)
         const aPromise = apiFetch(bridge, 'analysis').catch(() => null)
         const sPromise = apiFetch(bridge, 'ai-shortcuts').catch(() => null)
         const sessPromise = loadSessions()
+        const memPromise = loadMemory()
 
         const cRes = await cPromise
         if (cRes?.ok) {
@@ -3402,7 +3630,7 @@
           if (!state.consentValid) { render(); return }
         }
 
-        const [mRes, aRes, sRes] = await Promise.all([mPromise, aPromise, sPromise, sessPromise])
+        const [mRes, aRes, sRes] = await Promise.all([mPromise, aPromise, sPromise, sessPromise, memPromise])
         if (mRes?.ok) {
           const md = await mRes.json()
           state.models = md.models || []
