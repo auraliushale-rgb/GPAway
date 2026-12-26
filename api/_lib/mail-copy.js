@@ -620,6 +620,38 @@ function buildTemplates() {
       pRow('您已設定的通行密鑰仍保留在設定中，如需重新啟用保護，可在「設定 → 通行密鑰」中隨時一鍵開啟。', '20px 0 0 0', '#4a3f32', 15, 26),
       DEFAULT_NOTES['zh-Hant']
     ),
+    UserPasskeyDeleteCode: mk(
+      'Confirm passkey deletion',
+      'Enter this verification code in GPAway to permanently delete your passkey.',
+      pRow('You requested to permanently delete a passkey from your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('Once deleted, this passkey can no longer be used to sign in. Enter the verification code below to confirm:', '0 0 36px 0') +
+      codeBlock('VERIFICATION CODE'),
+      DEFAULT_NOTES.en,
+      '確認刪除通行密鑰',
+      '請回到 GPAway 輸入驗證碼以確認永久刪除通行密鑰。',
+      pRow('您正在申請永久刪除 GPAway 帳號下的通行密鑰憑據。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 6px 0') +
+      pRow('刪除後該通行密鑰將永久失效，無法再用於登入。若確認由您本人操作，請輸入下方驗證碼：', '0 0 36px 0') +
+      codeBlock('驗證碼'),
+      DEFAULT_NOTES['zh-Hant']
+    ),
+    UserPasskeyRemovedNotice: mk(
+      'Passkey deleted',
+      'A passkey has been deleted from your GPAway account.',
+      pRow('A passkey credential was deleted from your GPAway account. Account email:', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('Deleted at: {{time}} (UTC+8)<br>Change: Passkey credential deleted', '#7a2a25') +
+      pRow('The deleted passkey can no longer be used to sign in. You can add a new passkey anytime in the Privacy Portal or Settings.', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES.en,
+      '通行密鑰已刪除',
+      '您的 GPAway 帳號已刪除通行密鑰憑據。',
+      pRow('您的 GPAway 帳號已刪除通行密鑰憑據。帳號電子郵件：', '0 0 6px 0') +
+      emailRow('0 0 22px 0') +
+      boxRow('操作時間：{{time}}（UTC+8）<br>變更內容：已刪除通行密鑰', '#7a2a25') +
+      pRow('被刪除的通行密鑰已永久失效。如需繼續使用通行密鑰快捷登入，您可隨時在 GPAway 隱私門戶或設定中重新新增。', '20px 0 0 0', '#4a3f32', 15, 26),
+      DEFAULT_NOTES['zh-Hant']
+    ),
     AdminPasskeyRemovedNotice: mk(
       'Passkey removed by administrator',
       'An administrator manually removed a passkey from your GPAway account.',
