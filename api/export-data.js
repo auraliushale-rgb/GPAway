@@ -67,7 +67,8 @@ async function generateExportArchive(env, exportRow, user) {
   if (![stateRows,consentRows,suspensionRows,appealRows].every(Array.isArray)) throw Error('Invalid archive data')
 
   const bundle = {
-    schema: 'gpaway.export.v2',
+    schema: 'gpaway.export.v3',
+    lauds: await require('./_lib/ai-lifecycle').archive(env,user.id),
     exportedAt: new Date().toISOString(),
     account: {
       userId: user.id,
@@ -137,6 +138,7 @@ module.exports = async function exportDataHandler(request, response) {
     if (!process.env.CRON_SECRET || request.headers.authorization!=='Bearer '+process.env.CRON_SECRET) return response.status(401).end()
     try {
       const env=getSupabaseEnv()
+      await require('./_lib/ai-lifecycle').cleanup(env)
       const cutoff=encodeURIComponent(new Date().toISOString())
       const table='/rest/v1/gpaway_export_requests'
       for(let batch=0;batch<20;batch++){

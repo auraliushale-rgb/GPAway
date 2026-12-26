@@ -7,12 +7,12 @@ const code=/^[A-Z]{2,8} \d{4}[A-Z]?$/
 const fixed=m=>Object.values(m.terms).flat().filter(([id,,units,group])=>code.test(id)&&units>0&&!group).map(r=>r[0])
 const unknown='站内公开数据未收录，需核对课程大纲/教务确认'
 // 检查约束条件。
-function check(id,passed){
+function check(id,passed,checkCoreqSeparately=false){
  const row=guide.get(id)
  const pre=row?.pre?.trim()||''
  // No inference from plan order. Placement, alternatives, co-requisites and exceptions need review.
  const required=pre.split(/\s*(?:和|、|以及)\s*/)
- if(!pre||row.co||!required.every(c=>code.test(c)&&guide.get(c)))
+ if(!pre||(row.co&&!checkCoreqSeparately)||!required.every(c=>code.test(c)&&guide.get(c)))
    return {id,prerequisite_status:'unverified'}
  const missing=required.filter(c=>!passed.has(c))
  return {id,prerequisite_status:missing.length?'locked':'unlocked',required,missing}

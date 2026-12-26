@@ -1,0 +1,56 @@
+'use strict'
+const {supabaseRest}=require('./supabase')
+const base='/rest/v1/gpaway_ai_'
+async function archive(env,uid,read=supabaseRest){
+  const data={}
+  for(const table of ['sessions','messages','attachments','consents','consent_audit','shortcuts','course_notes','plan_snapshots']){
+    const rows=data[table]=[]
+    for(;;){
+      const order=table==='consents'?'user_id':'id'
+      const r=await read(env,base+table+'?user_id=eq.'+encodeURIComponent(uid)+'&order='+order+'.asc&limit=200&offset='+rows.length)
+      if(!r.ok)throw Error('Incomplete AI export')
+      const page=await r.json()
+      if(!Array.isArray(page))throw Error('Invalid AI export')
+      for(const row of page){
+        if(row.user_id!==uid)throw Error('Invalid AI owner')
+        delete row.storage_path
+        rows.push(row)
+      }
+      if(page.length<200)break
+    }
+  }
+  return data
+}
+async function cleanup(env,uid=null,read=supabaseRest,remove=fetch){
+  const cutoff=encodeURIComponent(new Date().toISOString())
+  const filter=uid?'user_id=eq.'+encodeURIComponent(uid):'or=(deleted_at.not.is.null,expires_at.lte.'+cutoff+')'
+  for(let batch=0;batch<50;batch++){
+    const path=base+'attachments?'+filter
+    const r=await read(env,path+'&select=id,user_id,storage_path&limit=100')
+    if(!r.ok)throw Error('Attachment scan failed')
+    const rows=await r.json()
+    if(!rows.length){
+      if(!uid){
+        const old=encodeURIComponent(new Date(Date.now()-7*86400000).toISOString())
+        for(const target of ['sessions?or=(expires_at.lte.'+cutoff+',deleted_at.lte.'+old+')','plan_snapshots?created_at.lte.'+old]){
+          if(!(await read(env,base+target,{method:'DELETE'})).ok)throw Error('AI cleanup failed')
+        }
+      }
+      return
+    }
+    for(const row of rows){
+      const path=row.storage_path
+      if((uid&&uid!==row.user_id)||!path.startsWith(row.user_id+'/'+row.id)||path.split('/').length!==2)
+        throw Error('Unsafe attachment path')
+    }
+    const del=await remove(new URL('/storage/v1/object/gpaway-ai-attachments',env.url),{
+      method:'DELETE',headers:{apikey:env.serviceKey,Authorization:'Bearer '+env.serviceKey,'Content-Type':'application/json'},
+      body:JSON.stringify({prefixes:rows.map(r=>r.storage_path)}),signal:AbortSignal.timeout(10000)
+    })
+    if(!del.ok)throw Error('Attachment cleanup failed')
+    const mark=await read(env,path+'&id=in.('+rows.map(r=>r.id).join(',')+')',{method:'DELETE'})
+    if(!mark.ok)throw Error('Attachment metadata cleanup failed')
+  }
+  throw Error('Attachment cleanup incomplete')
+}
+module.exports={archive,cleanup}

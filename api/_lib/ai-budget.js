@@ -188,7 +188,7 @@ async function settleScnetBudget(env, requestId, costInfo, usage = {}) {
   if (!env?.serviceKey || !requestId) return { ok: false }
   const prompt = Math.max(0, Math.trunc(Number(usage.prompt_tokens) || 0))
   const completion = Math.max(0, Math.trunc(Number(usage.completion_tokens) || 0))
-  const reasoning = Math.max(0, Math.trunc(Number(usage.completion_tokens_details?.reasoning_tokens) || 0))
+  const reasoning = Math.max(0, Math.trunc(Number(usage.reasoning_tokens ?? usage.completion_tokens_details?.reasoning_tokens) || 0))
   const cacheHit = Math.max(0, Math.trunc(Number(usage.prompt_cache_hit_tokens ?? usage.prompt_tokens_details?.cached_tokens) || 0))
   const total = Math.max(0, Math.trunc(Number(usage.total_tokens) || (prompt + completion)))
 

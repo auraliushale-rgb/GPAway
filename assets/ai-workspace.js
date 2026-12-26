@@ -1292,9 +1292,15 @@
     }
 
     // 生成历史会话列表。
+    function archiveText(zh,hant,en){
+      return isEn()?en:/hant|tw|hk/i.test(document.documentElement.dataset.lang||document.documentElement.lang)?hant:zh
+    }
     function renderHistoryListHtml(t) {
       const groups = groupSessionsByTime(state.sessions, t)
-      return groups.length
+      const search=archiveText('搜索对话正文','搜尋對話內文','Search conversations')
+      const controls=state.tier==='pro' ? `<form data-archive-search><input class="gp-ai-input" style="width:100%;box-sizing:border-box" type="search" maxlength="120" aria-label="${search}" placeholder="${search}" value="${esc(state.archiveQuery||'')}"></form>`:''
+      const more=state.tier==='pro'&&state.hasMore?`<button class="gp-ai-btn" data-more-history>${archiveText('加载更多','載入更多','Load more')}</button>`:''
+      return controls+(groups.length
         ? groups.map(g => `
             <div class="gp-ai-hist-group">${esc(g.label)}</div>
             ${g.items.map(s => {
@@ -1306,12 +1312,12 @@
               }
               const menuOpen = state.openHistMenuId === s.id
               return `<div class="gp-ai-hist-item ${activeCls} ${menuOpen ? 'is-menu-open' : ''}" data-hist-row="${esc(s.id)}">
-                <button type="button" class="gp-ai-hist-title" data-open-session="${esc(s.id)}" title="${esc(s.title)}">${esc(s.title || t.newChatTitle)}</button>
+                <button type="button" class="gp-ai-hist-title" data-open-session="${esc(s.id)}" title="${esc(s.title)}">${s.pinned?'↑ ':''}${s.favorite?'★ ':''}${esc(s.title || t.newChatTitle)}</button>
                 <button type="button" class="gp-ai-hist-more" data-hist-menu-toggle="${esc(s.id)}" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-label="${esc(t.moreActions)}" title="${esc(t.moreActions)}">${ICONS.more}</button>
               </div>`
             }).join('')}
           `).join('')
-        : `<div class="gp-ai-hist-empty">${esc(t.noHistory)}</div>`
+        : `<div class="gp-ai-hist-empty">${esc(t.noHistory)}</div>`)+more
     }
 
     // 渲染侧栏。
@@ -1777,7 +1783,7 @@
             <div style="display:grid;gap:4px;">
               ${(tm.courses || []).map((c, ci) => `
                 <div class="gp-ai-plan-course">
-                  <span><strong>${esc(c.code)}</strong> ${esc(c.cn)} · ${c.credits} ${esc(t.creditsShort)} · <small style="color:var(--ink-secondary);">${esc(c.offeringLabel || '')}</small></span>
+                  <span><strong>${esc(c.code)}</strong> ${esc(c.cn)} · ${c.credits} ${esc(t.creditsShort)} · <small style="color:var(--ink-secondary);">${esc([c.offeringLabel,c.conflict].filter(Boolean).join(' · '))}</small></span>
                   ${card.confirmed ? '' : `<button type="button" data-remove-plan-course="${msgIdx}:${cardIdx}:${ti}:${ci}" title="${esc(t.remove)}" aria-label="${esc(t.remove)}">${ICONS.close}</button>`}
                 </div>`).join('')}
             </div>
@@ -2671,7 +2677,12 @@
       row.classList.add('is-menu-open')
       btn.setAttribute('aria-expanded', 'true')
 
+      const item=state.sessions.find(x=>x.id===id)
+      const actions={pinned:item?.pinned?archiveText('取消置顶','取消置頂','Unpin'):archiveText('置顶','置頂','Pin'),
+        favorite:item?.favorite?archiveText('取消收藏','取消收藏','Unfavorite'):archiveText('收藏','收藏','Favorite'),
+        export:archiveText('导出 JSON','匯出 JSON','Export JSON')}
       menu.innerHTML = `
+        ${state.tier==='pro'?Object.entries(actions).map(([op,label])=>`<button type="button" role="menuitem" class="gp-ai-hist-menu-item" data-archive="${op}">${label}</button>`).join(''):''}
         <button type="button" role="menuitem" class="gp-ai-hist-menu-item" data-menu-rename="${esc(id)}">${ICONS.edit}<span>${esc(t.rename)}</span></button>
         <button type="button" role="menuitem" class="gp-ai-hist-menu-item is-danger" data-menu-delete="${esc(id)}">${ICONS.trash}<span>${esc(t.del)}</span></button>
       `
@@ -2684,6 +2695,20 @@
       }
       menu.style.top = `${Math.max(8, Math.round(top))}px`
 
+      menu.querySelectorAll('[data-archive]').forEach(b=>b.onclick=async()=>{
+        closeHistMenu()
+        const op=b.dataset.archive
+        try{
+          const r=await apiFetch(bridge,'ai-sessions',op==='export'?{query:{op,id}}:{method:'POST',body:{op,id,value:!item[op]}})
+          if(!r.ok)throw Error()
+          if(op!=='export')return loadSessions()
+          const a=document.createElement('a')
+          a.href=URL.createObjectURL(await r.blob())
+          a.download='Lauds-'+id+'.json'
+          a.click()
+          setTimeout(()=>URL.revokeObjectURL(a.href),10000)
+        }catch{bridge.toast(t.sessionErr)}
+      })
       menu.querySelector('[data-menu-rename]')?.addEventListener('click', e => {
         e.stopPropagation()
         closeHistMenu()
@@ -2699,6 +2724,10 @@
 
     // 绑定历史条目事件。
     function bindHistoryItemEvents(t) {
+      const form=root.querySelector('[data-archive-search]')
+      if(form)form.onsubmit=e=>{e.preventDefault();state.archiveQuery=form.querySelector('input').value.trim();loadSessions()}
+      const more=root.querySelector('[data-more-history]')
+      if(more)more.onclick=async()=>{more.disabled=true;await loadSessions(true);more.disabled=false}
       root.querySelectorAll('[data-open-session]').forEach(b => b.addEventListener('click', () => openSession(b.dataset.openSession, t)))
       root.querySelectorAll('[data-hist-menu-toggle]').forEach(b => b.addEventListener('click', e => {
         e.stopPropagation()
@@ -2916,7 +2945,9 @@
       root.querySelector('#gp-ai-img-input')?.addEventListener('change', e => handleUpload(e.target.files?.[0], 'image', t))
       root.querySelector('#gp-ai-file-input')?.addEventListener('change', e => handleUpload(e.target.files?.[0], 'file', t))
       root.querySelectorAll('[data-rm-att]').forEach(b => b.addEventListener('click', () => {
-        state.attachments.splice(Number(b.dataset.rmAtt), 1)
+        const [removed]=state.attachments.splice(Number(b.dataset.rmAtt), 1)
+        if(removed?.id)apiFetch(bridge,'ai-attachments',{method:'POST',body:{op:'delete',id:removed.id}})
+          .then(r=>{if(!r.ok)throw Error()}).catch(()=>bridge.toast(t.sessionErr))
         render()
       }))
 
@@ -2990,33 +3021,42 @@
         const [mi, ci] = b.dataset.applyPlan.split(':').map(Number)
         const card = state.messages[mi]?.cards?.[ci]
         if (!card) return
+        const sync=await bridge.flushNow().catch(()=>null)
+        if(!sync?.synced)return bridge.toast(t.savePlanFail)
+        const terms = structuredClone(card.terms)
+        const preview = await apiFetch(bridge, 'ai-plan-apply', {method:'POST', body:{op:'preview',terms}})
+        const review = await preview.json().catch(()=>({}))
+        if (!preview.ok) return bridge.toast(review.error || t.savePlanFail)
+        if(sync.revision!==review.revision)return bridge.toast(t.savePlanFail)
         const ok = await openConfirmModal({
           title: t.savePlanTitle,
-          message: t.savePlanConfirm,
+          message: [t.savePlanConfirm, ...review.warnings].join('\n'),
           confirmText: t.confirmBtn,
           cancelText: t.cancel
         })
         if (!ok) return
         const r = await apiFetch(bridge, 'ai-plan-apply', {
           method: 'POST',
-          body: { op: 'apply', confirmed: true, terms: card.terms, sessionId: state.currentSessionId, messageId: state.messages[mi]?.id }
+          body: { op: 'apply', confirmed: true, terms, reviewed:true, revision:review.revision }
         })
         const d = await r.json().catch(() => ({}))
         if (!r.ok) { bridge.toast(d.error || t.savePlanFail); return }
         card.confirmed = true
         card.snapshotId = d.snapshotId
-        bridge.refreshState?.(d.state)
+        if(!bridge.refreshState(d))return bridge.toast(archiveText('云端已更新，请刷新','雲端已更新，請重新整理','Cloud updated. Reload to sync.'))
         bridge.toast(t.savePlanOk)
         render()
       }))
       scope.querySelectorAll('[data-undo-plan]').forEach(b => b.addEventListener('click', async () => {
+        const sync=await bridge.flushNow().catch(()=>null)
+        if(!sync?.synced)return bridge.toast(t.undoPlanFail)
         const [mi, ci] = b.dataset.msgCard.split(':').map(Number)
         const r = await apiFetch(bridge, 'ai-plan-apply', { method: 'POST', body: { op: 'undo', snapshotId: b.dataset.undoPlan } })
         const d = await r.json().catch(() => ({}))
         if (!r.ok) { bridge.toast(d.error || t.undoPlanFail); return }
         const card = state.messages[mi]?.cards?.[ci]
         if (card) { card.confirmed = false; card.snapshotId = null }
-        bridge.refreshState?.(d.state)
+        if(!bridge.refreshState(d))return bridge.toast(archiveText('云端已更新，请刷新','雲端已更新，請重新整理','Cloud updated. Reload to sync.'))
         bridge.toast(t.undoPlanOk)
         render()
       }))
@@ -3033,10 +3073,13 @@
         state.attachments.push(temp)
         render()
         try {
-          const r = await apiFetch(bridge, 'ai-attachments', {
-            method: 'POST',
-            body: { op: 'upload', kind, fileName: file.name, mimeType: file.type || 'application/octet-stream', base64: dataUrl, sessionId: state.currentSessionId }
-          })
+          const info={kind,fileName:file.name,mimeType:file.type,fileSize:file.size}
+          const pre=await apiFetch(bridge,'ai-attachments',{method:'POST',body:{...info,op:'prepare'}})
+          const ticket=await pre.json()
+          if(!pre.ok)throw Error(ticket.error||t.uploadErr)
+          const up=await fetch(ticket.url,{method:'PUT',body:file,credentials:'omit',headers:{'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}})
+          if(!up.ok)throw Error(t.uploadErr)
+          const r=await apiFetch(bridge,'ai-attachments',{method:'POST',body:{...info,op:'complete',id:ticket.id}})
           const d = await r.json().catch(() => ({}))
           if (!r.ok) throw new Error(d.error || t.uploadErr)
           Object.assign(temp, d.attachment)
@@ -3259,12 +3302,19 @@
     }
 
     // 加载会话列表。
-    async function loadSessions() {
+    let historyRequest=0
+    async function loadSessions(append=false) {
+      const token=++historyRequest
       try {
-        const r = await apiFetch(bridge, 'ai-sessions', { query: { op: 'list' } })
-        if (!r.ok) return
+        const query={op:'list',offset:append?state.sessions.length:0,q:state.archiveQuery||''}
+        const r = await apiFetch(bridge, 'ai-sessions', { query })
+        if(token!==historyRequest)return
+        if(r.status===403 && (query.q||query.offset)){state.archiveQuery='';return loadSessions()}
+        if(!r.ok){bridge.toast(tr(isEn()).sessionErr);return}
         const d = await r.json()
-        state.sessions = d.sessions || []
+        if(token!==historyRequest)return
+        state.hasMore=d.hasMore
+        state.sessions = append?[...new Map([...state.sessions,...d.sessions].map(x=>[x.id,x])).values()]:d.sessions||[]
         if (d.tier) state.tier = d.tier
         writeBootCache()
         if (state.consentValid && !state.busy) updateHistoryListInPlace()

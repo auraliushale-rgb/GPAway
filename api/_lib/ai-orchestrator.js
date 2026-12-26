@@ -125,7 +125,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
   res.flushHeaders?.()
 
   const abortCtrl = new AbortController()
-  req.on('close', () => {
+  res.on('close', () => {
     if (!res.writableEnded) abortCtrl.abort()
   })
 
@@ -160,7 +160,13 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
 
   const tier = await getUserTier(auth.env, auth.user.id)
 
+  let settling=false
   try {
+    if(tier==='free' && ['high','max'].includes(effort))throw Object.assign(Error('此推理档位需要 Plus'),{status:403})
+    if(sessionId){
+      const own=await supabaseRest(auth.env,'/rest/v1/gpaway_ai_sessions?select=id&id=eq.'+sessionId+'&user_id=eq.'+encodeURIComponent(auth.user.id)+'&deleted_at=is.null&or=(expires_at.is.null,expires_at.gt.'+encodeURIComponent(new Date().toISOString())+')')
+      if(!own.ok||!(await own.json()).length)throw Object.assign(Error('会话不存在或已过期'),{status:404})
+    }
     // Ensure persistent session exists
     if (!sessionId) {
       const title = question.slice(0, 36)
@@ -174,6 +180,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
         sessionId = created?.id || null
       }
     }
+    if(!sessionId)throw Error('会话创建失败')
     sseWrite(res, 'meta', { requestId, sessionId, tier })
 
     // Load prior multi-turn history from DB
@@ -181,7 +188,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
     if (sessionId) {
       const mr = await supabaseRest(
         auth.env,
-        `/rest/v1/gpaway_ai_messages?session_id=eq.${encodeURIComponent(sessionId)}&user_id=eq.${encodeURIComponent(auth.user.id)}&order=created_at.desc&limit=12`
+        `/rest/v1/gpaway_ai_messages?session_id=eq.${encodeURIComponent(sessionId)}&user_id=eq.${encodeURIComponent(auth.user.id)}&order=created_at.desc&limit=${tier==='free'?12:32}`
       )
       if (mr.ok) {
         const rows = await mr.json()
@@ -190,7 +197,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
     }
 
     // Load user-owned attachments (images + parsed files)
-    const att = await loadAttachmentsForChat(auth, attachmentIds)
+    const att = await loadAttachmentsForChat(auth, attachmentIds, tier)
     const hasImages = att.images.length > 0
     const allowRawImage = consentCheck.consent?.allowVisionRawImage !== false
     if (hasImages && !allowRawImage) {
@@ -253,6 +260,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
       if (abortCtrl.signal.aborted) break
       const isFinalRound = round === 4
       const result = await invokeChatModel(auth.env, {
+        authorizedProviders,
         requestedSlug: requestedModel,
         useCase: 'chat',
         taskType: 'student_chat',
@@ -260,7 +268,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
         tools: isFinalRound ? null : TOOL_DEFINITIONS,
         effort,
         maxTokens: effort === 'max' ? 4096 : 2600,
-        requireVision: hasImages && round === 0,
+        requireVision: hasImages,
         stream: true,
         // 处理增量回复。
         onDelta: delta => {
@@ -330,8 +338,9 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
     }
 
     // Settle student token quota once
-    const usedTokens = Math.max(1, totalUsage.total_tokens || (totalUsage.prompt_tokens + totalUsage.completion_tokens) || Math.ceil((question.length + finalAnswer.length) / 2))
+    const usedTokens = Math.max(1, totalUsage.total_tokens, (totalUsage.prompt_tokens + totalUsage.completion_tokens) || Math.ceil((question.length + finalAnswer.length) / 2))
     totalUsage.total_tokens = usedTokens
+    settling=true
     const doneQuota = await quota('finish', finalModel?.includes('pro') ? 'pro' : 'flash', usedTokens)
 
     // Record quality & usage log
@@ -362,7 +371,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
         const [saved] = await mRes.json()
         assistantMsgId = saved?.id || null
       }
-      await supabaseRest(auth.env, `/rest/v1/gpaway_ai_sessions?id=eq.${encodeURIComponent(sessionId)}`, {
+      await supabaseRest(auth.env, `/rest/v1/gpaway_ai_sessions?id=eq.${encodeURIComponent(sessionId)}&user_id=eq.${encodeURIComponent(auth.user.id)}`, {
         method: 'PATCH',
         body: {
           last_model: finalModel,
@@ -372,22 +381,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
       }).catch(() => {})
     }
 
-    let sessionTitle = null
-    if (isNewSession && sessionId && finalAnswer && !abortCtrl.signal.aborted) {
-      sessionTitle = await generateSessionTitle(auth.env, {
-        question,
-        answer: finalAnswer,
-        lang,
-        preferredSlug: requestedModel || (finalProvider && finalModel ? `${finalProvider}:${finalModel}` : '')
-      })
-      if (sessionTitle) {
-        await supabaseRest(auth.env, `/rest/v1/gpaway_ai_sessions?id=eq.${encodeURIComponent(sessionId)}&user_id=eq.${encodeURIComponent(auth.user.id)}`, {
-          method: 'PATCH',
-          body: { title: sessionTitle, updated_at: new Date().toISOString() }
-        }).catch(() => {})
-      }
-    }
-
+    const sessionTitle = isNewSession ? question.slice(0,36) : null
     await supabaseRest(auth.env, '/rest/v1/gpaway_analysis_logs', {
       method: 'POST',
       body: {
@@ -460,8 +454,9 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
     })
     res.end()
   } catch (err) {
-    await quota('cancel').catch(() => {})
-    const msg = err?.name === 'AbortError' ? '已停止生成' : String(err?.message || '暂时无法完成分析，未扣个人额度。')
+    const consumed=Math.max(totalUsage.total_tokens,totalUsage.prompt_tokens+totalUsage.completion_tokens)
+    if(!settling)await (consumed ? quota('finish',finalModel?.includes('pro')?'pro':'flash',consumed) : quota('cancel')).catch(()=>{})
+    const msg = err?.name === 'AbortError' ? '已停止生成' : String(err?.message || '暂时无法完成分析。')
     sseWrite(res, 'error', { error: msg, code: err?.code || null, status: err?.status || 503 })
     res.end()
   }

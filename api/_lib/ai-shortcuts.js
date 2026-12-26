@@ -13,13 +13,17 @@ function getShortcutLimit(tier) {
 
 // 查询个人快捷指令。
 async function listUserShortcuts(env, userId) {
+  const all=[]
+  for(;;){
   const r = await supabaseRest(
     env,
-    `/rest/v1/gpaway_ai_shortcuts?user_id=eq.${encodeURIComponent(userId)}&order=sort_order.asc,created_at.asc&limit=200`
+    `/rest/v1/gpaway_ai_shortcuts?user_id=eq.${encodeURIComponent(userId)}&order=sort_order.asc,created_at.asc,id.asc&limit=200&offset=${all.length}`
   )
   if (!r.ok) throw new Error('shortcuts_unavailable')
   const rows = await r.json()
-  return Array.isArray(rows) ? rows : []
+  all.push(...rows)
+  if(rows.length<200)return all
+  }
 }
 
 // 处理快捷指令操作。

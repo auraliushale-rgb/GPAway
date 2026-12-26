@@ -17,8 +17,19 @@ function verifyMagicBytes(buf, mime) {
   if (mime === 'image/jpeg') return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff
   if (mime === 'image/webp') return buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP'
   if (mime === 'application/pdf') return buf.slice(0, 4).toString('ascii') === '%PDF'
-  return true
+  if (mime.includes('openxmlformats')) return buf.readUInt32LE(0)===0x04034b50
+  if(!['text/plain','text/csv','text/markdown','application/json'].includes(mime)||buf.includes(0))return false
+  try{
+    const text=new TextDecoder('utf8',{fatal:true}).decode(buf)
+    if(mime==='application/json')JSON.parse(text)
+    return !!text.trim()
+  }catch{return false}
 }
+const docs={pdf:'application/pdf',txt:'text/plain',csv:'text/csv',md:'text/markdown',json:'application/json',
+  docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}
+const live=()=> '&deleted_at=is.null&or=(expires_at.is.null,expires_at.gt.'+encodeURIComponent(new Date().toISOString())+')'
+
 
 // 处理附件操作。
 async function handleAttachments(req, res, auth) {
@@ -32,21 +43,24 @@ async function handleAttachments(req, res, auth) {
     if (!UUID_RE.test(id)) return res.status(400).json({ error: '无效附件 ID。' })
     const r = await supabaseRest(
       auth.env,
-      `/rest/v1/gpaway_ai_attachments?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(uid)}&deleted_at=is.null&limit=1`
+      `/rest/v1/gpaway_ai_attachments?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(uid)}${live()}&parse_status=neq.pending&limit=1`
     )
     const [att] = r.ok ? await r.json() : []
     if (!att) return res.status(404).json({ error: '附件不存在或已删除。' })
+    if(!att.storage_path.startsWith(uid+'/'+att.id))return res.status(404).json({error:'附件不存在'})
+    const expiresIn=att.expires_at?Math.min(300,Math.floor((Date.parse(att.expires_at)-Date.now())/1000)):300
+    if(!(expiresIn>0))return res.status(410).json({error:'附件已过期'})
     const signRes = await fetch(new URL(`/storage/v1/object/sign/gpaway-ai-attachments/${att.storage_path}`, auth.env.url), {
       method: 'POST',
       headers: { apikey: auth.env.serviceKey, Authorization: 'Bearer ' + auth.env.serviceKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ expiresIn: 300 }),
+      body: JSON.stringify({ expiresIn }),
       signal: AbortSignal.timeout(8000)
     })
     if (!signRes.ok) return res.status(503).json({ error: '无法生成附件预览链接。' })
     const signed = await signRes.json()
     const signedPath = signed.signedURL || signed.signedUrl || ''
     const url = signedPath.startsWith('http') ? signedPath : new URL('/storage/v1' + signedPath, auth.env.url).href
-    return res.json({ url, expiresIn: 300, attachment: { id: att.id, kind: att.kind, fileName: att.file_name, mimeType: att.mime_type } })
+    return res.json({ url, expiresIn, attachment: { id: att.id, kind: att.kind, fileName: att.file_name, mimeType: att.mime_type } })
   }
 
   if (req.method !== 'POST') {
@@ -63,22 +77,17 @@ async function handleAttachments(req, res, auth) {
       { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { deleted_at: new Date().toISOString() } }
     )
     const [att] = r.ok ? await r.json() : []
-    if (att?.storage_path) {
-      fetch(new URL(`/storage/v1/object/gpaway-ai-attachments/${att.storage_path}`, auth.env.url), {
-        method: 'DELETE',
-        headers: { apikey: auth.env.serviceKey, Authorization: 'Bearer ' + auth.env.serviceKey }
-      }).catch(() => {})
-    }
+    if (!att) return res.status(r.ok?404:503).json({error:'附件删除失败'})
     return res.json({ ok: true })
   }
 
   // Upload strictly requires BOTH valid AI consent AND subscription tier permission!
-  if (op === 'upload') {
+  if (op === 'prepare'||op === 'complete') {
     const consentCheck = await assertAiConsent(auth)
     if (!consentCheck.ok) return res.status(consentCheck.status).json(consentCheck.body)
 
     const tier = await getUserTier(auth.env, uid)
-    const { kind, fileName, mimeType, base64, sessionId = null } = req.body || {}
+    const { kind, fileName, mimeType, fileSize, id } = req.body || {}
     if (!['image', 'file'].includes(kind)) return res.status(400).json({ error: '附件类型无效。' })
     if (kind === 'image' && !['plus', 'pro'].includes(tier)) {
       return res.status(403).json({ error: '仅 Plus 及 Pro 用户可上传图片。', requiredTier: 'plus' })
@@ -86,27 +95,42 @@ async function handleAttachments(req, res, auth) {
     if (kind === 'file' && tier !== 'pro') {
       return res.status(403).json({ error: '仅 Pro 用户可上传文件。', requiredTier: 'pro' })
     }
-    if (typeof base64 !== 'string' || !base64.length) {
-      return res.status(400).json({ error: '文件内容为空。' })
-    }
-    const cleanBase64 = base64.replace(/^data:[^;]+;base64,/, '')
-    const buffer = Buffer.from(cleanBase64, 'base64')
-    const maxBytes = kind === 'image' ? MAX_IMAGE_BYTES : MAX_FILE_BYTES
-    if (!buffer.length || buffer.length > maxBytes) {
-      return res.status(400).json({ error: kind === 'image' ? '图片大小不能超过 5 MB。' : '文件大小不能超过 10 MB。' })
-    }
-    const cleanMime = String(mimeType || '').toLowerCase()
-    if (kind === 'image' && !IMAGE_MIMES.has(cleanMime)) {
-      return res.status(400).json({ error: '仅支持 PNG、JPEG 或 WebP 格式图片。' })
-    }
-    if (!verifyMagicBytes(buffer, cleanMime)) {
-      return res.status(400).json({ error: '文件内容与声明格式不符，已拒绝上传。' })
-    }
 
-    const safeName = String(fileName || (kind === 'image' ? 'image.png' : 'document.txt')).replace(/[^\w.\-\u4e00-\u9fff ]/g, '_').slice(0, 180)
-    const attId = randomUUID()
-    const storagePath = `${uid}/${attId}-${safeName}`
-
+    if(kind==='image' && consentCheck.consent?.allowVisionRawImage!==true)
+      return res.status(403).json({error:'原图分析未授权'})
+    const maxBytes=kind==='image'?MAX_IMAGE_BYTES:MAX_FILE_BYTES
+    const safeName=String(fileName||'').replace(/[^\w.\-\u4e00-\u9fff ]/g,'_').slice(0,180)
+    const ext=safeName.split('.').pop().toLowerCase()
+    const cleanMime=kind==='image'?mimeType:Object.hasOwn(docs,ext)?docs[ext]:null
+    if(!safeName||!cleanMime||(kind==='image'&&!IMAGE_MIMES.has(cleanMime))||!Number.isInteger(fileSize)||fileSize<1||fileSize>maxBytes)
+      return res.status(400).json({error:'附件类型或大小不符合要求'})
+    const attId=op==='prepare'?randomUUID():String(id)
+    if(!UUID_RE.test(attId))return res.status(400).json({error:'无效附件'})
+    const storagePath=uid+'/'+attId
+    const headers={apikey:auth.env.serviceKey,Authorization:'Bearer '+auth.env.serviceKey}
+    const table='/rest/v1/gpaway_ai_attachments'
+    if(op==='prepare'){
+      const pending=await supabaseRest(auth.env,table,{method:'POST',body:{
+        id:attId,user_id:uid,kind,file_name:safeName,mime_type:cleanMime,file_size:fileSize,
+        storage_path:storagePath,parse_status:'pending',expires_at:new Date(Date.now()+3*3600000).toISOString()
+      }})
+      if(!pending.ok)return res.status(503).json({error:'附件登记失败'})
+      const sign=await fetch(new URL('/storage/v1/object/upload/sign/gpaway-ai-attachments/'+storagePath,auth.env.url),
+        {method:'POST',headers,signal:AbortSignal.timeout(8000)})
+      if(!sign.ok)return res.status(503).json({error:'无法签发上传地址'})
+      const {url}=await sign.json()
+      if(!url?.startsWith('/object/upload/sign/'))return res.status(503).json({error:'上传地址无效'})
+      return res.json({id:attId,url:new URL('/storage/v1'+url,auth.env.url).href})
+    }
+    const filter=table+'?id=eq.'+attId+'&user_id=eq.'+uid+'&parse_status=eq.pending'+live()
+    const pending=await supabaseRest(auth.env,filter)
+    const [row]=pending.ok?await pending.json():[]
+    if(!row||row.storage_path!==storagePath||row.file_name!==safeName||row.file_size!==fileSize||row.kind!==kind||row.mime_type!==cleanMime)
+      return res.status(409).json({error:'上传信息已失效'})
+    const dl=await fetch(new URL('/storage/v1/object/gpaway-ai-attachments/'+storagePath,auth.env.url),{headers,signal:AbortSignal.timeout(20000)})
+    if(!dl.ok)return res.status(503).json({error:'无法读取附件'})
+    const buffer=Buffer.from(await dl.arrayBuffer())
+    if(buffer.length!==fileSize||!verifyMagicBytes(buffer,cleanMime))return res.status(400).json({error:'文件内容与声明不一致'})
     let extractedText = null
     let parseStatus = 'ready'
     let parseError = null
@@ -124,39 +148,12 @@ async function handleAttachments(req, res, auth) {
       }
     }
 
-    const up = await fetch(new URL(`/storage/v1/object/gpaway-ai-attachments/${storagePath}`, auth.env.url), {
-      method: 'POST',
-      headers: {
-        apikey: auth.env.serviceKey,
-        Authorization: 'Bearer ' + auth.env.serviceKey,
-        'Content-Type': cleanMime || 'application/octet-stream'
-      },
-      body: buffer,
-      signal: AbortSignal.timeout(20_000)
-    })
-    if (!up.ok) return res.status(503).json({ error: '附件存储失败，请重试。' })
 
-    const ins = await supabaseRest(auth.env, '/rest/v1/gpaway_ai_attachments', {
-      method: 'POST',
-      headers: { Prefer: 'return=representation' },
-      body: {
-        id: attId,
-        user_id: uid,
-        session_id: UUID_RE.test(sessionId || '') ? sessionId : null,
-        kind,
-        file_name: safeName,
-        mime_type: cleanMime || 'application/octet-stream',
-        file_size: buffer.length,
-        storage_path: storagePath,
-        extracted_text: extractedText,
-        parse_status: parseStatus,
-        parse_error: parseError,
-        privacy_mode: consentCheck.consent?.allowVisionRawImage === false ? 'text_only' : 'original',
-        expires_at: retentionExpiryIso(tier)
-      }
-    })
+    const ins=await supabaseRest(auth.env,filter,{method:'PATCH',headers:{Prefer:'return=representation'},
+      body:{extracted_text:extractedText,parse_status:parseStatus,parse_error:parseError,expires_at:retentionExpiryIso(tier)}})
     if (!ins.ok) return res.status(503).json({ error: '无法记录附件元数据。' })
     const [att] = await ins.json()
+    if(!att)return res.status(409).json({error:'上传已完成或已过期'})
     return res.json({
       attachment: {
         id: att.id,
@@ -179,15 +176,17 @@ async function handleAttachments(req, res, auth) {
  * Enforces ownership, non-deleted, and non-expired checks.
  */
 // 读取对话可使用的附件。
-async function loadAttachmentsForChat(auth, attachmentIds = []) {
+async function loadAttachmentsForChat(auth, attachmentIds = [], tier = 'free') {
   const validIds = (Array.isArray(attachmentIds) ? attachmentIds : []).filter(id => UUID_RE.test(String(id || ''))).slice(0, 6)
   if (!validIds.length) return { images: [], files: [], metadata: [] }
   const r = await supabaseRest(
     auth.env,
-    `/rest/v1/gpaway_ai_attachments?id=in.(${validIds.join(',')})&user_id=eq.${encodeURIComponent(auth.user.id)}&deleted_at=is.null&limit=6`
+    `/rest/v1/gpaway_ai_attachments?id=in.(${validIds.join(',')})&user_id=eq.${encodeURIComponent(auth.user.id)}${live()}&parse_status=eq.ready&limit=6`
   )
-  if (!r.ok) return { images: [], files: [], metadata: [] }
+  if (!r.ok) throw Error('附件读取失败')
   const rows = await r.json()
+  if(rows.length!==validIds.length||rows.some(a=>!a.storage_path.startsWith(auth.user.id+'/'+a.id)||
+    (a.kind==='image'?!['plus','pro'].includes(tier):tier!=='pro')))throw Object.assign(Error('附件已过期或无权使用'),{status:403})
   const images = []
   const files = []
   const metadata = []
@@ -209,6 +208,7 @@ async function loadAttachmentsForChat(auth, attachmentIds = []) {
       files.push({ id: att.id, fileName: att.file_name, text: att.extracted_text.slice(0, 12_000) })
     }
   }
+  if(images.length+files.length!==rows.length)throw Error('附件读取不完整')
   return { images, files, metadata }
 }
 

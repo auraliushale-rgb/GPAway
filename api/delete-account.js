@@ -221,6 +221,7 @@ module.exports = async function deleteAccountHandler(request, response) {
     const identity = user.identities?.find(i=>i.provider==='google');
     const googleRevoke = await attemptGoogleRevocation(googleLinked, cookies, request.headers.host, identity?.identity_data?.sub || identity?.id);
 
+    await require('./_lib/ai-lifecycle').cleanup(env,user.id);
     await cleanupUserExportFiles(env, user.id);
 
     const delRes = await fetch(new URL(`/auth/v1/admin/users/${encodeURIComponent(user.id)}`, env.url), {

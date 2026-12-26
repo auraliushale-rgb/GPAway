@@ -855,6 +855,15 @@ async function initialize() {
     },
     save: queueSave,
     // 立即提交变更。
+    acceptPlan(owner, revision, apply) {
+      const account=active
+      if (!account || account.id!==owner || account.conflict || saveInFlight ||
+          account.revision+1!==revision || localStorage.getItem(account.storageKey)!==account.synced) return false
+      apply()
+      account.synced=localStorage.getItem(account.storageKey)
+      account.revision=revision
+      return true
+    },
     async flushNow() {
       clearTimeout(pushTimer);
       await saveInFlight;

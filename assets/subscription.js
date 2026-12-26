@@ -132,7 +132,8 @@
   // 生成权益说明。
   function feature(key,p){
     if(key==='shortcuts')return p.shortcutLimit===null?t('unlimitedShortcuts'):t(key,p.shortcutLimit)
-    return t(key)
+    const pending=['alerts','early','beta','priority','support'].includes(key)
+    return t(key)+(pending?['（开发中）','（開發中）',' (in development)'][index()]:'')
   }
   const icons={
     courses:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',

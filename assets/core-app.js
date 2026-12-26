@@ -1456,10 +1456,15 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     }
   }
   // 保存学业数据。
-  function saveData(next) {
+  window.__gpawayAcceptPlan=(owner,result)=>{
+    try {
+      return window.__gpawayCloud?.acceptPlan(owner,result.revision,()=>saveData(result.state,true))
+    } catch { return false }
+  }
+  function saveData(next, fromServer=false) {
     try {
       Core.save(next, data.majorChange || '')
-      if (window.__gpawayActiveAccount?.cloud) window.__gpawayCloud?.save()
+      if (!fromServer && window.__gpawayActiveAccount?.cloud) window.__gpawayCloud?.save()
     } catch (error) {
       if (error.name === 'MajorChangedError') throw error
       throw new Error('浏览器无法保存记录。请检查本地存储权限或空间。')
@@ -1827,10 +1832,10 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
         // 显示短提示。
         toast: (msg, undo) => announce(msg, undo),
         // 刷新学业状态。
-        refreshState: nextState => {
-          if(nextState && typeof nextState === 'object') {
-            try { saveData(nextState); render() } catch {}
-          }
+        refreshState: result => {
+          const accepted=window.__gpawayAcceptPlan(owner.replace(/^cloud-/,''),result)
+          if(accepted)render()
+          return accepted
         }
       })
       return

@@ -128,6 +128,7 @@ async function parseSseCompletionStream(res, { onDelta, signal }) {
  */
 // 调用对话模型。
 async function invokeChatModel(env, {
+  authorizedProviders = null,
   requestedSlug,
   useCase = 'chat',
   taskType = 'student_chat',
@@ -145,7 +146,8 @@ async function invokeChatModel(env, {
   requestId = randomUUID()
 }) {
   const registry = await getModelRegistry(env)
-  const rawModels = registry._rawModels
+  const rawModels = registry._rawModels.filter(m=>m.effective_enabled && m.capabilities?.type==='chat' && (!authorizedProviders || authorizedProviders.includes(m.provider)))
+  if(!rawModels.length) throw Object.assign(Error('无已授权的可用模型'),{status:403})
   const requireTools = Array.isArray(tools) && tools.length > 0
 
   // Resolve requested model or default for useCase
@@ -247,7 +249,7 @@ async function invokeChatModel(env, {
         if (/reasoning_effort|thinking/i.test(errText) && Object.keys(reasoningParams).length) toStrip.add('reasoning')
         if (/\btools\b|tool_choice|function.?call/i.test(errText) && allowTools) toStrip.add('tools')
         if (toStrip.size > 0) {
-          return attemptCall(modelEntry, attemptRequestId, toStrip)
+          return attemptCall(modelEntry, randomUUID(), toStrip)
         }
       }
       throw Object.assign(new Error(`HTTP ${res.status}`), {

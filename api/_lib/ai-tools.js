@@ -158,15 +158,9 @@ const GRADE_POINTS_US = {
 function pointToLetter(pts) {
   if (!Number.isFinite(pts)) return '无法确定'
   if (pts > 4.0) return '超出 4.0 上限'
-  if (pts >= 3.85) return 'A (4.0)'
-  if (pts >= 3.5) return 'A- (3.7)'
-  if (pts >= 3.15) return 'B+ (3.3)'
-  if (pts >= 2.85) return 'B (3.0)'
-  if (pts >= 2.5) return 'B- (2.7)'
-  if (pts >= 2.15) return 'C+ (2.3)'
-  if (pts >= 1.85) return 'C (2.0)'
-  if (pts >= 1.35) return 'C- (1.7)'
-  return 'D (1.0)'
+  const match=Object.entries(GRADE_POINTS_US).reverse().find(([,value])=>value>=pts)
+  return match ? match[0]+' ('+match[1].toFixed(1)+')' : '无法确定'
+
 }
 
 // 读取原始账号状态。
@@ -238,7 +232,7 @@ function computeGpaPoints(rows, system = 'US') {
     if (typeof grade === 'string' && Object.hasOwn(GRADE_POINTS_US, grade.toUpperCase())) {
       qualityPoints += GRADE_POINTS_US[grade.toUpperCase()] * cr
       gradedCredits += cr
-    } else if (system === 'China' && Number.isFinite(Number(grade))) {
+    } else if (system === 'China' && grade!=null && String(grade).trim() && Number.isFinite(Number(grade))) {
       const score = Number(grade)
       const pt = score >= 90 ? 4.0 : score >= 85 ? 3.7 : score >= 82 ? 3.3 : score >= 78 ? 3.0 : score >= 75 ? 2.7 : score >= 72 ? 2.3 : score >= 68 ? 2.0 : score >= 64 ? 1.5 : score >= 60 ? 1.0 : 0
       qualityPoints += pt * cr
@@ -319,7 +313,7 @@ async function executeTool(name, args, { auth, online = false, question = '', em
     const system = safeArgs.system === 'China' ? 'China' : 'US'
     const snap = await loadAcademic(auth, 'GPA 成绩')
     const base = computeGpaPoints(snap.academic?.courses || [], system)
-    const targetGpa = Number.isFinite(Number(safeArgs.targetGpa)) ? Number(safeArgs.targetGpa) : null
+    const targetGpa = safeArgs.targetGpa!=null && Number.isFinite(Number(safeArgs.targetGpa)) ? Number(safeArgs.targetGpa) : null
     const plannedCredits = Number.isFinite(Number(safeArgs.plannedCredits)) && Number(safeArgs.plannedCredits) > 0
       ? Number(safeArgs.plannedCredits) : 15
 
@@ -328,7 +322,7 @@ async function executeTool(name, args, { auth, online = false, question = '', em
     let achievable = null
     if (targetGpa !== null && targetGpa >= 0 && targetGpa <= 4.0) {
       const neededPts = targetGpa * (base.gradedCredits + plannedCredits) - base.qualityPoints
-      requiredAvg = Number((neededPts / plannedCredits).toFixed(3))
+      requiredAvg = Math.max(0,Math.ceil(neededPts / plannedCredits * 1000 - 1e-9)/1000)
       achievable = requiredAvg <= 4.0
       requiredLetter = requiredAvg <= 0 ? '保持及格即可' : pointToLetter(requiredAvg)
     }
@@ -370,7 +364,7 @@ async function executeTool(name, args, { auth, online = false, question = '', em
       requiredLetter,
       achievable,
       comparisons,
-      verified: true
+      verified: base.gradedCredits>0
     }
     emitStep?.({ stage: 'gpa_calc', label: `已完成确定性 GPA 计算（当前 ${card.currentGpa ?? '暂无'}）`, status: 'done' })
     return { result: card, card, sources: [{ type: 'internal', title: 'GPAway 确定性绩点计算引擎' }] }
@@ -384,7 +378,7 @@ async function executeTool(name, args, { auth, online = false, question = '', em
     ])
     const major = getMajorObjByName(snap.academic?.major)
     const courses = snap.academic?.courses || []
-    const passed = new Set(courses.filter(c => c[0] === '美方' && c[1] === 2 && !['F', 'NP', 'W', 'I'].includes(String(c[3] || '').toUpperCase())).map(c => norm(c[2])))
+    const passed = new Set(courses.filter(c => c[0] === '美方' && require('./plan-rules').standing({status:c[1],grade:c[3]})==='passed').map(c => norm(c[2])))
     const active = new Set(courses.filter(c => c[0] === '美方' && c[1] === 1).map(c => norm(c[2])))
     const planned = new Set(courses.filter(c => c[0] === '美方' && c[1] === 3).map(c => norm(c[2])))
 
@@ -490,7 +484,7 @@ async function executeTool(name, args, { auth, online = false, question = '', em
     ])
     const usSummary = snap.summaries.find(s => s.system === 'US') || {}
     const studentGpa = usSummary.gpa
-    const studentCourses = new Set((snap.academic?.courses || []).filter(c => c[0] === '美方' && c[1] === 2).map(c => norm(c[2])))
+    const studentCourses = new Set((snap.academic?.courses || []).filter(c => c[0] === '美方' && require('./plan-rules').standing({status:c[1],grade:c[3]})==='passed').map(c => norm(c[2])))
 
     const hardRequirements = []
     const competitiveSuggestions = []
@@ -564,12 +558,13 @@ async function executeTool(name, args, { auth, online = false, question = '', em
 
   if (name === 'generate_study_plan_draft') {
     emitStep?.({ stage: 'plan_draft', label: '正在生成可调整的选课与学业规划草案', status: 'running' })
-    const snap = await loadAcademic(auth, '规划 选课 培养方案')
-    const major = getMajorObjByName(snap.academic?.major)
-    const courses = snap.academic?.courses || []
-    const done = new Set(courses.filter(c => c[0] === '美方' && c[1] === 2 && !['F', 'NP', 'W'].includes(String(c[3] || '').toUpperCase())).map(c => norm(c[2])))
-    const active = new Set(courses.filter(c => c[0] === '美方' && c[1] === 1).map(c => norm(c[2])))
-    const maxCr = Math.min(Math.max(Number(safeArgs.maxCreditsPerTerm) || 18, 6), 21)
+    const {state}=await getRawAccountState(auth)
+    if(!state) return {result:{error:'请先初始化学业档案'},card:null,sources:[]}
+    const major=getMajorObjByName(state.major)
+    const {calendar,validate,standing,caps}=require('./plan-rules')
+    const done=new Set(Object.keys(state.US?.records||{}).filter(id=>standing(state.US.records[id])!=='empty').map(norm))
+    const active=new Set(Object.values(state.registrations||{}).flat().map(norm))
+    const maxCr = Math.min(Math.max(Number(safeArgs.maxCreditsPerTerm) || 18, 1), 19)
 
     const candidates = []
     if (Array.isArray(safeArgs.focusCourses) && safeArgs.focusCourses.length) {
@@ -591,35 +586,33 @@ async function executeTool(name, args, { auth, online = false, question = '', em
       }
     }
 
-    const terms = Array.isArray(safeArgs.targetTerms) && safeArgs.targetTerms.length
-      ? safeArgs.targetTerms.slice(0, 6)
-      : [snap.academic?.term ? '下一学期' : '1-春季', '后续学期']
-
-    const termBuckets = []
-    let cursor = 0
-    for (const term of terms) {
-      const picked = []
-      let crSum = 0
-      while (cursor < candidates.length && crSum + (candidates[cursor].credit || 3) <= maxCr && picked.length < 6) {
-        const c = candidates[cursor++]
-        const cr = c.credit || 3
-        picked.push({
-          code: c.code,
-          cn: c.cn || '',
-          en: c.en || '',
-          credits: cr,
-          prereq: c.prereq || null,
-          offeringStatus: c.offeringStatus || 'unconfirmed',
-          offeringLabel: c.offeringLabel || '开课时间待确认',
-          conflict: null
-        })
-        crSum += cr
+    const future=calendar.slice(calendar.indexOf(state.currentTerm)+1)
+    const requested=future.filter(t=>Array.isArray(safeArgs.targetTerms)&&safeArgs.targetTerms.includes(t))
+    const terms=requested.length?requested.slice(0,6):future.filter(t=>/[春秋]/.test(t)).slice(0,4)
+    const termBuckets=[], pending=new Map(candidates.map(c=>[c.code,c]))
+    const reasons=new Map()
+    for(const term of terms){
+      const bucket={term,totalCredits:0,courses:[]}
+      const limit=Math.min(caps[term.slice(2)],maxCr)
+      for(const [id,c] of pending){
+        if(bucket.totalCredits+c.credit>limit)continue
+        const entry={...c,credits:c.credit}
+        const draft=[...termBuckets,{term,courses:[...bucket.courses,entry]}]
+        try{
+          const result=validate(state,draft,lookupCourseInfo)
+          if(result.errors.length){reasons.set(id,result.errors);continue}
+          entry.conflict=result.warnings.filter(w=>w.startsWith(id+' ')).join('；')
+          bucket.courses.push(entry)
+          bucket.totalCredits+=c.credit
+          pending.delete(id)
+        }catch(e){reasons.set(id,[e.message])}
       }
-      if (picked.length) termBuckets.push({ term, totalCredits: crSum, courses: picked })
+      if(bucket.courses.length)termBuckets.push(bucket)
     }
 
     const card = {
       type: 'plan_draft',
+      deferred:[...pending.keys()].slice(0,12).map(code=>({code,reasons:reasons.get(code)||['本期容量不足或学期待核实']})),
       title: safeArgs.goal ? `规划草案 · ${safeArgs.goal}` : '分学期选课与学业规划草案',
       major: major?.name || null,
       maxCreditsPerTerm: maxCr,
@@ -652,7 +645,7 @@ async function executeTool(name, args, { auth, online = false, question = '', em
     if (online && process.env.DEEPSEEK_API_KEY) {
       emitStep?.({ stage: 'web_search', label: '已检索站内知识库，正在补充公开网页检索', status: 'running' })
       try {
-        const searchRes = await require('./study-search').search({ 问题: query, 最近对话: [], 平台资料: { 课程导览: [] } })
+        const searchRes = await require('./study-search').search({ 问题: question, 最近对话: [], 平台资料: { 课程导览: [] } })
         webResults = (Array.isArray(searchRes) ? searchRes : []).map(r => ({
           type: 'web',
           title: r.title,
@@ -688,5 +681,5 @@ module.exports = {
   TOOL_DEFINITIONS,
   executeTool,
   lookupCourseInfo,
-  getRawAccountState
+  getRawAccountState, pointToLetter, computeGpaPoints
 }

@@ -96,13 +96,14 @@ module.exports = async function accountStatus(request, response) {
   }
 
   if (request.query?.action === 'analysis') return require('./_lib/analysis').handle(request,response)
-  if (['ai-consent','ai-models','ai-sessions','ai-attachments','ai-plan-apply','ai-risks','ai-shortcuts'].includes(request.query?.action)) {
+  if (['course-notes','ai-consent','ai-models','ai-sessions','ai-attachments','ai-plan-apply','ai-risks','ai-shortcuts'].includes(request.query?.action)) {
     const portalUser = require('./_lib/portal-user')
     if (request.query.action !== 'ai-consent' && !request.headers.authorization?.startsWith('Bearer ')) return response.status(401).json({ error: '请先登录' })
     const auth = await portalUser(request)
     if (auth.error) return response.status(auth.status).json({ error: auth.error })
     if (request.headers['x-gpaway-account'] !== auth.user.id) return response.status(409).json({ error: '请刷新页面后确认当前登录账号。' })
     const a = request.query.action
+    if (a === 'course-notes') return require('./_lib/course-notes').handle(request,response,auth)
     if (a === 'ai-consent') return require('./_lib/ai-consent').handleConsent(request, response, auth)
     if (a === 'ai-sessions') return require('./_lib/ai-sessions').handleSessions(request, response, auth)
     if (a === 'ai-attachments') return require('./_lib/ai-attachments').handleAttachments(request, response, auth)
@@ -120,7 +121,9 @@ module.exports = async function accountStatus(request, response) {
       const tier = await require('./_lib/ai-sessions').getUserTier(auth.env, auth.user.id)
       const consent = await require('./_lib/ai-consent').getConsentStatus(auth.env, auth.user.id)
       return response.json({
-        models: reg.models.filter(m => m.capabilities?.type === 'chat' && m.effective_enabled),
+        models: reg.models.filter(m => m.capabilities?.type === 'chat' && m.effective_enabled).map(m=>tier!=='free'?m:{
+          ...m,capabilities:{...m.capabilities,reasoning_levels:(m.capabilities.reasoning_levels||['off']).filter(x=>['off','low'].includes(x))}
+        }),
         defaults: reg.defaults,
         discovery: reg.discovery,
         tier,
