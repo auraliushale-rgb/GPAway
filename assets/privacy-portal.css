@@ -65,7 +65,17 @@ body.privacy-portal:not([data-privacy-view="policy"]) {
 .privacy-boot img,
 #privacy-login-host img:is(.auth-topbar-logo, .mobile-auth-logo) { filter: brightness(0) invert(1); }
 .privacy-sidebar .terms-logo-img { height: 24px; }
-.privacy-topbar-actions { display: grid; gap: 4px; margin-top: 24px; }
+.privacy-topbar-actions { display: grid; gap: 14px; margin-top: 24px; }
+.privacy-nav-group { display: grid; gap: 4px; }
+.privacy-nav-heading {
+  margin: 0 0 2px;
+  padding: 0 12px;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  color: #7e7e85;
+  font-weight: 600;
+}
 .privacy-topbar-btn {
   display: flex;
   align-items: center;
@@ -202,8 +212,10 @@ body.privacy-portal:not([data-privacy-view="policy"]) {
 @media (max-width: 760px) {
   .privacy-portal:not([data-privacy-view="policy"]) #privacy-portal-shell { grid-template-columns: minmax(0, 1fr); }
   .privacy-sidebar { position: static; min-height: 0; padding: 16px; border: 0; border-bottom: 1px solid var(--portal-edge); }
-  .privacy-topbar-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
-  .privacy-topbar-btn { padding: 8px; }
+  .privacy-topbar-actions { display: grid; gap: 10px; margin-top: 12px; }
+  .privacy-nav-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .privacy-nav-heading { flex: 0 0 100%; padding: 0 4px; margin-bottom: 2px; }
+  .privacy-topbar-btn { padding: 8px 10px; }
   .privacy-portal .privacy-view:not(#view-policy) { padding: 24px 16px 40px; }
 }
 
@@ -573,4 +585,263 @@ body.privacy-portal {
     color: rgba(245, 245, 247, 0.54);
     margin-bottom: 3px;
   }
+}
+
+/* 隐私门户安全管理（动态验证器、通行密钥）与完整账号日志样式 */
+.portal-sec-stack {
+  display: grid;
+  gap: 18px;
+}
+.portal-sec-card {
+  padding: 20px 24px;
+  display: grid;
+  gap: 16px;
+}
+.portal-sec-list {
+  margin: 0;
+  display: grid;
+  gap: 0;
+}
+.portal-sec-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--portal-edge);
+}
+.portal-sec-list > div:first-child { padding-top: 0; }
+.portal-sec-list > div:last-child { padding-bottom: 0; border-bottom: 0; }
+.portal-sec-list dt { font-size: 0.875rem; color: var(--ink-secondary); }
+.portal-sec-list dd { margin: 0; font-size: 0.92rem; color: var(--ink); font-variant-numeric: tabular-nums; text-align: end; }
+.portal-sec-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 4px;
+}
+.portal-sec-actions :is(.subpage-btn-black, .subpage-btn-outline) { margin-top: 0; }
+.portal-sec-items {
+  overflow: hidden;
+}
+.portal-sec-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+}
+.portal-sec-item + .portal-sec-item { border-top: 1px solid var(--portal-edge); }
+.portal-sec-item-main {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.portal-sec-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.portal-sec-item-title {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.portal-sec-item-meta {
+  color: var(--ink-secondary);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+.portal-sec-empty {
+  padding: 20px 24px;
+  color: var(--ink-secondary);
+  font-size: 0.9rem;
+  margin: 0;
+}
+.portal-sec-dialog {
+  width: min(calc(100% - 32px), 440px);
+  box-sizing: border-box;
+  padding: 24px;
+  background: #1c1c1f;
+  color: #ededed;
+  border: 1px solid #38383c;
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+  font-family: "GPAway Privacy Chinese", "GPAway Tinos", "Noto Serif SC", "PingFang SC", "Microsoft YaHei", serif;
+}
+.portal-sec-dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.portal-sec-dialog h2 { margin: 0 0 8px; font-size: 1.12rem; color: var(--ink); }
+.portal-sec-dialog-desc { margin: 0 0 16px; font-size: 0.9rem; line-height: 1.6; color: var(--ink-secondary); }
+.portal-sec-dialog-body { display: grid; gap: 14px; }
+.portal-sec-dialog .subpage-field { display: grid; gap: 6px; margin: 0; }
+.portal-sec-dialog .subpage-field label { font-size: 0.86rem; color: var(--ink-secondary); }
+.portal-sec-dialog .subpage-field input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--portal-edge);
+  border-radius: 8px;
+  background: var(--portal-raised);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+.portal-code-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 10px;
+  align-items: stretch;
+}
+.portal-code-row button {
+  margin-top: 0;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.portal-qr-tile {
+  display: grid;
+  place-items: center;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.portal-qr-tile svg { display: block; width: 184px; height: 184px; }
+.portal-secret-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--portal-edge);
+  border-radius: 8px;
+  background: var(--portal-deep);
+}
+.portal-secret-box code {
+  color: var(--ink);
+  font-size: 0.86rem;
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.portal-recovery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--portal-edge);
+  border-radius: 10px;
+  background: var(--portal-deep);
+}
+.portal-recovery-grid code {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--portal-raised);
+  color: var(--ink);
+  font-size: 0.84rem;
+  text-align: center;
+  letter-spacing: 0.04em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.portal-dialog-error {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #ffb3b4;
+  min-height: 0;
+}
+.portal-dialog-error:empty { display: none; }
+.portal-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.portal-dialog-actions :is(.subpage-btn-black, .subpage-btn-outline) { margin-top: 0; }
+.portal-sec-mode-tabs { margin-bottom: 0; }
+.portal-sec-note {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+/* 账号日志筛选工具栏、精确时间戳与来源标识 */
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.log-toolbar .privacy-seg {
+  margin-bottom: 0;
+  flex-wrap: wrap;
+}
+.log-toolbar-refresh { margin-top: 0; }
+.log-time-cell {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.log-time-main {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.log-time-tz {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+}
+.log-event-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.log-source-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--portal-edge);
+  background: var(--portal-raised);
+  color: #d6d6dc;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.log-source-pill[data-source="privacy"] {
+  border-color: rgb(147 197 253 / 32%);
+  background: rgb(59 130 246 / 14%);
+  color: #bfdbfe;
+}
+.log-source-pill[data-source="main"] {
+  border-color: rgb(162 213 182 / 30%);
+  background: rgb(34 197 94 / 10%);
+  color: #bbf7d0;
+}
+.log-source-pill[data-source="admin"] {
+  border-color: rgb(232 197 140 / 32%);
+  background: rgb(245 158 11 / 12%);
+  color: #fde68a;
+}
+.log-event-detail {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink-secondary);
+  font-size: 0.85rem;
+}
+@media (max-width: 520px) {
+  .portal-recovery-grid { grid-template-columns: minmax(0, 1fr); }
+  .portal-code-row { grid-template-columns: minmax(0, 1fr); }
 }
