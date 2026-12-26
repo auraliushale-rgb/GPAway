@@ -3003,7 +3003,7 @@
       root.querySelector('[data-model-upgrade]')?.addEventListener('click', () => {
         closeModelPop()
         bridge.openSubscription?.()
-      }))
+      })
       root.querySelector('.gp-ai-hist-list')?.addEventListener('scroll', () => {
         if (state.openHistMenuId) closeHistMenu()
       })
