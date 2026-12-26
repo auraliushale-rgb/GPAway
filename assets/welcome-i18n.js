@@ -197,7 +197,7 @@
   // 应用英文。
   function applyEnglish() {
     restoreAll();
-    document.title = 'GPAway: Academic Planning and GPA Tracker for Wenzhou-Kean University';
+    document.title = 'GPAway: Four-Year Academic Planning and GPA Tracker';
 
     // Header navigation and controls (full natural English labels, zero abbreviations)
     const hLinks = qsa('header.site-header .header-nav a');
@@ -234,7 +234,7 @@
     // Intro (#features): preserve see-beyond-cn.svg calligraphy untouched
     setHtml(
       qs('#features > p'),
-      'Plan four years at Wenzhou-Kean University and track your GPA<sup class="fn"><a href="#fn-1" aria-label="Note 1">1</a></sup>. Compare minors, sync courses across campuses and explore options with your academic assistant Lauds.'
+      'Plan four years of college courses and track your GPA<sup class="fn"><a href="#fn-1" aria-label="Note 1">1</a></sup>. Compare minors, sync courses across campuses, and explore options with your academic assistant Lauds.'
     );
     const metrics = qsa('#features .metric');
     if (metrics[0]) {
@@ -448,7 +448,7 @@
     setHtml(qs('#ai .copy-col h2'), 'Lauds,<br>your personal academic assistant');
     setHtml(
       qs('#ai .copy-col > p'),
-      'Built for Wenzhou-Kean students, Lauds lets you switch freely across DeepSeek, Qwen, Kimi, and GLM with four reasoning levels<sup class="fn"><a href="#fn-3" aria-label="Note 3">3</a></sup>. Grounded in your transcript, degree plan, and dual-campus catalog, it calculates GPA, checks major and minor gaps, plans upcoming terms, and maps graduate prerequisites to Wenzhou-Kean courses with optional web search<sup class="fn"><a href="#fn-4" aria-label="Note 4">4</a></sup>.'
+      'Your built-in academic assistant in GPAway, letting you switch freely across DeepSeek, Qwen, Kimi, and GLM with four reasoning levels<sup class="fn"><a href="#fn-3" aria-label="Note 3">3</a></sup>. Grounded in your transcript, degree plan, and course catalog, it calculates GPA, checks major and minor gaps, plans upcoming terms, and maps graduate prerequisites to your campus courses with optional web search<sup class="fn"><a href="#fn-4" aria-label="Note 4">4</a></sup>.'
     );
     const aList = qsa('#ai .feature-list li');
     if (aList[0]) {

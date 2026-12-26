@@ -336,6 +336,7 @@ test('UI Redesign: standalone home nav removed and fused academic overview wired
   assert.ok(welcomeHtml.includes('Lauds，<br>你的专属学业助手') && welcomeHtml.includes('class="ai-head"'), 'welcome.html must spotlight Lauds as the user academic assistant')
   assert.equal(welcomeHtml.includes('DeepSeek V4.1 Flash') || welcomeI18n.includes('DeepSeek V4.1 Flash'), false, 'welcome page must not show fictional DeepSeek V4.1 Flash tag')
   assert.ok(welcomeI18n.includes('Lauds,<br>your personal academic assistant'), 'welcome-i18n.js must spotlight Lauds as personal academic assistant')
+  assert.equal(welcomeHtml.includes('专为温肯学生') || welcomeHtml.includes('为温州肯恩大学学生打造') || welcomeI18n.includes('Built for Wenzhou-Kean students'), false, 'welcome page must not claim WKU-exclusive positioning')
 
   // Round-6: unified Noto Serif SC font, sequential footnotes 1..9, Passkey security copy, zero GPU blur/mask lag, continuous-morph onboarding
   assert.ok(welcomeHtml.includes('fonts.loli.net') && welcomeHtml.includes('Noto+Serif+SC:wght@400;600;700'), 'welcome.html must load Noto Serif SC 400/600/700')
