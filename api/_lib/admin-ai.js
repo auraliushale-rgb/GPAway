@@ -207,7 +207,20 @@ async function handleAdminAi(request, response, env, session, action) {
       const { decryptApiKey } = require('./ai-crypto');
       const reg = await getModelRegistry(env, { includeDisabled: true, forAdmin: false });
       const existing = reg._rawModels.find(m => m.slug === slug);
-      if (existing?._api_key_enc) testKey = decryptApiKey(existing._api_key_enc);
+      const configured=existing && require('./ai-models').resolveCredentials(existing)
+      if(request.body.recheck===true){
+        if(!configured||existing.model_id!==modelId||existing.capabilities?.type!=='chat')
+          return response.status(400).json({error:'模型或密钥未配置'})
+        const result=await require('./ai-models').testModelConfig({
+          provider:existing.provider,baseUrl:configured.baseUrl,modelId:existing.model_id,apiKey:configured.apiKey,useCase:'chat'
+        })
+        if(result.ok)await require('./model-health').clearFailure(env,existing.slug)
+        return response.json(result)
+      }
+      if (existing?._api_key_enc) {
+        if(!configured||!baseUrl||baseUrl.replace(/\/+$/,'')!==configured.baseUrl)return response.status(400).json({error:'请使用已保存的模型地址'})
+        testKey = decryptApiKey(existing._api_key_enc)
+      }
     }
     const result = await require('./ai-models').testModelConfig({ provider, baseUrl, modelId, apiKey: testKey, useCase });
     return response.json(result);

@@ -210,25 +210,25 @@ function personalCourse(header,code,close){
  paintStars()
 }
 if(starsNav){
- const localize=()=>{starsNav.querySelector('span').textContent=starsTitle()}
+ const body=document.querySelector('[data-stars-list]')
+ let generation=0
+ function localize(){
+  starsNav.querySelector('span').textContent=starsTitle()
+  document.getElementById('favorites-title').textContent=starsTitle()
+ }
  localize()
- window.addEventListener('gpaway:langchange',localize)
- starsNav.onclick=async()=>{
-  starsNav.disabled=true
+ window.addEventListener('gpaway:langchange',()=>{
+  localize()
+  if(!document.getElementById('favorites-page').hidden)window.renderCourseFavorites()
+ })
+ window.renderCourseFavorites=async()=>{
+  const request=++generation
+  body.onrefresh=null
+  body.textContent=translate('正在加载…','Loading…')
   try{
    await loadStars()
    const rows=await load()
-   if(starsOwner!==accountKey())return
-   const dialog=add(document.getElementById('app-shell'),'dialog','','cg-dialog')
-   dialog.setAttribute('aria-label',starsTitle())
-   const head=add(dialog,'header','','dialog-head')
-   add(head,'h2',starsTitle())
-   const close=btn(head,'×',()=>window.__gpawayCloseDialog(dialog))
-   close.className='close'
-   close.setAttribute('aria-label',translate('关闭','Close'))
-   dialog.onclose=()=>dialog.remove()
-   const body=add(dialog,'div','','dialog-body')
-   body.dataset.starsList=''
+   if(request!==generation||starsOwner!==accountKey())return
    function draw(){
     body.replaceChildren()
     for(const x of rows.filter(x=>stars.has(x.id))){
@@ -238,11 +238,16 @@ if(starsNav){
     }
     if(!body.childElementCount)add(body,'p',translate('还没有收藏课程。点击课程详情中的星标即可收藏。','No favorites yet. Select the star in course details to save a course.'),'muted')
    }
-   body.addEventListener('refresh',draw)
+   body.onrefresh=draw
    draw()
-   window.__gpawayOpenDialog(dialog)
-  }catch(e){showStarError(e)}finally{starsNav.disabled=false}
+  }catch(e){
+   if(request!==generation)return
+   body.textContent=translate('暂无内容','No content yet')
+   if(e.message==='membership')showStarError(e)
+   else btn(body,translate('重试','Retry'),window.renderCourseFavorites)
+  }
  }
+ body.addEventListener('refresh',()=>body.onrefresh?.())
 }
 // 打开课程详情。
 function openCourse(x,cs,china){

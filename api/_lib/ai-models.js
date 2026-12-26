@@ -55,7 +55,7 @@ function inferCapabilitiesFromModel(raw, provider) {
     !/\b(r1|qwq|reasoner|distill-qwen-1\.5b)\b/i.test(lower)
   )
 
-  const streaming = !isEmbedding && !isRerank && !isNonChat
+  const streaming = meta.streaming !== false && !isEmbedding && !isRerank && !isNonChat
 
   // Reasoning level inference
   let reasoningLevels = ['off']
@@ -369,12 +369,13 @@ async function loadDbModelConfigs(env) {
  */
 // 合并模型来源并生成注册表。
 async function getModelRegistry(env, { forceRefresh = false, includeDisabled = false, forAdmin = false } = {}) {
-  const [scnetResult, dbConfigs, stateRes] = await Promise.all([
+  const [scnetResult, dbConfigs, stateRes, blocked] = await Promise.all([
     discoverScnetModels(env, { force: forceRefresh }),
     loadDbModelConfigs(env),
     env?.serviceKey
       ? supabaseRest(env, '/rest/v1/gpaway_ai_provider_state?select=*')
-      : Promise.resolve(null)
+      : Promise.resolve(null),
+    require('./model-health').unavailableModels(env)
   ])
   const states = stateRes && stateRes.ok ? await stateRes.json().catch(() => []) : []
   const stateMap = Object.fromEntries((Array.isArray(states) ? states : []).map(s => [s.provider, s]))
@@ -452,12 +453,13 @@ async function getModelRegistry(env, { forceRefresh = false, includeDisabled = f
   let models = [...bySlug.values()].map(m => {
     const provState = stateMap[m.provider]
     const providerEnabled = provState ? provState.enabled !== false : true
-    const effectiveEnabled = m.enabled !== false && providerEnabled
+    const cooling=blocked.has(m.slug)
+    const effectiveEnabled = m.enabled !== false && providerEnabled && (forAdmin || !cooling)
     const cleanName = m.source === 'custom' || m.source === 'override'
       ? (m.display_name || cleanModelDisplayName(m.model_id, m.model_id))
       : cleanModelDisplayName(m.display_name, m.model_id)
     const family = m.family || detectModelFamily(m.model_id || cleanName).family
-    return { ...m, display_name: cleanName, family, effective_enabled: effectiveEnabled }
+    return { ...m, display_name: cleanName, family, temporarily_unavailable:cooling, effective_enabled: effectiveEnabled }
   })
 
   if (!includeDisabled) {

@@ -201,6 +201,7 @@
         <td><span class="ad-pill-box ${m.enabled ? 'ad-pill-green' : 'ad-pill-red'}">${m.enabled ? '启用' : '停用'}</span></td>
         <td class="aim-act-cell">
           <div class="ad-table-actions">
+            ${m.temporarily_unavailable?`<button type="button" class="ad-btn ad-btn-sm" data-recheck="${esc(m.slug)}">暂时隐藏 · 重新检测</button>`:''}
             <button type="button" class="ad-btn ad-btn-sm" data-m-edit="${esc(m.slug)}">配置</button>
             <button type="button" class="ad-btn ad-btn-sm" data-m-toggle="${esc(m.slug)}" data-m-next="${!m.enabled}">${m.enabled ? '停用' : '启用'}</button>
             ${m.source === 'custom' || m.source === 'override' ? `<button type="button" class="ad-btn ad-btn-sm ad-btn-danger" data-m-del="${esc(m.slug)}">删除</button>` : ''}
@@ -273,6 +274,17 @@
       const m = data.models.find(x => x.slug === b.dataset.mEdit)
       if (m) openModelDialog(m)
     }))
+    root.querySelectorAll('[data-recheck]').forEach(b=>b.onclick=async()=>{
+      const m=data.models.find(x=>x.slug===b.dataset.recheck)
+      b.disabled=true
+      try{
+        const result=await api('ai-model-test',{method:'POST',body:{slug:m.slug,modelId:m.model_id,recheck:true}})
+        if(!result.ok)throw Error(result.error||'检测失败，继续隐藏')
+        showToast('连通性检测通过，已解除临时隐藏')
+        await load(false)
+      }catch(err){showToast(err.message,true)}
+      finally{b.disabled=false}
+    })
     root.querySelectorAll('[data-m-toggle]').forEach(b => b.addEventListener('click', async () => {
       const m = data.models.find(x => x.slug === b.dataset.mToggle)
       try {

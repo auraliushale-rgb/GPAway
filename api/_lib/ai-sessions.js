@@ -35,10 +35,10 @@ async function handleSessions(req, res, auth) {
 
   // List & search require login (do not strictly block viewing/deleting own history after withdrawal!)
   if (req.method === 'GET' && op === 'list') {
-    const q = String(req.query?.q || '').trim().toLowerCase()
+    if(req.query?.q)return res.status(400).json({error:'unsupported_query'})
     const offset=Number(req.query.offset||0)
-    if(!Number.isSafeInteger(offset)||offset<0||offset>2147483647||q.length>120)return res.status(400).json({error:'无效查询'})
-    if((q||(offset&&req.query?.archived!=='1'))&&tier!=='pro')return res.status(403).json({error:'需要 Pro'})
+    if(!Number.isSafeInteger(offset)||offset<0||offset>2147483647)return res.status(400).json({error:'无效查询'})
+    if((offset&&req.query?.archived!=='1')&&tier!=='pro')return res.status(403).json({error:'需要 Pro'})
     const archived=req.query?.archived==='1'
     const includeDeleted = req.query?.includeDeleted === '1'
     const nowIso = new Date().toISOString()
@@ -48,9 +48,7 @@ async function handleSessions(req, res, auth) {
       includeDeleted ? 'deleted_at=not.is.null' : 'deleted_at=is.null',
       `or=(expires_at.is.null,expires_at.gt.${encodeURIComponent(nowIso)})`
     ].join('&')
-    const r = q ? await supabaseRest(auth.env,'/rest/v1/rpc/gpaway_archive_search',{
-      method:'POST',body:{p_user:uid,p_query:q,p_offset:offset}
-    }) : await supabaseRest(
+    const r = await supabaseRest(
       auth.env,
       `/rest/v1/gpaway_ai_sessions?${filter}&order=pinned.desc,updated_at.desc,id.asc&limit=${tier==="pro"||archived?51:100}&offset=${offset}`
     )

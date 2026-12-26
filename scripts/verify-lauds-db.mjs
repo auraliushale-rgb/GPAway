@@ -39,6 +39,13 @@ try{
   await db.query(send,[uid,sid])
   await db.exec("reset role;update gpaway_subscriptions set tier='plus';set role service_role")
   assert.equal((await db.query("select * from gpaway_archive_search($1,'finance',0)",[uid])).rows.length,0)
+  await db.exec('reset role')
+  await db.exec(sql('202612260003'))
+  await db.exec(sql('202612260004'))
+  assert.equal((await db.query("select slug from gpaway_ai_model_cooldowns where retry_at>now()")).rows.length,2)
+  await db.exec('set role service_role')
+  await assert.rejects(db.query("select * from gpaway_archive_search($1,'finance',0)",[uid]),/permission denied/)
+  await db.query("insert into gpaway_ai_prompt_presets(user_id,position,title,prompt) values($1,1,'test','prompt')",[uid])
   const insert="insert into gpaway_ai_shortcuts(user_id,title,prompt) values($1,'a','b')"
   for(let i=0;i<10;i++)await db.query(insert,[uid])
   await assert.rejects(db.query(insert,[uid]),/shortcut limit/)

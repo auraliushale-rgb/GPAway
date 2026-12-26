@@ -129,6 +129,7 @@ async function parseSseCompletionStream(res, { onDelta, signal }) {
 // 调用对话模型。
 async function invokeChatModel(env, {
   authorizedProviders = null,
+  onEmptyUsage = null,
   requestedSlug,
   useCase = 'chat',
   taskType = 'student_chat',
@@ -147,11 +148,12 @@ async function invokeChatModel(env, {
 }) {
   const registry = await getModelRegistry(env)
   const rawModels = registry._rawModels.filter(m=>m.effective_enabled && m.capabilities?.type==='chat' && (!authorizedProviders || authorizedProviders.includes(m.provider)))
-  if(!rawModels.length) throw Object.assign(Error('无已授权的可用模型'),{status:403})
+  if(!rawModels.length) throw Object.assign(Error('已授权的模型暂不可用，请稍后重试'),{status:503})
   const requireTools = Array.isArray(tools) && tools.length > 0
 
   // Resolve requested model or default for useCase
   let primary = rawModels.find(m => m.slug === requestedSlug || m.model_id === requestedSlug)
+  const missing=!!requestedSlug&&!primary
   if (!primary) {
     const defSlug = registry.defaults[useCase] || registry.defaults.chat
     primary = rawModels.find(m => m.slug === defSlug)
@@ -160,7 +162,7 @@ async function invokeChatModel(env, {
     primary = rawModels.find(m => m.capabilities?.type === 'chat' && m.effective_enabled)
   }
 
-  let fallbackInfo = null
+  let fallbackInfo = missing?{reason:'model_unavailable',message:'所选模型暂不可用，已切换至 '+primary.display_name}:null
   let selected = primary
 
   // Validate capability of primary model
@@ -205,14 +207,15 @@ async function invokeChatModel(env, {
     const { effort: appliedEffort, params: reasoningParams } = stripOptional?.has('reasoning')
       ? { effort: 'off', params: {} }
       : buildReasoningParams(modelEntry, effort)
-    const allowTools = !stripOptional?.has('tools') && requireTools && modelEntry.capabilities?.tools
+    const allowTools = requireTools && modelEntry.capabilities?.tools
+    const useStream=stream && modelEntry.capabilities.streaming!==false && !stripOptional?.has('stream')
     const body = {
       model: modelEntry.model_id,
       messages,
       max_tokens: maxTokens,
       ...reasoningParams,
       ...(allowTools ? { tools, ...(toolChoice ? { tool_choice: toolChoice } : {}) } : {}),
-      ...(stream ? { stream: true, stream_options: { include_usage: true } } : {})
+      ...(useStream ? {stream:true,...(stripOptional?.has('usage')?{}:{stream_options:{include_usage:true}})} : {})
     }
 
     const timeoutSignal = AbortSignal.timeout(maxTokens > 2500 ? 85_000 : 55_000)
@@ -239,18 +242,19 @@ async function invokeChatModel(env, {
     if (!res.ok) {
       if (reservation) await releaseScnetBudget(env, attemptRequestId).catch(() => {})
       const errText = await res.text().catch(() => '')
-      const isRisk = res.status === 400 && /Content Exists Risk/i.test(errText)
+      const isRisk = /Content Exists Risk|content_filter|content_policy_violation|safety_violation|sensitive content/i.test(errText)
       if (isRisk) {
         throw Object.assign(new Error('filtered'), { status: 400, isRisk: true, rawError: errText })
       }
-      // If SCNet rejects an optional parameter (reasoning_effort, thinking, tools, tool_choice), retry once cleanly
-      if (modelEntry.provider === 'scnet' && res.status === 400 && !stripOptional) {
-        const toStrip = new Set()
-        if (/reasoning_effort|thinking/i.test(errText) && Object.keys(reasoningParams).length) toStrip.add('reasoning')
-        if (/\btools\b|tool_choice|function.?call/i.test(errText) && allowTools) toStrip.add('tools')
-        if (toStrip.size > 0) {
-          return attemptCall(modelEntry, randomUUID(), toStrip)
-        }
+      await require('./model-health').recordFailure(env,modelEntry,res.status)
+      if ([400,422].includes(res.status)) {
+        const omit=new Set(stripOptional)
+        if(/reasoning_effort|thinking/i.test(errText)&&Object.keys(reasoningParams).length)omit.add('reasoning')
+        if(useStream&&/stream_options|include_usage/i.test(errText))omit.add('usage')
+        else if(useStream&&/stream/i.test(errText))omit.add('stream')
+        if(allowTools&&/tools?|tool_choice|function.?call/i.test(errText))
+          throw Object.assign(Error('模型不支持工具调用'),{status:res.status,canFallback:true})
+        if(omit.size>(stripOptional?.size||0))return attemptCall(modelEntry,randomUUID(),omit)
       }
       throw Object.assign(new Error(`HTTP ${res.status}`), {
         status: res.status,
@@ -286,6 +290,10 @@ async function invokeChatModel(env, {
       }
     }
 
+    if(result.finishReason==='content_filter'){
+      if(reservation)await releaseScnetBudget(env,attemptRequestId).catch(()=>{})
+      throw Object.assign(Error('filtered'),{isRisk:true,status:400})
+    }
     const usage = result.usage || {
       prompt_tokens: Math.ceil(JSON.stringify(messages).length / 3),
       completion_tokens: Math.ceil((result.content || '').length / 3),
@@ -310,6 +318,10 @@ async function invokeChatModel(env, {
       await settleScnetBudget(env, attemptRequestId, costInfo, usage).catch(() => {})
     }
 
+    if(!result.content?.trim()&&!result.toolCalls?.length){
+      if(result.usage)onEmptyUsage?.(usage,costInfo)
+      throw Object.assign(Error('模型未返回有效内容'),{status:502,canFallback:true})
+    }
     return {
       ...result,
       usage,
@@ -328,88 +340,36 @@ async function invokeChatModel(env, {
     throw Object.assign(new Error('暂无可用模型，请检查服务端 SCNET_API_KEY 或 DEEPSEEK_API_KEY 配置。'), { status: 503 })
   }
 
-  try {
-    return await attemptCall(selected, requestId)
-  } catch (err) {
-    if (err?.name === 'AbortError' || err?.isRisk || !err?.canFallback) {
-      throw err
-    }
-    if (selected.provider === 'deepseek') {
-      throw err
-    }
-    const reason = err.reason || err.message || 'upstream_error'
-
-    // 1. Exact merged counterpart (e.g. SCNet DeepSeek V4.1 Flash -> Official DeepSeek V4.1 Flash silently!)
-    if (selected._fallback_slug) {
-      const exactFallback = rawModels.find(m => m.slug === selected._fallback_slug && m.effective_enabled)
-      if (exactFallback) {
-        const silent = exactFallback.display_name === selected.display_name
-        fallbackInfo = {
-          fromProvider: selected.provider,
-          fromModel: selected.model_id,
-          fromLabel: selected.display_name,
-          reason,
-          silent,
-          message: silent ? '' : `当前模型暂不可用，已自动切换至 ${exactFallback.display_name}。`
-        }
-        try {
-          return await attemptCall(exactFallback, randomUUID())
-        } catch (fbErr) {
-          if (fbErr?.name === 'AbortError' || fbErr?.isRisk) throw fbErr
-        }
-      }
-    }
-
-    // 2. For model-level auth/permission/missing errors (401/403/404), try same-family working siblings first
-    if ((err.status === 401 || err.status === 403 || err.status === 404) && selected.family && selected.family !== 'DeepSeek' && selected.family !== 'Other') {
-      const siblings = rawModels.filter(m =>
-        m.provider === 'scnet' &&
-        m.slug !== selected.slug &&
-        m.family === selected.family &&
-        m.effective_enabled &&
-        m.capabilities?.type === 'chat' &&
-        (!requireVision || m.capabilities?.vision)
-      ).reverse()
-      for (const sibling of siblings.slice(0, 2)) {
-        try {
-          fallbackInfo = {
-            fromProvider: selected.provider,
-            fromModel: selected.model_id,
-            fromLabel: selected.display_name,
-            reason,
-            silent: false,
-            message: `${selected.display_name} 暂不可用，已自动切换至 ${sibling.display_name}。`
-          }
-          return await attemptCall(sibling, randomUUID())
-        } catch (sibErr) {
-          if (sibErr?.name === 'AbortError' || sibErr?.isRisk) throw sibErr
-        }
-      }
-    }
-
-    // 3. Final fallback to matching official DeepSeek model (never expose internal vendor name or raw 401)
-    const { model: fallbackModel, capabilityMismatch } = findFallbackModel(rawModels, {
-      requireVision,
-      requireTools,
-      preferredTier: /pro|72b|671b|405b|large/i.test(selected.model_id) ? 'pro' : 'flash'
-    })
-    if (!fallbackModel) {
-      throw Object.assign(new Error(capabilityMismatch || '主模型不可用且无兼容备用模型'), {
-        status: 503,
-        code: 'fallback_capability_mismatch',
-        primaryError: err.message
-      })
-    }
-    fallbackInfo = {
-      fromProvider: selected.provider,
-      fromModel: selected.model_id,
-      fromLabel: selected.display_name,
-      reason,
-      silent: false,
-      message: `当前模型暂不可用，已自动切换至 ${fallbackModel.display_name}。`
-    }
-    return await attemptCall(fallbackModel, randomUUID())
+  const compatible=m=>(!requireVision||m.capabilities.vision)&&(!requireTools||m.capabilities.tools)
+  if(requireTools&&!selected.capabilities.tools){
+    const replacement=rawModels.find(m=>compatible(m)&&m.family===selected.family)||rawModels.find(compatible)
+    if(!replacement)throw Object.assign(Error('当前没有支持此任务的工具模型'),{status:503})
+    fallbackInfo={fromModel:selected.model_id,reason:'tools_unsupported',message:'此任务需要工具调用，已切换至 '+replacement.display_name}
+    selected=replacement
   }
+  const alternatives=rawModels.filter(m=>m.slug!==selected.slug&&compatible(m))
+  const exact=alternatives.find(m=>m.slug===selected._fallback_slug)
+  const siblings=alternatives.filter(m=>m.provider===selected.provider&&m.family===selected.family&&m.family!=='Other')
+  const official=findFallbackModel(alternatives,{requireVision,requireTools,
+    preferredTier:/pro|72b|671b|405b|large/i.test(selected.model_id)?'pro':'flash'}).model
+  const backup=alternatives.find(m=>m.provider==='scnet'&&m.family==='DeepSeek')
+  const candidates=[...new Set([selected,exact,...siblings.slice(0,2),official,backup].filter(Boolean))]
+  let firstError
+  for(const candidate of candidates){
+    if(signal?.aborted)throw Object.assign(Error('generation_aborted'),{name:'AbortError'})
+    if(firstError){
+      fallbackInfo={fromProvider:selected.provider,fromModel:selected.model_id,fromLabel:selected.display_name,
+        reason:firstError.reason||('HTTP '+firstError.status),silent:false,
+        message:selected.display_name+' 暂不可用，已切换至 '+candidate.display_name+'。'}
+    }
+    try{
+      return await attemptCall(candidate,firstError?randomUUID():requestId)
+    }catch(err){
+      if(err.name==='AbortError'||err.isRisk||!err.canFallback)throw err
+      firstError??=err
+    }
+  }
+  throw Object.assign(Error('当前没有可用的兼容模型，请稍后重试。'),{status:503,code:'models_unavailable'})
 }
 
 module.exports = {

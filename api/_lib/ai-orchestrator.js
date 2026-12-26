@@ -257,12 +257,29 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
     ]
 
     // Autonomous tool-calling loop (up to 4 tool rounds)
+    function accumulate(result){
+      if (result.usage) {
+        for (const k of ['prompt_tokens', 'completion_tokens', 'reasoning_tokens', 'prompt_cache_hit_tokens', 'total_tokens']) {
+          totalUsage[k] = (totalUsage[k] || 0) + (result.usage[k] || 0)
+        }
+      }
+      if (result.costInfo) {
+        totalCostUsdMicros += result.costInfo.costUsdMicros || 0
+        totalCostNanoCny += result.costInfo.costNanoCny || 0
+        originalCost += result.costInfo.originalCost || 0
+        originalCurrency = result.costInfo.originalCurrency || originalCurrency
+        pricingSource = result.costInfo.pricingSource || pricingSource
+        fxRate = result.costInfo.fxRate || fxRate
+      }
+    }
+    let activeSlug=requestedModel
     for (let round = 0; round < 5; round++) {
       if (abortCtrl.signal.aborted) break
       const isFinalRound = round === 4
       const result = await invokeChatModel(auth.env, {
         authorizedProviders,
-        requestedSlug: requestedModel,
+        onEmptyUsage:(usage,costInfo)=>accumulate({usage,costInfo}),
+        requestedSlug: activeSlug,
         useCase: 'chat',
         taskType: 'student_chat',
         messages,
@@ -281,28 +298,17 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
         requestId: round === 0 ? requestId : randomUUID()
       })
 
+      activeSlug=result.modelSlug||activeSlug
       finalProvider = result.provider
       finalModel = result.model
       finalModelLabel = result.modelLabel
       finalModelVersion = result.modelVersion
-      if (result.fallbackInfo && !finalFallback) {
+      if (result.fallbackInfo) {
         finalFallback = result.fallbackInfo
         sseWrite(res, 'fallback', result.fallbackInfo)
       }
 
-      if (result.usage) {
-        for (const k of ['prompt_tokens', 'completion_tokens', 'reasoning_tokens', 'prompt_cache_hit_tokens', 'total_tokens']) {
-          totalUsage[k] = (totalUsage[k] || 0) + (result.usage[k] || 0)
-        }
-      }
-      if (result.costInfo) {
-        totalCostUsdMicros += result.costInfo.costUsdMicros || 0
-        totalCostNanoCny += result.costInfo.costNanoCny || 0
-        originalCost += result.costInfo.originalCost || 0
-        originalCurrency = result.costInfo.originalCurrency || originalCurrency
-        pricingSource = result.costInfo.pricingSource || pricingSource
-        fxRate = result.costInfo.fxRate || fxRate
-      }
+      accumulate(result)
 
       if (!result.toolCalls?.length || isFinalRound) {
         if (!finalAnswer && result.content) {
@@ -313,7 +319,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
       }
 
       // Reset partial text if model emitted tool calls after brief preamble
-      messages.push({ role: 'assistant', content: result.content || null, tool_calls: result.toolCalls })
+      messages.push({ role: 'assistant', content: result.content || null, tool_calls: result.toolCalls.slice(0,6) })
       for (const tc of result.toolCalls.slice(0, 6)) {
         const fnName = tc.function?.name || ''
         let parsedArgs = {}
@@ -443,6 +449,7 @@ async function handleStreamChat(req, res, auth, { quota, requestId, startedAt })
       feedbackId,
       provider: finalProvider,
       model: finalModel,
+      modelSlug:activeSlug,
       modelLabel: finalModelLabel,
       modelVersion: finalModelVersion,
       fallbackInfo: finalFallback,

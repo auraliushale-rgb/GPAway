@@ -1499,7 +1499,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     if (page === 'courses') rememberGroups()
     page = next
     render()
-    for (const name of ['home', 'courses', 'analysis', 'settings']) {
+    for (const name of ['home', 'courses', 'analysis', 'favorites', 'settings']) {
       $(name + '-page').hidden = name !== next
     }
     for (const button of document.querySelectorAll('nav [data-page]')) {
@@ -3919,6 +3919,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   // 渲染当前视图。
   function render() {
+    if (page === 'favorites') return window.renderCourseFavorites()
     if (page === 'analysis') return renderStudyAnalysis()
     if (page === 'courses') renderCourses()
     else preparePage(page)
@@ -4367,7 +4368,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
     $('analysis-page').firstElementChild?.closePicker?.()
     $('analysis-page').replaceChildren()
     page = 'analysis'
-    for (const name of ['home', 'courses', 'analysis', 'settings']) {
+    for (const name of ['home', 'courses', 'analysis', 'favorites', 'settings']) {
       $(name + '-page').hidden = name !== page
     }
     for (const button of document.querySelectorAll('nav [data-page]')) {
@@ -4474,7 +4475,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
   }
   // 导航到指定页。
   window.__gpawayNavigatePage = targetPage => {
-    if (['home', 'courses', 'analysis', 'settings'].includes(targetPage)) openPage(targetPage)
+    if (['home', 'courses', 'analysis', 'favorites', 'settings'].includes(targetPage)) openPage(targetPage)
   }
   // 跳转课程页。
   window.__gpawayNavigateCourses = (sys, view) => {
@@ -4766,7 +4767,7 @@ module.exports = { courseViews, courseResult, summarize, recordedScore }
 
   render()
   if (window.__gpawayActiveAccount) {
-    for (const name of ['home', 'courses', 'analysis', 'settings']) {
+    for (const name of ['home', 'courses', 'analysis', 'favorites', 'settings']) {
       $(name + '-page').hidden = name !== page
     }
     for (const button of document.querySelectorAll('nav [data-page]')) {

@@ -57,7 +57,7 @@ test('storage failures preserve cleanup metadata for retry and prevent cross-own
 function response(){
   return {code:200,setHeader(){},status(n){this.code=n;return this},json(body){this.body=body;return body}}
 }
-test('Free cannot use archive mutation, search, signed uploads or manual member notes',async t=>{
+test('Free cannot use pinning, preset editing, signed uploads or manual member notes',async t=>{
   t.mock.method(global,'fetch',async url=>{
     if(String(url).includes('ai_consents'))return Response.json([{status:'granted',consent_version:'ai-v1.0',allow_vision_raw_image:true}])
     assert.match(String(url),/gpaway_subscriptions.*expires_at=gt/)
@@ -65,7 +65,7 @@ test('Free cannot use archive mutation, search, signed uploads or manual member 
   })
   for(const [handler,req] of [
     [handleSessions,{method:'POST',body:{op:'pinned',id:uid,value:true}}],
-    [handleSessions,{method:'GET',query:{op:'list',q:'Finance'}}],
+    [require('../api/_lib/ai-shortcuts').handleShortcuts,{method:'POST',body:{op:'preset',position:1,hidden:true}}],
     [handleAttachments,{method:'POST',body:{op:'prepare',kind:'image'}}],
     [require('../api/_lib/course-notes').handle,{method:'POST',body:{op:'save',code:'FIN 3310',note:'x',favorite:true}}]
   ]){
@@ -99,4 +99,24 @@ test('plan generation and preview are read-only and apply revalidates changed gr
   record.grade='A'
   assert.equal((await call({op:'apply',confirmed:true,revision:9})).code,200)
   assert.equal(writes,1)
+})
+
+test('chat search is retired for Pro too, preset modifications are scoped to owner',async t=>{
+  const {handleShortcuts}=require('../api/_lib/ai-shortcuts')
+  const writes=[]
+  t.mock.method(global,'fetch',async(url,opts)=>{
+    if(String(url).includes('gpaway_subscriptions'))return Response.json([{tier:'pro'}])
+    assert.match(String(url),/gpaway_ai_prompt_presets/)
+    writes.push(JSON.parse(opts.body))
+    return Response.json({})
+  })
+  const result=response()
+  await handleSessions({method:'GET',query:{op:'list',q:'test'}},result,auth)
+  assert.equal(result.code,400)
+  for(const hidden of [false,true]){
+    const r=response()
+    await handleShortcuts({method:'POST',body:{op:'preset',position:2,hidden,user_id:'other',title:'GPA',prompt:'How?'}},r,auth)
+    assert.equal(r.code,200)
+  }
+  assert.deepEqual(writes.map(w=>[w.user_id,w.hidden,w.title]),[[uid,false,'GPA'],[uid,true,'']])
 })

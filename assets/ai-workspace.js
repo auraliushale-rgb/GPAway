@@ -703,29 +703,6 @@
   }
 
   // 按时间分组会话。
-  function groupSessionsByTime(sessions, t) {
-    const now = new Date()
-    const todayStr = now.toISOString().slice(0, 10)
-    const yestStr = new Date(Date.now() - 86400_000).toISOString().slice(0, 10)
-    const weekAgo = Date.now() - 7 * 86400_000
-    const groups = [
-      { label: t.today, items: [] },
-      { label: t.yesterday, items: [] },
-      { label: t.last7, items: [] },
-      { label: t.earlier, items: [] }
-    ]
-    for (const s of sessions || []) {
-      const ts = Date.parse(s.updated_at || s.created_at || '') || Date.now()
-      const day = new Date(ts).toISOString().slice(0, 10)
-      if (day === todayStr) groups[0].items.push(s)
-      else if (day === yestStr) groups[1].items.push(s)
-      else if (ts >= weekAgo) groups[2].items.push(s)
-      else groups[3].items.push(s)
-    }
-    return groups.filter(g => g.items.length)
-  }
-
-  // 渲染环形进度。
   function renderRing(pct) {
     const p = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)))
     const r = 28
@@ -848,10 +825,9 @@
           consentValid: true,
           consentVersion: state.consentVersion,
           tier: state.tier,
-          models: state.models,
           defaultChatSlug: state.defaultChatSlug,
           selectedModel: state.selectedModel,
-          sessions: state.showArchive?[]:state.sessions,
+          sessions: state.sessions.filter(x=>!x.archived),
           shortcuts: state.shortcuts,
           shortcutLimit: state.shortcutLimit,
           meter: state.meter
@@ -876,7 +852,7 @@
       enteringWorkspace: false,
       allowVisionRawImage: true,
       tier: cached?.tier || 'free',
-      models: Array.isArray(cached?.models) ? cached.models : [],
+      models: [],
       defaultChatSlug: cached?.defaultChatSlug || '',
       selectedModel: cached?.selectedModel || cached?.defaultChatSlug || '',
       effort: 'off',
@@ -891,7 +867,7 @@
       attachments: [],
       shortcuts: Array.isArray(cached?.shortcuts) ? cached.shortcuts : [],
       shortcutLimit: cached?.shortcutLimit === undefined ? 0 : cached.shortcutLimit,
-      shortcutModalOpen: false,
+      customizing:false, presets:[],
       editingShortcut: null,
       shortcutError: '',
       risks: [],
@@ -1196,7 +1172,7 @@
     const onDocKeyDown = e => {
       if (!root.isConnected) return
       if (e.key === 'Escape') {
-        if (state.shortcutModalOpen) { state.shortcutModalOpen = false; state.editingShortcut = null; state.shortcutError = ''; renderShortcutModal() }
+        if(state.customizing){state.customizing=false;state.editingShortcut=null;updateQuickPromptsInPlace()}
         else if (state.modelPopOpen && state.modelView === 'list') { state.modelView = 'slider'; syncModelPopView() }
         else if (state.openFeedbackIdx !== null) { state.openFeedbackIdx = null; syncFeedbackBoxInPlace(Number(root.querySelector('[data-feedback-box]')?.dataset.feedbackBox ?? -1)) }
         else closeAllPopovers()
@@ -1296,17 +1272,17 @@
       return isEn()?en:/hant|tw|hk/i.test(document.documentElement.dataset.lang||document.documentElement.lang)?hant:zh
     }
     function renderHistoryListHtml(t) {
-      const rows=state.sessions.filter(x=>!!x.archived===!!state.showArchive)
-      const groups=groupSessionsByTime(rows.filter(x=>!x.pinned),t)
-      if(groups.length&&!state.showArchive)groups.splice(0,groups.length,{label:t.recent,items:groups.flatMap(g=>g.items)})
-      const pins=rows.filter(x=>x.pinned)
-      if(pins.length)groups.unshift({label:archiveText('置顶','置頂','Pinned'),items:pins})
-      const search=archiveText('搜索对话正文','搜尋對話內文','Search conversations')
-      const controls=!state.showArchive&&state.tier==='pro' ? `<form data-archive-search><input class="gp-ai-input" style="width:100%;box-sizing:border-box" type="search" maxlength="120" aria-label="${search}" placeholder="${search}" value="${esc(state.archiveQuery||'')}"></form>`:''
-      const more=state.hasMore?`<button class="gp-ai-btn" data-more-history>${archiveText('加载更多','載入更多','Load more')}</button>`:''
-      return controls+(groups.length
-        ? groups.map(g => `
-            <div class="gp-ai-hist-group">${esc(g.label)}</div>
+      const rows=state.sessions.filter(x=>!x.archived)
+      const empty=archiveText('暂无内容','暫無內容','No content yet')
+      const more=(archived)=>'<button class="gp-ai-btn" data-more-history="'+Number(archived)+'">'+archiveText('加载更多','載入更多','Load more')+'</button>'
+      const groups=[
+        ...(state.showArchive?[{label:'',items:state.sessions.filter(x=>x.archived),archived:true}]:[]),
+        {label:archiveText('置顶','置頂','Pinned'),items:rows.filter(x=>x.pinned)},
+        {label:t.recent,items:rows.filter(x=>!x.pinned)}
+      ]
+      return groups.map(g => `
+            ${g.label?'<div class="gp-ai-hist-group">'+esc(g.label)+'</div>':''}
+            ${g.items.length?'':'<div class="gp-ai-hist-empty">'+esc(g.archived&&state.loadingArchive?t.loading||'…':empty)+'</div>'}
             ${g.items.map(s => {
               const activeCls = state.activeView === 'chat' && s.id === state.currentSessionId ? 'is-active' : ''
               if (state.editingSessionId === s.id) {
@@ -1320,8 +1296,8 @@
                 <button type="button" class="gp-ai-hist-more" data-hist-menu-toggle="${esc(s.id)}" aria-haspopup="menu" aria-expanded="${menuOpen}" aria-label="${esc(t.moreActions)}" title="${esc(t.moreActions)}">${ICONS.more}</button>
               </div>`
             }).join('')}
-          `).join('')
-        : `<div class="gp-ai-hist-empty">${esc(t.noHistory)}</div>`)+more
+            ${g.archived&&state.archiveMore?more(true):''}
+          `).join('')+(state.hasMore?more(false):'')
     }
 
     // 渲染侧栏。
@@ -2258,23 +2234,36 @@
     function currentDraftKey() { return state.currentSessionId || '__new__' }
 
     // 渲染快捷提问。
-    function renderQuickPrompts(t) {
-      const customHtml = state.shortcuts.map(sc =>
-        `<button type="button" class="gp-ai-quick-btn" data-quick="${esc(sc.prompt)}" title="${esc(sc.prompt)}">${esc(sc.title)}</button>`
-      ).join('')
-      const builtInHtml = t.quickPrompts.map(q =>
-        `<button type="button" class="gp-ai-quick-btn" data-quick="${esc(q)}">${esc(q)}</button>`
-      ).join('')
-      const tier = state.meter?.tier || state.tier
-      const isFree = tier === 'free'
-      const countText = !isFree && state.shortcutLimit !== null
-        ? ` · ${state.shortcuts.length}/${state.shortcutLimit}`
-        : ''
-      const manageBtn = `<button type="button" class="gp-ai-quick-btn is-custom-manage" data-open-shortcuts>
-        ${isFree ? ICONS.lock : ICONS.sliders}
-        <span>${esc(t.customize + countText)}</span>
-      </button>`
-      return `<div class="gp-ai-quick-prompts">${customHtml}${builtInHtml}${manageBtn}</div>`
+    function promptItems(t){
+      const defaults=t.quickPrompts.map((prompt,position)=>({
+        position,title:prompt,prompt,...state.presets.find(p=>p.position===position)
+      })).filter(p=>!p.hidden)
+      return [...state.shortcuts,...defaults]
+    }
+    function renderQuickPrompts(t){
+      const items=promptItems(t)
+      const free=state.tier==='free'
+      const edit=state.customizing&&!free
+      const draft=state.editingShortcut
+      const buttons=items.map((p,i)=>edit?
+        `<button type="button" class="gp-ai-quick-btn" data-edit-key="${i}">${ICONS.edit}${esc(p.title)}</button>`:
+        `<button type="button" class="gp-ai-quick-btn" data-quick="${esc(p.prompt)}" title="${esc(p.prompt)}">${esc(p.title)}</button>`).join('')
+      const add=archiveText('新增关键词','新增關鍵詞','Add keyword')
+      const form=edit&&draft?`<form class="gp-ai-sc-form" data-sc-form>
+        <input required name="title" maxlength="40" aria-label="${esc(t.scLabelPh)}" placeholder="${esc(t.scLabelPh)}" value="${esc(draft.title.slice(0,40))}">
+        <textarea name="prompt" maxlength="500" aria-label="${esc(t.scPromptPh)}" placeholder="${esc(t.scPromptPh)}">${esc(draft.prompt)}</textarea>
+        <div class="gp-inline-actions">
+          ${draft.id||draft.position!=null?`<button type="button" class="gp-ai-quick-btn" data-remove-key>${esc(t.del)}</button>`:''}
+          <button type="button" class="gp-ai-quick-btn" data-cancel-key>${esc(t.scCancel)}</button>
+          <button class="gp-ai-btn gp-ai-btn-primary" type="submit">${esc(t.scSave)}</button>
+        </div></form>`:''
+      return `<div class="gp-ai-quick-prompts">${buttons}
+        ${edit?`<button type="button" class="gp-ai-quick-btn" data-add-key>＋ ${add}</button>`:''}
+        <button type="button" class="gp-ai-quick-btn is-custom-manage" data-open-shortcuts aria-expanded="${!!state.customizing}">
+          ${ICONS.sliders}${edit?archiveText('完成','完成','Done'):esc(t.customize)}
+        </button>
+        ${free&&state.customizing?`<p role="status">${esc(t.scFreeMsg)}</p>`:''}
+        ${form}</div>`
     }
 
     // 生成模型列表。
@@ -2293,6 +2282,26 @@
           <span class="gp-ai-opt-check" aria-hidden="true" style="flex:none;display:inline-flex;">${active ? ICONS.check : ''}</span>
         </button>`
       }).join('')
+    }
+
+    let modelCheck=0
+    async function refreshAvailableModels(preferred){
+      const seq=++modelCheck
+      const selected=state.selectedModel
+      try{
+        const r=await apiFetch(bridge,'ai-models')
+        if(!r.ok)return
+        const data=await r.json()
+        if(seq!==modelCheck||!root.isConnected||!Array.isArray(data.models))return
+        state.models=data.models
+        state.defaultChatSlug=data.defaults?.chat||state.models[0]?.slug||''
+        if(!state.models.some(m=>m.slug===state.selectedModel)){
+          state.selectedModel=(selected===state.selectedModel&&state.models.find(m=>m.slug===preferred)?.slug)||state.defaultChatSlug
+        }
+        syncComposerControlsInPlace()
+        updateModelListInPlace()
+        writeBootCache()
+      }catch{ /* 保留已加载的列表 */ }
     }
 
     // 就地刷新模型列表。
@@ -2399,121 +2408,6 @@
           </div>
         </div>
       </div>`
-    }
-
-    // Shortcut Manager Modal (separate overlay mounted in #analysis-page)
-    let shortcutModalEl = null
-    // 渲染快捷指令弹窗。
-    function renderShortcutModal() {
-      if (shortcutModalEl) { shortcutModalEl.remove(); shortcutModalEl = null }
-      if (!state.shortcutModalOpen) return
-      const t = tr(isEn())
-      const tier = state.meter?.tier || state.tier
-      const isFree = tier === 'free'
-      const editing = state.editingShortcut
-      const atLimit = state.shortcutLimit !== null && state.shortcuts.length >= state.shortcutLimit && !editing
-
-      const backdrop = document.createElement('div')
-      backdrop.className = 'gp-ai-shortcut-backdrop'
-      backdrop.setAttribute('data-i18n-skip', '')
-      backdrop.innerHTML = `<div class="gp-ai-shortcut-modal" role="dialog" aria-label="${esc(t.scTitle)}">
-        <div class="gp-ai-sc-head">
-          <h2>${esc(t.scTitle)}${!isFree && state.shortcutLimit !== null ? `<small>${state.shortcuts.length}/${state.shortcutLimit}</small>` : ''}</h2>
-          <button type="button" class="gp-ai-act-btn" data-sc-close aria-label="${esc(t.scCancel)}">${ICONS.close}</button>
-        </div>
-        <div class="gp-ai-sc-body">
-          ${isFree ? `<div class="gp-ai-sc-upgrade">
-            <p style="margin:0;">${esc(t.scFreeMsg)}</p>
-            <button type="button" class="gp-ai-btn gp-ai-btn-primary" data-sc-upgrade>${esc(t.upgradePlan('free'))}</button>
-          </div>` : `
-            ${state.shortcuts.length
-              ? state.shortcuts.map(sc => `<div class="gp-ai-sc-item">
-                  <div class="gp-ai-sc-item-copy">
-                    <strong>${esc(sc.title)}</strong>
-                    <span>${esc(sc.prompt)}</span>
-                  </div>
-                  <div class="gp-ai-sc-item-acts">
-                    <button type="button" class="gp-ai-act-btn" data-sc-edit="${esc(sc.id)}" title="${esc(t.rename)}" aria-label="${esc(t.rename)}">${ICONS.edit}</button>
-                    <button type="button" class="gp-ai-act-btn" data-sc-del="${esc(sc.id)}" title="${esc(t.del)}" aria-label="${esc(t.del)}">${ICONS.close}</button>
-                  </div>
-                </div>`).join('')
-              : `<div style="font-size:13px;color:var(--ink-secondary);text-align:center;padding:6px 0;">${esc(t.scEmpty)}</div>`}
-            <form class="gp-ai-sc-form" data-sc-form>
-              <strong style="font-size:13px;color:var(--ink-strong);">${esc(editing ? t.scEditTitle : t.scAddTitle)}</strong>
-              <input type="text" maxlength="40" placeholder="${esc(t.scLabelPh)}" name="title" value="${esc(editing?.title || '')}" ${atLimit ? 'disabled' : ''}>
-              <textarea maxlength="500" placeholder="${esc(t.scPromptPh)}" name="prompt" ${atLimit ? 'disabled' : ''}>${esc(editing?.prompt || '')}</textarea>
-              ${atLimit ? `<p class="gp-ai-sc-err">${esc(t.scLimitHit(state.shortcutLimit))}</p>` : ''}
-              ${state.shortcutError ? `<p class="gp-ai-sc-err">${esc(state.shortcutError)}</p>` : ''}
-              <div style="display:flex;justify-content:flex-end;gap:8px;">
-                ${editing ? `<button type="button" class="gp-ai-btn gp-ai-btn-secondary" data-sc-cancel-edit>${esc(t.scCancel)}</button>` : ''}
-                ${atLimit
-                  ? `<button type="button" class="gp-ai-btn gp-ai-btn-primary" data-sc-upgrade>${esc(t.upgradePlan(tier))}</button>`
-                  : `<button type="submit" class="gp-ai-btn gp-ai-btn-primary">${esc(t.scSave)}</button>`}
-              </div>
-            </form>
-          `}
-        </div>
-      </div>`
-
-      const mountParent = document.getElementById('analysis-page') || document.body
-      mountParent.appendChild(backdrop)
-      shortcutModalEl = backdrop
-
-      backdrop.addEventListener('click', e => {
-        if (e.target === backdrop) { state.shortcutModalOpen = false; state.editingShortcut = null; state.shortcutError = ''; renderShortcutModal() }
-      })
-      backdrop.querySelector('[data-sc-close]')?.addEventListener('click', () => {
-        state.shortcutModalOpen = false; state.editingShortcut = null; state.shortcutError = ''; renderShortcutModal()
-      })
-      backdrop.querySelector('[data-sc-upgrade]')?.addEventListener('click', () => {
-        state.shortcutModalOpen = false; renderShortcutModal(); bridge.openSubscription?.()
-      })
-      backdrop.querySelector('[data-sc-cancel-edit]')?.addEventListener('click', () => {
-        state.editingShortcut = null; state.shortcutError = ''; renderShortcutModal()
-      })
-      backdrop.querySelectorAll('[data-sc-edit]').forEach(btn => btn.addEventListener('click', () => {
-        state.editingShortcut = state.shortcuts.find(x => x.id === btn.dataset.scEdit) || null
-        state.shortcutError = ''
-        renderShortcutModal()
-      }))
-      backdrop.querySelectorAll('[data-sc-del]').forEach(btn => btn.addEventListener('click', async () => {
-        try {
-          const r = await apiFetch(bridge, 'ai-shortcuts', { method: 'POST', body: { op: 'delete', id: btn.dataset.scDel } })
-          const d = await r.json().catch(() => ({}))
-          if (!r.ok) { state.shortcutError = d.error || t.reqFailed; renderShortcutModal(); return }
-          state.shortcuts = d.shortcuts || []
-          state.shortcutLimit = d.limit === undefined ? state.shortcutLimit : d.limit
-          if (state.editingShortcut?.id === btn.dataset.scDel) state.editingShortcut = null
-          state.shortcutError = ''
-          renderShortcutModal()
-          updateQuickPromptsInPlace()
-        } catch (err) {
-          state.shortcutError = err.message || t.reqFailed
-          renderShortcutModal()
-        }
-      }))
-      backdrop.querySelector('[data-sc-form]')?.addEventListener('submit', async e => {
-        e.preventDefault()
-        const form = e.currentTarget
-        const title = String(form.title?.value || '').trim()
-        const prompt = String(form.prompt?.value || '').trim()
-        const op = editing ? 'update' : 'create'
-        const body = editing ? { op, id: editing.id, title, prompt } : { op, title, prompt }
-        try {
-          const r = await apiFetch(bridge, 'ai-shortcuts', { method: 'POST', body })
-          const d = await r.json().catch(() => ({}))
-          if (!r.ok) { state.shortcutError = d.error || t.reqFailed; renderShortcutModal(); return }
-          state.shortcuts = d.shortcuts || []
-          state.shortcutLimit = d.limit === undefined ? state.shortcutLimit : d.limit
-          state.editingShortcut = null
-          state.shortcutError = ''
-          renderShortcutModal()
-          updateQuickPromptsInPlace()
-        } catch (err) {
-          state.shortcutError = err.message || t.reqFailed
-          renderShortcutModal()
-        }
-      })
     }
 
     // 更新快捷提问。
@@ -2638,13 +2532,44 @@
     // 绑定快捷提问事件。
     function bindQuickPromptEvents() {
       root.querySelectorAll('[data-quick]').forEach(b => b.addEventListener('click', () => sendMessage(b.dataset.quick)))
-      root.querySelector('[data-open-shortcuts]')?.addEventListener('click', () => {
-        closeAllPopovers()
-        state.shortcutModalOpen = true
-        state.editingShortcut = null
-        state.shortcutError = ''
-        renderShortcutModal()
+      const t=tr(isEn())
+      function choose(draft){
+        state.editingShortcut=draft
+        updateQuickPromptsInPlace()
+        root.querySelector('[data-sc-form] input')?.focus()
+      }
+      root.querySelector('[data-open-shortcuts]')?.addEventListener('click',()=>{
+        state.customizing=!state.customizing
+        choose(null)
       })
+      root.querySelectorAll('[data-edit-key]').forEach(b=>b.onclick=()=>choose({...promptItems(t)[Number(b.dataset.editKey)]}))
+      root.querySelector('[data-add-key]')?.addEventListener('click',()=>choose({title:'',prompt:''}))
+      root.querySelector('[data-cancel-key]')?.addEventListener('click',()=>choose(null))
+      const form=root.querySelector('[data-sc-form]')
+      if(!form)return
+      const draft=state.editingShortcut
+      form.oninput=()=>{draft.title=form.elements.title.value;draft.prompt=form.elements.prompt.value}
+      async function persist(hidden){
+        if(state.savingKey)return
+        const title=form.elements.title.value.trim(), prompt=form.elements.prompt.value.trim()||title
+        if(!hidden&&!title)return form.elements.title.focus()
+        const body=draft.position!=null?{op:'preset',position:draft.position,hidden,title,prompt}:
+          {op:hidden?'delete':draft.id?'update':'create',id:draft.id,title,prompt}
+        state.savingKey=true
+        try{
+          const r=await apiFetch(bridge,'ai-shortcuts',{method:'POST',body})
+          const data=await r.json()
+          if(!r.ok)throw Error(data.error||t.reqFailed)
+          if(data.preset)state.presets=[...state.presets.filter(x=>x.position!==draft.position),data.preset]
+          else state.shortcuts=data.shortcuts
+          if(state.editingShortcut===draft)state.editingShortcut=null
+          writeBootCache()
+          updateQuickPromptsInPlace()
+        }catch(e){bridge.toast(e.message||t.reqFailed)}
+        finally{state.savingKey=false}
+      }
+      form.onsubmit=e=>{e.preventDefault();persist(false)}
+      form.querySelector('[data-remove-key]')?.addEventListener('click',()=>persist(true))
     }
 
     // 按编号删除会话。
@@ -2715,6 +2640,7 @@
           if(!r.ok)throw Error()
           if(op==='archived'&&state.currentSessionId===id)state.readOnly=!item.archived
           await loadSessions()
+          if(state.showArchive)await loadSessions(false,true)
           render()
         }catch{bridge.toast(t.sessionErr)}
       })
@@ -2733,10 +2659,11 @@
 
     // 绑定历史条目事件。
     function bindHistoryItemEvents(t) {
-      const form=root.querySelector('[data-archive-search]')
-      if(form)form.onsubmit=e=>{e.preventDefault();state.archiveQuery=form.querySelector('input').value.trim();loadSessions()}
-      const more=root.querySelector('[data-more-history]')
-      if(more)more.onclick=async()=>{more.disabled=true;await loadSessions(true);more.disabled=false}
+      root.querySelectorAll('[data-more-history]').forEach(b=>b.onclick=async()=>{
+        b.disabled=true
+        await loadSessions(true,b.dataset.moreHistory==='1')
+        b.disabled=false
+      })
       root.querySelectorAll('[data-open-session]').forEach(b => b.addEventListener('click', () => openSession(b.dataset.openSession, t)))
       root.querySelectorAll('[data-hist-menu-toggle]').forEach(b => b.addEventListener('click', e => {
         e.stopPropagation()
@@ -2790,11 +2717,12 @@
     function bindEvents(t) {
       root.querySelector('[data-chat-archive]')?.addEventListener('click',async()=>{
         state.showArchive=!state.showArchive
-        state.archiveQuery=''
-        state.hasMore=false
-        render()
-        await loadSessions()
+        const button=root.querySelector('[data-chat-archive]')
+        button.setAttribute('aria-expanded',String(state.showArchive))
+        button.lastElementChild.textContent=state.showArchive?'⌄':'›'
+        state.loadingArchive=state.showArchive
         updateHistoryListInPlace()
+        if(state.showArchive)await loadSessions(false,true)
       })
       root.querySelector('[data-toggle-sidebar]')?.addEventListener('click', () => {
         state.sidebarOpen = !state.sidebarOpen
@@ -2920,6 +2848,7 @@
       root.querySelector('[data-model-versions-open]')?.addEventListener('click', () => {
         state.modelView = 'list'
         syncModelPopView()
+        refreshAvailableModels()
       })
       root.querySelector('[data-model-versions-back]')?.addEventListener('click', () => {
         state.modelView = 'slider'
@@ -3307,6 +3236,7 @@
             else if (evtName === 'fallback') { assistantMsg.fallbackInfo = data; dirty.fallback = true; scheduleImmediate() }
             else if (evtName === 'done') {
               assistantMsg.id = data.messageId
+              if(data.fallbackInfo)refreshAvailableModels(data.modelSlug)
               assistantMsg.fallbackInfo = data.fallbackInfo || assistantMsg.fallbackInfo
               assistantMsg.steps = data.steps || assistantMsg.steps
               assistantMsg.cards = data.cards?.length ? data.cards : assistantMsg.cards
@@ -3330,6 +3260,7 @@
           }
           state.attachments = sentAtts
           assistantMsg.isError = true
+          refreshAvailableModels()
           assistantMsg.content = t.sendFailed(err?.message)
         }
       } finally {
@@ -3346,26 +3277,30 @@
     }
 
     // 加载会话列表。
-    let historyRequest=0
-    async function loadSessions(append=false) {
-      const token=++historyRequest
+    const historyRequest=[0,0]
+    async function loadSessions(append=false,archived=false) {
+      const key=Number(archived),token=++historyRequest[key]
+      const matches=s=>!!s.archived===archived
+      const existing=state.sessions.filter(matches)
       try {
-        const query={op:'list',archived:state.showArchive?'1':'0',offset:append?state.sessions.length:0,q:state.archiveQuery||''}
-        const r = await apiFetch(bridge, 'ai-sessions', { query })
-        if(token!==historyRequest)return
-        if(r.status===403 && (query.q||query.offset)){state.archiveQuery='';return loadSessions()}
-        if(!r.ok){bridge.toast(tr(isEn()).sessionErr);return}
-        const d = await r.json()
-        if(token!==historyRequest)return
-        state.hasMore=d.hasMore
-        state.sessions = append?[...new Map([...state.sessions,...d.sessions].map(x=>[x.id,x])).values()]:d.sessions||[]
-        if (d.tier) state.tier = d.tier
+        const query={op:'list',archived:String(key),offset:append?existing.length:0}
+        const r=await apiFetch(bridge,'ai-sessions',{query})
+        if(!r.ok)throw Error()
+        const d=await r.json()
+        if(token!==historyRequest[key])return
+        state[archived?'archiveMore':'hasMore']=d.hasMore
+        const incoming=append?[...existing,...d.sessions]:d.sessions
+        const ids=new Set(incoming.map(s=>s.id))
+        state.sessions=[...state.sessions.filter(s=>!matches(s)&&!ids.has(s.id)),...new Map(incoming.map(s=>[s.id,s])).values()]
+        if(d.tier)state.tier=d.tier
         writeBootCache()
-        if (state.consentValid && !state.busy) updateHistoryListInPlace()
-      } catch {}
+      }catch{bridge.toast(tr(isEn()).sessionErr)}
+      finally{
+        if(archived)state.loadingArchive=false
+        if(state.consentValid&&!state.busy)updateHistoryListInPlace()
+      }
     }
 
-    // 打开指定会话。
     async function openSession(id, t) {
       try {
         const r = await apiFetch(bridge, 'ai-sessions', { query: { op: 'get', id } })
@@ -3412,7 +3347,7 @@
       }
       if (sRes?.ok) {
         const sd = await sRes.json()
-        state.shortcuts = sd.shortcuts || []
+        state.presets=sd.presets||[]; state.shortcuts = sd.shortcuts || []
         state.shortcutLimit = sd.limit === undefined ? (state.tier === 'pro' ? null : state.tier === 'plus' ? 10 : 0) : sd.limit
       }
       writeBootCache()
@@ -3463,7 +3398,7 @@
         }
         if (sRes?.ok) {
           const sd = await sRes.json()
-          state.shortcuts = sd.shortcuts || []
+          state.presets=sd.presets||[]; state.shortcuts = sd.shortcuts || []
           state.shortcutLimit = sd.limit === undefined ? (state.tier === 'pro' ? null : state.tier === 'plus' ? 10 : 0) : sd.limit
         }
         writeBootCache()

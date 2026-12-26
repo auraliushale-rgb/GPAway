@@ -58,7 +58,7 @@
     dayHistory:['AI 对话保存 24 小时，到期自动删除','AI 對話保留 24 小時，到期自動刪除','AI chats are deleted automatically after 24 hours'],
     yearHistory:['AI 对话保存 1 年','AI 對話保留 1 年','AI chats saved for 1 year'],
     permanent:['AI 对话永久保存','AI 對話永久保留','Unlimited chat retention'],
-    archive:['历史对话搜索、置顶与归档','歷史對話搜尋、置頂與歸檔','Search, pin and archive chats'],
+    archive:['对话置顶与归档','對話置頂與歸檔','Pin and archive chats'],
     savedCourses:['课程收藏','課程收藏','Course favorites'],
     shortcuts:['收藏 # 个 AI 快捷指令，一键提问','收藏 # 個 AI 快捷指令，一鍵提問','Save up to # AI prompts for one-click use'],
     unlimitedShortcuts:['AI 快捷指令收藏不限数量','AI 快捷指令收藏不限數量','Unlimited saved AI prompts'],

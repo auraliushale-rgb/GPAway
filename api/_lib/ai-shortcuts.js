@@ -32,11 +32,14 @@ async function handleShortcuts(req, res, auth) {
   const uid = auth.user.id
   const tier = await getUserTier(auth.env, uid)
   const limit = getShortcutLimit(tier)
+  const table='/rest/v1/gpaway_ai_prompt_presets'
 
   if (req.method === 'GET') {
     try {
       const shortcuts = await listUserShortcuts(auth.env, uid)
-      return res.json({ shortcuts, tier, limit })
+      const r=limit===0?null:await supabaseRest(auth.env,table+'?select=position,title,prompt,hidden&user_id=eq.'+encodeURIComponent(uid))
+      if(r&&!r.ok)throw Error('presets_unavailable')
+      return res.json({ shortcuts:limit===0?[]:shortcuts, presets:r?await r.json():[], tier, limit })
     } catch {
       return res.status(503).json({ error: '暂时无法读取自定义快捷指令。' })
     }
@@ -73,6 +76,18 @@ async function handleShortcuts(req, res, auth) {
 
   const title = String(req.body?.title || '').trim()
   const prompt = String(req.body?.prompt || '').trim()
+  if(op==='preset'){
+    const {position,hidden}=req.body
+    if(!Number.isInteger(position)||position<0||position>4||typeof hidden!=='boolean'||
+       (!hidden&&(!title||title.length>40||!prompt||prompt.length>500)))
+      return res.status(400).json({error:'无效的预设提问'})
+    const preset={position,hidden,title:hidden?'':title,prompt:hidden?'':prompt}
+    const r=await supabaseRest(auth.env,table+'?on_conflict=user_id,position',{
+      method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:{user_id:uid,...preset}
+    })
+    if(!r.ok)return res.status(503).json({error:'保存失败'})
+    return res.json({preset})
+  }
   if (!title || title.length > 40) {
     return res.status(400).json({ error: '请输入 1 到 40 字以内的快捷指令名称。' })
   }
